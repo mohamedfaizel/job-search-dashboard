@@ -13,7 +13,7 @@ import { apiError } from '../common/api-error';
 import type { ProfileModel } from './profile.model';
 import { ProfileService } from './profile.service';
 import type { UploadedResume } from './resume-text';
-import { extractResumeText } from './resume-text';
+import { extractResumeText, uploadType } from './resume-text';
 
 export const MAX_RESUME_BYTES = 5 * 1024 * 1024;
 
@@ -35,7 +35,7 @@ export class ProfileController {
     const text = await extractResumeText(file);
     return this.profiles.saveResume(
       user.id,
-      { name: file.originalname, type: file.mimetype, bytes: file.buffer },
+      { name: file.originalname, type: uploadType(file), bytes: file.buffer },
       text,
     );
   }
@@ -52,7 +52,7 @@ export class ProfileController {
     const text = await extractResumeText(file);
     return this.profiles.saveLanguageResume(user.id, language, text, {
       name: file.originalname,
-      type: file.mimetype,
+      type: uploadType(file),
       bytes: file.buffer,
     });
   }

@@ -138,3 +138,27 @@ export function withApiError(
     extensions: { ...formatted.extensions, apiCode: code, apiParams: params ?? {} },
   };
 }
+
+/**
+ * Takes out what callers don't need: Nest's copy of the thrown error (`originalError`) and any
+ * stack trace. In production also the "Did you mean …?" hints, which would tell a stranger
+ * the names in our API even though its full description (introspection) is switched off.
+ */
+export function withoutInternals(
+  formatted: GraphQLFormattedError,
+  production = process.env['NODE_ENV'] === 'production',
+): GraphQLFormattedError {
+  const extensions = { ...formatted.extensions };
+  delete extensions['originalError'];
+  delete extensions['stacktrace'];
+  return {
+    ...formatted,
+    message: production ? formatted.message.replace(/ Did you mean .*\?$/, '') : formatted.message,
+    ...(formatted.extensions ? { extensions } : {}),
+  };
+}
+
+/** Apollo's formatError: the code for the web app, without the internals. */
+export function formatApiError(formatted: GraphQLFormattedError, error: unknown) {
+  return withoutInternals(withApiError(formatted, error));
+}

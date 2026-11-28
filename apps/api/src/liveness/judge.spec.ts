@@ -89,13 +89,19 @@ describe('isPrivateAddress', () => {
       '::1',
       'fd00::1',
       '::ffff:127.0.0.1',
+      '::ffff:7f00:1',
+      '64:ff9b::a9fe:a9fe',
+      '198.18.0.1',
+      '192.0.2.10',
+      '203.0.113.7',
+      'ff02::1',
     ]) {
       expect(isPrivateAddress(ip), ip).toBe(true);
     }
   });
 
   it('allows public addresses', () => {
-    for (const ip of ['8.8.8.8', '172.32.0.1', '2606:4700::1111']) {
+    for (const ip of ['8.8.8.8', '172.32.0.1', '2606:4700::1111', '::ffff:808:808']) {
       expect(isPrivateAddress(ip), ip).toBe(false);
     }
   });

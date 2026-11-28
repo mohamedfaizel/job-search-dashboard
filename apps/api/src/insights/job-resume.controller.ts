@@ -19,13 +19,12 @@ import { DocumentsService } from '../documents/documents.service';
 import type { DocumentFile } from '../documents/documents.service';
 import { MAX_RESUME_BYTES } from '../profile/profile.controller';
 import type { UploadedResume } from '../profile/resume-text';
-import { extractResumeText } from '../profile/resume-text';
+import { extractResumeText, safeType, uploadType } from '../profile/resume-text';
 import type { JobInsightsModel } from './insights.model';
 import { InsightsService } from './insights.service';
 
 /** Claude often answers in plain text or Markdown, so those are accepted next to PDF and Word. */
-const isText = (file: UploadedResume) =>
-  file.mimetype.startsWith('text/') || /\.(txt|md)$/i.test(file.originalname);
+const isText = (file: UploadedResume) => /\.(txt|md)$/i.test(file.originalname);
 const isDocument = (file: UploadedResume) => /\.(pdf|docx)$/i.test(file.originalname);
 
 /**
@@ -58,7 +57,7 @@ export class JobResumeController {
     const text = isText(file) ? file.buffer.toString('utf8') : await extractResumeText(file);
     return this.insights.saveJobResume(user.id, jobId, text, {
       name: file.originalname,
-      type: file.mimetype,
+      type: uploadType(file),
       bytes: file.buffer,
     });
   }
@@ -115,7 +114,8 @@ export function send(
   disposition = 'attachment',
 ): StreamableFile {
   res.set({
-    'Content-Type': file.type,
+    // Only types we know; a stored "text/html" is sent as a plain download, never as a page.
+    'Content-Type': safeType(file.type),
     // filename* carries names with accents or spaces; filename is the plain fallback.
     'Content-Disposition': `${disposition}; filename="${file.name.replace(/[^\w.-]/g, '_')}"; filename*=UTF-8''${encodeURIComponent(file.name)}`,
   });

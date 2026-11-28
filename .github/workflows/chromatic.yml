@@ -12,6 +12,8 @@ on:
 permissions:
   contents: read
 
+# Actions are pinned to an exact commit (the tag is in the comment), so a moved or hijacked
+# tag can't change what runs here. Dependabot updates the pins.
 jobs:
   chromatic:
     name: Visual tests
@@ -20,15 +22,15 @@ jobs:
     env:
       CHROMATIC_PROJECT_TOKEN: ${{ secrets.CHROMATIC_PROJECT_TOKEN }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         if: env.CHROMATIC_PROJECT_TOKEN != ''
         with:
           fetch-depth: 0 # Chromatic needs the git history to find the baseline
 
-      - uses: pnpm/action-setup@v6
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
         if: env.CHROMATIC_PROJECT_TOKEN != ''
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         if: env.CHROMATIC_PROJECT_TOKEN != ''
         with:
           node-version-file: .nvmrc
@@ -37,7 +39,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
         if: env.CHROMATIC_PROJECT_TOKEN != ''
 
-      - uses: chromaui/action@v18
+      - uses: chromaui/action@0a7067e5ffc663a631b14db505d8a94b26e1bf2f # v18
         if: env.CHROMATIC_PROJECT_TOKEN != ''
         with:
           projectToken: ${{ secrets.CHROMATIC_PROJECT_TOKEN }}

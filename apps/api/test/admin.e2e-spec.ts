@@ -1,5 +1,9 @@
+import { ConfigService } from '@nestjs/config';
 import request from 'supertest';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { GmailClient } from '../src/gmail/gmail.client';
+import { encryptToken, tokenKey } from '../src/gmail/token-crypto';
+import { ResumeMatcherClient } from '../src/resume-matcher/resume-matcher.client';
 import type { TestApp } from './helpers';
 import { createTestApp, resetDatabase, seedTestUsers } from './helpers';
 
@@ -149,5 +153,47 @@ describe('admin: users', () => {
     expect(await t.prisma.story.count()).toBe(0);
     // The deleted account's cookie no longer works.
     expect((await t.asUser<{ me: null }>(ME)).data?.me).toBeNull();
+  });
+
+  describe('copies outside the database', () => {
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it('cancels Google access and deletes Resume-Matcher copies of a deleted account', async () => {
+      const key = tokenKey(t.app.get(ConfigService));
+      await t.prisma.gmailAccount.create({
+        data: { userId: 2, email: 'u@gmail.com', refreshToken: encryptToken('gmail-token', key) },
+      });
+      await t.prisma.googleCalendar.create({
+        data: { userId: 2, email: 'u@gmail.com', refreshToken: encryptToken('cal-token', key) },
+      });
+      await t.prisma.matcherResume.create({
+        data: {
+          userId: 2,
+          rmResumeId: 'rm-master',
+          status: 'READY',
+          fileName: 'cv.pdf',
+          syncedAt: new Date(),
+        },
+      });
+      const revoke = vi.spyOn(t.app.get(GmailClient), 'revoke').mockResolvedValue();
+      const rm = t.app.get(ResumeMatcherClient);
+      vi.spyOn(rm, 'isConfigured', 'get').mockReturnValue(true);
+      const removeResume = vi.spyOn(rm, 'deleteResume').mockRejectedValue(new Error('RM down'));
+
+      const res = await t.gql<{ deleteUser: number }>(DELETE, {
+        input: { userId: 2, confirmEmail: 'user@example.com' },
+      });
+
+      // A service that is down doesn't stop the delete.
+      expect(res.data?.deleteUser).toBe(2);
+      expect(revoke.mock.calls.map(([token]) => token).sort()).toEqual([
+        'cal-token',
+        'gmail-token',
+      ]);
+      expect(removeResume).toHaveBeenCalledWith('rm-master');
+      expect(await t.prisma.gmailAccount.count()).toBe(0);
+    });
   });
 });

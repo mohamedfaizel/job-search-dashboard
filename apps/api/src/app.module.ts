@@ -10,7 +10,8 @@ import { ApiKeysModule } from './api-keys/api-keys.module';
 import { AuthModule } from './auth/auth.module';
 import { BriefingModule } from './briefing/briefing.module';
 import { CalendarModule } from './calendar/calendar.module';
-import { withApiError } from './common/api-error';
+import { formatApiError } from './common/api-error';
+import { queryLimits } from './common/query-limits';
 import { GmailModule } from './gmail/gmail.module';
 import { HealthModule } from './health/health.module';
 import { InsightsModule } from './insights/insights.module';
@@ -43,8 +44,11 @@ import { SyncModule } from './sync/sync.module';
       sortSchema: true,
       // Resolvers get the request (to read the session cookie) and response (to set it).
       context: ({ req, res }: { req: unknown; res: unknown }) => ({ req, res }),
-      // Puts an error's code and values (see common/api-error.ts) where the web app reads them.
-      formatError: withApiError,
+      // Puts an error's code and values (see common/api-error.ts) where the web app reads them,
+      // and leaves out internals.
+      formatError: formatApiError,
+      // One request can't ask the same thing hundreds of times or nest without end.
+      validationRules: queryLimits(),
     }),
     // Runs @Cron jobs, like the saved-search scheduler.
     ScheduleModule.forRoot(),

@@ -198,9 +198,10 @@ export class JobsService implements OnApplicationBootstrap {
   }
 
   /** "Is this job real?": reposts of the same ad, its age, and scam signs in the text. */
-  async trust(id: string, now = new Date()): Promise<TrustResult> {
-    const job = await this.prisma.job.findUnique({
-      where: { id },
+  /** Only for a job on your own list: someone else's job is "not found", like a wrong id. */
+  async trust(userId: number, id: string, now = new Date()): Promise<TrustResult> {
+    const job = await this.prisma.job.findFirst({
+      where: { id, ...listedFor(userId) },
       select: {
         companyId: true,
         title: true,
