@@ -1,11 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { assertPublicUrl, fetchPage, UnsafeUrlError } from './safe-fetch';
+import { assertPublicUrl, fetchPage, publicOnlyLookup, UnsafeUrlError } from './safe-fetch';
 
-const { lookup } = vi.hoisted(() => ({
+const { lookup, lookupCallback } = vi.hoisted(() => ({
   lookup:
     vi.fn<(host: string, options: unknown) => Promise<{ address: string; family: number }[]>>(),
+  lookupCallback: vi.fn(),
 }));
 vi.mock('node:dns/promises', () => ({ lookup }));
+vi.mock('node:dns', () => ({ lookup: lookupCallback }));
 
 const fetchMock = vi.fn<typeof fetch>();
 
@@ -90,5 +92,44 @@ describe('fetchPage', () => {
     fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }));
     const page = await fetchPage('https://jobs.example.com/1', { timeoutMs: 1000 });
     expect(page).toMatchObject({ status: 204, body: '' });
+  });
+});
+
+describe('publicOnlyLookup (when the connection is made)', () => {
+  type Answer = { address: string; family: number }[];
+  const answer = (addresses: Answer | Error) => {
+    lookupCallback.mockImplementation(
+      (_host: string, _options: unknown, done: (e: Error | null, a: Answer) => void) => {
+        if (addresses instanceof Error) done(addresses, []);
+        else done(null, addresses);
+      },
+    );
+  };
+  const run = (all: boolean) =>
+    new Promise<{ error: Error | null; address: unknown; family?: number | undefined }>(
+      (resolve) => {
+        publicOnlyLookup('jobs.example.com', { all }, (error, address, family) => {
+          resolve({ error, address, family });
+        });
+      },
+    );
+
+  it('connects to a public address', async () => {
+    answer([{ address: '93.184.215.14', family: 4 }]);
+    expect(await run(false)).toEqual({ error: null, address: '93.184.215.14', family: 4 });
+    expect((await run(true)).address).toEqual([{ address: '93.184.215.14', family: 4 }]);
+  });
+
+  it('refuses a name that now points inside the network (DNS rebinding)', async () => {
+    answer([{ address: '169.254.169.254', family: 4 }]);
+    expect((await run(false)).error).toBeInstanceOf(UnsafeUrlError);
+    answer([]);
+    expect((await run(false)).error).toBeInstanceOf(UnsafeUrlError);
+  });
+
+  it('passes on a failed lookup', async () => {
+    const failed = new Error('ENOTFOUND');
+    answer(failed);
+    expect((await run(false)).error).toBe(failed);
   });
 });

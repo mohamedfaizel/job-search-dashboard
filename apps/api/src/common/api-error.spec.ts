@@ -2,7 +2,13 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { BadRequestException } from '@nestjs/common';
 import { describe, expect, it } from 'vitest';
-import { API_ERROR_CODES, apiError, withApiError } from './api-error';
+import {
+  API_ERROR_CODES,
+  apiError,
+  formatApiError,
+  withApiError,
+  withoutInternals,
+} from './api-error';
 
 const messages = (locale: string) =>
   JSON.parse(readFileSync(join(__dirname, `../../../web/messages/${locale}.json`), 'utf8')) as {
@@ -35,5 +41,27 @@ describe('API error codes', () => {
     });
     expect(withApiError(formatted, { originalError: new Error('boom') })).toBe(formatted);
     expect(withApiError(formatted, undefined)).toBe(formatted);
+  });
+
+  it('never sends the thrown error or a stack trace back', () => {
+    const coded = apiError(BadRequestException, 'EMAIL_TAKEN', 'Taken');
+    const formatted = {
+      message: 'Taken',
+      extensions: { code: 'X', originalError: { message: 'Taken' }, stacktrace: ['at x'] },
+    };
+    expect(formatApiError(formatted, { originalError: coded }).extensions).toEqual({
+      code: 'X',
+      apiCode: 'EMAIL_TAKEN',
+      apiParams: {},
+    });
+    expect(withoutInternals({ message: 'No extensions' }, false)).toEqual({
+      message: 'No extensions',
+    });
+  });
+
+  it('drops "Did you mean" hints in production only', () => {
+    const hint = { message: 'Cannot query field "jobs" on type "Query". Did you mean "job"?' };
+    expect(withoutInternals(hint, true).message).toBe('Cannot query field "jobs" on type "Query".');
+    expect(withoutInternals(hint, false).message).toBe(hint.message);
   });
 });

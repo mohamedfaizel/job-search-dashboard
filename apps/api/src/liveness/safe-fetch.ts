@@ -1,5 +1,8 @@
+import type { LookupAddress, LookupOptions } from 'node:dns';
+import { lookup as lookupCallback } from 'node:dns';
 import { lookup } from 'node:dns/promises';
 import { isIP } from 'node:net';
+import { Agent } from 'undici';
 import type { FetchedPage } from './judge';
 
 /** Thrown when the link may not be opened (not http/https, or it points inside our network). */
@@ -9,7 +12,7 @@ export class UnsafeUrlError extends Error {}
 export function isPrivateAddress(address: string): boolean {
   const ip = address.toLowerCase().replace(/^\[|\]$/g, '');
   if (isIP(ip) === 4) {
-    const [a = 0, b = 0] = ip.split('.').map(Number);
+    const [a = 0, b = 0, c = 0] = ip.split('.').map(Number);
     return (
       a === 0 ||
       a === 10 ||
@@ -18,12 +21,19 @@ export function isPrivateAddress(address: string): boolean {
       (a === 169 && b === 254) ||
       (a === 172 && b >= 16 && b <= 31) ||
       (a === 192 && b === 168) ||
+      // Special-use and test ranges: 192.0.0/24, 192.0.2/24, 198.18/15, 198.51.100/24, 203.0.113/24.
+      (a === 192 && b === 0 && (c === 0 || c === 2)) ||
+      (a === 198 && (b === 18 || b === 19)) ||
+      (a === 198 && b === 51 && c === 100) ||
+      (a === 203 && b === 0 && c === 113) ||
       a >= 224
     );
   }
   if (isIP(ip) === 6) {
-    const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/.exec(ip);
-    if (mapped?.[1]) return isPrivateAddress(mapped[1]);
+    // An IPv4 address inside IPv6 (::ffff:10.0.0.1, ::ffff:a00:1, or NAT64 64:ff9b::…) is
+    // judged as that IPv4 address.
+    const embedded = embeddedIpv4(ip);
+    if (embedded) return isPrivateAddress(embedded);
     return (
       ip === '::' ||
       ip === '::1' ||
@@ -32,11 +42,54 @@ export function isPrivateAddress(address: string): boolean {
       ip.startsWith('fe8') ||
       ip.startsWith('fe9') ||
       ip.startsWith('fea') ||
-      ip.startsWith('feb')
+      ip.startsWith('feb') ||
+      ip.startsWith('ff') ||
+      ip.startsWith('2001:db8:')
     );
   }
   return false;
 }
+
+/** The IPv4 address in an IPv4-mapped or NAT64 IPv6 address, or null. */
+function embeddedIpv4(ip: string): string | null {
+  const match = /^(?:::ffff:|64:ff9b::)(.+)$/.exec(ip);
+  const tail = match?.[1];
+  if (!tail) return null;
+  if (isIP(tail) === 4) return tail;
+  const hex = /^([0-9a-f]{1,4}):([0-9a-f]{1,4})$/.exec(tail);
+  if (!hex?.[1] || !hex[2]) return null;
+  const high = parseInt(hex[1], 16);
+  const low = parseInt(hex[2], 16);
+  return [high >> 8, high & 255, low >> 8, low & 255].join('.');
+}
+
+/**
+ * Looks a host name up when the connection is made and refuses private addresses there too.
+ * Checking only before fetching is not enough: a name can answer "public" to the check and
+ * "private" a moment later when fetch looks it up again (DNS rebinding).
+ */
+export function publicOnlyLookup(
+  hostname: string,
+  options: LookupOptions,
+  callback: (error: Error | null, address: string | LookupAddress[], family?: number) => void,
+): void {
+  lookupCallback(hostname, { ...options, all: true }, (error, addresses) => {
+    if (error) {
+      callback(error, []);
+      return;
+    }
+    const [first] = addresses;
+    if (!first || addresses.some((entry) => isPrivateAddress(entry.address))) {
+      callback(new UnsafeUrlError('Local links are not checked'), []);
+      return;
+    }
+    if (options.all) callback(null, addresses);
+    else callback(null, first.address, first.family);
+  });
+}
+
+/** The connection pool for job links: every connection goes through publicOnlyLookup. */
+const publicOnly = new Agent({ connect: { lookup: publicOnlyLookup } });
 
 /** Refuses links that aren't http(s), or whose host is (or resolves to) a private address. */
 export async function assertPublicUrl(raw: string): Promise<URL> {
@@ -105,7 +158,13 @@ export async function fetchPage(
   let current = link;
   for (let hop = 0; ; hop += 1) {
     const url = await assertPublicUrl(current);
-    const res = await fetch(url, { headers: HEADERS, redirect: 'manual', signal });
+    const res = await fetch(url, {
+      headers: HEADERS,
+      redirect: 'manual',
+      signal,
+      // Node's fetch takes an undici connection pool; the DOM types don't know the option.
+      ...({ dispatcher: publicOnly } as object),
+    });
     const location = res.headers.get('location');
     if (res.status >= 300 && res.status < 400 && location && hop < maxRedirects) {
       await res.body?.cancel();

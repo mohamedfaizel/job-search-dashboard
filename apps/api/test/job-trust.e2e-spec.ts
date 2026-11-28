@@ -56,6 +56,7 @@ describe('job trust check', () => {
       'Apply only via WhatsApp. ' +
         'We build dashboards and data tools for our customers. '.repeat(8),
     );
+    await t.prisma.userJob.create({ data: { userId: 2, jobId: latest.id } });
     const res = await t.asUser<{ jobTrust: Record<string, unknown> }>(TRUST, { id: latest.id });
     expect(res.errors).toBeUndefined();
     expect(res.data!.jobTrust).toMatchObject({
@@ -64,6 +65,13 @@ describe('job trust check', () => {
       reposts: 1,
       ageDays: 2,
     });
+  });
+
+  it("doesn't check another user's job", async () => {
+    const theirs = await job('Data Analyst', new Date());
+    await t.prisma.userJob.create({ data: { userId: 1, jobId: theirs.id } });
+    const res = await t.asUser(TRUST, { id: theirs.id });
+    expect(res.errors?.[0]?.message).toBe(`Job ${theirs.id} not found`);
   });
 
   it('needs a login and an existing job', async () => {

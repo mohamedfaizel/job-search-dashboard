@@ -57,8 +57,8 @@ export class JobsResolver {
   @Query(() => JobTrustModel, {
     description: 'Is this job real? Reposts, age and scam signs, checked without AI',
   })
-  jobTrust(@Args('id', { type: () => ID }) id: string) {
-    return this.jobs.trust(id);
+  jobTrust(@CurrentUser() user: SessionUser, @Args('id', { type: () => ID }) id: string) {
+    return this.jobs.trust(user.id, id);
   }
 
   @Query(() => [Application], { description: 'Your tracker: jobs you saved, applied to, etc.' })
