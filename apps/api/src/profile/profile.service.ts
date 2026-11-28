@@ -302,6 +302,7 @@ export class ProfileService {
       where: { userId_language: { userId, language } },
       create: { userId, language, ...data },
       update: data,
+      select: { userId: true },
     });
     this.fit.warm(userId);
     return this.get(userId);

@@ -1,7 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { forEachBatch } from './job-batches';
 import type { Corpus } from './terms';
-import { buildCorpus } from './terms';
+import { CorpusBuilder } from './terms';
 
 /** Word counts, cities and skill tags over every job, shared by the job popup and Fit scores. */
 @Injectable()
@@ -17,10 +18,19 @@ export class CorpusService {
     const key = `${stats._count}:${stats._max.updatedAt?.toISOString() ?? ''}`;
     if (this.cache?.key === key) return this.cache.corpus;
 
-    const jobs = await this.prisma.job.findMany({
-      select: { description: true, language: true, city: true, skills: true },
-    });
-    const corpus = buildCorpus(jobs);
+    // A batch of descriptions at a time: only the word counts stay in memory.
+    const builder = new CorpusBuilder();
+    await forEachBatch(
+      (page) =>
+        this.prisma.job.findMany({
+          ...page,
+          select: { id: true, description: true, language: true, city: true, skills: true },
+        }),
+      (jobs) => {
+        builder.add(jobs);
+      },
+    );
+    const corpus = builder.build();
     this.cache = { key, corpus };
     return corpus;
   }

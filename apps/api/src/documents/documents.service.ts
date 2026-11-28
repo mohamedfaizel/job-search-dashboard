@@ -209,6 +209,7 @@ export class DocumentsService {
       where: { userId },
       create: { userId, ...data },
       update: data,
+      select: { userId: true },
     });
     return this.style(userId);
   }
@@ -226,6 +227,7 @@ export class DocumentsService {
           myDesign: Prisma.DbNull,
           ...(row.resumeTemplate === MY_DESIGN.id ? { resumeTemplate: 'classic' } : {}),
         },
+        select: { userId: true },
       });
     }
     return this.style(userId);
@@ -259,6 +261,7 @@ export class DocumentsService {
       where: { userId },
       create: { userId, ...data },
       update: data,
+      select: { userId: true },
     });
     return this.style(userId);
   }
@@ -394,6 +397,7 @@ export class DocumentsService {
       // A new photo is shown, unless you switch it off again.
       create: { userId, ...data, showPhoto: true },
       update: data,
+      select: { userId: true },
     });
     return this.style(userId);
   }
@@ -404,6 +408,14 @@ export class DocumentsService {
       data: { photo: null, photoType: null, showPhoto: false },
     });
     return this.style(userId);
+  }
+
+  private async photoBytes(userId: number): Promise<Uint8Array | null> {
+    const row = await this.prisma.documentStyle.findUnique({
+      where: { userId },
+      select: { photo: true },
+    });
+    return row?.photo ?? null;
   }
 
   async photo(userId: number): Promise<DocumentFile> {
@@ -592,7 +604,11 @@ export class DocumentsService {
     );
     const props = { title: `${name} – ${label}`, author: name, language: doc.language };
 
-    const style = await this.prisma.documentStyle.findUnique({ where: { userId } });
+    // The photo (up to 2 MB) is read below, only when the resume shows it.
+    const style = await this.prisma.documentStyle.findUnique({
+      where: { userId },
+      omit: { photo: true },
+    });
     const choice = (
       doc.template && isResumeChoice(doc.template)
         ? doc.template
@@ -633,8 +649,9 @@ export class DocumentsService {
               this.logger.warn(`Word template failed, using Classic: ${String(error)}`);
             }
           }
+          const photo = look.photo ? await this.photoBytes(userId) : null;
           const files: Record<string, Buffer> =
-            look.photo && style?.photo ? { [look.photo]: Buffer.from(style.photo) } : {};
+            look.photo && photo ? { [look.photo]: Buffer.from(photo) } : {};
           pdf ??= await this.renderer.render(resumeTex(resume, look), files);
         } else {
           const chosen = (

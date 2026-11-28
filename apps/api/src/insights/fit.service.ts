@@ -1,7 +1,9 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { resumeFor } from '../profile/resumes';
 import { CorpusService } from './corpus.service';
+import { forEachBatch } from './job-batches';
 import { checkResume, estimateFromTitle } from './score';
 import { jobTerms } from './terms';
 
@@ -14,6 +16,12 @@ import { jobTerms } from './terms';
  * one of those places remembering to recalculate, `ensureFresh` compares a stamp of all three
  * with the stamp of the last run and recalculates only when it differs.
  */
+/** The two parts of a job's saved copy that the score reads. */
+interface RawTags {
+  normalized_title?: string | undefined;
+  keyword_slugs?: string[] | undefined;
+}
+
 @Injectable()
 export class FitService {
   private readonly logger = new Logger(FitService.name);
@@ -130,43 +138,68 @@ export class FitService {
       if (jobId !== null) perJob.set(jobId, [...(perJob.get(jobId) ?? []), term]);
     }
 
-    const [corpus, jobs] = await Promise.all([
-      this.corpora.corpus(),
-      this.prisma.job.findMany({
-        where: { listedFor: { some: { userId } } },
-        select: {
-          id: true,
-          title: true,
-          description: true,
-          language: true,
-          skills: true,
-          city: true,
-          raw: true,
-          company: { select: { name: true } },
-        },
-      }),
-    ]);
-
+    const corpus = await this.corpora.corpus();
     const rows: { userId: number; jobId: string; score: number; estimate: boolean }[] = [];
-    for (const job of jobs) {
-      const removed = new Set([...everywhere, ...(perJob.get(job.id) ?? [])]);
-      const terms = jobTerms(job, removed, corpus);
-      const text = resumeFor(resumes, terms.language).text;
-      const { score } = checkResume(text, terms, skills);
-      if (score !== null) {
-        rows.push({ userId, jobId: job.id, score, estimate: false });
-        continue;
-      }
-      // No ad text: a modest guess from the title, so no row is empty.
-      const guess = estimateFromTitle(text, job.title, terms.language);
-      if (guess !== null) rows.push({ userId, jobId: job.id, score: guess, estimate: true });
-    }
+    // A batch of jobs at a time, and only the two tags the score reads from the job site's copy:
+    // that copy repeats the ad text and carries about 70 more fields.
+    await forEachBatch(
+      (page) =>
+        this.prisma.job.findMany({
+          ...page,
+          where: { listedFor: { some: { userId } } },
+          select: {
+            id: true,
+            title: true,
+            description: true,
+            language: true,
+            skills: true,
+            city: true,
+            company: { select: { name: true } },
+          },
+        }),
+      async (jobs) => {
+        const tags = await this.rawTags(jobs.map((job) => job.id));
+        for (const job of jobs) {
+          const removed = new Set([...everywhere, ...(perJob.get(job.id) ?? [])]);
+          const terms = jobTerms({ ...job, raw: tags.get(job.id) ?? null }, removed, corpus);
+          const text = resumeFor(resumes, terms.language).text;
+          const { score } = checkResume(text, terms, skills);
+          if (score !== null) {
+            rows.push({ userId, jobId: job.id, score, estimate: false });
+            continue;
+          }
+          // No ad text: a modest guess from the title, so no row is empty.
+          const guess = estimateFromTitle(text, job.title, terms.language);
+          if (guess !== null) rows.push({ userId, jobId: job.id, score: guess, estimate: true });
+        }
+      },
+    );
     await this.prisma.$transaction([
       this.prisma.jobFit.deleteMany({ where: { userId } }),
       this.prisma.jobFit.createMany({ data: rows }),
     ]);
     this.logger.log(
       `Worked out Fit for ${String(rows.length)} jobs in ${String(Date.now() - started)} ms`,
+    );
+  }
+
+  /** The job site's cleaned-up title and keyword tags of these jobs, read straight from the JSON. */
+  private async rawTags(ids: string[]): Promise<Map<string, RawTags>> {
+    if (ids.length === 0) return new Map();
+    const rows = await this.prisma.$queryRaw<
+      { id: string; normalized_title: string | null; keyword_slugs: unknown }[]
+    >`SELECT id, raw->>'normalized_title' AS normalized_title, raw->'keyword_slugs' AS keyword_slugs
+      FROM "Job" WHERE id IN (${Prisma.join(ids)})`;
+    return new Map(
+      rows.map((row) => [
+        row.id,
+        {
+          normalized_title: row.normalized_title ?? undefined,
+          keyword_slugs: Array.isArray(row.keyword_slugs)
+            ? row.keyword_slugs.filter((tag): tag is string => typeof tag === 'string')
+            : undefined,
+        },
+      ]),
     );
   }
 }

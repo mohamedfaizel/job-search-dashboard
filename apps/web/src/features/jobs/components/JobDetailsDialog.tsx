@@ -2,6 +2,7 @@ import type { ApplicationStatus, Job } from '@jobsearch/data';
 import {
   useApplyQueue,
   useChangeApplyQueue,
+  useJobAd,
   useJobInsights,
   useLastPdfCheck,
 } from '@jobsearch/data';
@@ -162,9 +163,11 @@ function JobDetails({
   }, []);
   useDismiss(moreOpen, footer, closeMore);
   const extras = !isPhone || moreOpen;
+  // Table rows come without the ad text, so the popup loads it.
+  const ad = useJobAd(job.id, job.description);
   const layout = useMemo(
-    () => ({ wide: maximized, adText: job.description ?? '' }),
-    [maximized, job.description],
+    () => ({ wide: maximized, adText: ad.description ?? '' }),
+    [maximized, ad.description],
   );
 
   // Arrow keys move between tabs, as screen reader users expect from a tab list.
@@ -392,10 +395,10 @@ function JobDetails({
                 <MetaLine job={job} part="rest" />
               </div>
             )}
-            <JobAdPanel jobId={job.id} description={job.description} />
+            <JobAdPanel jobId={job.id} description={ad.description} loading={ad.loading} />
           </TabPanel>
           <TabPanel id="match" active={tab}>
-            <AiMatch jobId={job.id} hasDescription={Boolean(job.description)} />
+            <AiMatch jobId={job.id} hasDescription={ad.loading || Boolean(ad.description)} />
           </TabPanel>
         </div>
       </PopupLayoutContext.Provider>

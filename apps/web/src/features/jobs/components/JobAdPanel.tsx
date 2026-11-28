@@ -52,7 +52,16 @@ export function highlight(
 }
 
 /** The Job ad tab: the description, with the skills and keywords marked. */
-export function JobAdPanel({ jobId, description }: { jobId: string; description: string | null }) {
+export function JobAdPanel({
+  jobId,
+  description,
+  loading = false,
+}: {
+  jobId: string;
+  description: string | null;
+  /** The ad text is still on its way. */
+  loading?: boolean;
+}) {
   const insights = useJobInsights(jobId);
   const t = useTranslations('Jobs.ad');
   const [marked, setMarked] = useState(true);
@@ -68,7 +77,9 @@ export function JobAdPanel({ jobId, description }: { jobId: string; description:
     });
   }, [description, marked, data, t]);
 
-  if (!parts) return <p className="text-sm text-slate-600">{t('none')}</p>;
+  if (!parts) {
+    return <p className="text-sm text-slate-600">{loading ? t('loading') : t('none')}</p>;
+  }
 
   return (
     <div className="space-y-3">

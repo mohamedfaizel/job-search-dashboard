@@ -427,6 +427,7 @@ export class InsightsService implements OnApplicationBootstrap {
       where: { userId },
       create: { userId, ...data },
       update: data,
+      select: { userId: true },
     });
     return this.forJob(userId, jobId);
   }
@@ -510,6 +511,7 @@ export class InsightsService implements OnApplicationBootstrap {
       where: { userId_jobId: { userId, jobId } },
       create: { userId, jobId, ...data },
       update: data,
+      select: { userId: true },
     });
     return this.forJob(userId, jobId);
   }
@@ -616,6 +618,7 @@ export class InsightsService implements OnApplicationBootstrap {
           aiTips: [],
           aiStartedAt: null,
         },
+        select: { userId: true },
       });
     }
     return this.forJob(userId, jobId);

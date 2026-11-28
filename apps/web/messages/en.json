@@ -1335,6 +1335,7 @@
       "youHave": "You have it: on your profile’s Skills list",
       "missing": "Missing from your resume",
       "none": "No description available.",
+      "loading": "Loading the ad…",
       "highlight": "Highlight skills and keywords",
       "legendIn": "in your resume",
       "legendMissing": "missing"

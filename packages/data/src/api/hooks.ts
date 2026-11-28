@@ -14,6 +14,7 @@ import {
   HIDE_JOB,
   IMPORT_BUDGET,
   JOB,
+  JOB_AD,
   JOBS_PAGE,
   JOB_FILTER_OPTIONS,
   MARK_FOLLOWED_UP,
@@ -60,6 +61,7 @@ export const queryKeys = {
   filterOptions: ['jobs', 'filterOptions'] as const,
   job: (id: string) => ['jobs', 'one', id] as const,
   jobTrust: (id: string) => ['jobs', 'one', id, 'trust'] as const,
+  jobAd: (id: string) => ['jobs', 'one', id, 'ad'] as const,
   salary: (id: string) => ['jobs', 'one', id, 'salary'] as const,
   // Under 'jobs', so anything that refreshes the jobs refreshes the count too.
   hiddenJobCount: ['jobs', 'hiddenCount'] as const,
@@ -98,6 +100,25 @@ export function useJob(id: string | null, { enabled = true }: { enabled?: boolea
       return data.job;
     },
   });
+}
+
+/**
+ * A job's ad text. Table pages leave it out to stay small, so it is loaded here when `known` is
+ * undefined; a job that came with its text (`known` is a string or null) needs no request.
+ */
+export function useJobAd(id: string, known: string | null | undefined) {
+  const query = useQuery({
+    enabled: known === undefined,
+    queryKey: queryKeys.jobAd(id),
+    queryFn: async () => {
+      const data = await graphqlClient.request<{ job: { description: string | null } }>(JOB_AD, {
+        id,
+      });
+      return data.job.description;
+    },
+  });
+  if (known !== undefined) return { description: known, loading: false };
+  return { description: query.data ?? null, loading: query.isPending };
 }
 
 /** "Is this job real?" for one job: reposts, age and scam signs. Refreshed with the job. */

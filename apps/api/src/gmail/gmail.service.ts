@@ -245,6 +245,7 @@ export class GmailService {
       where: { userId },
       create: { userId, mailAutoStatus: on },
       update: { mailAutoStatus: on },
+      select: { userId: true },
     });
     return on;
   }

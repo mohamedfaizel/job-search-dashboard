@@ -74,6 +74,7 @@ export class WeeklyService {
       await this.prisma.profile.update({
         where: { userId: p.userId },
         data: { weeklySentAt: now },
+        select: { userId: true },
       });
       try {
         if (await this.send(p.userId, p.matchFitMin, now)) sent += 1;
@@ -92,6 +93,7 @@ export class WeeklyService {
       where: { userId },
       create: { userId, weeklyReport: on },
       update: { weeklyReport: on },
+      select: { userId: true },
     });
   }
 

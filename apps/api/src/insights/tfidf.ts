@@ -13,11 +13,17 @@ export interface DocumentFrequencies {
 }
 
 export function documentFrequencies(documents: string[][]): DocumentFrequencies {
-  const counts = new Map<string, number>();
-  for (const words of documents) {
-    for (const word of new Set(words)) counts.set(word, (counts.get(word) ?? 0) + 1);
+  const frequencies: DocumentFrequencies = { documents: 0, counts: new Map() };
+  for (const words of documents) addDocument(frequencies, words);
+  return frequencies;
+}
+
+/** Counts one more document, so a big collection can be counted a few documents at a time. */
+export function addDocument(frequencies: DocumentFrequencies, words: string[]): void {
+  frequencies.documents += 1;
+  for (const word of new Set(words)) {
+    frequencies.counts.set(word, (frequencies.counts.get(word) ?? 0) + 1);
   }
-  return { documents: documents.length, counts };
 }
 
 /** The document's words, highest score first. */
