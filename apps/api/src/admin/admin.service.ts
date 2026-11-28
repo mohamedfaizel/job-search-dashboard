@@ -69,6 +69,8 @@ export class AdminService {
       // Switching on again keeps nothing of the old date.
       data: { disabledAt: disabled ? (user.disabledAt ?? new Date()) : null },
     });
+    // Switched off: every login ends, so switching on again doesn't bring old cookies back.
+    if (disabled) await this.prisma.session.deleteMany({ where: { userId } });
     return this.one(userId);
   }
 

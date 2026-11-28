@@ -7,7 +7,9 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-jobsearch}
       POSTGRES_DB: ${POSTGRES_DB:-jobsearch}
     ports:
-      - '5432:5432'
+      # 127.0.0.1: only programs on this PC can reach the database. Without it Docker opens
+      # the port to your whole network (and on a server, to the internet, past the firewall).
+      - '127.0.0.1:5432:5432'
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:

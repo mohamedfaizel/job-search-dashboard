@@ -46,7 +46,8 @@ const MINUTE = 60_000;
 
 /**
  * The login and sign-up limits. One address may try one email 10 times, and any emails 50 times,
- * in 15 minutes, and make 10 accounts an hour. Off (`enabled` false) in tests, which sign up and
+ * in 15 minutes, and make 3 accounts an hour (a family or office can share one address; a
+ * script making fake accounts for free pool keys can't). Off (`enabled` false) in tests, which sign up and
  * log in many times from one address.
  */
 export class AuthLimits {
@@ -60,7 +61,7 @@ export class AuthLimits {
   ) {
     this.login = new AttemptLimiter(10, 15 * MINUTE, now);
     this.address = new AttemptLimiter(50, 15 * MINUTE, now);
-    this.signUps = new AttemptLimiter(10, 60 * MINUTE, now);
+    this.signUps = new AttemptLimiter(3, 60 * MINUTE, now);
   }
 
   /** Counts a sign-up from `address`; throws TOO_MANY_TRIES past the limit. */

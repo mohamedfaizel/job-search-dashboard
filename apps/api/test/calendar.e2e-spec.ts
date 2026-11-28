@@ -81,6 +81,7 @@ describe('interviews into Google Calendar', () => {
     vi.spyOn(client, 'exchangeCode').mockResolvedValueOnce({ email, refreshToken: 'refresh' });
     return request(t.server)
       .get('/gmail/callback')
+      .set('Cookie', t.cookieFor('USER'))
       .query({ code: 'abc', state: `cal.${makeState(2, KEY)}` });
   }
 

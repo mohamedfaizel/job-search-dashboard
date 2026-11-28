@@ -1,5 +1,6 @@
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { AuthService } from '../src/auth/auth.service';
 import type { GqlResult, TestApp } from './helpers';
 import { createTestApp, resetDatabase } from './helpers';
 
@@ -142,6 +143,34 @@ describe('auth', () => {
     expect(String(out.cookies)).toMatch(/^session=; Path=\/; Expires=Thu, 01 Jan 1970/);
     expect((await gql<{ me: null }>(ME)).body.data?.me).toBeNull();
     expect((await gql(JOBS)).body.errors?.[0]?.message).toBe('Please log in');
+  });
+
+  it('ends the login on the server, so a copied cookie stops working too', async () => {
+    const res = await request(t.server)
+      .post('/graphql')
+      .send({ query: SIGN_UP, variables: { input: MOHAMED } });
+    const cookie = String((res.headers['set-cookie'] as unknown as string[])[0]).split(';')[0]!;
+    // A second login on another device.
+    const phone = browser();
+    await phone(LOG_IN, { input: { email: 'mohamed@example.com', password: MOHAMED.password } });
+    const asCopy = () =>
+      request(t.server).post('/graphql').set('Cookie', cookie).send({ query: ME });
+    expect(((await asCopy()).body as GqlResult<{ me: { id: number } }>).data?.me).not.toBeNull();
+    expect(await t.prisma.session.count()).toBe(2);
+
+    await request(t.server).post('/graphql').set('Cookie', cookie).send({ query: LOG_OUT });
+
+    expect(((await asCopy()).body as GqlResult<{ me: null }>).data?.me).toBeNull();
+    // The other device stays logged in.
+    expect((await phone<{ me: { id: number } }>(ME)).body.data?.me).not.toBeNull();
+    expect(await t.prisma.session.count()).toBe(1);
+  });
+
+  it('forgets logins whose 7 days are over', async () => {
+    await browser()(SIGN_UP, { input: MOHAMED });
+    const auth = t.app.get(AuthService);
+    expect(await auth.forgetOldSessions(new Date())).toBe(0);
+    expect(await auth.forgetOldSessions(new Date(Date.now() + 8 * 24 * 60 * 60 * 1000))).toBe(1);
   });
 
   it('shows the first-login steps to a new account until it finishes them', async () => {

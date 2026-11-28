@@ -46,23 +46,37 @@ export class AuthGuard implements CanActivate {
 
   /**
    * A missing, expired or tampered cookie just means "not logged in", and so does the cookie of
-   * an account that was deleted or disabled.
+   * an account that was deleted or disabled, or of a login that was logged out (its Session row
+   * is gone).
    */
   private async readSession(token: string | undefined): Promise<SessionUser | undefined> {
     if (!token) return undefined;
-    let id: number;
+    let payload: { sub: number; sid?: string };
     try {
-      id = (await this.jwt.verifyAsync<{ sub: number }>(token)).sub;
+      payload = await this.jwt.verifyAsync<{ sub: number; sid?: string }>(token);
     } catch {
       return undefined;
     }
+    const { sub: id, sid } = payload;
     const user = await this.prisma.user.findUnique({
       where: { id },
-      select: { role: true, disabledAt: true, lastSeenAt: true },
+      select: {
+        role: true,
+        disabledAt: true,
+        lastSeenAt: true,
+        // Only this cookie's own login, still within its 7 days ("" never matches a row).
+        sessions: {
+          where: { id: sid ?? '', expiresAt: { gt: new Date() } },
+          select: { id: true },
+        },
+      },
     });
     if (!user || user.disabledAt) return undefined;
+    // Cookies made before logins were stored have no session id; they still run out after their
+    // 7 days. Every cookie made since names its row, and that row must still be there.
+    if (sid && user.sessions.length !== 1) return undefined;
     await this.markSeen(id, user.lastSeenAt);
-    return { id, role: user.role };
+    return { id, role: user.role, ...(sid ? { sid } : {}) };
   }
 
   /** Writes "last seen", at most every few minutes; a failed write never fails the call. */

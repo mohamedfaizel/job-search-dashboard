@@ -159,6 +159,21 @@ model User {
   updatedAt         DateTime              @updatedAt
   pushTokens        PushToken[]
   googleCalendar    GoogleCalendar?
+  sessions          Session[]
+}
+
+/// One login on one device. The session cookie names its row: logging out deletes the row, so a
+/// copied cookie stops working at once, not when its 7 days run out.
+model Session {
+  /// Random, from the server. Also inside the signed cookie.
+  id        String   @id
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    Int
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+
+  @@index([userId])
+  @@index([expiresAt])
 }
 
 /// The Job posts filters and sort a user saved, as JSON text, so the table opens the way they left

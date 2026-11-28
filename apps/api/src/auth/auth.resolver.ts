@@ -17,7 +17,7 @@ interface GqlContext {
 
 const limits = new AuthLimits(process.env['NODE_ENV'] !== 'test');
 
-/** The caller's address. Behind a proxy (Caddy, nginx), set Express "trust proxy" so this is real. */
+/** The caller's address; behind a proxy it is the visitor's own ("trust proxy" in configure-app.ts). */
 const addressOf = (ctx: GqlContext) => ctx.req?.ip ?? 'unknown';
 
 @Public()
@@ -79,7 +79,12 @@ export class AuthResolver {
   }
 
   @Mutation(() => Boolean)
-  logOut(@Context() ctx: GqlContext): boolean {
+  async logOut(
+    @CurrentUser() session: SessionUser | undefined,
+    @Context() ctx: GqlContext,
+  ): Promise<boolean> {
+    // The login ends on the server too, so a copy of the cookie stops working at once.
+    await this.auth.endSession(session?.sid);
     // Same options as when it was set (minus its lifetime), or the browser keeps it.
     const { httpOnly, sameSite, secure, path } = sessionCookieOptions();
     ctx.res.clearCookie(SESSION_COOKIE, { httpOnly, sameSite, secure, path });

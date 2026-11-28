@@ -145,9 +145,15 @@ export class SyncService {
     }
     const { token, poolKeyId } = found;
     let { pageSize, maxPages } = input;
+    // Credits set aside on a lent key, and what the run really spent: settled in `finally`,
+    // also when a page fails halfway, so every credit spent is counted.
+    let reserved = 0;
+    const spent = { charged: 0, left: null as number | null };
     if (poolKeyId !== null) {
-      // A lent key may spend at most the per-user limit: cut the run down to what is left.
-      const left = await this.pool.allowance(poolKeyId);
+      // A lent key may spend at most the per-user limit: set aside what this run may cost (at
+      // most one credit per job) and cut the run down to that.
+      const left = await this.pool.reserve(poolKeyId, pageSize * maxPages);
+      reserved = left;
       if (left <= 0) {
         throw apiError(
           BadRequestException,
@@ -158,100 +164,106 @@ export class SyncService {
       pageSize = Math.min(pageSize, left);
       maxPages = Math.max(1, Math.min(maxPages, Math.floor(left / pageSize)));
     }
-    const key = searchKey(input);
-    const start = input.resume
-      ? await this.resumePoint(key, options.userId)
-      : await this.freshStart(key, input, options.userId);
+    try {
+      const key = searchKey(input);
+      const start = input.resume
+        ? await this.resumePoint(key, options.userId)
+        : await this.freshStart(key, input, options.userId);
 
-    const result: SyncJobsResult = {
-      pages: 0,
-      fetched: 0,
-      created: 0,
-      updated: 0,
-      totalAvailable: null,
-      hasMore: false,
-      creditsRemaining: null,
-      creditsCharged: 0,
-      jobsAlreadyPaid: 0,
-      newSince: start.newSince,
-      resumed: input.resume,
-      warnings: [],
-    };
+      const result: SyncJobsResult = {
+        pages: 0,
+        fetched: 0,
+        created: 0,
+        updated: 0,
+        totalAvailable: null,
+        hasMore: false,
+        creditsRemaining: null,
+        creditsCharged: 0,
+        jobsAlreadyPaid: 0,
+        newSince: start.newSince,
+        resumed: input.resume,
+        warnings: [],
+      };
 
-    const filters = toFilters(input, start.discoveredAtGte);
-    let cursor = start.cursor;
-    do {
-      const page = await this.jobHunter.searchJobs(
-        {
-          ...filters,
-          limit: pageSize,
-          include_total_results: result.pages === 0,
-          ...(cursor ? { cursor } : {}),
+      const filters = toFilters(input, start.discoveredAtGte);
+      let cursor = start.cursor;
+      do {
+        const page = await this.jobHunter.searchJobs(
+          {
+            ...filters,
+            limit: pageSize,
+            include_total_results: result.pages === 0,
+            ...(cursor ? { cursor } : {}),
+          },
+          token,
+        );
+
+        const saved = await this.jobs.upsertMany(page.data.map(mapJobHunterJob), options.userId);
+        result.pages += 1;
+        result.fetched += page.data.length;
+        result.created += saved.created;
+        result.updated += saved.updated;
+        result.totalAvailable ??= page.metadata.total_results;
+        result.creditsRemaining = page.metadata.credits_remaining;
+        result.creditsCharged += page.metadata.credits_charged;
+        spent.charged = result.creditsCharged;
+        spent.left = page.metadata.credits_remaining;
+        result.jobsAlreadyPaid += page.metadata.jobs_already_paid;
+        cursor = page.metadata.next_cursor;
+      } while (cursor && result.pages < maxPages);
+
+      result.hasMore = cursor !== null;
+      if (poolKeyId === null) {
+        await this.keys.noteCredits(options.userId, 'JOBHUNTER', result.creditsRemaining);
+      }
+
+      // Remember the run. Only a complete one (no pages left unfetched) moves the "only new"
+      // starting point forward; an incomplete one keeps its cursor so it can be continued.
+      await this.prisma.syncRun.create({
+        data: {
+          searchKey: key,
+          input: {
+            titles: input.titles,
+            skills: input.skills ?? [],
+            countryCodes: input.countryCodes ?? [],
+            locations: input.locations ?? [],
+            languages: input.languages ?? [],
+            skipFluentGerman: input.skipFluentGerman,
+            remoteOnly: input.remoteOnly,
+            excludeTitles: input.excludeTitles ?? [],
+            employmentTypes: input.employmentTypes ?? [],
+            minSalaryEur: input.minSalaryEur ?? null,
+            maxAgeDays: input.maxAgeDays,
+            pageSize: input.pageSize,
+            maxPages: input.maxPages,
+            onlyNew: input.onlyNew,
+            resume: input.resume,
+          },
+          // A continued run belongs to the window of the run it continues.
+          startedAt: start.startedAt,
+          complete: !result.hasMore,
+          fetched: result.fetched,
+          created: result.created,
+          updated: result.updated,
+          creditsCharged: result.creditsCharged,
+          jobsAlreadyPaid: result.jobsAlreadyPaid,
+          nextCursor: cursor,
+          discoveredAtGte: start.discoveredAtGte,
+          savedSearchId: options.savedSearchId ?? null,
+          scheduled: options.scheduled ?? false,
+          userId: options.userId,
         },
-        token,
+      });
+
+      this.logger.log(
+        `Synced ${result.fetched} jobs (${result.created} new, ${result.updated} already saved) in ${result.pages} page(s)`,
       );
-
-      const saved = await this.jobs.upsertMany(page.data.map(mapJobHunterJob), options.userId);
-      result.pages += 1;
-      result.fetched += page.data.length;
-      result.created += saved.created;
-      result.updated += saved.updated;
-      result.totalAvailable ??= page.metadata.total_results;
-      result.creditsRemaining = page.metadata.credits_remaining;
-      result.creditsCharged += page.metadata.credits_charged;
-      result.jobsAlreadyPaid += page.metadata.jobs_already_paid;
-      cursor = page.metadata.next_cursor;
-    } while (cursor && result.pages < maxPages);
-
-    result.hasMore = cursor !== null;
-    if (poolKeyId === null) {
-      await this.keys.noteCredits(options.userId, 'JOBHUNTER', result.creditsRemaining);
-    } else {
-      await this.pool.recordUse(poolKeyId, result.creditsCharged, result.creditsRemaining);
+      return result;
+    } finally {
+      if (poolKeyId !== null) {
+        await this.pool.settle(poolKeyId, reserved, spent.charged, spent.left);
+      }
     }
-
-    // Remember the run. Only a complete one (no pages left unfetched) moves the "only new"
-    // starting point forward; an incomplete one keeps its cursor so it can be continued.
-    await this.prisma.syncRun.create({
-      data: {
-        searchKey: key,
-        input: {
-          titles: input.titles,
-          skills: input.skills ?? [],
-          countryCodes: input.countryCodes ?? [],
-          locations: input.locations ?? [],
-          languages: input.languages ?? [],
-          skipFluentGerman: input.skipFluentGerman,
-          remoteOnly: input.remoteOnly,
-          excludeTitles: input.excludeTitles ?? [],
-          employmentTypes: input.employmentTypes ?? [],
-          minSalaryEur: input.minSalaryEur ?? null,
-          maxAgeDays: input.maxAgeDays,
-          pageSize: input.pageSize,
-          maxPages: input.maxPages,
-          onlyNew: input.onlyNew,
-          resume: input.resume,
-        },
-        // A continued run belongs to the window of the run it continues.
-        startedAt: start.startedAt,
-        complete: !result.hasMore,
-        fetched: result.fetched,
-        created: result.created,
-        updated: result.updated,
-        creditsCharged: result.creditsCharged,
-        jobsAlreadyPaid: result.jobsAlreadyPaid,
-        nextCursor: cursor,
-        discoveredAtGte: start.discoveredAtGte,
-        savedSearchId: options.savedSearchId ?? null,
-        scheduled: options.scheduled ?? false,
-        userId: options.userId,
-      },
-    });
-
-    this.logger.log(
-      `Synced ${result.fetched} jobs (${result.created} new, ${result.updated} already saved) in ${result.pages} page(s)`,
-    );
-    return result;
   }
 
   private async freshStart(key: string, input: SyncJobsInput, userId: number): Promise<StartPoint> {
