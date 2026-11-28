@@ -26,7 +26,6 @@ const JOB_FIELDS = /* GraphQL */ `
     workplace
     visa
     industry
-    description
     postingStatus
     checkedAt
     lastCheck
@@ -60,9 +59,20 @@ export const JOB = /* GraphQL */ `
   query Job($id: ID!) {
     job(id: $id) {
       ...JobFields
+      description
     }
   }
   ${JOB_FIELDS}
+`;
+
+/** Only a job's ad text: table pages leave it out, and the popup loads it when it opens. */
+export const JOB_AD = /* GraphQL */ `
+  query JobAd($id: ID!) {
+    job(id: $id) {
+      id
+      description
+    }
+  }
 `;
 
 export const MY_APPLICATIONS = /* GraphQL */ `

@@ -217,7 +217,11 @@ describe('JobsDashboard', () => {
       'true',
     );
     await userEvent.click(within(dialog).getByRole('tab', { name: 'Job ad' }));
-    expect(within(dialog).getByText(/build the dashboard of the future/i)).toBeInTheDocument();
+    // The table page has no ad text: the popup loads it.
+    expect(
+      await within(dialog).findByText(/build the dashboard of the future/i),
+    ).toBeInTheDocument();
+    expect(requests.some((r) => r.operation === 'JobAd')).toBe(true);
     expect(within(dialog).getByRole('link', { name: /open original posting/i })).toHaveAttribute(
       'href',
       'https://example.com/jobs/1',

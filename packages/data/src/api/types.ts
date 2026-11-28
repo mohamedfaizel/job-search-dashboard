@@ -55,7 +55,8 @@ export interface Job {
   /** Read from the description; null for a job the API hasn't checked yet. */
   visa: VisaSponsorship | null;
   industry: string | null;
-  description: string | null;
+  /** Left out of table pages to keep them small: the popup loads it with useJobAd. */
+  description?: string | null;
   /** "active", "closed" (JobHunter says so) or "expired" (our still-open check found it closed). */
   postingStatus: string;
   /** When the still-open check last opened the job's link. Null until it has been checked. */

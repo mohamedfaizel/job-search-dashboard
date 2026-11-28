@@ -82,6 +82,7 @@ export class ReplyMatchService implements OnApplicationBootstrap {
         aiTips: [],
         aiStartedAt: startedAt,
       },
+      select: { userId: true },
     });
     this.running.add(key);
     // Not awaited on purpose: the request returns now and the page polls for the result.

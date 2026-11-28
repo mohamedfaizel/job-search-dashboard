@@ -347,6 +347,13 @@ const handlers = [
       job ? { data: { job } } : { errors: [{ message: 'Job not found' }], data: null },
     );
   }),
+  api.query('JobAd', ({ variables }) => {
+    requests.push({ operation: 'JobAd', variables });
+    const job = JOBS.find((j) => j.id === variables['id']);
+    return HttpResponse.json({
+      data: { job: { id: variables['id'], description: job?.description ?? null } },
+    });
+  }),
   api.query('ApplyQueue', () => HttpResponse.json({ data: { myApplyQueue: numbered() } })),
   api.mutation('AddToApplyQueue', ({ variables }) => {
     requests.push({ operation: 'AddToApplyQueue', variables });
@@ -711,8 +718,10 @@ const handlers = [
         (statuses.length === 0 || statuses.includes(job.applicationStatus)) &&
         (!createdAfter || job.createdAt > createdAfter),
     );
+    // Like the API: table pages come without the ad text, the popup loads it (JobAd).
+    const rows = items.map((job) => ({ ...job, description: undefined }));
     return HttpResponse.json({
-      data: { jobsPage: { items, total: items.length, page: 1, pageSize: 25 } },
+      data: { jobsPage: { items: rows, total: rows.length, page: 1, pageSize: 25 } },
     });
   }),
   api.query('MyTableSettings', () =>

@@ -161,6 +161,7 @@ export {
   useImportBudget,
   useJobFilterOptions,
   useJob,
+  useJobAd,
   useJobsPage,
   useJobsVisit,
   useSaveTableSettings,

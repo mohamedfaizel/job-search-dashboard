@@ -1,7 +1,7 @@
 import { AD_PHRASES, compact, KNOWN_SKILLS, mentions } from './skills';
 import { detectLanguage, keywordTokens, stopwordsFor, tokenize } from './text';
 import type { DocumentFrequencies } from './tfidf';
-import { documentFrequencies, rankTerms } from './tfidf';
+import { addDocument, rankTerms } from './tfidf';
 
 /** How many keywords to show for a job. */
 const KEYWORD_COUNT = 12;
@@ -48,24 +48,44 @@ export interface Corpus {
   skills: Set<string>;
 }
 
-export function buildCorpus(
-  jobs: {
-    description: string | null;
-    language: string | null;
-    city: string | null;
-    skills: string[];
-  }[],
-): Corpus {
-  return {
-    frequencies: documentFrequencies(
-      jobs.filter((j) => j.description).map((j) => keywordTokens(j.description ?? '', j.language)),
-    ),
-    cities: new Set(jobs.flatMap((j) => (j.city ? keywordTokens(j.city, null) : []))),
-    skills: new Set([
-      ...KNOWN_SKILLS,
-      ...jobs.flatMap((j) => j.skills.map((s) => s.toLowerCase())),
-    ]),
+/** The job fields the corpus is counted from. */
+export interface CorpusJob {
+  description: string | null;
+  language: string | null;
+  city: string | null;
+  skills: string[];
+}
+
+/**
+ * Builds the corpus a batch of jobs at a time, so every description never has to sit in memory
+ * at once: only the word counts are kept.
+ */
+export class CorpusBuilder {
+  private readonly corpus: Corpus = {
+    frequencies: { documents: 0, counts: new Map() },
+    cities: new Set(),
+    skills: new Set(KNOWN_SKILLS),
   };
+
+  add(jobs: CorpusJob[]): void {
+    for (const job of jobs) {
+      if (job.description) {
+        addDocument(this.corpus.frequencies, keywordTokens(job.description, job.language));
+      }
+      if (job.city) for (const city of keywordTokens(job.city, null)) this.corpus.cities.add(city);
+      for (const skill of job.skills) this.corpus.skills.add(skill.toLowerCase());
+    }
+  }
+
+  build(): Corpus {
+    return this.corpus;
+  }
+}
+
+export function buildCorpus(jobs: CorpusJob[]): Corpus {
+  const builder = new CorpusBuilder();
+  builder.add(jobs);
+  return builder.build();
 }
 
 /** The job fields the terms are read from. */

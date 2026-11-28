@@ -56,6 +56,7 @@ export class BriefingService {
       await this.prisma.profile.update({
         where: { userId: p.userId },
         data: { briefingSentAt: now },
+        select: { userId: true },
       });
       try {
         if (await this.send(p.userId, p.matchFitMin, p.briefingSentAt, now)) sent += 1;
@@ -73,6 +74,7 @@ export class BriefingService {
       where: { userId },
       create: { userId, ...data },
       update: data,
+      select: { userId: true },
     });
   }
 
