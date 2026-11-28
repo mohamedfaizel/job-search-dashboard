@@ -89,6 +89,7 @@ describe('Gmail moves clear cases by itself', () => {
     });
     await request(t.server)
       .get('/gmail/callback')
+      .set('Cookie', t.cookieFor('USER'))
       .query({ code: 'abc', state: makeState(2, KEY) });
     mails = [
       mail('m1', 'Acme <jobs@acme.de>', 'Unfortunately we decided not to move forward.'),

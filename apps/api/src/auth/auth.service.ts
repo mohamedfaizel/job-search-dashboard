@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import {
   BadRequestException,
   ForbiddenException,
@@ -5,6 +6,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
+import { Cron, CronExpression } from '@nestjs/schedule';
 import { hash, verify } from '@node-rs/argon2';
 import { apiError } from '../common/api-error';
 import type { SignupMode, User } from '../generated/prisma/client';
@@ -124,9 +126,35 @@ export class AuthService {
     return this.prisma.user.update({ where: { id }, data: { locale } });
   }
 
-  /** The signed token that goes in the session cookie. */
-  sessionToken(user: Pick<User, 'id' | 'role'>): Promise<string> {
-    return this.jwt.signAsync({ sub: user.id, role: user.role }, { expiresIn: `${SESSION_DAYS}d` });
+  /**
+   * The signed token that goes in the session cookie. It names a new Session row, so logging
+   * out can end this login for good.
+   */
+  async sessionToken(user: Pick<User, 'id' | 'role'>, now = new Date()): Promise<string> {
+    const sid = randomBytes(24).toString('base64url');
+    await this.prisma.session.create({
+      data: {
+        id: sid,
+        userId: user.id,
+        expiresAt: new Date(now.getTime() + SESSION_DAYS * 24 * 60 * 60 * 1000),
+      },
+    });
+    return this.jwt.signAsync(
+      { sub: user.id, role: user.role, sid },
+      { expiresIn: `${SESSION_DAYS}d` },
+    );
+  }
+
+  /** Ends one login: its cookie stops working everywhere, even a copy of it. */
+  async endSession(sid: string | undefined): Promise<void> {
+    if (sid) await this.prisma.session.deleteMany({ where: { id: sid } });
+  }
+
+  /** Once a day: forgets logins whose 7 days are over. */
+  @Cron(CronExpression.EVERY_DAY_AT_4AM)
+  async forgetOldSessions(now = new Date()): Promise<number> {
+    const { count } = await this.prisma.session.deleteMany({ where: { expiresAt: { lte: now } } });
+    return count;
   }
 }
 

@@ -10,6 +10,15 @@ const DEV_ORIGINS = ['http://localhost:3001', 'http://localhost:6006', 'http://l
 
 /** Shared by main.ts and the tests, so both run the API the same way. */
 export function configureApp(app: INestApplication): void {
+  // Behind Caddy or nginx every request comes from the proxy's own address. "trust proxy" makes
+  // Express read the visitor's real address from X-Forwarded-For, so the login limits count each
+  // visitor on their own (and one person can't lock everyone out). By default only a proxy on
+  // this machine or in the private (Docker) network is trusted; TRUST_PROXY changes that.
+  const trustProxy = process.env['TRUST_PROXY'] ?? 'loopback, linklocal, uniquelocal';
+  (app.getHttpAdapter().getInstance() as { set(name: string, value: unknown): void }).set(
+    'trust proxy',
+    trustProxy === 'false' ? false : trustProxy,
+  );
   // Safe browser headers on every answer (no sniffing file types, no framing by other sites,
   // HTTPS only once deployed). The strict content rules only in production: in development
   // they would block the GraphQL sandbox page. "same-site" lets the web app on another port

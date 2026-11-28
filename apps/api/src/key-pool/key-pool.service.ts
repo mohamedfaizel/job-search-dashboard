@@ -23,6 +23,12 @@ export const ASK_AGAIN_DAYS = 7;
 export const LOW_POOL = 2;
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
+/**
+ * At most this many keys go out by themselves (sign-up or after the wait) in any 24 hours;
+ * POOL_AUTO_DAILY_CAP changes it. Past it, requests wait for the next free slot or an admin.
+ * Without it, a script making fake accounts could empty the pool in one night.
+ */
+const AUTO_DAILY_CAP = 10;
 
 /** A key that is not lent and still has credits (null = not checked yet). */
 const FREE = { userId: null, OR: [{ credits: null }, { credits: { gt: 0 } }] };
@@ -182,23 +188,44 @@ export class KeyPoolService {
   }
 
   /**
-   * How many credits an import may still spend with this pool key: the per-user limit minus
-   * what its holder spent.
+   * Before an import with a lent key: sets aside up to `wanted` credits of the per-user limit
+   * and returns how many it set aside (0 = the limit is used up). Setting aside happens in one
+   * database step, so imports started at the same time can't each spend the whole limit.
    */
-  async allowance(poolKeyId: number): Promise<number> {
-    const [{ poolKeyLimit }, key] = await Promise.all([
-      this.settings.get(),
-      this.prisma.poolKey.findUnique({ where: { id: poolKeyId }, select: { used: true } }),
-    ]);
-    return Math.max(0, poolKeyLimit - (key?.used ?? 0));
+  async reserve(poolKeyId: number, wanted: number): Promise<number> {
+    const { poolKeyLimit } = await this.settings.get();
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      const key = await this.prisma.poolKey.findUnique({
+        where: { id: poolKeyId },
+        select: { used: true },
+      });
+      if (!key) return 0;
+      const amount = Math.min(wanted, Math.max(0, poolKeyLimit - key.used));
+      if (amount <= 0) return 0;
+      // Only if nobody else took credits since we read `used`; otherwise read again.
+      const { count } = await this.prisma.poolKey.updateMany({
+        where: { id: poolKeyId, used: key.used },
+        data: { used: { increment: amount } },
+      });
+      if (count === 1) return amount;
+    }
+    return 0;
   }
 
-  /** After an import with a pool key: counts its credits and tells the holder if it ran out. */
-  async recordUse(poolKeyId: number, charged: number, creditsLeft: number | null): Promise<void> {
+  /**
+   * After an import with a lent key, also one that failed halfway: gives back the credits set
+   * aside but not spent, and tells the holder when the key ran out or the limit was reached.
+   */
+  async settle(
+    poolKeyId: number,
+    reserved: number,
+    charged: number,
+    creditsLeft: number | null,
+  ): Promise<void> {
     const key = await this.prisma.poolKey.update({
       where: { id: poolKeyId },
       data: {
-        used: { increment: charged },
+        used: { increment: charged - reserved },
         ...(creditsLeft === null ? {} : { credits: creditsLeft }),
       },
     });
@@ -385,6 +412,7 @@ export class KeyPoolService {
     auto: boolean,
     keyId?: number,
   ): Promise<boolean> {
+    if (auto && (await this.autoCapReached())) return false;
     for (let attempt = 0; attempt < 5; attempt += 1) {
       const key = await this.prisma.poolKey.findFirst({
         where: keyId ? { id: keyId, userId: null } : FREE,
@@ -412,6 +440,20 @@ export class KeyPoolService {
       return true;
     }
     return false;
+  }
+
+  /** True when the keys given out by themselves in the last 24 hours reached the daily cap. */
+  private async autoCapReached(now = new Date()): Promise<boolean> {
+    const raw = Number(this.config.get<string>('POOL_AUTO_DAILY_CAP') ?? AUTO_DAILY_CAP);
+    const cap = Number.isFinite(raw) && raw >= 0 ? raw : AUTO_DAILY_CAP;
+    const given = await this.prisma.keyRequest.count({
+      where: {
+        status: 'APPROVED',
+        auto: true,
+        decidedAt: { gte: new Date(now.getTime() - DAY_MS) },
+      },
+    });
+    return given >= cap;
   }
 
   private async pending(requestId: number) {

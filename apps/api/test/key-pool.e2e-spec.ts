@@ -1,6 +1,6 @@
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { KeyPoolService } from '../src/key-pool/key-pool.service';
 import { loadSearchResponse } from './fixtures/load';
 import type { TestApp } from './helpers';
@@ -112,6 +112,9 @@ describe('Key pool', () => {
     await t.app.close();
     server.close();
   });
+  afterEach(() => {
+    server.resetHandlers();
+  });
   beforeEach(async () => {
     calls.length = 0;
     creditsLeft = 766;
@@ -184,6 +187,40 @@ describe('Key pool', () => {
     await t.prisma.poolKey.updateMany({ data: { used: 10 } });
     const res = await t.asUser(SYNC, { pageSize: 25, maxPages: 1 });
     expect(res.errors?.[0]?.extensions?.['apiCode']).toBe('POOL_LIMIT_REACHED');
+  });
+
+  it('sets credits aside first, so imports started together cannot pass the limit', async () => {
+    await addKeys('jp_pool_one_1111');
+    await t.asUser(REQUEST);
+    await t.gql('mutation { updateAppSettings(input: { poolKeyLimit: 10 }) { poolKeyLimit } }');
+
+    const both = await Promise.all([
+      t.asUser(SYNC, { pageSize: 25, maxPages: 1 }),
+      t.asUser(SYNC, { pageSize: 25, maxPages: 1 }),
+    ]);
+
+    const codes = both.map((res) => res.errors?.[0]?.extensions?.['apiCode'] ?? 'OK').sort();
+    expect(codes).toEqual(['OK', 'POOL_LIMIT_REACHED']);
+    // Only what was really spent stays counted: 3 credits, not the 10 set aside.
+    expect((await t.asUser(MINE)).data).toMatchObject({ myPoolKey: { used: 3 } });
+  });
+
+  it('counts the credits of an import that fails halfway', async () => {
+    await addKeys('jp_pool_one_1111');
+    await t.asUser(REQUEST);
+    let page = 0;
+    server.use(
+      http.post(`${JOBHUNTER_URL}/jobs/search`, () => {
+        page += 1;
+        if (page > 1) return HttpResponse.json({ error: 'down' }, { status: 500 });
+        const first = loadSearchResponse();
+        first.metadata.next_cursor = 'next';
+        return HttpResponse.json(first);
+      }),
+    );
+
+    expect((await t.asUser(SYNC, { pageSize: 25, maxPages: 3 })).errors).toBeDefined();
+    expect((await t.asUser(MINE)).data).toMatchObject({ myPoolKey: { used: 3 } });
   });
 
   it('tells the holder when the key runs empty', async () => {
@@ -362,6 +399,28 @@ describe('Key pool', () => {
       await t.prisma.poolKey.updateMany({ where: { userId: id }, data: { userId: null } });
       await t.prisma.keyRequest.create({ data: { userId: id, status: 'PENDING' } });
       expect((await t.gql<Pool>(POOL)).data?.keyPool.requests).toHaveLength(1);
+    });
+
+    it('stops giving keys by themselves once 10 went out in a day', async () => {
+      await addKeys('jp_pool_one_1111');
+      // 10 keys already went out by themselves today (to fake accounts, say).
+      await t.prisma.keyRequest.createMany({
+        data: Array.from({ length: 10 }, () => ({
+          userId: 1,
+          status: 'APPROVED' as const,
+          auto: true,
+          decidedAt: new Date(),
+        })),
+      });
+      const id = await signUp('eleventh@example.com');
+      expect(await lentTo(id)).toBe(0);
+      expect((await t.gql<Pool>(POOL)).data?.keyPool.free).toBe(1);
+
+      // A day later there is room again.
+      await t.prisma.keyRequest.updateMany({
+        data: { decidedAt: new Date(Date.now() - 25 * 60 * 60 * 1000) },
+      });
+      expect(await lentTo(await signUp('next-day@example.com'))).toBe(1);
     });
 
     it('signs up without a key when none is free or auto-approve is off', async () => {

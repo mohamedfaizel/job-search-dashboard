@@ -8,6 +8,8 @@ import type { Role } from '../generated/prisma/client';
 export interface SessionUser {
   id: number;
   role: Role;
+  /** Which login (Session row) the cookie belongs to; logging out deletes it. */
+  sid?: string;
 }
 
 export const IS_PUBLIC = 'isPublic';

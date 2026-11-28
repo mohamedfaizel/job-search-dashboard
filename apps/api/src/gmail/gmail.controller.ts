@@ -55,20 +55,27 @@ export class GmailController {
     );
   }
 
-  /** Public because Google, not your browser app, calls it; the signed state proves who you are. */
+  /**
+   * Public so a missing login lands on Settings with an error, not a bare 401. Google sends your
+   * browser here, so your login cookie comes along: it must belong to the same person as the
+   * signed state. Otherwise someone could send you their own connect link and, once you said yes
+   * at Google, get your mail on their account.
+   */
   @Public()
   @Get('callback')
   async callback(
+    @CurrentUser() user: SessionUser | undefined,
     @Query('code') code: string | undefined,
     @Query('state') state: string | undefined,
     @Query('error') error: string | undefined,
     @Res() res: Response,
   ): Promise<void> {
-    res.redirect(await this.finish(code, state, error));
+    res.redirect(await this.finish(user?.id, code, state, error));
   }
 
   /** Where to send the browser afterwards: Settings > Gmail, with the result in the address. */
   private async finish(
+    loggedIn: number | undefined,
     code: string | undefined,
     state: string | undefined,
     error: string | undefined,
@@ -76,7 +83,7 @@ export class GmailController {
     const what = state?.startsWith(CALENDAR) ? 'calendar' : 'gmail';
     const signed = what === 'calendar' ? state?.slice(CALENDAR.length) : state;
     const userId = signed ? readState(signed, this.secret) : null;
-    if (userId === null) return this.back('error', what);
+    if (userId === null || userId !== loggedIn) return this.back('error', what);
     if (error || !code) return this.back('denied', what);
     try {
       const { email, refreshToken } = await this.client.exchangeCode(code);

@@ -84,9 +84,9 @@ describe('AuthLimits', () => {
     expect(code(() => limits.logIn('1.2.3.4', 'new@example.com'))).toBe('TOO_MANY_TRIES');
   });
 
-  it('allows 10 sign-ups an hour per address', () => {
+  it('allows 3 sign-ups an hour per address', () => {
     const limits = new AuthLimits(true, () => 0);
-    for (let i = 0; i < 10; i++) limits.signUp('1.2.3.4');
+    for (let i = 0; i < 3; i++) limits.signUp('1.2.3.4');
     expect(
       code(() => {
         limits.signUp('1.2.3.4');

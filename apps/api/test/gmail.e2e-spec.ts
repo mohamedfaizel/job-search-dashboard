@@ -84,6 +84,7 @@ describe('Gmail suggestions', () => {
       .mockResolvedValueOnce({ email, refreshToken: `refresh-${email}` });
     const res = await request(t.server)
       .get('/gmail/callback')
+      .set('Cookie', t.cookieFor(userId === 1 ? 'ADMIN' : 'USER'))
       .query({ code: 'abc', state: makeState(userId, KEY) });
     callback.mockClear();
     return res;
@@ -142,6 +143,7 @@ describe('Gmail suggestions', () => {
     });
     const again = await request(t.server)
       .get('/gmail/callback')
+      .set('Cookie', t.cookieFor('USER'))
       .query({ code: 'abc', state: makeState(2, KEY) });
     expect(again.headers['location']).toBe('http://web.test/settings?gmail=connected');
 
@@ -151,8 +153,27 @@ describe('Gmail suggestions', () => {
     });
     const fresh = await request(t.server)
       .get('/gmail/callback')
+      .set('Cookie', t.cookieFor('USER'))
       .query({ code: 'abc', state: makeState(2, KEY) });
     expect(fresh.headers['location']).toBe('http://web.test/settings?gmail=error');
+  });
+
+  it("never puts your mail on someone else's account, even with their valid link", async () => {
+    // The user (id 2) started "Connect Gmail" and sent the Google link to the admin (id 1).
+    vi.spyOn(client, 'exchangeCode').mockResolvedValue({
+      email: 'victim@gmail.com',
+      refreshToken: 'refresh-victim',
+    });
+    const otherPerson = await request(t.server)
+      .get('/gmail/callback')
+      .set('Cookie', t.cookieFor('ADMIN'))
+      .query({ code: 'abc', state: makeState(2, KEY) });
+    expect(otherPerson.headers['location']).toBe('http://web.test/settings?gmail=error');
+    const loggedOut = await request(t.server)
+      .get('/gmail/callback')
+      .query({ code: 'abc', state: makeState(2, KEY) });
+    expect(loggedOut.headers['location']).toBe('http://web.test/settings?gmail=error');
+    expect(await t.prisma.gmailAccount.count()).toBe(0);
   });
 
   it('rejects a callback with a bad state, a denial, or a failed exchange', async () => {
@@ -160,11 +181,13 @@ describe('Gmail suggestions', () => {
     expect(bad.headers['location']).toBe('http://web.test/settings?gmail=error');
     const denied = await request(t.server)
       .get('/gmail/callback')
+      .set('Cookie', t.cookieFor('USER'))
       .query({ error: 'access_denied', state: makeState(2, KEY) });
     expect(denied.headers['location']).toBe('http://web.test/settings?gmail=denied');
     vi.spyOn(client, 'exchangeCode').mockRejectedValueOnce(new Error('boom'));
     const failed = await request(t.server)
       .get('/gmail/callback')
+      .set('Cookie', t.cookieFor('USER'))
       .query({ code: 'x', state: makeState(2, KEY) });
     expect(failed.headers['location']).toBe('http://web.test/settings?gmail=error');
     expect(await t.prisma.gmailAccount.count()).toBe(0);
