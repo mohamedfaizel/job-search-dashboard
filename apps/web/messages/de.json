@@ -2558,7 +2558,6 @@
     "back": "Zurück",
     "key": {
       "title": "1. Dein Job-Daten-Schlüssel",
-      "intro": "Job Search Hunter findet Jobs mit einem JobHunter-Token. Neue Konten bekommen oft sofort eins aus dem gemeinsamen Pool. Wenn nicht, frag danach oder füge dein eigenes ein. Es bleibt privat in deinem Konto.",
       "where": "Noch kein Token? Registriere dich mit deiner eigenen E-Mail und kopiere deinen API-Schlüssel (er beginnt mit jp_).",
       "whereLink": "Token hier holen"
     },

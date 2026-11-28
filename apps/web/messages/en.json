@@ -2558,7 +2558,6 @@
     "back": "Back",
     "key": {
       "title": "1. Your job data key",
-      "intro": "Job Search Hunter finds jobs with a JobHunter token. New accounts often get one from the shared pool right away. If not, ask for one or paste your own. It stays private to your account.",
       "where": "No token yet? Sign up with your own email, then copy your API key (it starts with jp_).",
       "whereLink": "Get your token here"
     },

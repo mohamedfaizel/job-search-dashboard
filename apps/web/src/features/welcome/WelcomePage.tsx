@@ -106,7 +106,6 @@ export function WelcomePage() {
         <div className="space-y-4">
           <div className="space-y-1">
             <h2 className="text-lg font-semibold text-slate-900">{t('key.title')}</h2>
-            <p className="text-sm text-slate-600">{t('key.intro')}</p>
             <p className="text-sm text-slate-600">
               {t('key.where')}{' '}
               <a
