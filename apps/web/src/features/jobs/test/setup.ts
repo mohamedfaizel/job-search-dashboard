@@ -10,6 +10,7 @@ import {
   applyQueue,
   kitRun,
   kitRunChange,
+  alertSkipped,
   hiddenIds,
   interviewPrep,
   interviewAt,
@@ -41,6 +42,7 @@ afterEach(() => {
   server.resetHandlers();
   requests.length = 0;
   hiddenIds.clear();
+  alertSkipped.count = 0;
   applications.length = 0;
   funnel.current = null;
   trust.clear();

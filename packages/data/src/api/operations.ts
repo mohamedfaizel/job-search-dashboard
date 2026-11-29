@@ -1182,6 +1182,7 @@ export const NOTIFICATIONS = /* GraphQL */ `
         refId
         hidden
         kept
+        mails
         undone
         failed
         belowTarget
@@ -1936,4 +1937,44 @@ export const REPLY_MESSAGE = /* GraphQL */ `
     }
   }
   ${MESSAGE_FIELDS}
+`;
+
+export const ALERT_JOBS = /* GraphQL */ `
+  query AlertJobs {
+    alertJobs {
+      on
+      skipped
+      checkedAt
+      senders {
+        board
+        name
+        on
+        jobs
+      }
+    }
+  }
+`;
+
+export const SET_ALERT_JOBS = /* GraphQL */ `
+  mutation SetAlertJobs($on: Boolean!) {
+    setAlertJobs(on: $on)
+  }
+`;
+
+export const SET_ALERT_SENDER = /* GraphQL */ `
+  mutation SetAlertSender($board: String!, $on: Boolean!) {
+    setAlertSender(board: $board, on: $on)
+  }
+`;
+
+export const CHECK_ALERT_EMAILS = /* GraphQL */ `
+  mutation CheckAlertEmails {
+    checkAlertEmails {
+      mails
+      added
+      completed
+      skipped
+      warnings
+    }
+  }
 `;

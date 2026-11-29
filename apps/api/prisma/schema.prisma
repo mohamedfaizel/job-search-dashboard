@@ -24,6 +24,8 @@ enum JobSource {
   ADZUNA
   /// Arbeitnow's open job board API (Berlin, no key).
   ARBEITNOW
+  /// Read from a job alert email in the user's connected Gmail (StepStone, LinkedIn, Indeed...).
+  EMAIL_ALERT
 }
 
 /// Where a saved search or import looks for jobs.
@@ -286,6 +288,10 @@ model Profile {
   weeklySentAt        DateTime?
   /// Gmail moves a job by itself when an email is clearly a rejection or an interview invitation.
   mailAutoStatus      Boolean   @default(true)
+  /// Add the jobs in job alert emails (StepStone, LinkedIn, Indeed, XING...) to Job posts.
+  alertJobs           Boolean   @default(false)
+  /// Alert senders the user switched off, by board id (e.g. "linkedin").
+  alertSendersOff     String[]  @default([])
   /// Your own fields for anything else forms ask: [{ "label": "Xing", "value": "…" }].
   customFields        Json      @default("[]")
   updatedAt           DateTime  @updatedAt
@@ -472,13 +478,17 @@ model TailoredResume {
 }
 
 model Company {
-  id        Int      @id @default(autoincrement())
-  name      String   @unique
-  domain    String?
-  logoUrl   String?
-  jobs      Job[]
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id             Int       @id @default(autoincrement())
+  name           String    @unique
+  domain         String?
+  logoUrl        String?
+  /// The company's own career page found for it, "ats:slug" (e.g. "greenhouse:acme"), or ""
+  /// when none was found. Null until it has been looked for.
+  board          String?
+  boardCheckedAt DateTime?
+  jobs           Job[]
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
 }
 
 model Job {
@@ -607,6 +617,9 @@ model HiddenJob {
   job      Job      @relation(fields: [jobId], references: [id], onDelete: Cascade)
   jobId    String
   hiddenAt DateTime @default(now())
+  /// Why the app hid it by itself: a rule code such as "EXCLUDED_TITLE" or "GERMAN_LEVEL".
+  /// Null when the user hid it. Jobs hidden by a rule are removed after 30 days.
+  reason   String?
 
   /// One row per user and job, so hiding twice does nothing.
   @@id([userId, jobId])
@@ -888,17 +901,19 @@ enum SuggestionState {
 
 /// A Gmail account one user connected (read-only). A user can connect several.
 model GmailAccount {
-  id           Int              @id @default(autoincrement())
-  user         User             @relation(fields: [userId], references: [id], onDelete: Cascade)
-  userId       Int
-  email        String
+  id              Int              @id @default(autoincrement())
+  user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId          Int
+  email           String
   /// Encrypted with AES-256-GCM (gmail/token-crypto.ts). Never returned by the API.
-  refreshToken String
-  connectedAt  DateTime         @default(now())
-  lastSyncAt   DateTime?
+  refreshToken    String
+  connectedAt     DateTime         @default(now())
+  lastSyncAt      DateTime?
   /// Why the last check failed (for example "access was revoked"), or null when it worked.
-  lastError    String?
-  suggestions  MailSuggestion[]
+  lastError       String?
+  /// When job alert emails were last read, so each run only reads new ones.
+  alertsCheckedAt DateTime?
+  suggestions     MailSuggestion[]
 
   @@unique([userId, email])
 }

@@ -33,6 +33,8 @@ export const requests: { operation: string; variables: Record<string, unknown> }
 
 /** Ids of the jobs the test user has hidden, so hiding works like the real API. */
 export const hiddenIds = new Set<string>();
+/** Jobs from alert emails that your rules skipped, in the current test. */
+export const alertSkipped = { count: 0 };
 
 /** The test user's tracker. Tests fill it; status changes update it like the real API. */
 export const applications: Application[] = [];
@@ -738,6 +740,18 @@ const handlers = [
     requests.push({ operation: 'RecalculateFit', variables: {} });
     return HttpResponse.json({ data: { recalculateFit: JOBS.length } });
   }),
+  api.query('AlertJobs', () =>
+    HttpResponse.json({
+      data: {
+        alertJobs: {
+          on: alertSkipped.count > 0,
+          skipped: alertSkipped.count,
+          checkedAt: null,
+          senders: [],
+        },
+      },
+    }),
+  ),
   api.query('HiddenJobCount', () =>
     HttpResponse.json({ data: { hiddenJobCount: hiddenIds.size } }),
   ),

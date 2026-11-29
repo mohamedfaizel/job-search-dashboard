@@ -47,6 +47,8 @@ export interface NotificationData {
   currency?: string;
   /** KITS_FAILED (or a run that stopped early): NO_KEY, KEY_REFUSED, NO_RESUME, NONE_WRITTEN. */
   reason?: string;
+  /** ALERT_JOBS: how many job alert emails the run read. */
+  mails?: number;
   /** MAIL_AUTO: the emails (MailSuggestion ids) whose moves Undo takes back. */
   mailIds?: number[];
   /** BRIEFING: what the morning briefing counted. */
@@ -77,6 +79,7 @@ function toModel(row: {
     refId: data.refId ?? null,
     hidden: data.hidden ?? 0,
     kept: data.kept ?? 0,
+    mails: data.mails ?? 0,
     undone: data.undone ?? false,
     briefing: data.briefing ?? null,
     weekly: data.weekly ?? null,

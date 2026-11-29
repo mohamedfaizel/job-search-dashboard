@@ -456,7 +456,18 @@
       },
       "auto": "Stellen selbst verschieben, wenn eine E-Mail eindeutig ist",
       "autoHint": "Eine eindeutige Absage setzt die Stelle auf Abgesagt, eine eindeutige Einladung auf Im Gespräch. Die Glocke sagt es dir, mit Rückgängig. Alles Unklare wartet auf deine Antwort.",
-      "autoSaved": "Gespeichert."
+      "autoSaved": "Gespeichert.",
+      "alerts": "Jobs aus Job-Alert-E-Mails hinzufügen",
+      "alertsHint": "Liest stündlich die Job-Alerts, die StepStone, LinkedIn, Indeed und andere dir mailen. Jeder Job bekommt seine volle Anzeige aus einer kostenlosen Quelle (Karriereseite der Firma, Arbeitsagentur, Arbeitnow oder Adzuna mit deinem Schlüssel). Jobs, die die Regeln deiner gespeicherten Suchen nicht erfüllen, warten 30 Tage unter Ausgeblendet.",
+      "alertSenders": "Alert-Absender",
+      "alertSendersHint": "Hake die Jobbörsen an, deren Alert-E-Mails gelesen werden. Die Zahl sagt, wie viele deiner Jobs von dort kamen.",
+      "alertSender": "{name} · {count}",
+      "alertSenderLabel": "Alert-E-Mails von {name} lesen",
+      "alertsCheck": "Alert-E-Mails jetzt prüfen",
+      "alertsChecking": "Wird geprüft…",
+      "alertsChecked": "{mails, plural, =0 {Keine neuen Alert-E-Mails.} one {1 Alert-E-Mail:} other {# Alert-E-Mails:}} {added, plural, =0 {} one {1 Job hinzugefügt,} other {# Jobs hinzugefügt,}} {completed} vollständig, {skipped} von deinen Regeln übersprungen.",
+      "alertsLastChecked": "Zuletzt gelesen {date}",
+      "alertsReadOnly": "Nur lesen, wie alles hier: keine neue Berechtigung, und keine E-Mail wird markiert, verschoben oder gelöscht. Die App öffnet nie die Seiten der Jobbörsen, auf die die E-Mails verlinken."
     },
     "matcher": {
       "intro": "Bewertet jede Stelle anhand deines Lebenslaufs (ATS-Wert) und schreibt eine angepasste Version.",
@@ -1221,7 +1232,8 @@
       "viaJSearch": "JSearch über {provider}",
       "jsearch": "JSearch",
       "byAdzuna": "Jobs von Adzuna",
-      "alsoOn": "Auch auf {board} gefunden. Einmal gespeichert."
+      "alsoOn": "Auch auf {board} gefunden. Einmal gespeichert.",
+      "fromAlert": "Aus deiner {board}-Job-Alert-E-Mail"
     },
     "queue": {
       "heading": "Bewerbungsliste ({count})",
@@ -1962,7 +1974,9 @@
       "chatHint": "KI-Chat: du fügst einen Prompt in Claude, ChatGPT oder einen anderen KI-Chat ein",
       "openSettings": "Einstellungen › API-Schlüssel öffnen ↗"
     },
-    "infoLabel": "Über diese Seite"
+    "infoLabel": "Über diese Seite",
+    "skippedChip": "Von deinen Regeln übersprungen · {count}",
+    "skippedHint": "Jobs aus deinen Alert-E-Mails, die die Regeln deiner gespeicherten Suchen nicht erfüllen (Ausschlusswörter, Deutschniveau). Sie warten 30 Tage unter Ausgeblendet, falls eine Regel zu streng war."
   },
   "Tracker": {
     "title": "Tracker",
@@ -2544,6 +2558,7 @@
     "AUTOPILOT_LIMITS": "Der Fit-Wert zum Ausblenden muss unter dem Fit-Wert für die Bewerbungsliste liegen.",
     "KITS_NOTHING_TO_WRITE": "Jeder Job auf deiner Bewerbungsliste hat schon ein Kit.",
     "KITS_QUEUE_EMPTY": "Nichts zu schreiben: Deine Bewerbungsliste ist leer. Setze zuerst unter Meine Jobs Jobs darauf.",
+    "UNKNOWN_ALERT_SENDER": "Die Job-Alert-E-Mails dieser Jobbörse können nicht gelesen werden.",
     "KIT_PARTS_EMPTY": "Wähle mindestens einen Teil, den Claude schreibt: Lebenslauf, Anschreiben oder Formularantworten.",
     "PUSH_TOKEN_INVALID": "Das Handy hat einen unbekannten Push-Token gesendet. Aktualisiere die Handy-App.",
     "JSEARCH_KEY_MISSING": "Füge zuerst deinen JSearch-Schlüssel in Einstellungen › API-Schlüssel hinzu.",
@@ -2624,7 +2639,10 @@
     "kitsUsedMaster": "{count, plural, one {# nutzte} other {# nutzten}} deinen Master-Lebenslauf unverändert (er passte schon).",
     "keyWait": "Token-Anfrage erhalten. Bitte komm in etwa {count} Stunden wieder: dann ist dein Schlüssel von selbst eingetragen.",
     "jsearchLow": "JSearch: nur noch {count, plural, one {1 Anfrage} other {# Anfragen}} diesen Monat.",
-    "jsearchLimit": "Dein JSearch-Monatslimit ist aufgebraucht. JSearch-Suchen warten bis zum nächsten Monat."
+    "jsearchLimit": "Dein JSearch-Monatslimit ist aufgebraucht. JSearch-Suchen warten bis zum nächsten Monat.",
+    "alertJobs": "✉ {count, plural, one {# Job} other {# Jobs}} aus {mails, plural, one {# Alert-E-Mail} other {# Alert-E-Mails}}",
+    "alertJobsHint": "{kept} vollständig · {hidden} von deinen Regeln übersprungen",
+    "openJobs": "Jobanzeigen öffnen"
   },
   "Welcome": {
     "title": "Willkommen, {name}!",

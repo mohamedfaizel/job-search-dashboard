@@ -71,6 +71,13 @@ export {
   useSyncGmail,
 } from './api/gmail';
 export {
+  alertJobsKey,
+  useAlertJobs,
+  useCheckAlertEmails,
+  useSetAlertJobs,
+  useSetAlertSender,
+} from './api/alertJobs';
+export {
   apiKeysKey,
   useDeleteApiKey,
   useMyApiKeys,

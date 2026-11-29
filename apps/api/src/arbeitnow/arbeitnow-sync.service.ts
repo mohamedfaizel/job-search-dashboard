@@ -70,7 +70,8 @@ export class ArbeitnowSyncService {
     return result;
   }
 
-  private async page(page: number): Promise<ArbeitnowPage> {
+  /** One page of the board, newest first. Also read by the job alert completer. */
+  async page(page: number): Promise<ArbeitnowPage> {
     const res = await fetch(`${API}?page=${page}`, {
       headers: { Accept: 'application/json' },
       signal: AbortSignal.timeout(30_000),

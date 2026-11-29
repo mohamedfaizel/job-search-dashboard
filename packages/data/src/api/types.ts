@@ -21,7 +21,15 @@ export const APPLICATION_STATUSES = [
 export type ApplicationStatus = (typeof APPLICATION_STATUSES)[number];
 
 export type JobSource =
-  'JOBHUNTER' | 'MANUAL' | 'ARBEITSAGENTUR' | 'COMPANY_BOARD' | 'JSEARCH' | 'ADZUNA' | 'ARBEITNOW';
+  | 'JOBHUNTER'
+  | 'MANUAL'
+  | 'ARBEITSAGENTUR'
+  | 'COMPANY_BOARD'
+  | 'JSEARCH'
+  | 'ADZUNA'
+  | 'ARBEITNOW'
+  /** Read from a job alert email in your Gmail (StepStone, LinkedIn, Indeed…). */
+  | 'EMAIL_ALERT';
 
 export type JobSortField =
   'POSTED_AT' | 'TITLE' | 'COMPANY' | 'SENIORITY' | 'CITY' | 'SALARY' | 'WORKPLACE' | 'FIT';
@@ -984,6 +992,8 @@ export interface AppNotification {
   /** AUTOPILOT: `count` jobs queued, `hidden` hidden, `kept` left on Job posts. */
   hidden: number;
   kept: number;
+  /** ALERT_JOBS: job alert emails read (`count` jobs added, `kept` completed, `hidden` skipped). */
+  mails: number;
   /** AUTOPILOT: you pressed Undo. */
   undone: boolean;
   /** KITS_READY / KITS_FAILED: kits that could not be written. */
@@ -1498,4 +1508,31 @@ export interface AdminConversation {
   lastAt: string;
   /** Messages from the user no admin has opened yet. */
   unread: number;
+}
+
+/** One board whose job alert emails the app reads. */
+export interface AlertSender {
+  board: string;
+  name: string;
+  on: boolean;
+  /** Jobs on your list from its alert emails. */
+  jobs: number;
+}
+
+/** Settings › Gmail: jobs from your job alert emails. */
+export interface AlertJobs {
+  on: boolean;
+  senders: AlertSender[];
+  /** Jobs your rules skipped, waiting under Hidden for 30 days. */
+  skipped: number;
+  checkedAt: string | null;
+}
+
+/** What "Check alert emails now" did. */
+export interface AlertRun {
+  mails: number;
+  added: number;
+  completed: number;
+  skipped: number;
+  warnings: string[];
 }

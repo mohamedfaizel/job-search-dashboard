@@ -1,5 +1,6 @@
 import '@testing-library/jest-dom/vitest';
 import {
+  alertJobs,
   apiKeys,
   poolKey,
   gmail,
@@ -39,6 +40,7 @@ afterEach(() => {
   savedAnswers.length = 0;
   stories.length = 0;
   Object.assign(gmail, { configured: true, accounts: [], found: 0, calendar: null });
+  Object.assign(alertJobs, { on: false, skipped: 0, checkedAt: null, off: [] });
   window.history.replaceState(null, '', '/');
   wordTemplate.current = null;
   myDesign.current = null;

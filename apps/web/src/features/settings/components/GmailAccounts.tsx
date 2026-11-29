@@ -9,6 +9,7 @@ import {
 import { useFormatter, useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { useErrorText } from '../../../i18n/useErrorText';
+import { AlertJobsSettings } from './AlertJobsSettings';
 
 const RESULTS = ['connected', 'denied', 'error', 'not-configured'] as const;
 type Result = (typeof RESULTS)[number];
@@ -138,6 +139,7 @@ export function GmailAccounts() {
         </>
       )}
       {accounts.length > 0 && <AutoStatus />}
+      {accounts.length > 0 && <AlertJobsSettings />}
       <p className="text-xs text-slate-600">{t('privacy')}</p>
     </section>
   );

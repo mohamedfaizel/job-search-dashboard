@@ -7,6 +7,7 @@ import { location, router } from '@/test/navigation';
 import { JobsDashboard } from './JobsDashboard';
 import { JOBS, makeJob } from './test/fixtures';
 import {
+  alertSkipped,
   api,
   applications,
   applyQueue,
@@ -321,6 +322,32 @@ describe('JobsDashboard', () => {
     expect(screen.getByTitle('Also found on Arbeitnow. Saved once.')).toHaveTextContent(
       '+ Arbeitnow',
     );
+  });
+
+  it('tags jobs from job alert emails with the board that sent the alert', async () => {
+    server.use(
+      api.query('JobsPage', () =>
+        HttpResponse.json({
+          data: {
+            jobsPage: {
+              items: [
+                makeJob({ source: 'EMAIL_ALERT', provider: 'stepstone', alsoOn: ['greenhouse'] }),
+              ],
+              total: 1,
+              page: 1,
+              pageSize: 25,
+            },
+          },
+        }),
+      ),
+    );
+    localStorage.setItem('jobsearch.dashboard.columns', JSON.stringify({ provider: true }));
+    renderDashboard();
+
+    expect(await screen.findByTitle('From your StepStone job alert email')).toHaveTextContent(
+      '✉ StepStone',
+    );
+    expect(screen.getByText('+ Greenhouse')).toBeInTheDocument();
   });
 
   it('shows the Apply kit score next to Fit, for jobs with a saved Claude reply', async () => {
@@ -855,6 +882,23 @@ describe('JobsDashboard', () => {
       await screen.findByRole('button', { name: 'Senior Frontend Engineer' }),
     ).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'My Jobs' })).toBeInTheDocument();
+  });
+
+  it('opens Hidden jobs from the "Skipped by your rules" chip', async () => {
+    alertSkipped.count = 3;
+    const user = userEvent.setup();
+    renderDashboard();
+    const chip = await screen.findByRole('button', { name: 'Skipped by your rules · 3' });
+    expect(chip).toHaveAttribute('title', expect.stringContaining('30 days'));
+    await user.click(chip);
+    expect(screen.getByRole('heading', { name: 'Hidden jobs' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Skipped by your rules/ })).not.toBeInTheDocument();
+  });
+
+  it('shows no "Skipped" chip when nothing was skipped', async () => {
+    renderDashboard();
+    expect(await screen.findByRole('button', { name: 'Backend Developer' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Skipped by your rules/ })).not.toBeInTheDocument();
   });
 
   it('undoes a hide', async () => {

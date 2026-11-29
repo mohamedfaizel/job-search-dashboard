@@ -105,6 +105,26 @@ const ADZUNA_HOME = 'https://www.adzuna.de';
  * Where the job was posted; a JSearch job says "JSearch via LinkedIn", an Adzuna job links to
  * Adzuna. "+ Arbeitnow" when the same job was also found on another board.
  */
+/** How the boards that send job alert emails write their own names. */
+const ALERT_BOARD_NAMES: Record<string, string> = {
+  stepstone: 'StepStone',
+  linkedin: 'LinkedIn',
+  indeed: 'Indeed',
+  xing: 'XING',
+  glassdoor: 'Glassdoor',
+};
+
+/** "✉ StepStone": a job read from one of your job alert emails. */
+function AlertTag({ board }: { board: string }) {
+  const t = useTranslations('Jobs.row');
+  return (
+    <span title={t('fromAlert', { board })}>
+      <span aria-hidden="true">✉ </span>
+      {board}
+    </span>
+  );
+}
+
 function ProviderCell({
   provider,
   source,
@@ -134,6 +154,8 @@ function ProviderCell({
       >
         {t('byAdzuna')}
       </a>
+    ) : source === 'EMAIL_ALERT' ? (
+      <AlertTag board={ALERT_BOARD_NAMES[provider ?? ''] ?? capitalize(provider ?? '')} />
     ) : provider ? (
       capitalize(provider)
     ) : null;

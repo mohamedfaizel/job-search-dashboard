@@ -81,6 +81,44 @@ enum AiProvider {
   OPENAI
 }
 
+type AlertJobsModel {
+  checkedAt: DateTime
+
+  """Settings › Gmail: add the jobs in job alert emails to Job posts"""
+  on: Boolean!
+  senders: [AlertSenderModel!]!
+
+  """Jobs your rules skipped, waiting under Hidden for 30 days"""
+  skipped: Int!
+}
+
+type AlertRunModel {
+  """Jobs new on your list"""
+  added: Int!
+
+  """Jobs given their full ad from a free source"""
+  completed: Int!
+  mails: Int!
+
+  """Jobs your rules skipped"""
+  skipped: Int!
+  warnings: [String!]!
+}
+
+type AlertSenderModel {
+  """
+  Our id for the board, e.g. "stepstone"
+  """
+  board: String!
+
+  """Jobs on your list that came from its alert emails"""
+  jobs: Int!
+  name: String!
+
+  """False when you switched this board's alert emails off"""
+  on: Boolean!
+}
+
 type ApiKey {
   """JobHunter credits left, as it last said."""
   credits: Int
@@ -89,14 +127,25 @@ type ApiKey {
   """The last 4 characters, e.g. "a9F2"."""
   last4: String!
 
+  """JSearch: the monthly limit is used up; searches wait for next month."""
+  limitReached: Boolean!
+
   """The AI model to use with this key."""
   model: String
+
+  """JSearch: requests a month your plan allows (200 until you change it)."""
+  monthlyLimit: Int
   updatedAt: DateTime!
+
+  """JSearch: requests this app made with the key this month."""
+  usedThisMonth: Int
 }
 
 enum ApiKeyKind {
+  ADZUNA
   ANTHROPIC
   JOBHUNTER
+  JSEARCH
   OPENAI
 }
 
@@ -123,6 +172,9 @@ type AppSettings {
 
   """Key pool: credits each user may spend with a lent key"""
   poolKeyLimit: Int!
+
+  """Key pool: hours a user waits before the key is given (0 = at once)"""
+  poolWaitHours: Int!
 
   """SCHEDULER_ENABLED=false in .env keeps the scheduler off anyway"""
   schedulerOffInEnv: Boolean!
@@ -587,12 +639,15 @@ type ImportDayModel {
 }
 
 """
-Where an import looks for jobs. ARBEITSAGENTUR (Germany only) and COMPANY_BOARDS (Greenhouse, Lever, Ashby) are free.
+Where an import looks for jobs. ARBEITSAGENTUR (Germany only) and COMPANY_BOARDS (Greenhouse, Lever, Ashby, Personio, SmartRecruiters, Recruitee) cost no credits. JSEARCH (Google for Jobs) uses your own JSearch key, 1 request per 10 jobs. ADZUNA uses your own Adzuna key, 1 call per title. ARBEITNOW is an open Berlin job board, free.
 """
 enum ImportSource {
+  ADZUNA
+  ARBEITNOW
   ARBEITSAGENTUR
   COMPANY_BOARDS
   JOBHUNTER
+  JSEARCH
 }
 
 input ImproveLetterInput {
@@ -656,6 +711,11 @@ enum InviteState {
 }
 
 type Job {
+  """
+  Other boards the same job was found on, e.g. ["adzuna", "arbeitsagentur"]
+  """
+  alsoOn: [String!]!
+
   """
   Where you are with this job. Each user has their own; NONE until you act.
   """
@@ -1153,9 +1213,13 @@ input JobSortInput {
 }
 
 enum JobSource {
+  ADZUNA
+  ARBEITNOW
   ARBEITSAGENTUR
   COMPANY_BOARD
+  EMAIL_ALERT
   JOBHUNTER
+  JSEARCH
   MANUAL
 }
 
@@ -1196,7 +1260,7 @@ enum JobTrustLevel {
 type KeyPool {
   assigned: Int!
 
-  """A user's first request gets a free key at once"""
+  """A user's first request gets a free key by itself, after the wait"""
   autoApprove: Boolean!
   empty: Int!
   free: Int!
@@ -1209,6 +1273,9 @@ type KeyPool {
 
   """Waiting requests, oldest first"""
   requests: [KeyRequest!]!
+
+  """Hours a user waits before the key is given (0 = at once)"""
+  waitHours: Int!
 }
 
 """A user waiting for a key"""
@@ -1392,6 +1459,9 @@ type Mutation {
 
   """Cancels your waiting request"""
   cancelPoolKeyRequest: MyPoolKey!
+
+  """Reads new job alert emails now"""
+  checkAlertEmails: AlertRunModel!
 
   """
   Opens the job's link to see if it is still open. A closed job becomes "expired". Checked in the last 10 minutes: returns the saved answer.
@@ -1618,6 +1688,15 @@ type Mutation {
   """
   setAiProvider(provider: AiProvider!): User!
 
+  """Add the jobs in job alert emails to Job posts, or not"""
+  setAlertJobs(on: Boolean!): Boolean!
+
+  """Read one board's alert emails (true) or not"""
+  setAlertSender(board: String!, on: Boolean!): Boolean!
+
+  """JSearch: sets the requests a month your plan allows. Empty means 200."""
+  setApiKeyLimit(input: SetMonthlyLimitInput!): ApiKey!
+
   """
   Changes the AI model used with a saved key. Empty means the default model.
   """
@@ -1699,7 +1778,7 @@ type Mutation {
   takeBackPoolKey(id: Int!, passOn: Boolean! = false): KeyPool!
 
   """
-  Tries a saved key: JobHunter with a one-job search (at most 1 credit), Claude and OpenAI by listing their models (free).
+  Tries a saved key: JobHunter with a one-job search (at most 1 credit), JSearch with one search (1 request), Adzuna with one search (1 call), Claude and OpenAI by listing their models (free).
   """
   testApiKey(kind: ApiKeyKind!): ApiKeyTest!
 
@@ -1802,6 +1881,11 @@ type MyPoolKey {
   """No key is free right now: a new request joins the waiting list"""
   poolEmpty: Boolean!
 
+  """
+  PENDING: when the server gives you the key by itself. Null: an admin decides
+  """
+  readyAt: DateTime
+
   """When you asked (PENDING, DENIED)"""
   requestedAt: DateTime
   state: PoolKeyState!
@@ -1854,9 +1938,12 @@ type Notification {
   kept: Int!
 
   """
-  NEW_MATCHES: a scheduled search found new jobs that fit you. INTERVIEW_SOON: your interview for jobs[0] is within a day. Key pool: KEY_REQUEST and POOL_LOW (admins), KEY_APPROVED, KEY_DENIED, KEY_EMPTY, KEY_LIMIT, KEY_TAKEN_BACK. MESSAGE_REPLY: an admin (searchName) answered your message. AUTOPILOT: a saved search with Autopilot queued `count` jobs (best in `jobs`), hid `hidden` and left `kept`. KITS_READY: `count` apply kits written with your AI key (first in `jobs`). KITS_FAILED: none written (`reason`). BRIEFING: the morning briefing (`briefing`, best new jobs in `jobs`). MAIL_AUTO: clear employer emails moved `count` jobs (each with its new `status` in `jobs`); Undo with undoMailAuto. WEEKLY_REPORT: the Sunday summary (`weekly`, best good jobs of the week in `jobs`)
+  NEW_MATCHES: a scheduled search found new jobs that fit you. INTERVIEW_SOON: your interview for jobs[0] is within a day. Key pool: KEY_REQUEST and POOL_LOW (admins), KEY_WAIT (asked; the key comes after `count` hours), KEY_APPROVED, KEY_DENIED, KEY_EMPTY, KEY_LIMIT, KEY_TAKEN_BACK. MESSAGE_REPLY: an admin (searchName) answered your message. AUTOPILOT: a saved search with Autopilot queued `count` jobs (best in `jobs`), hid `hidden` and left `kept`. KITS_READY: `count` apply kits written with your AI key (first in `jobs`). KITS_FAILED: none written (`reason`). BRIEFING: the morning briefing (`briefing`, best new jobs in `jobs`). MAIL_AUTO: clear employer emails moved `count` jobs (each with its new `status` in `jobs`); Undo with undoMailAuto. WEEKLY_REPORT: the Sunday summary (`weekly`, best good jobs of the week in `jobs`). ALERT_JOBS: `count` jobs added from `mails` job alert emails, `kept` of them completed with the full ad, `hidden` skipped by your rules
   """
   kind: String!
+
+  """ALERT_JOBS: how many job alert emails were read"""
+  mails: Int!
 
   """When you read it. Null = unread"""
   readAt: DateTime
@@ -2182,6 +2269,9 @@ type Query {
 
   """Every account, oldest first (admins only)"""
   adminUsers: [AdminUserModel!]!
+
+  """Jobs from job alert emails: on/off and senders"""
+  alertJobs: AlertJobsModel!
 
   """Sign-up mode and limits (admins only)"""
   appSettings: AppSettings!
@@ -2548,6 +2638,9 @@ type SavedSearch {
   createdAt: DateTime!
   employmentTypes: [String!]!
   excludeTitles: [String!]!
+
+  """More places one run looks, after `source`"""
+  extraSources: [ImportSource!]!
   id: Int!
 
   """The score at which your master resume is used (80-100)"""
@@ -2626,6 +2719,11 @@ input SavedSearchInput {
   excludeTitles: [String!]
 
   """
+  More places the same search looks in, after `source`, e.g. [ARBEITSAGENTUR, ADZUNA]. Each runs as its own import; one with no key or credits is skipped and named in bySource.
+  """
+  extraSources: [ImportSource!]
+
+  """
   Languages the posting is written in, ISO 639-1 codes, e.g. ["en", "de"]. Unlabelled postings are kept.
   """
   languages: [String!]
@@ -2671,7 +2769,7 @@ input SavedSearchInput {
   skipFluentGerman: Boolean! = false
 
   """
-  Where to look. ARBEITSAGENTUR and COMPANY_BOARDS are free and use titles, locations, job type, remote, age and excludeTitles; COMPANY_BOARDS also needs boards.
+  Where to look. ARBEITSAGENTUR, COMPANY_BOARDS and ARBEITNOW are free and use titles, locations, job type, remote, age and excludeTitles; COMPANY_BOARDS also needs boards. ADZUNA uses your own Adzuna key, 1 call per title.
   """
   source: ImportSource! = JOBHUNTER
 
@@ -2718,6 +2816,13 @@ input SendMessageInput {
   topic: MessageTopic!
 }
 
+input SetMonthlyLimitInput {
+  kind: ApiKeyKind!
+
+  """Requests a month. Empty goes back to 200."""
+  limit: Int
+}
+
 input SetUserDisabledInput {
   disabled: Boolean!
   userId: Int!
@@ -2753,6 +2858,16 @@ enum SignupState {
 enum SortDirection {
   ASC
   DESC
+}
+
+type SourceCount {
+  created: Int!
+  fetched: Int!
+  merged: Int!
+
+  """Why this place was skipped, as an error code, e.g. ADZUNA_KEY_MISSING"""
+  skipped: String
+  source: ImportSource!
 }
 
 """One story of your story bank (STAR): situation, task, action, result"""
@@ -2815,6 +2930,11 @@ input SyncJobsInput {
   excludeTitles: [String!]
 
   """
+  More places the same search looks in, after `source`, e.g. [ARBEITSAGENTUR, ADZUNA]. Each runs as its own import; one with no key or credits is skipped and named in bySource.
+  """
+  extraSources: [ImportSource!]
+
+  """
   Languages the posting is written in, ISO 639-1 codes, e.g. ["en", "de"]. Unlabelled postings are kept.
   """
   languages: [String!]
@@ -2858,7 +2978,7 @@ input SyncJobsInput {
   skipFluentGerman: Boolean! = false
 
   """
-  Where to look. ARBEITSAGENTUR and COMPANY_BOARDS are free and use titles, locations, job type, remote, age and excludeTitles; COMPANY_BOARDS also needs boards.
+  Where to look. ARBEITSAGENTUR, COMPANY_BOARDS and ARBEITNOW are free and use titles, locations, job type, remote, age and excludeTitles; COMPANY_BOARDS also needs boards. ADZUNA uses your own Adzuna key, 1 call per title.
   """
   source: ImportSource! = JOBHUNTER
 
@@ -2867,6 +2987,8 @@ input SyncJobsInput {
 }
 
 type SyncJobsResult {
+  """A saved search that looks in several places: what each place found"""
+  bySource: [SourceCount!]
   created: Int!
 
   """Credits this run used"""
@@ -2879,6 +3001,11 @@ type SyncJobsResult {
 
   """Jobs that were free because they were already paid this month"""
   jobsAlreadyPaid: Int!
+
+  """
+  New postings that were a job already saved from another board (same company, title and city), so kept once
+  """
+  merged: Int
 
   """
   With onlyNew: postings found since this time were asked for. Null on a first run.
@@ -2986,6 +3113,7 @@ input UpdateAppSettingsInput {
   maxSavedSearches: Int
   poolAutoApprove: Boolean
   poolKeyLimit: Int
+  poolWaitHours: Int
   schedulerOn: Boolean
   signupMode: SignupMode
   stillOpenOn: Boolean

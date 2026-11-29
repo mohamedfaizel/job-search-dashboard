@@ -169,6 +169,19 @@ export const gmail: {
   calendar: null,
 };
 
+/** Settings › Gmail › job alert emails, in the current test. */
+export const alertJobs = {
+  on: false,
+  skipped: 0,
+  checkedAt: null as string | null,
+  off: [] as string[],
+};
+
+const ALERT_SENDERS = [
+  { board: 'stepstone', name: 'StepStone', jobs: 9 },
+  { board: 'linkedin', name: 'LinkedIn', jobs: 6 },
+];
+
 /** Keys saved in Settings during the current test. */
 export const apiKeys: ApiKey[] = [];
 
@@ -293,6 +306,41 @@ export const server = setupServer(
     requests.push({ operation: 'DisconnectGoogleCalendar', variables: {} });
     gmail.calendar = null;
     return HttpResponse.json({ data: { disconnectGoogleCalendar: true } });
+  }),
+  api.query('AlertJobs', () =>
+    HttpResponse.json({
+      data: {
+        alertJobs: {
+          on: alertJobs.on,
+          skipped: alertJobs.skipped,
+          checkedAt: alertJobs.checkedAt,
+          senders: ALERT_SENDERS.map((sender) => ({
+            ...sender,
+            on: !alertJobs.off.includes(sender.board),
+          })),
+        },
+      },
+    }),
+  ),
+  api.mutation('SetAlertJobs', ({ variables }) => {
+    requests.push({ operation: 'SetAlertJobs', variables });
+    alertJobs.on = variables['on'] as boolean;
+    return HttpResponse.json({ data: { setAlertJobs: alertJobs.on } });
+  }),
+  api.mutation('SetAlertSender', ({ variables }) => {
+    requests.push({ operation: 'SetAlertSender', variables });
+    const board = variables['board'] as string;
+    alertJobs.off = alertJobs.off.filter((name) => name !== board);
+    if (!variables['on']) alertJobs.off.push(board);
+    return HttpResponse.json({ data: { setAlertSender: variables['on'] } });
+  }),
+  api.mutation('CheckAlertEmails', () => {
+    alertJobs.checkedAt = '2026-11-03T12:00:00.000Z';
+    return HttpResponse.json({
+      data: {
+        checkAlertEmails: { mails: 3, added: 5, completed: 4, skipped: 1, warnings: [] },
+      },
+    });
   }),
   api.query('GmailStatus', () =>
     HttpResponse.json({

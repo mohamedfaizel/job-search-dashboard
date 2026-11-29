@@ -7,6 +7,6 @@ import { CompanyBoardsClient } from './company-boards.client';
 @Module({
   imports: [JobsModule],
   providers: [CompanyBoardsClient, CompanyBoardsSyncService],
-  exports: [CompanyBoardsSyncService],
+  exports: [CompanyBoardsSyncService, CompanyBoardsClient],
 })
 export class CompanyBoardsModule {}
