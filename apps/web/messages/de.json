@@ -1698,19 +1698,8 @@
       "costHint": "Was dieses Kit mit deinem KI-Schlüssel gekostet hat. Ungefähr: Claude rechnet in US-Dollar ab.",
       "usedMaster": "Dein Master-Lebenslauf wird unverändert genutzt: Er erreicht für diesen Job schon {score} %, darum hat Claude nur die anderen Teile geschrieben. Um ihn trotzdem anzupassen, kopiere den Prompt aus Schritt 1 und ersetze diese Antwort."
     },
-    "added": {
-      "label": "Neue Fähigkeiten prüfen",
-      "title": "{count, plural, one {# neue Fähigkeit prüfen} other {# neue Fähigkeiten prüfen}}",
-      "intro": "Gold markiert eine Fähigkeit im neuen Lebenslauf, die nicht unter Meine Fähigkeiten steht. Behalte sie nur, wenn du sie wirklich hast.",
-      "notMine": "Nicht unter Meine Fähigkeiten",
-      "inSentence": "Aus den Fähigkeiten entfernt, aber ein Satz nennt sie noch: Klick auf die Zeile, um sie zu ändern.",
-      "keep": "{skill} behalten",
-      "keepHint": "Behalten: Ich kann das wirklich. Fügt es zu Meine Fähigkeiten hinzu.",
-      "remove": "{skill} entfernen",
-      "removeHint": "Aus diesem Lebenslauf entfernen und neu bewerten"
-    },
     "preview": {
-      "addedMark": "Nicht unter Meine Fähigkeiten: oben bei „neue Fähigkeiten“ prüfen",
+      "addedMark": "Nicht unter Meine Fähigkeiten: nur behalten, wenn du sie wirklich hast",
       "title": "Vorschau und Bearbeiten",
       "unsaved": "Nicht gespeichert",
       "editText": "Als Text bearbeiten",
