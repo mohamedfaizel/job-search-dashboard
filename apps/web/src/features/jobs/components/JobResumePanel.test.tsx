@@ -77,8 +77,7 @@ describe('JobResumePanel', () => {
     expect(downloads).toEqual([]);
   });
 
-  it('marks skills not on My skills in gold, to keep with ✓ or remove with ✕', async () => {
-    const user = userEvent.setup();
+  it('marks skills not on My skills in gold in the preview, with no separate card', async () => {
     jobResume.current = {
       ...SAVED_RESUME,
       text: SAVED_RESUME.text.replace(
@@ -89,27 +88,12 @@ describe('JobResumePanel', () => {
     };
     renderPanel();
 
-    const box = await screen.findByRole('region', { name: 'Added skills to check' });
-    expect(within(box).getByText('2 added skills to check')).toBeVisible();
-    const preview = within(screen.getByRole('region', { name: 'Preview and edit' }));
+    const preview = within(await screen.findByRole('region', { name: 'Preview and edit' }));
     const gold = preview
-      .getAllByTitle('Not on My skills: check it in “added skills” above')
+      .getAllByTitle('Not on My skills: keep it only if you really have it')
       .map((mark) => mark.textContent);
     expect(gold).toEqual(['Storybook', 'Kubernetes']);
-
-    await user.click(within(box).getByRole('button', { name: 'Keep Storybook' }));
-    expect(requests).toContainEqual({
-      operation: 'SetHaveTerm',
-      variables: { jobId: 'job-1', term: 'Storybook', have: true },
-    });
-    await user.click(await within(box).findByRole('button', { name: 'Remove Kubernetes' }));
-    expect(requests).toContainEqual({
-      operation: 'RemoveResumeSkill',
-      variables: { jobId: 'job-1', skill: 'Kubernetes' },
-    });
-    await waitFor(() => {
-      expect(screen.queryByRole('region', { name: 'Added skills to check' })).toBeNull();
-    });
+    expect(screen.queryByRole('region', { name: 'Added skills to check' })).toBeNull();
   });
 
   it('works a missing keyword into the preview: suggestion, rewrite, insert, replace, skip', async () => {
