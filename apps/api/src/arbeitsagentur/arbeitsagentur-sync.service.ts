@@ -131,6 +131,7 @@ export class ArbeitsagenturSyncService {
       const saved = await this.save(wanted, options.userId);
       result.created += saved.created;
       result.updated += saved.updated;
+      result.merged = (result.merged ?? 0) + saved.merged;
       detailsFailed += saved.detailsFailed;
 
       const morePages = page * size < total && listings.length > 0;
@@ -200,8 +201,8 @@ export class ArbeitsagenturSyncService {
   private async save(
     listings: Parameters<typeof mapArbeitsagenturJob>[0][],
     userId?: number,
-  ): Promise<{ created: number; updated: number; detailsFailed: number }> {
-    if (listings.length === 0) return { created: 0, updated: 0, detailsFailed: 0 };
+  ): Promise<{ created: number; updated: number; merged: number; detailsFailed: number }> {
+    if (listings.length === 0) return { created: 0, updated: 0, merged: 0, detailsFailed: 0 };
     const known = await this.prisma.job.findMany({
       where: { externalId: { in: listings.map((l) => baExternalId(l.refnr)) } },
       select: {
@@ -237,9 +238,9 @@ export class ArbeitsagenturSyncService {
       });
       if (i + DETAIL_PARALLEL < fresh.length) await wait(PAUSE_MS);
     }
-    await this.jobs.upsertMany(mapped, userId);
-    const created = fresh.length + notMine.length;
-    return { created, updated: listings.length - created, detailsFailed };
+    const merged = (await this.jobs.upsertMany(mapped, userId)).merged ?? 0;
+    const created = fresh.length + notMine.length - merged;
+    return { created, updated: listings.length - created - merged, merged, detailsFailed };
   }
 
   private async resumePoint(key: string) {

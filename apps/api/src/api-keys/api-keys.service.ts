@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { splitAdzunaKey } from '../adzuna/adzuna';
 import { apiError } from '../common/api-error';
 import { decryptToken, encryptToken } from '../gmail/token-crypto';
 import { PrismaService } from '../prisma/prisma.service';
@@ -120,7 +121,7 @@ export class ApiKeysService {
     model: string | null = null,
   ): Promise<ApiKeyModel> {
     const plain = value.trim();
-    if (plain.length < 8 || /\s/.test(plain)) {
+    if (plain.length < 8 || /\s/.test(plain) || (kind === 'ADZUNA' && !splitAdzunaKey(plain))) {
       throw apiError(BadRequestException, 'API_KEY_INVALID', 'That does not look like a key.');
     }
     const saved = await this.store(userId, kind, plain, model);

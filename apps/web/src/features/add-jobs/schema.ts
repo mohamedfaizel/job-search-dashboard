@@ -1,4 +1,10 @@
-import type { CreateJobInput, SavedSearch, SavedSearchInput, SyncJobsInput } from '@jobsearch/data';
+import type {
+  CreateJobInput,
+  ImportSource,
+  SavedSearch,
+  SavedSearchInput,
+  SyncJobsInput,
+} from '@jobsearch/data';
 import {
   APPLICATION_STATUSES,
   EMPLOYMENT_TYPES,
@@ -127,6 +133,7 @@ export function syncFormSchema(t: ErrorText) {
       });
   const fields = z.object({
     source: z.enum(IMPORT_SOURCES),
+    extraSources: z.array(z.enum(IMPORT_SOURCES)),
     boards: z.string(),
     titles: z.string().refine((v) => splitList(v).length > 0, t('titles')),
     skills: z.string(),
@@ -152,16 +159,25 @@ export function syncFormSchema(t: ErrorText) {
     onlyNew: z.boolean(),
   });
   // Career pages are only asked for when that source is picked.
-  return fields.refine((v) => v.source !== 'COMPANY_BOARDS' || splitBoards(v.boards).length > 0, {
-    path: ['boards'],
-    message: t('boards'),
-  });
+  return fields.refine(
+    (v) => !pickedSources(v).includes('COMPANY_BOARDS') || splitBoards(v.boards).length > 0,
+    { path: ['boards'], message: t('boards') },
+  );
 }
 
 export type SyncFormValues = z.infer<ReturnType<typeof syncFormSchema>>;
 
+/** Every place one run looks: the main source first, then "Also look in", each once. */
+export function pickedSources(values: {
+  source: ImportSource;
+  extraSources: ImportSource[];
+}): ImportSource[] {
+  return [...new Set([values.source, ...values.extraSources])];
+}
+
 export const defaultSyncForm: SyncFormValues = {
   source: 'JOBHUNTER',
+  extraSources: [],
   boards: '',
   titles: 'frontend',
   skills: 'react',
@@ -179,6 +195,9 @@ export const defaultSyncForm: SyncFormValues = {
   onlyNew: true,
 };
 
+/** JSearch and Adzuna look in one country a search. */
+export const oneCountry = (source: string) => source === 'JSEARCH' || source === 'ADZUNA';
+
 export function toSyncJobsInput(values: SyncFormValues): SyncJobsInput {
   const skills = splitList(values.skills);
   const countryCodes = splitList(values.countryCodes).map((c) => c.toUpperCase());
@@ -187,17 +206,22 @@ export function toSyncJobsInput(values: SyncFormValues): SyncJobsInput {
   const minSalary = values.minSalaryEur.trim();
   // The free sources look at titles, places, job type, remote, skipped titles and age.
   // Fields they ignore are left out, so a value hidden in the form is never sent.
-  const free = values.source !== 'JOBHUNTER';
+  const picked = pickedSources(values);
+  const extraSources = picked.slice(1);
+  const free = !picked.includes('JOBHUNTER');
   const jsearch = values.source === 'JSEARCH';
+  // JSearch alone: one page of up to 10 jobs. With other sources the server keeps it to that.
+  const jsearchOnly = jsearch && picked.length === 1;
   const boards = splitBoards(values.boards);
   return {
-    ...(free ? { source: values.source } : {}),
-    ...(values.source === 'COMPANY_BOARDS' ? { boards } : {}),
+    ...(values.source !== 'JOBHUNTER' ? { source: values.source } : {}),
+    ...(extraSources.length ? { extraSources } : {}),
+    ...(picked.includes('COMPANY_BOARDS') ? { boards } : {}),
     titles: splitList(values.titles),
     ...(skills.length && !free ? { skills } : {}),
     ...(countryCodes.length && !free ? { countryCodes } : {}),
-    // JSearch searches one country: the first one picked, Germany when none is.
-    ...(jsearch ? { countryCodes: [countryCodes[0] ?? 'DE'] } : {}),
+    // JSearch and Adzuna search one country: the first one picked, Germany when none is.
+    ...(free && picked.some(oneCountry) ? { countryCodes: [countryCodes[0] ?? 'DE'] } : {}),
     ...(locations.length ? { locations } : {}),
     ...(values.languages.length && !free ? { languages: values.languages } : {}),
     ...(values.skipFluentGerman && !free ? { skipFluentGerman: true } : {}),
@@ -207,8 +231,8 @@ export function toSyncJobsInput(values: SyncFormValues): SyncJobsInput {
     ...(minSalary && !free ? { minSalaryEur: Number(minSalary) } : {}),
     maxAgeDays: Number(values.maxAgeDays),
     // JSearch: one page of up to 10 jobs (1 request) a run; "Continue import" gets the next.
-    pageSize: jsearch ? 10 : Number(values.pageSize),
-    maxPages: jsearch ? 1 : Number(values.maxPages),
+    pageSize: jsearchOnly ? 10 : Number(values.pageSize),
+    maxPages: jsearchOnly ? 1 : Number(values.maxPages),
     onlyNew: values.onlyNew,
   };
 }
@@ -217,6 +241,7 @@ export function toSyncJobsInput(values: SyncFormValues): SyncJobsInput {
 export function savedSearchToForm(search: SavedSearch): SyncFormValues {
   return {
     source: search.source,
+    extraSources: search.extraSources,
     boards: search.boards.join(', '),
     titles: search.titles.join(', '),
     skills: search.skills.join(', '),

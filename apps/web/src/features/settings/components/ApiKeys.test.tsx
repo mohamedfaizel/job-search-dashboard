@@ -299,4 +299,25 @@ describe('Settings > Notifications', () => {
       'https://jobspipe.dev',
     );
   });
+
+  it('saves the Adzuna App ID and key together, with a link to get them', async () => {
+    const user = userEvent.setup();
+    renderWithData(<SettingsPage />);
+    const adzuna = await card('Adzuna App ID and key');
+    expect(adzuna.getByRole('link', { name: 'Get your key here' })).toHaveAttribute(
+      'href',
+      'https://developer.adzuna.com/signup',
+    );
+    const save = adzuna.getByRole('button', { name: 'Save' });
+    await user.type(adzuna.getByLabelText('App ID'), 'a1b2c3d4');
+    // Both parts are needed.
+    expect(save).toBeDisabled();
+    await user.type(adzuna.getByLabelText('App key'), 'k'.repeat(32));
+    await user.click(save);
+
+    expect(requests).toContainEqual({
+      operation: 'SaveApiKey',
+      variables: { input: { kind: 'ADZUNA', value: `a1b2c3d4:${'k'.repeat(32)}`, model: null } },
+    });
+  });
 });

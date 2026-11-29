@@ -23,10 +23,21 @@ export class SyncJobsInput {
   @Field(() => ImportSource, {
     defaultValue: ImportSource.JOBHUNTER,
     description:
-      'Where to look. ARBEITSAGENTUR and COMPANY_BOARDS are free and use titles, locations, job type, remote, age and excludeTitles; COMPANY_BOARDS also needs boards.',
+      'Where to look. ARBEITSAGENTUR, COMPANY_BOARDS and ARBEITNOW are free and use titles, locations, job type, remote, age and excludeTitles; COMPANY_BOARDS also needs boards. ADZUNA uses your own Adzuna key, 1 call per title.',
   })
   @IsEnum(ImportSource)
   source: ImportSource = ImportSource.JOBHUNTER;
+
+  @Field(() => [ImportSource], {
+    nullable: true,
+    description:
+      'More places the same search looks in, after `source`, e.g. [ARBEITSAGENTUR, ADZUNA]. Each runs as its own import; one with no key or credits is skipped and named in bySource.',
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(10)
+  @IsEnum(ImportSource, { each: true })
+  extraSources?: ImportSource[];
 
   @Field(() => [String], {
     nullable: true,
@@ -167,6 +178,28 @@ export class SyncJobsInput {
   resume = false;
 }
 
+/** What one place of a many-place run found, or why it was skipped. */
+@ObjectType()
+export class SourceCount {
+  @Field(() => ImportSource)
+  source!: ImportSource;
+
+  @Field(() => Int)
+  fetched!: number;
+
+  @Field(() => Int)
+  created!: number;
+
+  @Field(() => Int)
+  merged!: number;
+
+  @Field(() => String, {
+    nullable: true,
+    description: 'Why this place was skipped, as an error code, e.g. ADZUNA_KEY_MISSING',
+  })
+  skipped!: string | null;
+}
+
 @ObjectType()
 export class SyncJobsResult {
   @Field(() => Int)
@@ -212,4 +245,17 @@ export class SyncJobsResult {
     description: 'Things worth knowing, e.g. a company board that could not be read',
   })
   warnings!: string[];
+
+  @Field(() => Int, {
+    nullable: true,
+    description:
+      'New postings that were a job already saved from another board (same company, title and city), so kept once',
+  })
+  merged?: number | null;
+
+  @Field(() => [SourceCount], {
+    nullable: true,
+    description: 'A saved search that looks in several places: what each place found',
+  })
+  bySource?: SourceCount[] | null;
 }

@@ -20,7 +20,8 @@ export const APPLICATION_STATUSES = [
 ] as const;
 export type ApplicationStatus = (typeof APPLICATION_STATUSES)[number];
 
-export type JobSource = 'JOBHUNTER' | 'MANUAL' | 'ARBEITSAGENTUR' | 'COMPANY_BOARD' | 'JSEARCH';
+export type JobSource =
+  'JOBHUNTER' | 'MANUAL' | 'ARBEITSAGENTUR' | 'COMPANY_BOARD' | 'JSEARCH' | 'ADZUNA' | 'ARBEITNOW';
 
 export type JobSortField =
   'POSTED_AT' | 'TITLE' | 'COMPANY' | 'SENIORITY' | 'CITY' | 'SALARY' | 'WORKPLACE' | 'FIT';
@@ -51,6 +52,8 @@ export interface Job {
   salaryMaxUsd: number | null;
   salaryEstimated: boolean;
   provider: string | null;
+  /** Other boards the same job was found on, e.g. ["adzuna"]. */
+  alsoOn: string[];
   workplace: Workplace | null;
   /** Read from the description; null for a job the API hasn't checked yet. */
   visa: VisaSponsorship | null;
@@ -181,15 +184,25 @@ export type EmploymentType = (typeof EMPLOYMENT_TYPES)[number];
 
 /**
  * Where an import looks for jobs, in the order the import page shows them. ARBEITSAGENTUR
- * (Germany only) and COMPANY_BOARDS (companies' own career pages on Greenhouse, Lever and Ashby)
- * cost no credits; JSEARCH (Google for Jobs) uses your own JSearch key, 1 request per 10 jobs.
+ * (Germany only), COMPANY_BOARDS (companies' own career pages) and ARBEITNOW cost no credits;
+ * JSEARCH (Google for Jobs) uses your own JSearch key, 1 request per 10 jobs; ADZUNA your own
+ * Adzuna key, 1 call per title.
  */
-export const IMPORT_SOURCES = ['ARBEITSAGENTUR', 'COMPANY_BOARDS', 'JOBHUNTER', 'JSEARCH'] as const;
+export const IMPORT_SOURCES = [
+  'ARBEITSAGENTUR',
+  'COMPANY_BOARDS',
+  'JOBHUNTER',
+  'JSEARCH',
+  'ADZUNA',
+  'ARBEITNOW',
+] as const;
 export type ImportSource = (typeof IMPORT_SOURCES)[number];
 
 export interface SyncJobsInput {
   /** Default JOBHUNTER. */
   source?: ImportSource;
+  /** More places one run looks, after `source`: each one is its own import. */
+  extraSources?: ImportSource[];
   /** COMPANY_BOARDS only: "greenhouse:stripe", "lever:netflix", "ashby:ramp" or career page addresses. */
   boards?: string[];
   titles: string[];
@@ -231,6 +244,19 @@ export interface SyncJobsResult {
   resumed: boolean;
   /** Things worth knowing, e.g. a company board that could not be read. */
   warnings: string[];
+  /** New postings that were a job already saved from another board, so kept once. */
+  merged: number | null;
+  /** A saved search that looks in several places: what each place found. */
+  bySource: SourceCount[] | null;
+}
+
+/** What one place of a many-place run found, or why it was skipped (an error code). */
+export interface SourceCount {
+  source: ImportSource;
+  fetched: number;
+  created: number;
+  merged: number;
+  skipped: string | null;
 }
 
 /** A search to save: a name plus the import fields (everything but `resume`). */
@@ -267,6 +293,8 @@ export interface SavedSearch {
   id: number;
   name: string;
   source: ImportSource;
+  /** More places one run looks, after `source`. */
+  extraSources: ImportSource[];
   boards: string[];
   titles: string[];
   skills: string[];
@@ -506,7 +534,7 @@ export interface NotificationSettingsInput {
 }
 
 /** Which service a saved key is for. */
-export type ApiKeyKind = 'JOBHUNTER' | 'ANTHROPIC' | 'OPENAI' | 'JSEARCH';
+export type ApiKeyKind = 'JOBHUNTER' | 'ANTHROPIC' | 'OPENAI' | 'JSEARCH' | 'ADZUNA';
 
 /** A key you saved in Settings. The key itself never leaves the server. */
 export interface ApiKey {

@@ -1,4 +1,5 @@
 import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
+import { AdzunaClient } from '../adzuna/adzuna.client';
 import type { SessionUser } from '../auth/auth.decorators';
 import { CurrentUser } from '../auth/auth.decorators';
 import { UserModel } from '../auth/auth.model';
@@ -25,6 +26,7 @@ export class ApiKeysResolver {
     private readonly keys: ApiKeysService,
     private readonly jobHunter: JobHunterClient,
     private readonly jsearch: JSearchClient,
+    private readonly adzuna: AdzunaClient,
     private readonly prisma: PrismaService,
   ) {}
 
@@ -84,7 +86,7 @@ export class ApiKeysResolver {
 
   @Mutation(() => ApiKeyTestModel, {
     description:
-      'Tries a saved key: JobHunter with a one-job search (at most 1 credit), JSearch with one search (1 request), Claude and OpenAI by listing their models (free).',
+      'Tries a saved key: JobHunter with a one-job search (at most 1 credit), JSearch with one search (1 request), Adzuna with one search (1 call), Claude and OpenAI by listing their models (free).',
   })
   async testApiKey(
     @CurrentUser() user: SessionUser,
@@ -100,6 +102,14 @@ export class ApiKeysResolver {
       return { ok: error === null, credits: null, error };
     }
     if (kind === 'JSEARCH') return this.testJSearch(user.id, secret);
+    if (kind === 'ADZUNA') {
+      try {
+        await this.adzuna.search({ country: 'de', title: 'developer', perPage: 1 }, secret);
+        return { ok: true, credits: null, error: null };
+      } catch (error) {
+        return { ok: false, credits: null, error: getErrorMessage(error) };
+      }
+    }
     try {
       const page = await this.jobHunter.searchJobs({ limit: 1, posted_at_max_age_days: 1 }, secret);
       const credits = page.metadata.credits_remaining;

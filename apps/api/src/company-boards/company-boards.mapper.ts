@@ -51,15 +51,36 @@ export function mapBoardPosting(
   posting: BoardPosting,
   now = new Date(),
 ): MappedJob {
+  return mapPosting(
+    posting,
+    {
+      externalId: boardExternalId(board, posting.id),
+      source: JobSource.COMPANY_BOARD,
+      provider: board.ats,
+      company: companyNameFromSlug(board.slug),
+    },
+    now,
+  );
+}
+
+/**
+ * Any posting in the shared shape (career pages, Arbeitnow, Adzuna) as we store it. `company` is
+ * the name to use when the posting has none.
+ */
+export function mapPosting(
+  posting: BoardPosting,
+  from: { externalId: string; source: JobSource; provider: string; company: string },
+  now = new Date(),
+): MappedJob {
   return {
     company: {
-      name: posting.company ?? companyNameFromSlug(board.slug),
+      name: posting.company ?? from.company,
       domain: null,
       logoUrl: null,
     },
     job: {
-      externalId: boardExternalId(board, posting.id),
-      source: JobSource.COMPANY_BOARD,
+      externalId: from.externalId,
+      source: from.source,
       title: posting.title.trim(),
       url: posting.url,
       postedAt: posting.postedAt ?? now,
@@ -67,7 +88,7 @@ export function mapBoardPosting(
       skills: [],
       location: posting.location,
       language: detectLanguage(posting.description),
-      provider: board.ats,
+      provider: from.provider,
       workplace: posting.remote === true ? Workplace.REMOTE : null,
       visa: visaSponsorship(posting.description),
       description: posting.description,

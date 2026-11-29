@@ -98,17 +98,61 @@ function ColumnName({ id, srOnly = false }: { id: ColumnNameKey; srOnly?: boolea
   return srOnly ? <span className="sr-only">{t(id)}</span> : t(id);
 }
 
-/** Where the job was posted; a JSearch job says "JSearch via LinkedIn". */
-function ProviderCell({ provider, source }: { provider: string | null; source: JobSource }) {
+/** Adzuna's terms ask for a link back on every job shown from it. */
+const ADZUNA_HOME = 'https://www.adzuna.de';
+
+/**
+ * Where the job was posted; a JSearch job says "JSearch via LinkedIn", an Adzuna job links to
+ * Adzuna. "+ Arbeitnow" when the same job was also found on another board.
+ */
+function ProviderCell({
+  provider,
+  source,
+  alsoOn,
+}: {
+  provider: string | null;
+  source: JobSource;
+  alsoOn: string[];
+}) {
   const t = useTranslations('Jobs.row');
-  if (source === 'JSEARCH') {
-    return (
-      <span className="whitespace-nowrap">
-        {provider ? t('viaJSearch', { provider }) : t('jsearch')}
-      </span>
-    );
-  }
-  return provider ? <span className="whitespace-nowrap">{capitalize(provider)}</span> : dash;
+  const main =
+    source === 'JSEARCH' ? (
+      provider ? (
+        t('viaJSearch', { provider })
+      ) : (
+        t('jsearch')
+      )
+    ) : source === 'ADZUNA' ? (
+      <a
+        href={ADZUNA_HOME}
+        target="_blank"
+        rel="noreferrer"
+        className="underline"
+        onClick={(event) => {
+          event.stopPropagation();
+        }}
+      >
+        {t('byAdzuna')}
+      </a>
+    ) : provider ? (
+      capitalize(provider)
+    ) : null;
+  const others = alsoOn.filter((board) => board !== provider);
+  if (main === null && !others.length) return dash;
+  return (
+    <span className="whitespace-nowrap">
+      {main ?? dash}
+      {others.map((board) => (
+        <span
+          key={board}
+          title={t('alsoOn', { board: capitalize(board) })}
+          className="ml-1 rounded-full bg-slate-100 px-1.5 py-0.5 text-[11px] text-slate-700"
+        >
+          + {capitalize(board)}
+        </span>
+      ))}
+    </span>
+  );
 }
 
 function LanguageBadge({ code }: { code: string }) {
@@ -638,7 +682,13 @@ export const columns = helper.columns([
   }),
   helper.accessor('provider', {
     header: () => <ColumnName id="provider" />,
-    cell: (info) => <ProviderCell provider={info.getValue()} source={info.row.original.source} />,
+    cell: (info) => (
+      <ProviderCell
+        provider={info.getValue()}
+        source={info.row.original.source}
+        alsoOn={info.row.original.alsoOn}
+      />
+    ),
   }),
   helper.display({
     id: 'status',

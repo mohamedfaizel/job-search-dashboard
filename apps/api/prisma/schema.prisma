@@ -16,10 +16,14 @@ enum JobSource {
   MANUAL
   /// The German Federal Employment Agency's job board (free).
   ARBEITSAGENTUR
-  /// A company's own career page (Greenhouse, Lever or Ashby).
+  /// A company's own career page (Greenhouse, Lever, Ashby, Personio, SmartRecruiters, Recruitee).
   COMPANY_BOARD
   /// JSearch (Google for Jobs: LinkedIn, Indeed, StepStone and more), with the user's own key.
   JSEARCH
+  /// Adzuna's job search API, with the user's own key (App ID and key).
+  ADZUNA
+  /// Arbeitnow's open job board API (Berlin, no key).
+  ARBEITNOW
 }
 
 /// Where a saved search or import looks for jobs.
@@ -28,6 +32,8 @@ enum ImportSource {
   ARBEITSAGENTUR
   COMPANY_BOARDS
   JSEARCH
+  ADZUNA
+  ARBEITNOW
 }
 
 /// What the last "Is it still open?" check found when it opened the job's link.
@@ -82,6 +88,8 @@ enum ApiKeyKind {
   OPENAI
   /// JSearch key (OpenWeb Ninja): JSearch imports use it, 1 request per page of up to 10 jobs.
   JSEARCH
+  /// Adzuna App ID and key, saved together as "appId:key". 1 call per job title.
+  ADZUNA
 }
 
 /// A user's own key for a paid service, so each person spends their own credits.
@@ -497,6 +505,9 @@ model Job {
   salaryEstimated   Boolean            @default(false)
   /// Job board the posting was found on, e.g. "indeed".
   provider          String?
+  /// Other boards the same job was found on (same company, title and city), e.g. ["adzuna"].
+  /// An import that finds a job we already have from another board adds its name here.
+  alsoOn            String[]           @default([])
   workplace         Workplace?
   /// Read from the description when the job is saved. Null until it has been checked.
   visa              VisaSponsorship?
@@ -650,6 +661,8 @@ model SavedSearch {
   userId             Int
   name               String
   source             ImportSource      @default(JOBHUNTER)
+  /// More places one run of it looks, after `source`. Each runs as its own import.
+  extraSources       ImportSource[]    @default([])
   /// Company career pages to read when the source is COMPANY_BOARDS, e.g. "greenhouse:stripe".
   boards             String[]          @default([])
   titles             String[]

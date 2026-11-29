@@ -95,7 +95,8 @@ export class SchedulerService {
 
       const { used, cap } = await this.budget(search.userId, now);
       // The free sources have no credits to run out of.
-      const mostItCanCost = search.source === 'JOBHUNTER' ? search.pageSize * search.maxPages : 0;
+      const usesCredits = [search.source, ...search.extraSources].includes('JOBHUNTER');
+      const mostItCanCost = usesCredits ? search.pageSize * search.maxPages : 0;
       if (used + mostItCanCost > cap) {
         await this.note(
           search.id,

@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { HttpResponse } from 'msw';
 import { renderWithData } from '../test/render';
@@ -423,13 +423,15 @@ describe('SyncPanel', () => {
     );
     renderWithData(<SyncPanel />);
 
-    // The sources in their order: JobsPipe third, JSearch last.
+    // The sources in their order: JobsPipe third, then JSearch, Adzuna and Arbeitnow.
     const radios = await screen.findAllByRole('radio');
     expect(radios.map((radio) => radio.closest('label')?.textContent)).toEqual([
       expect.stringMatching(/^Arbeitsagentur/),
       expect.stringMatching(/^Company career pages/),
       expect.stringMatching(/^JobsPipe/),
       expect.stringMatching(/^JSearch/),
+      expect.stringMatching(/^Adzuna/),
+      expect.stringMatching(/^Arbeitnow/),
     ]);
     await userEvent.click(screen.getByRole('radio', { name: /^JSearch/ }));
 
@@ -467,6 +469,71 @@ describe('SyncPanel', () => {
     await vi.waitFor(() => {
       expect(requests[1]?.variables).toMatchObject({ input: { source: 'JSEARCH', resume: true } });
     });
+  });
+
+  it('runs one search in more places with "Also look in", and shows what each found', async () => {
+    const sent: Record<string, unknown>[] = [];
+    server.use(
+      api.mutation('SyncJobs', ({ variables }) => {
+        sent.push(variables);
+        return HttpResponse.json({
+          data: {
+            syncJobs: {
+              pages: 2,
+              fetched: 12,
+              created: 7,
+              updated: 0,
+              merged: 3,
+              totalAvailable: null,
+              hasMore: false,
+              creditsRemaining: null,
+              creditsCharged: 0,
+              jobsAlreadyPaid: 0,
+              newSince: null,
+              resumed: false,
+              warnings: [],
+              bySource: [
+                { source: 'ARBEITSAGENTUR', fetched: 12, created: 7, merged: 3, skipped: null },
+                {
+                  source: 'ADZUNA',
+                  fetched: 0,
+                  created: 0,
+                  merged: 0,
+                  skipped: 'ADZUNA_KEY_MISSING',
+                },
+              ],
+            },
+          },
+        });
+      }),
+    );
+    renderWithData(<SyncPanel />);
+    await userEvent.click(await screen.findByRole('radio', { name: /^Arbeitsagentur/ }));
+    const also = screen.getByRole('group', { name: 'Also look in' });
+    // The source picked above is not offered again.
+    expect(within(also).queryByRole('checkbox', { name: 'Arbeitsagentur' })).toBeNull();
+    await userEvent.click(within(also).getByRole('checkbox', { name: 'Arbeitnow' }));
+    await userEvent.click(within(also).getByRole('checkbox', { name: 'Adzuna' }));
+    expect(await screen.findByText(/No Adzuna key yet/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Import' }));
+
+    expect(await screen.findByText(/3 doubles merged/)).toBeInTheDocument();
+    const counts = screen.getAllByRole('listitem').map((item) => item.textContent);
+    expect(counts).toContain('Arbeitsagentur: 12 found, 7 new');
+    expect(counts).toContainEqual(
+      expect.stringMatching(/^Adzuna: skipped: Add your Adzuna App ID/),
+    );
+    expect(sent[0]).toMatchObject({
+      input: { source: 'ARBEITSAGENTUR', extraSources: ['ARBEITNOW', 'ADZUNA'] },
+    });
+
+    // Picking another main source starts the extra list again.
+    await userEvent.click(screen.getByRole('radio', { name: /^Arbeitnow/ }));
+    expect(
+      within(screen.getByRole('group', { name: 'Also look in' })).getByRole('checkbox', {
+        name: 'Adzuna',
+      }),
+    ).not.toBeChecked();
   });
 
   it('says when JSearch has no key yet', async () => {

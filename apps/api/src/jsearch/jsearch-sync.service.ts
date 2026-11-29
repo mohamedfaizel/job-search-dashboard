@@ -126,6 +126,7 @@ export class JSearchSyncService {
       newSince: null,
       resumed: input.resume,
       warnings: [],
+      merged: saved.merged,
     };
 
     await this.prisma.syncRun.create({
@@ -177,8 +178,8 @@ export class JSearchSyncService {
   private async save(
     jobs: (JSearchJob & { job_title: string; employer_name: string; job_apply_link: string })[],
     userId: number,
-  ): Promise<{ created: number; updated: number }> {
-    if (jobs.length === 0) return { created: 0, updated: 0 };
+  ): Promise<{ created: number; updated: number; merged: number }> {
+    if (jobs.length === 0) return { created: 0, updated: 0, merged: 0 };
     const known = await this.prisma.job.findMany({
       where: {
         OR: [
@@ -204,12 +205,12 @@ export class JSearchSyncService {
       userId,
       notMine.map((job) => job.id),
     );
-    await this.jobs.upsertMany(
+    const { merged = 0 } = await this.jobs.upsertMany(
       unique.map((job) => mapJSearchJob(job)),
       userId,
     );
-    const created = unique.length + notMine.length;
-    return { created, updated: Math.max(0, jobs.length - created) };
+    const created = unique.length + notMine.length - merged;
+    return { created, updated: Math.max(0, jobs.length - created - merged), merged };
   }
 
   /** The plan is used up: mark it, and tell the user once this month. */

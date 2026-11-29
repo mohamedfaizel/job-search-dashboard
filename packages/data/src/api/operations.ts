@@ -23,6 +23,7 @@ const JOB_FIELDS = /* GraphQL */ `
     salaryMaxUsd
     salaryEstimated
     provider
+    alsoOn
     workplace
     visa
     industry
@@ -181,6 +182,14 @@ const SYNC_RESULT_FIELDS = /* GraphQL */ `
   newSince
   resumed
   warnings
+  merged
+  bySource {
+    source
+    fetched
+    created
+    merged
+    skipped
+  }
 `;
 
 export const SYNC_JOBS = /* GraphQL */ `
@@ -214,6 +223,7 @@ const SAVED_SEARCH_FIELDS = /* GraphQL */ `
   id
   name
   source
+  extraSources
   boards
   titles
   skills

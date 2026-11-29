@@ -173,6 +173,7 @@ export class CompanyBoardsSyncService {
       newSince: null,
       resumed: false,
       warnings,
+      merged: saved.merged ?? 0,
     };
   }
 }

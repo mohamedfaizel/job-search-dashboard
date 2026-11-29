@@ -83,6 +83,11 @@ export class Job {
   @Field(() => String, { nullable: true, description: 'Job board, e.g. "indeed"' })
   provider!: string | null;
 
+  @Field(() => [String], {
+    description: 'Other boards the same job was found on, e.g. ["adzuna", "arbeitsagentur"]',
+  })
+  alsoOn!: string[];
+
   @Field(() => Workplace, { nullable: true })
   workplace!: Workplace | null;
 

@@ -31,6 +31,7 @@ const LAST_RUN: SyncRun = {
 export const SAVED: SavedSearch = {
   id: 1,
   source: 'JOBHUNTER',
+  extraSources: [],
   boards: [],
   name: 'Frontend in Berlin',
   titles: ['frontend'],
