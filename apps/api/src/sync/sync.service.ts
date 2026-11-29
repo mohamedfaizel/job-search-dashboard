@@ -1,5 +1,7 @@
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
+import { AdzunaSyncService } from '../adzuna/adzuna-sync.service';
 import { ApiKeysService } from '../api-keys/api-keys.service';
+import { ArbeitnowSyncService } from '../arbeitnow/arbeitnow-sync.service';
 import { ArbeitsagenturSyncService } from '../arbeitsagentur/arbeitsagentur-sync.service';
 import { apiError } from '../common/api-error';
 import { CompanyBoardsSyncService } from '../company-boards/company-boards-sync.service';
@@ -9,10 +11,12 @@ import { mapJobHunterJob } from '../jobhunter/jobhunter.mapper';
 import type { JobHunterSearchRequest } from '../jobhunter/jobhunter.types';
 import { JobsService } from '../jobs/jobs.service';
 import { JSearchSyncService } from '../jsearch/jsearch-sync.service';
+import { apiCodeOf } from '../jsearch/jsearch.client';
 import { KeyPoolService } from '../key-pool/key-pool.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { EUR_TO_USD } from '../salary/salary';
-import type { SyncJobsInput, SyncJobsResult } from './sync.input';
+import type { SyncJobsResult } from './sync.input';
+import { SyncJobsInput } from './sync.input';
 
 /**
  * Start an incremental run this long before the previous one started, so a posting
@@ -126,9 +130,20 @@ export class SyncService {
     private readonly keys: ApiKeysService,
     private readonly pool: KeyPoolService,
     private readonly jsearch: JSearchSyncService,
+    private readonly adzuna: AdzunaSyncService,
+    private readonly arbeitnow: ArbeitnowSyncService,
   ) {}
 
   async sync(input: SyncJobsInput, options: SyncOptions): Promise<SyncJobsResult> {
+    const extra = (input.extraSources ?? []).filter((source) => source !== input.source);
+    if (extra.length > 0 && !input.resume) {
+      return this.syncEverywhere(input, [input.source, ...new Set(extra)], options);
+    }
+    return this.syncOne(input, options);
+  }
+
+  /** One import from one place. */
+  private async syncOne(input: SyncJobsInput, options: SyncOptions): Promise<SyncJobsResult> {
     // The free German job board has its own, simpler import (no credits, no cursor).
     if (input.source === ImportSource.ARBEITSAGENTUR) {
       return this.arbeitsagentur.sync(input, options);
@@ -139,6 +154,18 @@ export class SyncService {
     // JSearch: the user's own key, one page (10 jobs, 1 request) per run.
     if (input.source === ImportSource.JSEARCH) {
       return this.jsearch.sync(input, options);
+    }
+    if (input.source === ImportSource.ADZUNA || input.source === ImportSource.ARBEITNOW) {
+      if (input.resume) {
+        throw apiError(
+          BadRequestException,
+          'NOTHING_TO_CONTINUE',
+          'Nothing to continue: this import always reads everything in one go.',
+        );
+      }
+      return input.source === ImportSource.ADZUNA
+        ? this.adzuna.sync(input, options)
+        : this.arbeitnow.sync(input, options);
     }
     // Each user pays with their own token (Settings > API keys), or one lent from the Key pool.
     const found = await this.keys.jobHunterToken(options.userId);
@@ -209,6 +236,7 @@ export class SyncService {
         result.fetched += page.data.length;
         result.created += saved.created;
         result.updated += saved.updated;
+        result.merged = (result.merged ?? 0) + (saved.merged ?? 0);
         result.totalAvailable ??= page.metadata.total_results;
         result.creditsRemaining = page.metadata.credits_remaining;
         result.creditsCharged += page.metadata.credits_charged;
@@ -270,6 +298,70 @@ export class SyncService {
         await this.pool.settle(poolKeyId, reserved, spent.charged, spent.left);
       }
     }
+  }
+
+  /**
+   * One run of a search that looks in several places: each place in turn, as its own import.
+   * A place that fails (no key, no credits, down) is skipped and named; the others still run.
+   * Only when every place fails does the run fail, with the first place's error.
+   */
+  private async syncEverywhere(
+    input: SyncJobsInput,
+    sources: ImportSource[],
+    options: SyncOptions,
+  ): Promise<SyncJobsResult> {
+    const total: SyncJobsResult = {
+      pages: 0,
+      fetched: 0,
+      created: 0,
+      updated: 0,
+      merged: 0,
+      totalAvailable: null,
+      hasMore: false,
+      creditsRemaining: null,
+      creditsCharged: 0,
+      jobsAlreadyPaid: 0,
+      newSince: null,
+      resumed: false,
+      warnings: [],
+      bySource: [],
+    };
+    let firstError: unknown = null;
+    for (const source of sources) {
+      try {
+        const result = await this.syncOne(
+          Object.assign(new SyncJobsInput(), input, { source, extraSources: [] }),
+          options,
+        );
+        total.pages += result.pages;
+        total.fetched += result.fetched;
+        total.created += result.created;
+        total.updated += result.updated;
+        total.merged = (total.merged ?? 0) + (result.merged ?? 0);
+        total.creditsCharged += result.creditsCharged;
+        total.jobsAlreadyPaid += result.jobsAlreadyPaid;
+        total.creditsRemaining = result.creditsRemaining ?? total.creditsRemaining;
+        total.warnings.push(...result.warnings);
+        total.bySource?.push({
+          source,
+          fetched: result.fetched,
+          created: result.created,
+          merged: result.merged ?? 0,
+          skipped: null,
+        });
+      } catch (error) {
+        firstError ??= error;
+        total.bySource?.push({
+          source,
+          fetched: 0,
+          created: 0,
+          merged: 0,
+          skipped: apiCodeOf(error) ?? 'SOURCE_DOWN',
+        });
+      }
+    }
+    if (total.bySource?.every((count) => count.skipped !== null)) throw firstError;
+    return total;
   }
 
   private async freshStart(key: string, input: SyncJobsInput, userId: number): Promise<StartPoint> {

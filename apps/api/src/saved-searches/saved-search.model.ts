@@ -109,6 +109,9 @@ export class SavedSearch {
   @Field(() => ImportSource, { description: 'Where this search looks for jobs' })
   source!: ImportSource;
 
+  @Field(() => [ImportSource], { description: 'More places one run looks, after `source`' })
+  extraSources!: ImportSource[];
+
   @Field(() => [String], { description: 'Company career pages, for the COMPANY_BOARDS source' })
   boards!: string[];
 

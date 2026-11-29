@@ -297,6 +297,32 @@ describe('JobsDashboard', () => {
     expect(within(dialog).getByText('~54% fit')).toBeVisible();
   });
 
+  it('links Adzuna jobs to Adzuna and marks a job also found on another board', async () => {
+    server.use(
+      api.query('JobsPage', () =>
+        HttpResponse.json({
+          data: {
+            jobsPage: {
+              items: [makeJob({ source: 'ADZUNA', provider: 'adzuna', alsoOn: ['arbeitnow'] })],
+              total: 1,
+              page: 1,
+              pageSize: 25,
+            },
+          },
+        }),
+      ),
+    );
+    // The Source column starts hidden: switch it on, as a saved choice would.
+    localStorage.setItem('jobsearch.dashboard.columns', JSON.stringify({ provider: true }));
+    renderDashboard();
+
+    const link = await screen.findByRole('link', { name: 'Jobs by Adzuna' });
+    expect(link).toHaveAttribute('href', 'https://www.adzuna.de');
+    expect(screen.getByTitle('Also found on Arbeitnow. Saved once.')).toHaveTextContent(
+      '+ Arbeitnow',
+    );
+  });
+
   it('shows the Apply kit score next to Fit, for jobs with a saved Claude reply', async () => {
     server.use(
       api.query('JobsPage', () =>

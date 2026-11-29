@@ -2,10 +2,17 @@ import { useTranslations } from 'next-intl';
 import { useCallback } from 'react';
 
 /** The career-page tools the API reads, as people know them. */
-const TOOLS: Record<string, string> = { greenhouse: 'Greenhouse', lever: 'Lever', ashby: 'Ashby' };
+const TOOLS: Record<string, string> = {
+  greenhouse: 'Greenhouse',
+  lever: 'Lever',
+  ashby: 'Ashby',
+  personio: 'Personio',
+  smartrecruiters: 'SmartRecruiters',
+  recruitee: 'Recruitee',
+};
 
 /** "greenhouse:stripe: 404 Not Found" or "lever:netflix: fetch failed". */
-const BOARD = /^(greenhouse|lever|ashby):([^:\s]+): (.*)$/;
+const BOARD = /^(greenhouse|lever|ashby|personio|smartrecruiters|recruitee):([^:\s]+): (.*)$/;
 /** "120 postings fit; only the newest 100 were saved. …" */
 const TOO_MANY = /^(\d+) postings fit; only the newest (\d+) were saved/;
 

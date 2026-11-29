@@ -57,7 +57,27 @@ const VISIT_GAP_MS = 30 * 60 * 1000;
 export interface UpsertResult {
   created: number;
   updated: number;
+  /** New postings that were a job we already had from another board, so not saved twice. */
+  merged?: number;
 }
+
+/** "Backend-Entwickler (m/w/d)" → "backend entwickler": how two boards' titles are compared. */
+export function sameJobTitle(title: string): string {
+  return title
+    .toLowerCase()
+    .replace(/\((?:[a-z*]{1,2}\s*[/|,]\s*){1,4}[a-z*]{1,2}\)|\(all genders?\)|\(gn\)|\(x\)/g, ' ')
+    .replace(/[^\p{L}\p{N}+#]+/gu, ' ')
+    .trim();
+}
+
+/** The board a posting came from, e.g. "adzuna" or "LinkedIn", compared without case. */
+const boardOf = (job: { provider: string | null; source: string }) =>
+  (job.provider ?? job.source).toLowerCase();
+
+/** Two postings are one job when company and title match, and the city too when both say one. */
+const twinKey = (companyId: number, title: string) => `${companyId}|${sameJobTitle(title)}`;
+const sameCity = (a: string | null | undefined, b: string | null | undefined) =>
+  !a || !b || a.trim().toLowerCase() === b.trim().toLowerCase();
 
 @Injectable()
 export class JobsService implements OnApplicationBootstrap {
@@ -308,6 +328,7 @@ export class JobsService implements OnApplicationBootstrap {
       languages,
       providers,
       industries,
+      alsoOn,
     ] = await Promise.all([
       this.prisma.company.findMany({
         where: { jobs: { some: listedFor(userId) } },
@@ -325,6 +346,9 @@ export class JobsService implements OnApplicationBootstrap {
       distinct('language'),
       distinct('provider'),
       distinct('industry'),
+      this.prisma.$queryRaw<{ board: string }[]>`
+          SELECT DISTINCT unnest(j."alsoOn") AS board FROM "Job" j
+          JOIN "UserJob" u ON u."jobId" = j.id AND u."userId" = ${userId}`,
     ]);
 
     return {
@@ -335,7 +359,9 @@ export class JobsService implements OnApplicationBootstrap {
       cities,
       countryCodes,
       languages,
-      providers,
+      providers: [...new Set([...providers, ...alsoOn.map((row) => row.board)])].sort((a, b) =>
+        a.localeCompare(b),
+      ),
       industries,
     };
   }
@@ -478,7 +504,7 @@ export class JobsService implements OnApplicationBootstrap {
    * imported them first.
    */
   async upsertMany(mapped: MappedJob[], userId?: number): Promise<UpsertResult> {
-    if (mapped.length === 0) return { created: 0, updated: 0 };
+    if (mapped.length === 0) return { created: 0, updated: 0, merged: 0 };
 
     const existing = await this.prisma.job.findMany({
       where: { externalId: { in: mapped.map((m) => m.job.externalId) } },
@@ -515,8 +541,25 @@ export class JobsService implements OnApplicationBootstrap {
       companyIds.set(company.name, row.id);
     }
 
+    // A posting we don't have yet may be a job another board already gave us: same company,
+    // title and city. Then the job we have gets this board's name in `alsoOn` instead of a twin.
+    const known = new Set(existing.map((e) => e.externalId));
+    const twins = await this.findTwins(
+      mapped.filter((m) => !known.has(m.job.externalId)),
+      companyIds,
+    );
+    for (const [twinId, boards] of twins.boards) {
+      await this.prisma.job.update({
+        where: { id: twinId },
+        data: { alsoOn: { push: boards } },
+      });
+    }
+    if (userId !== undefined) await this.list(userId, [...twins.ids.values()]);
+    const rest = mapped.filter((m) => !twins.ids.has(m.job.externalId));
+    if (rest.length === 0) return { created: 0, updated: 0, merged: twins.ids.size };
+
     const saved = await this.prisma.$transaction(
-      mapped.map(({ company, job }) => {
+      rest.map(({ company, job }) => {
         const data = { ...job, companyId: companyIds.get(company.name) ?? 0 };
         return this.prisma.job.upsert({
           where: { externalId: job.externalId },
@@ -532,8 +575,58 @@ export class JobsService implements OnApplicationBootstrap {
         saved.map((job) => job.id),
       );
 
-    const created = mapped.filter((m) => !existingIds.has(m.job.externalId)).length;
-    return { created, updated: mapped.length - created };
+    const created = rest.filter((m) => !existingIds.has(m.job.externalId)).length;
+    return { created, updated: rest.length - created, merged: twins.ids.size };
+  }
+
+  /**
+   * New postings that are a job we already have from another source. Returns, by posting id, the
+   * job it is a twin of, and by job the boards to add to its `alsoOn`. Only open jobs count.
+   */
+  private async findTwins(
+    fresh: MappedJob[],
+    companyIds: Map<string, number>,
+  ): Promise<{ ids: Map<string, string>; boards: Map<string, string[]> }> {
+    const ids = new Map<string, string>();
+    const boards = new Map<string, string[]>();
+    if (fresh.length === 0) return { ids, boards };
+    const candidates = await this.prisma.job.findMany({
+      where: {
+        companyId: { in: [...new Set(fresh.map((m) => companyIds.get(m.company.name) ?? 0))] },
+        postingStatus: { not: 'expired' },
+      },
+      select: {
+        id: true,
+        companyId: true,
+        title: true,
+        city: true,
+        provider: true,
+        source: true,
+        alsoOn: true,
+      },
+      orderBy: { createdAt: 'asc' },
+      take: 5000,
+    });
+    const byKey = new Map<string, (typeof candidates)[number][]>();
+    for (const job of candidates) {
+      const key = twinKey(job.companyId, job.title);
+      byKey.set(key, [...(byKey.get(key) ?? []), job]);
+    }
+    for (const { company, job } of fresh) {
+      const board = boardOf({ provider: job.provider ?? null, source: job.source });
+      const twin = byKey
+        .get(twinKey(companyIds.get(company.name) ?? 0, job.title))
+        // The same source twice is two openings, not one job found twice.
+        ?.find((other) => other.source !== job.source && sameCity(other.city, job.city));
+      if (!twin) continue;
+      ids.set(job.externalId, twin.id);
+      const added = boards.get(twin.id) ?? [];
+      const shown = [boardOf(twin), ...twin.alsoOn.map((name) => name.toLowerCase()), ...added];
+      if (!shown.includes(board)) {
+        boards.set(twin.id, [...added, board]);
+      }
+    }
+    return { ids, boards };
   }
 
   /** Puts saved jobs on a user's list. Ones already on it stay as they are. */
@@ -577,7 +670,6 @@ function buildWhere(filter: JobFilterInput | undefined, userId: number): Prisma.
     city: inList(filter.cities),
     countryCode: inList(filter.countryCodes),
     language: inList(filter.languages),
-    provider: inList(filter.providers),
     industry: inList(filter.industries),
     workplace: inList(filter.workplaces),
     visa: inList(filter.visas),
@@ -585,6 +677,12 @@ function buildWhere(filter: JobFilterInput | undefined, userId: number): Prisma.
   };
   for (const [field, condition] of Object.entries(lists)) {
     if (condition) and.push({ [field]: condition });
+  }
+  // A job found on several boards shows up under each of them.
+  if (filter.providers?.length) {
+    and.push({
+      OR: [{ provider: { in: filter.providers } }, { alsoOn: { hasSome: filter.providers } }],
+    });
   }
 
   if (filter.hideExpired) and.push({ postingStatus: { not: 'expired' } });

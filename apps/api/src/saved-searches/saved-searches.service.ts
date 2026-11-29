@@ -303,6 +303,7 @@ export class SavedSearchesService {
     const row = await this.findRow(userId, id);
     const input: SyncJobsInput = {
       source: row.source,
+      extraSources: row.extraSources,
       boards: row.boards,
       titles: row.titles,
       skills: row.skills,
@@ -360,6 +361,8 @@ function toData(input: SavedSearchInput) {
   return {
     name: input.name.trim(),
     source: input.source,
+    // Each place once, and not the main one again.
+    extraSources: [...new Set(input.extraSources ?? [])].filter((s) => s !== input.source),
     boards: input.boards ?? [],
     titles: input.titles,
     skills: input.skills ?? [],

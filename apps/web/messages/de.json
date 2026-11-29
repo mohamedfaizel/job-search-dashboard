@@ -408,6 +408,15 @@
         "limitFailed": "Limit konnte nicht gespeichert werden: {error}",
         "almost": "Fast aufgebraucht: {used, number} von {limit, number}. Noch {left, number} Anfragen diesen Monat.",
         "usedUp": "Monatslimit aufgebraucht. JSearch-Suchen warten bis zum nächsten Monat."
+      },
+      "adzuna": {
+        "name": "Adzuna App ID und Schlüssel",
+        "hint": "Wird genutzt, wenn du mit Adzuna suchst oder deine gespeicherten Suchen laufen. Dein Adzuna-Entwicklerplan legt fest, wie viele Abfragen du hast; jeder Titel und Ort ist eine Abfrage.",
+        "testHint": "Der Test macht eine kleine Suche, das ist 1 Abfrage.",
+        "appId": "App ID",
+        "key": "App-Schlüssel",
+        "getKey": "Hol dir deinen Schlüssel hier",
+        "confirmDelete": "Diesen Schlüssel löschen? Adzuna-Suchen stoppen, bis du wieder einen hinzufügst."
       }
     },
     "notify": {
@@ -1210,7 +1219,9 @@
       "matchShort": "KI",
       "matchHint": "Bewertung des KI-Matchers (Resume-Matcher) für deinen Lebenslauf. Klick für Details",
       "viaJSearch": "JSearch über {provider}",
-      "jsearch": "JSearch"
+      "jsearch": "JSearch",
+      "byAdzuna": "Jobs von Adzuna",
+      "alsoOn": "Auch auf {board} gefunden. Einmal gespeichert."
     },
     "queue": {
       "heading": "Bewerbungsliste ({count})",
@@ -2019,7 +2030,9 @@
         "MANUAL": "Von Hand hinzugefügt",
         "ARBEITSAGENTUR": "Arbeitsagentur",
         "COMPANY_BOARD": "Karriereseiten von Firmen",
-        "JSEARCH": "JSearch"
+        "JSEARCH": "JSearch",
+        "ADZUNA": "Adzuna",
+        "ARBEITNOW": "Arbeitnow"
       },
       "hint": "Eine Stelle zählt für jeden Schritt, den sie erreicht hat: eine Absage nach einem Gespräch bleibt ein Gespräch. Prozent = Anteil am Schritt darüber."
     },
@@ -2173,7 +2186,7 @@
       "saveError": "Konnte nicht gespeichert werden: {error}",
       "saved": "„{name}“ gespeichert.",
       "headingBoards": "Von Firmen-Karriereseiten importieren",
-      "introBoards": "Liest die offenen Stellen direkt von den Karriereseiten der Firmen (Greenhouse, Lever, Ashby). Keine Credits. Nur passende Stellen werden gespeichert.",
+      "introBoards": "Liest die offenen Stellen direkt von den Karriereseiten der Firmen (Greenhouse, Lever, Ashby, Personio, SmartRecruiters, Recruitee). Keine Credits. Nur passende Stellen werden gespeichert.",
       "headingFree": "Von der Arbeitsagentur importieren",
       "introFree": "Die Jobbörse der Bundesagentur für Arbeit. Keine Credits. Nur Deutschland. Es gelten nur einige Filter, die anderen sind ausgeblendet.",
       "source": "Wo suchen",
@@ -2188,15 +2201,23 @@
         },
         "COMPANY_BOARDS": {
           "name": "Firmen-Karriereseiten",
-          "hint": "Greenhouse, Lever, Ashby · 0 Credits"
+          "hint": "Greenhouse, Personio und 4 weitere · 0 Credits"
         },
         "JSEARCH": {
           "name": "JSearch",
           "hint": "LinkedIn, Indeed, StepStone … · 1 Anfrage pro 10 Jobs"
+        },
+        "ADZUNA": {
+          "name": "Adzuna",
+          "hint": "Viele deutsche Jobbörsen · eigener Schlüssel"
+        },
+        "ARBEITNOW": {
+          "name": "Arbeitnow",
+          "hint": "Jobs in Deutschland · kein Schlüssel · 0 Credits"
         }
       },
       "boards": "Firmen-Karriereseiten",
-      "boardsHint": "Mit Komma getrennt: greenhouse:name, lever:name, ashby:name oder die Adresse der Karriereseite einfügen",
+      "boardsHint": "Mit Komma getrennt: greenhouse:name, lever:name, ashby:name, personio:name, smartrecruiters:name, recruitee:name oder die Adresse der Karriereseite einfügen",
       "boardsPlaceholder": "z. B. greenhouse:stripe, lever:netflix, ashby:ramp",
       "pageSummaryBoards": "Anzahl Tage: {days}",
       "warnings": "Das solltest du wissen:",
@@ -2212,7 +2233,7 @@
       "filters": "Filter",
       "headingJSearch": "Aus JSearch importieren",
       "introJSearch": "Findet Jobs über Google for Jobs: LinkedIn, Indeed, StepStone, Glassdoor und Firmenseiten. Nutzt deinen eigenen JSearch-Schlüssel. Jede Suche holt bis zu 10 Jobs für 1 Anfrage; „Import fortsetzen“ holt die nächsten 10.",
-      "countryJSearchHint": "JSearch sucht in einem Land: dem ersten, das du wählst. Deutschland, wenn du keins wählst.",
+      "countryJSearchHint": "JSearch und Adzuna suchen in einem Land: dem ersten, das du wählst. Deutschland, wenn du keins wählst.",
       "noJSearch": {
         "text": "Noch kein JSearch-Schlüssel. Füge deinen Schlüssel in den Einstellungen ein, dann kannst du mit JSearch suchen.",
         "link": "Zu den Einstellungen"
@@ -2222,7 +2243,17 @@
       "jsUsedUp": "Dein JSearch-Monatslimit ist aufgebraucht. JSearch-Suchen warten bis zum nächsten Monat. Andere Quellen gehen weiter.",
       "jsUsed": "1 Anfrage genutzt · {left, number} von {limit, number} übrig.",
       "continueJSearch": "Import fortsetzen (1 Anfrage)",
-      "continueJSearchTip": "Holt die nächsten 10 Jobs genau dieser Suche. Jeder Klick nutzt 1 Anfrage."
+      "continueJSearchTip": "Holt die nächsten 10 Jobs genau dieser Suche. Jeder Klick nutzt 1 Anfrage.",
+      "alsoLookIn": "Auch suchen in",
+      "alsoLookInHint": "Hake weitere Quellen an, dann läuft diese eine Suche nacheinander in jeder davon. Ein Job, der auf zwei Börsen steht, wird einmal gespeichert und zeigt beide Namen. Fällt eine Quelle aus, laufen die anderen trotzdem.",
+      "alsoLookInCredits": "JobsPipe verbraucht Credits. Die anderen keine oder deinen eigenen Schlüssel.",
+      "sourceCount": "{fetched} gefunden, {created} neu",
+      "sourceSkipped": "übersprungen: {reason}",
+      "merged": "{count, plural, one {# Doppelter} other {# Doppelte}} zusammengeführt: derselbe Job war schon von einer anderen Börse in deiner Liste.",
+      "noAdzuna": {
+        "text": "Noch kein Adzuna-Schlüssel. Füge App ID und Schlüssel in den Einstellungen hinzu, dann kannst du mit Adzuna suchen.",
+        "link": "Zu den Einstellungen"
+      }
     },
     "saved": {
       "heading": "Gespeicherte Suchen",
@@ -2374,7 +2405,9 @@
         "JOBHUNTER": "JobsPipe",
         "ARBEITSAGENTUR": "Arbeitsagentur",
         "COMPANY_BOARDS": "Firmen",
-        "JSEARCH": "JSearch"
+        "JSEARCH": "JSearch",
+        "ADZUNA": "Adzuna",
+        "ARBEITNOW": "Arbeitnow"
       },
       "continue": "Weiter ›",
       "continueTip": "Die nächsten Seiten derselben Suche holen",
@@ -2404,7 +2437,18 @@
       "none": "Keine Firma passt.",
       "hint": "Firmen wechseln manchmal ihr Bewerbungstool. Kann eine Seite nicht gelesen werden, nennt der Import sie, und du kannst den Haken entfernen."
     },
-    "moreAbout": "Mehr zu {field}"
+    "moreAbout": "Mehr zu {field}",
+    "titleIdeas": {
+      "open": "Ähnliche Titel hinzufügen",
+      "heading": "Ähnliche Jobtitel",
+      "aboutLabel": "Über ähnliche Titel",
+      "about": "Schlägt englische und deutsche Namen für denselben Job aus einer festen Liste vor. Keine KI, also ohne Kosten. Jeder Titel wird einzeln gesucht, bezahlte Quellen nutzen also pro Titel eine Anfrage oder Credits.",
+      "add": "„{title}“ hinzufügen",
+      "skip": "„{title}“ überspringen",
+      "none": "Keine weiteren Ideen für diese Titel. Gib eigene ein, mit Komma getrennt.",
+      "typeFirst": "Gib zuerst einen Jobtitel ein, dann schlagen wir ähnliche vor.",
+      "full": "{max} Titel sind das Maximum für eine Suche, damit ein Lauf günstig bleibt. Entferne einen, um einen anderen hinzuzufügen."
+    }
   },
   "Errors": {
     "NETWORK": "Gerade keine Verbindung. Prüfe dein Internet oder versuche es in einer Minute erneut.",
@@ -2438,7 +2482,7 @@
     "SAVED_SEARCH_NOT_FOUND": "Die gespeicherte Suche {id} wurde nicht gefunden.",
     "SYNC_RUN_NOT_FOUND": "Der Import {id} wurde nicht gefunden.",
     "SAVED_SEARCH_NAME_TAKEN": "Eine gespeicherte Suche namens „{name}“ gibt es schon.",
-    "INVALID_BOARD": "Das Firmen-Board „{entry}“ konnte nicht gelesen werden. Nutze greenhouse:name, lever:name oder ashby:name oder füge die Adresse der Karriereseite ein.",
+    "INVALID_BOARD": "Das Firmen-Board „{entry}“ konnte nicht gelesen werden. Nutze greenhouse:name, lever:name, ashby:name, personio:name, smartrecruiters:name oder recruitee:name oder füge die Adresse der Karriereseite ein.",
     "NO_BOARDS": "Füge mindestens ein Firmen-Board hinzu, zum Beispiel greenhouse:stripe.",
     "NOTHING_TO_CONTINUE": "Nichts fortzusetzen: Der letzte Import dieser Suche hat schon alle Seiten geholt.",
     "TAILOR_FIRST": "Passe zuerst deinen Lebenslauf für diesen Job an.",
@@ -2505,7 +2549,10 @@
     "JSEARCH_KEY_MISSING": "Füge zuerst deinen JSearch-Schlüssel in Einstellungen › API-Schlüssel hinzu.",
     "JSEARCH_KEY_REJECTED": "JSearch hat deinen Schlüssel abgelehnt. Prüfe ihn in den Einstellungen oder hol einen neuen.",
     "JSEARCH_LIMIT_REACHED": "Dein JSearch-Monatslimit ist aufgebraucht. JSearch-Suchen warten bis zum nächsten Monat. Andere Quellen gehen weiter.",
-    "JSEARCH_BUSY": "JSearch bittet um eine kurze Pause. Versuch es in einer Minute noch einmal."
+    "JSEARCH_BUSY": "JSearch bittet um eine kurze Pause. Versuch es in einer Minute noch einmal.",
+    "ADZUNA_KEY_MISSING": "Füge zuerst deine Adzuna App ID und deinen Schlüssel unter Einstellungen › API-Schlüssel hinzu.",
+    "ADZUNA_KEY_REJECTED": "Adzuna hat deine App ID und deinen Schlüssel nicht angenommen. Prüfe sie unter Einstellungen › API-Schlüssel.",
+    "ADZUNA_BUSY": "Adzuna meldet zu viele Abfragen. Versuche es später noch einmal."
   },
   "Notifications": {
     "bell": "Benachrichtigungen",

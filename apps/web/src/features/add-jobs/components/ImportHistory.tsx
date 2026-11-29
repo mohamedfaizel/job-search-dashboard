@@ -21,6 +21,8 @@ const SOURCE_TAG: Record<ImportSource, string> = {
   ARBEITSAGENTUR: 'bg-emerald-50 text-emerald-800 ring-emerald-200',
   COMPANY_BOARDS: 'bg-indigo-50 text-indigo-800 ring-indigo-200',
   JSEARCH: 'bg-slate-900 text-brand-300 ring-slate-900',
+  ADZUNA: 'bg-sky-50 text-sky-800 ring-sky-200',
+  ARBEITNOW: 'bg-rose-50 text-rose-800 ring-rose-200',
 };
 
 /** Every import, newest first: what was searched and what it brought in, one line each. */

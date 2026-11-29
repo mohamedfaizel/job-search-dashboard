@@ -61,6 +61,7 @@ export function job(over: Partial<Job> & Pick<Job, 'id' | 'title'>): Job {
     salaryMaxUsd: null,
     salaryEstimated: false,
     provider: null,
+    alsoOn: [],
     workplace: null,
     visa: null,
     industry: null,

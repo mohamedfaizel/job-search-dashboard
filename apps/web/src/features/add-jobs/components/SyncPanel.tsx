@@ -20,6 +20,8 @@ import { useDateTime } from '../format';
 import type { SyncFormValues } from '../schema';
 import {
   defaultSyncForm,
+  oneCountry,
+  pickedSources,
   savedSearchToForm,
   syncFormSchema,
   toSavedSearchInput,
@@ -27,7 +29,9 @@ import {
 } from '../schema';
 import { useWarningText } from '../useWarningText';
 import { CountrySelect } from './CountrySelect';
+import { ExtraSources, SourceCounts } from './ExtraSources';
 import { ChipCheckbox, Field, GROUP_LABEL, inputClass } from './Field';
+import { TitleIdeas } from './TitleIdeas';
 
 /** The ad languages you can filter by, named in your language. */
 const LANGUAGES = ['en', 'de'] as const;
@@ -90,14 +94,23 @@ export function SyncPanel({ loaded = null }: Props) {
     pickedNoCredits.current = true;
     setValue('source', 'ARBEITSAGENTUR');
   }, [noToken, loaded, setValue]);
-  // Arbeitsagentur, company pages and JSearch: no credits, and only some of the filters apply.
-  const noCredits = source !== 'JOBHUNTER';
-  const boards = source === 'COMPANY_BOARDS';
+  // "Also look in": more sources one run reads. The fields shown are those any of them uses.
+  const extraSources = useWatch({ control, name: 'extraSources' });
+  const picked = pickedSources({ source, extraSources });
+  // Only JobHunter costs credits, and only it reads skills, languages and salary.
+  const noCredits = !picked.includes('JOBHUNTER');
+  const boards = picked.includes('COMPANY_BOARDS');
   // JSearch: your own key, one page of up to 10 jobs (1 request) a search, and one country.
   const jsearch = source === 'JSEARCH';
   const jsearchKey = keys.data?.find((key) => key.kind === 'JSEARCH') ?? null;
-  const noJSearchKey = jsearch && keys.isSuccess && !jsearchKey;
+  const noJSearchKey = picked.includes('JSEARCH') && keys.isSuccess && !jsearchKey;
+  // Adzuna: your own App ID and key, one country.
+  const noAdzunaKey =
+    picked.includes('ADZUNA') && keys.isSuccess && !keys.data.some((k) => k.kind === 'ADZUNA');
+  // Sources that read everything in one go have no page size or page count to set.
+  const pagedRun = picked.includes('JOBHUNTER') || picked.includes('ARBEITSAGENTUR');
   const boardsText = useWatch({ control, name: 'boards' });
+  const titlesText = useWatch({ control, name: 'titles' });
   const [pageSize, maxPages, maxAgeDays] = useWatch({
     control,
     name: ['pageSize', 'maxPages', 'maxAgeDays'],
@@ -111,7 +124,14 @@ export function SyncPanel({ loaded = null }: Props) {
   // "Continue import" repeats the last search from where it stopped, with the same page settings.
   const lastInput = sync.variables;
   const continueCredits = (lastInput?.pageSize ?? 0) * (lastInput?.maxPages ?? 0);
-  const lastWasJSearch = lastInput?.source === 'JSEARCH';
+  const lastSources = lastInput
+    ? pickedSources({
+        source: lastInput.source ?? 'JOBHUNTER',
+        extraSources: lastInput.extraSources ?? [],
+      })
+    : [];
+  const lastWasJSearch = lastSources.length === 1 && lastSources[0] === 'JSEARCH';
+  const lastFree = !lastSources.includes('JOBHUNTER');
 
   const onSubmit = handleSubmit((values) => {
     sync.mutate(toSyncJobsInput(values));
@@ -209,7 +229,7 @@ export function SyncPanel({ loaded = null }: Props) {
               </button>
             )}
           </div>
-          <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-2 lg:grid-cols-3">
             {IMPORT_SOURCES.map((value) => (
               <label
                 key={value}
@@ -218,7 +238,11 @@ export function SyncPanel({ loaded = null }: Props) {
                 <input
                   type="radio"
                   value={value}
-                  {...register('source')}
+                  {...register('source', {
+                    onChange: () => {
+                      setValue('extraSources', []);
+                    },
+                  })}
                   className="size-3.5 border-slate-300 text-slate-900"
                 />
                 <span className="leading-tight">
@@ -232,6 +256,13 @@ export function SyncPanel({ loaded = null }: Props) {
               </label>
             ))}
           </div>
+          <Controller
+            control={control}
+            name="extraSources"
+            render={({ field }) => (
+              <ExtraSources source={source} value={field.value} onChange={field.onChange} />
+            )}
+          />
         </fieldset>
 
         {noToken && (
@@ -248,6 +279,15 @@ export function SyncPanel({ loaded = null }: Props) {
             {t('sync.noJSearch.text')}{' '}
             <Link href="/settings" className="font-medium underline">
               {t('sync.noJSearch.link')}
+            </Link>
+          </p>
+        )}
+
+        {noAdzunaKey && (
+          <p role="status" className="rounded-md bg-brand-50 p-2 text-xs text-slate-800">
+            {t('sync.noAdzuna.text')}{' '}
+            <Link href="/settings" className="font-medium underline">
+              {t('sync.noAdzuna.link')}
             </Link>
           </p>
         )}
@@ -287,18 +327,24 @@ export function SyncPanel({ loaded = null }: Props) {
             className="col-span-2 lg:col-span-1"
           >
             <input {...register('titles')} {...a11y('titles')} className={inputClass} />
+            <TitleIdeas
+              value={titlesText}
+              onChange={(text) => {
+                setValue('titles', text, { shouldValidate: Boolean(errors.titles) });
+              }}
+            />
           </Field>
           {!noCredits && (
             <Field label={t('sync.skills')} htmlFor="sync-skills" tip={t('sync.skillsHint')}>
               <input {...register('skills')} {...a11y('skills')} className={inputClass} />
             </Field>
           )}
-          {(!noCredits || jsearch) && (
+          {(!noCredits || picked.some(oneCountry)) && (
             <Field
               label={t('sync.countries')}
               htmlFor="sync-countryCodes"
               error={errors.countryCodes?.message}
-              tip={t(jsearch ? 'sync.countryJSearchHint' : 'sync.countriesHint')}
+              tip={t(noCredits ? 'sync.countryJSearchHint' : 'sync.countriesHint')}
             >
               <Controller
                 control={control}
@@ -473,7 +519,7 @@ export function SyncPanel({ loaded = null }: Props) {
                 <path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1" />
               </svg>
               <span className="sr-only">{t('sync.pageSettings')}</span>
-              {boards || jsearch
+              {!pagedRun
                 ? t('sync.pageSummaryBoards', { days: maxAgeDays })
                 : t('sync.pageSummary', {
                     days: maxAgeDays,
@@ -502,7 +548,7 @@ export function SyncPanel({ loaded = null }: Props) {
                   className={inputClass}
                 />
               </Field>
-              {!boards && !jsearch && (
+              {pagedRun && (
                 <>
                   <Field
                     label={t('sync.pageSize')}
@@ -543,7 +589,7 @@ export function SyncPanel({ loaded = null }: Props) {
           </details>
         </div>
 
-        {jsearch && jsearchKey && <JSearchCost saved={jsearchKey} />}
+        {picked.includes('JSEARCH') && jsearchKey && <JSearchCost saved={jsearchKey} />}
 
         {sync.isError && (
           <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-800">
@@ -568,6 +614,12 @@ export function SyncPanel({ loaded = null }: Props) {
                     updated: sync.data.updated,
                   })}
             </p>
+            {Boolean(sync.data.merged) && (
+              <p>{t('sync.merged', { count: sync.data.merged ?? 0 })}</p>
+            )}
+            {sync.data.bySource && sync.data.bySource.length > 0 && (
+              <SourceCounts counts={sync.data.bySource} />
+            )}
             {sync.data.totalAvailable !== null && !sync.data.resumed && (
               <p>{t('sync.total', { jobs: t('jobs', { count: sync.data.totalAvailable }) })}</p>
             )}
@@ -578,7 +630,7 @@ export function SyncPanel({ loaded = null }: Props) {
                   limit: jsearchKey?.monthlyLimit ?? 200,
                 })}
               </p>
-            ) : lastInput?.source && lastInput.source !== 'JOBHUNTER' ? (
+            ) : lastInput && lastFree ? (
               <p>{t('sync.usedFree')}</p>
             ) : (
               <p>
@@ -616,7 +668,7 @@ export function SyncPanel({ loaded = null }: Props) {
             >
               {lastWasJSearch
                 ? t('sync.continueJSearch')
-                : lastInput.source && lastInput.source !== 'JOBHUNTER'
+                : lastFree
                   ? t('sync.continueFree')
                   : t('sync.continueUpTo', { credits: t('credits', { count: continueCredits }) })}
             </button>

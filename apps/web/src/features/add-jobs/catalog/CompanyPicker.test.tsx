@@ -18,12 +18,14 @@ function Harness({ start = '' }: { start?: string }) {
 const boards = () => screen.getByRole('status', { name: 'boards' }).textContent;
 
 describe('company catalog', () => {
-  it('has 75+ readable boards, each once, in a known group', () => {
-    expect(COMPANY_CATALOG.length).toBeGreaterThanOrEqual(75);
+  it('has 100+ readable boards, each once, in a known group', () => {
+    expect(COMPANY_CATALOG.length).toBeGreaterThanOrEqual(100);
     const keys = COMPANY_CATALOG.map((c) => c.board);
     expect(new Set(keys).size).toBe(keys.length);
     for (const c of COMPANY_CATALOG) {
-      expect(c.board).toMatch(/^(greenhouse|lever|ashby):[a-z0-9][a-z0-9._-]*$/);
+      expect(c.board).toMatch(
+        /^(greenhouse|lever|ashby|personio|smartrecruiters|recruitee):[a-z0-9][a-z0-9._-]*$/,
+      );
       expect(CATALOG_GROUPS).toContain(c.group);
     }
   });

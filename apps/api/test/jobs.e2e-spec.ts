@@ -252,10 +252,10 @@ describe('Jobs GraphQL API', () => {
       },
     };
 
-    expect(await jobs.upsertMany([posting], 1)).toEqual({ created: 1, updated: 0 });
-    expect(await jobs.upsertMany([posting], 1)).toEqual({ created: 0, updated: 1 });
+    expect(await jobs.upsertMany([posting], 1)).toEqual({ created: 1, updated: 0, merged: 0 });
+    expect(await jobs.upsertMany([posting], 1)).toEqual({ created: 0, updated: 1, merged: 0 });
     // New on the user's list, though the admin saved it first.
-    expect(await jobs.upsertMany([posting], 2)).toEqual({ created: 1, updated: 0 });
+    expect(await jobs.upsertMany([posting], 2)).toEqual({ created: 1, updated: 0, merged: 0 });
 
     expect(await t.prisma.job.count()).toBe(1);
     expect(await t.prisma.userJob.count()).toBe(2);

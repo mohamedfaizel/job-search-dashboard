@@ -16,6 +16,15 @@ describe('parseBoard', () => {
     ['https://jobs.eu.lever.co/acme', { ats: 'lever', slug: 'acme' }],
     ['https://jobs.lever.co/netflix?lever-via=x', { ats: 'lever', slug: 'netflix' }],
     ['https://jobs.ashbyhq.com/ramp', { ats: 'ashby', slug: 'ramp' }],
+    ['personio:xitaso', { ats: 'personio', slug: 'xitaso' }],
+    ['https://XITASO.jobs.personio.de/job/1139164', { ats: 'personio', slug: 'xitaso' }],
+    ['capmo.jobs.personio.com', { ats: 'personio', slug: 'capmo' }],
+    [
+      'https://jobs.smartrecruiters.com/BoschGroup/744-x',
+      { ats: 'smartrecruiters', slug: 'boschgroup' },
+    ],
+    ['careers.smartrecruiters.com/Sixt', { ats: 'smartrecruiters', slug: 'sixt' }],
+    ['https://chaos.recruitee.com/o/software-developer-mfd', { ats: 'recruitee', slug: 'chaos' }],
   ])('reads %s', (text, board) => {
     expect(parseBoard(text)).toEqual(board);
   });

@@ -408,6 +408,15 @@
         "limitFailed": "Could not save the limit: {error}",
         "almost": "Almost used up: {used, number} of {limit, number}. {left, number} requests left this month.",
         "usedUp": "Monthly limit used up. JSearch searches wait until next month."
+      },
+      "adzuna": {
+        "name": "Adzuna App ID and key",
+        "hint": "Used when you search with Adzuna or your saved searches run. Your Adzuna developer plan sets how many calls you get; each title and place is one call.",
+        "testHint": "Test runs one small search, which uses 1 call.",
+        "appId": "App ID",
+        "key": "App key",
+        "getKey": "Get your key here",
+        "confirmDelete": "Delete this key? Adzuna searches stop until you add one again."
       }
     },
     "notify": {
@@ -1210,7 +1219,9 @@
       "matchShort": "AI",
       "matchHint": "AI matcher (Resume-Matcher) score for your resume. Click for details",
       "viaJSearch": "JSearch via {provider}",
-      "jsearch": "JSearch"
+      "jsearch": "JSearch",
+      "byAdzuna": "Jobs by Adzuna",
+      "alsoOn": "Also found on {board}. Saved once."
     },
     "queue": {
       "heading": "Apply queue ({count})",
@@ -2019,7 +2030,9 @@
         "MANUAL": "Added by hand",
         "ARBEITSAGENTUR": "Arbeitsagentur",
         "COMPANY_BOARD": "Company career pages",
-        "JSEARCH": "JSearch"
+        "JSEARCH": "JSearch",
+        "ADZUNA": "Adzuna",
+        "ARBEITNOW": "Arbeitnow"
       },
       "hint": "A job counts for every step it reached: a rejection after an interview is still an interview. Percent = share of the step above."
     },
@@ -2173,7 +2186,7 @@
       "saveError": "Could not save: {error}",
       "saved": "Saved \"{name}\".",
       "headingBoards": "Import from company career pages",
-      "introBoards": "Reads the open jobs straight from companies’ own career pages (Greenhouse, Lever, Ashby). No credits. Only jobs that match your search are saved.",
+      "introBoards": "Reads the open jobs straight from companies’ own career pages (Greenhouse, Lever, Ashby, Personio, SmartRecruiters, Recruitee). No credits. Only jobs that match your search are saved.",
       "headingFree": "Import from Arbeitsagentur",
       "introFree": "The German Federal Employment Agency’s job board. No credits. Germany only. Only some filters apply, so the rest are hidden.",
       "source": "Where to look",
@@ -2188,15 +2201,23 @@
         },
         "COMPANY_BOARDS": {
           "name": "Company career pages",
-          "hint": "Greenhouse, Lever, Ashby · 0 credits"
+          "hint": "Greenhouse, Personio and 4 more · 0 credits"
         },
         "JSEARCH": {
           "name": "JSearch",
           "hint": "LinkedIn, Indeed, StepStone … · 1 request per 10 jobs"
+        },
+        "ADZUNA": {
+          "name": "Adzuna",
+          "hint": "Many German boards · your own key"
+        },
+        "ARBEITNOW": {
+          "name": "Arbeitnow",
+          "hint": "Jobs in Germany · no key · 0 credits"
         }
       },
       "boards": "Company career pages",
-      "boardsHint": "Comma separated: greenhouse:name, lever:name, ashby:name, or paste the career page address",
+      "boardsHint": "Comma separated: greenhouse:name, lever:name, ashby:name, personio:name, smartrecruiters:name, recruitee:name, or paste the career page address",
       "boardsPlaceholder": "e.g. greenhouse:stripe, lever:netflix, ashby:ramp",
       "pageSummaryBoards": "No. of days: {days}",
       "warnings": "Some things to know:",
@@ -2212,7 +2233,7 @@
       "filters": "Filters",
       "headingJSearch": "Import from JSearch",
       "introJSearch": "Finds jobs through Google for Jobs: LinkedIn, Indeed, StepStone, Glassdoor and company sites. Uses your own JSearch key. Each search gets up to 10 jobs for 1 request; Continue import gets the next 10.",
-      "countryJSearchHint": "JSearch searches one country: the first one you pick. Germany when you pick none.",
+      "countryJSearchHint": "JSearch and Adzuna search one country: the first one you pick. Germany when you pick none.",
       "noJSearch": {
         "text": "No JSearch key yet. Add your key in Settings, then you can search with JSearch.",
         "link": "Go to Settings"
@@ -2222,7 +2243,17 @@
       "jsUsedUp": "Your JSearch monthly limit is used up. JSearch searches wait until next month. Other sources still work.",
       "jsUsed": "1 request used · {left, number} of {limit, number} left.",
       "continueJSearch": "Continue import (1 request)",
-      "continueJSearchTip": "Gets the next 10 jobs of this same search. Each click uses 1 request."
+      "continueJSearchTip": "Gets the next 10 jobs of this same search. Each click uses 1 request.",
+      "alsoLookIn": "Also look in",
+      "alsoLookInHint": "Tick more places and this one search runs in each of them, one after the other. A job found on two boards is saved once and shows both names. If one place fails, the others still run.",
+      "alsoLookInCredits": "JobsPipe uses credits. The others use none, or your own key.",
+      "sourceCount": "{fetched} found, {created} new",
+      "sourceSkipped": "skipped: {reason}",
+      "merged": "{count, plural, one {# double} other {# doubles}} merged: the same job was already in your list from another board.",
+      "noAdzuna": {
+        "text": "No Adzuna key yet. Add your App ID and key in Settings, then you can search with Adzuna.",
+        "link": "Go to Settings"
+      }
     },
     "saved": {
       "heading": "Saved searches",
@@ -2374,7 +2405,9 @@
         "JOBHUNTER": "JobsPipe",
         "ARBEITSAGENTUR": "Arbeitsagentur",
         "COMPANY_BOARDS": "Company",
-        "JSEARCH": "JSearch"
+        "JSEARCH": "JSearch",
+        "ADZUNA": "Adzuna",
+        "ARBEITNOW": "Arbeitnow"
       },
       "continue": "Continue ›",
       "continueTip": "Fetch the next pages of this same search",
@@ -2404,7 +2437,18 @@
       "none": "No company matches.",
       "hint": "Companies sometimes move to another hiring tool. If one can't be read, the import tells you which, and you can untick it."
     },
-    "moreAbout": "More about {field}"
+    "moreAbout": "More about {field}",
+    "titleIdeas": {
+      "open": "Add similar titles",
+      "heading": "Similar job titles",
+      "aboutLabel": "About similar titles",
+      "about": "Suggests English and German names for the same job from a built-in list. No AI, so it costs nothing. Each title is searched on its own, so paid sources use a request or credits per title.",
+      "add": "Add “{title}”",
+      "skip": "Skip “{title}”",
+      "none": "No more ideas for these titles. Type your own, comma separated.",
+      "typeFirst": "Type a job title first, then we suggest similar ones.",
+      "full": "{max} titles is the most for one search, so a run stays cheap. Remove one to add another."
+    }
   },
   "Errors": {
     "NETWORK": "Can’t connect right now. Check your internet, or try again in a minute.",
@@ -2438,7 +2482,7 @@
     "SAVED_SEARCH_NOT_FOUND": "Saved search {id} was not found.",
     "SYNC_RUN_NOT_FOUND": "Import {id} was not found.",
     "SAVED_SEARCH_NAME_TAKEN": "A saved search named “{name}” already exists.",
-    "INVALID_BOARD": "Could not read the company board “{entry}”. Use greenhouse:name, lever:name or ashby:name, or paste the career page address.",
+    "INVALID_BOARD": "Could not read the company board “{entry}”. Use greenhouse:name, lever:name, ashby:name, personio:name, smartrecruiters:name or recruitee:name, or paste the career page address.",
     "NO_BOARDS": "Add at least one company board, for example greenhouse:stripe.",
     "NOTHING_TO_CONTINUE": "Nothing to continue: the last import of this search already fetched every page.",
     "TAILOR_FIRST": "Tailor your resume for this job first.",
@@ -2505,7 +2549,10 @@
     "JSEARCH_KEY_MISSING": "Add your JSearch key in Settings › API keys first.",
     "JSEARCH_KEY_REJECTED": "JSearch did not accept your key. Check it in Settings or get a new one.",
     "JSEARCH_LIMIT_REACHED": "Your JSearch monthly limit is used up. JSearch searches wait until next month. Other sources still work.",
-    "JSEARCH_BUSY": "JSearch asked for a short pause. Try again in a minute."
+    "JSEARCH_BUSY": "JSearch asked for a short pause. Try again in a minute.",
+    "ADZUNA_KEY_MISSING": "Add your Adzuna App ID and key in Settings › API keys first.",
+    "ADZUNA_KEY_REJECTED": "Adzuna didn't accept your App ID and key. Check them in Settings › API keys.",
+    "ADZUNA_BUSY": "Adzuna says you made too many calls for now. Try again later."
   },
   "Notifications": {
     "bell": "Notifications",

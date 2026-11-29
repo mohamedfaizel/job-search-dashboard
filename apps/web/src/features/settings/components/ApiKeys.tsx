@@ -54,6 +54,7 @@ export function ApiKeys() {
         <>
           <JobHunterKeys saved={keys.data.find((key) => key.kind === 'JOBHUNTER') ?? null} />
           <JSearchKey saved={keys.data.find((key) => key.kind === 'JSEARCH') ?? null} />
+          <AdzunaKey saved={keys.data.find((key) => key.kind === 'ADZUNA') ?? null} />
           <AiKeys keys={keys.data} />
         </>
       )}
@@ -110,6 +111,27 @@ export function JSearchKey({ saved }: { saved: ApiKey | null }) {
     >
       {saved && <JSearchUsage saved={saved} />}
     </KeyCard>
+  );
+}
+
+/** Adzuna's developer page, where each user gets their own App ID and key. */
+const ADZUNA_SIGNUP = 'https://developer.adzuna.com/signup';
+
+/** Your Adzuna App ID and key: two boxes, saved together as "appId:key". */
+export function AdzunaKey({ saved }: { saved: ApiKey | null }) {
+  const t = useTranslations('Settings.keys.adzuna');
+  return (
+    <KeyCard
+      kind="ADZUNA"
+      name={t('name')}
+      hint={t('hint')}
+      testHint={t('testHint')}
+      paste={t('appId')}
+      second={t('key')}
+      confirmDelete={t('confirmDelete')}
+      saved={saved}
+      link={{ href: ADZUNA_SIGNUP, label: t('getKey') }}
+    />
   );
 }
 
@@ -267,6 +289,8 @@ interface CardProps {
   models?: { default: string; more: string[] };
   /** Where to get a key, e.g. "Get your token here". */
   link?: { href: string; label: string };
+  /** A key in two parts (Adzuna's App ID and key): the second box's placeholder. */
+  second?: string;
   /** More for this key under the box, e.g. JSearch's monthly count. */
   children?: ReactNode;
 }
@@ -282,6 +306,7 @@ export function KeyCard({
   saved,
   models,
   link,
+  second,
   children,
 }: CardProps) {
   const errorText = useErrorText();
@@ -293,6 +318,10 @@ export function KeyCard({
   const test = useTestApiKey();
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState('');
+  const [secondValue, setSecondValue] = useState('');
+  const secondId = useId();
+  const full = second ? `${value.trim()}:${secondValue.trim()}` : value;
+  const empty = value.trim() === '' || (second !== undefined && secondValue.trim() === '');
   const [model, setModel] = useState(saved?.model ?? '');
   const [confirming, setConfirming] = useState(false);
   const showForm = !saved || editing;
@@ -393,10 +422,11 @@ export function KeyCard({
           onSubmit={(event) => {
             event.preventDefault();
             save.mutate(
-              { kind, value, model: models ? model.trim() || null : null },
+              { kind, value: full, model: models ? model.trim() || null : null },
               {
                 onSuccess: () => {
                   setValue('');
+                  setSecondValue('');
                   setEditing(false);
                 },
               },
@@ -404,7 +434,7 @@ export function KeyCard({
           }}
         >
           <label htmlFor={inputId} className="sr-only">
-            {name}
+            {second === undefined ? name : paste}
           </label>
           <input
             id={inputId}
@@ -418,9 +448,28 @@ export function KeyCard({
             }}
             className="min-w-0 flex-1 rounded-md border border-slate-300 px-3 py-1.5 font-mono text-sm"
           />
+          {second !== undefined && (
+            <>
+              <label htmlFor={secondId} className="sr-only">
+                {second}
+              </label>
+              <input
+                id={secondId}
+                type="password"
+                autoComplete="off"
+                spellCheck={false}
+                placeholder={second}
+                value={secondValue}
+                onChange={(event) => {
+                  setSecondValue(event.target.value);
+                }}
+                className="min-w-0 flex-1 rounded-md border border-slate-300 px-3 py-1.5 font-mono text-sm"
+              />
+            </>
+          )}
           <button
             type="submit"
-            disabled={save.isPending || value.trim() === ''}
+            disabled={save.isPending || empty}
             className="rounded-md bg-slate-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-60"
           >
             {save.isPending ? t('saving') : t('save')}
@@ -432,6 +481,7 @@ export function KeyCard({
               onClick={() => {
                 setEditing(false);
                 setValue('');
+                setSecondValue('');
                 setModel(saved?.model ?? '');
                 save.reset();
               }}

@@ -59,4 +59,53 @@ describe('CompanyBoardsClient', () => {
     ).rejects.toThrow('404');
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
+
+  it('reads a Personio feed and says 404 when the company has none', async () => {
+    const xml = '<workzag-jobs><position><id>7</id><name>Dev</name></position></workzag-jobs>';
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce(new Response(xml))
+        .mockResolvedValueOnce(new Response('<html>Personio</html>')),
+    );
+    const client = new CompanyBoardsClient();
+    await expect(client.postings({ ats: 'personio', slug: 'acme' })).resolves.toMatchObject([
+      { id: '7', url: 'https://acme.jobs.personio.de/job/7' },
+    ]);
+    await expect(client.postings({ ats: 'personio', slug: 'nobody' })).rejects.toThrow('404');
+  });
+
+  it('pages through SmartRecruiters and reads the text of each posting', async () => {
+    const page = (from: number, count: number) =>
+      json({
+        totalFound: 150,
+        content: Array.from({ length: count }, (_, i) => ({ id: String(from + i), name: 'Dev' })),
+      });
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(page(0, 100))
+      .mockResolvedValueOnce(page(100, 50))
+      .mockResolvedValueOnce(json({ jobAd: { sections: { a: { text: 'Hello' } } } }))
+      .mockResolvedValueOnce(json({}, 404));
+    vi.stubGlobal('fetch', fetchMock);
+    const client = new CompanyBoardsClient();
+    const board = { ats: 'smartrecruiters' as const, slug: 'sixt' };
+
+    const postings = await client.postings(board);
+    expect(postings).toHaveLength(150);
+    expect(String(fetchMock.mock.calls[1]?.[0])).toContain('offset=100');
+
+    const texted = await client.withText(board, postings.slice(0, 2));
+    expect(texted.map((p) => p.description)).toEqual(['Hello', null]);
+  });
+
+  it('reads Recruitee', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(json({ offers: [] }));
+    vi.stubGlobal('fetch', fetchMock);
+    await expect(
+      new CompanyBoardsClient().postings({ ats: 'recruitee', slug: 'chaos' }),
+    ).resolves.toEqual([]);
+    expect(String(fetchMock.mock.calls[0]?.[0])).toBe('https://chaos.recruitee.com/api/offers/');
+  });
 });

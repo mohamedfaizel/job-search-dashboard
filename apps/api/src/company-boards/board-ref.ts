@@ -11,11 +11,19 @@ const HOSTS: Record<string, Ats> = {
   'jobs.lever.co': 'lever',
   'jobs.eu.lever.co': 'lever',
   'jobs.ashbyhq.com': 'ashby',
+  'jobs.smartrecruiters.com': 'smartrecruiters',
+  'careers.smartrecruiters.com': 'smartrecruiters',
 };
+
+/** Tools that give each company its own address: https://{company}.jobs.personio.de. */
+const SUBDOMAINS: [RegExp, Ats][] = [
+  [/^([a-z0-9-]+)\.jobs\.personio\.(?:de|com)$/, 'personio'],
+  [/^([a-z0-9-]+)\.recruitee\.com$/, 'recruitee'],
+];
 
 /**
  * Reads one board from what you typed: "greenhouse:stripe", or the address of its career page,
- * e.g. https://jobs.lever.co/netflix. Returns null when it is neither.
+ * e.g. https://jobs.lever.co/netflix or https://celonis.jobs.personio.de. Returns null when it is neither.
  */
 export function parseBoard(entry: string): BoardRef | null {
   const text = entry.trim();
@@ -27,7 +35,12 @@ export function parseBoard(entry: string): BoardRef | null {
   }
   try {
     const url = new URL(/^https?:\/\//i.test(text) ? text : `https://${text}`);
-    const ats = HOSTS[url.hostname.toLowerCase()];
+    const host = url.hostname.toLowerCase();
+    for (const [pattern, tool] of SUBDOMAINS) {
+      const company = pattern.exec(host)?.[1];
+      if (company) return SLUG.test(company) ? { ats: tool, slug: company } : null;
+    }
+    const ats = HOSTS[host];
     const slug = url.pathname.split('/').find(Boolean);
     return ats && slug && SLUG.test(slug) ? { ats, slug: slug.toLowerCase() } : null;
   } catch {

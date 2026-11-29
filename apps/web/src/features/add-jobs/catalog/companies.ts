@@ -1,5 +1,6 @@
 /**
- * Companies whose career pages we can read (Greenhouse, Lever, Ashby), to pick from on the
+ * Companies whose career pages we can read (Greenhouse, Lever, Ashby, Personio, SmartRecruiters,
+ * Recruitee), to pick from on the
  * Company career pages import. A company can move to another hiring tool: the import then names
  * the boards it could not read, and you remove them. Grouped so you can add a whole group.
  */
@@ -38,6 +39,33 @@ const LISTS: Record<CatalogGroup, string> = {
     Langdock | ashby:langdock | Berlin
     Agicap | lever:agicap | Berlin
     Grover | greenhouse:grover | Berlin
+    Bosch | smartrecruiters:boschgroup | Stuttgart
+    SIXT | smartrecruiters:sixt | Munich
+    Delivery Hero | smartrecruiters:deliveryhero | Berlin
+    Bertelsmann | smartrecruiters:bertelsmann-jobs | Gütersloh
+    Scalable Capital | smartrecruiters:scalablegmbh | Munich
+    Redcare Pharmacy | smartrecruiters:redcare-pharmacy | Berlin
+    Nemetschek | smartrecruiters:nemetschekse2 | Munich
+    1KOMMA5° | personio:1komma5grad | Hamburg
+    Capmo | personio:capmo | Munich
+    XITASO | personio:xitaso | Augsburg
+    Reflex Aerospace | personio:reflex-aerospace-gmbh | Berlin
+    Wandelbots | personio:wandelbots | Dresden
+    Cloover | personio:cloover | Berlin
+    Karla | personio:gokarla-gmbh | Munich
+    auxmoney | personio:auxmoney-gmbh | Düsseldorf
+    EMIL Group | personio:emil-group-gmbh | Berlin
+    Peter Park | personio:peter-park | Berlin
+    neoshare | personio:neoshare | Munich
+    OpenSynergy | personio:opensynergy | Berlin
+    arculus | personio:arculus | Munich
+    Certivity | personio:certivity | Munich
+    Chaos | recruitee:chaos | Karlsruhe
+    Quantum Systems | recruitee:quantumsystemsgmbh | Gilching
+    Machine Learning Reply | recruitee:machinelearningreply | Munich
+    Natuvion | recruitee:natuvion | Walldorf
+    Technica Engineering | recruitee:technicaengineeringgmbh | Munich
+    virtual7 | recruitee:virtual7jobs | Karlsruhe
   `,
   europe: `
     Adyen | greenhouse:adyen | Amsterdam
