@@ -18,6 +18,8 @@ enum JobSource {
   ARBEITSAGENTUR
   /// A company's own career page (Greenhouse, Lever or Ashby).
   COMPANY_BOARD
+  /// JSearch (Google for Jobs: LinkedIn, Indeed, StepStone and more), with the user's own key.
+  JSEARCH
 }
 
 /// Where a saved search or import looks for jobs.
@@ -25,6 +27,7 @@ enum ImportSource {
   JOBHUNTER
   ARBEITSAGENTUR
   COMPANY_BOARDS
+  JSEARCH
 }
 
 /// What the last "Is it still open?" check found when it opened the job's link.
@@ -77,23 +80,34 @@ enum ApiKeyKind {
   ANTHROPIC
   /// OpenAI platform key, for the AI score.
   OPENAI
+  /// JSearch key (OpenWeb Ninja): JSearch imports use it, 1 request per page of up to 10 jobs.
+  JSEARCH
 }
 
 /// A user's own key for a paid service, so each person spends their own credits.
 model ApiKey {
-  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
-  userId    Int
-  kind      ApiKeyKind
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId       Int
+  kind         ApiKeyKind
   /// Encrypted with AES-256-GCM, like Gmail tokens (api-keys.service.ts). Never returned by the API.
-  secret    String
+  secret       String
   /// The last 4 characters, so you can tell which key is saved.
-  last4     String
+  last4        String
   /// The AI model to use with this key, e.g. "claude-sonnet-5-5". Null for JobHunter.
-  model     String?
+  model        String?
   /// JobHunter credits left, as its last answer said.
-  credits   Int?
-  createdAt DateTime   @default(now())
-  updatedAt DateTime   @updatedAt
+  credits      Int?
+  /// JSearch: requests a month the user's plan allows (they type it; the API doesn't say).
+  monthlyLimit Int?
+  /// JSearch: requests this app made with the key in `usedMonth` ("2026-11").
+  used         Int        @default(0)
+  usedMonth    String?
+  /// JSearch: the month JSearch said the plan is used up; runs wait until the next month.
+  blockedMonth String?
+  /// JSearch: the month the "almost used up" bell note went out, so it goes out once.
+  warnedMonth  String?
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
 
   @@id([userId, kind])
 }
@@ -837,11 +851,11 @@ model JobLanguages {
 /// How well your profile resume fits a job (0-100): the job popup's score, worked out for every
 /// job so the table can sort by it. No row when you have no resume yet.
 model JobFit {
-  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
-  userId Int
-  job    Job    @relation(fields: [jobId], references: [id], onDelete: Cascade)
-  jobId  String
-  score  Int
+  user     User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId   Int
+  job      Job     @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  jobId    String
+  score    Int
   /// A guess from the job title only, because the ad has no text. Shown as "~61%" and never
   /// used by automations (alerts, Autopilot, briefing, kits).
   estimate Boolean @default(false)

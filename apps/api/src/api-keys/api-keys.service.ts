@@ -6,7 +6,74 @@ import { decryptToken, encryptToken } from '../gmail/token-crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import type { ApiKeyKind, ApiKeyModel } from './api-keys.model';
 
-const SELECT = { kind: true, last4: true, model: true, credits: true, updatedAt: true } as const;
+const SELECT = {
+  kind: true,
+  last4: true,
+  model: true,
+  credits: true,
+  updatedAt: true,
+  monthlyLimit: true,
+  used: true,
+  usedMonth: true,
+  blockedMonth: true,
+} as const;
+
+/** JSearch's starter plan: 200 requests a month. Used until the user types their own limit. */
+export const JSEARCH_DEFAULT_LIMIT = 200;
+/** The "almost used up" note goes out at this share of the limit. */
+export const JSEARCH_WARN_AT = 0.9;
+
+/** The calendar month a JSearch request counts towards, e.g. "2026-11" (UTC). */
+export const monthOf = (date: Date) => date.toISOString().slice(0, 7);
+
+type KeyRow = {
+  kind: ApiKeyKind;
+  last4: string;
+  model: string | null;
+  credits: number | null;
+  updatedAt: Date;
+  monthlyLimit: number | null;
+  used: number;
+  usedMonth: string | null;
+  blockedMonth: string | null;
+};
+
+/** JSearch's count for this month, the limit, and whether new requests must wait. */
+export interface JSearchUsage {
+  used: number;
+  limit: number;
+  limitReached: boolean;
+}
+
+export function usageOf(
+  row: Pick<KeyRow, 'monthlyLimit' | 'used' | 'usedMonth' | 'blockedMonth'>,
+  now = new Date(),
+): JSearchUsage {
+  const month = monthOf(now);
+  const used = row.usedMonth === month ? row.used : 0;
+  const limit = row.monthlyLimit ?? JSEARCH_DEFAULT_LIMIT;
+  return { used, limit, limitReached: row.blockedMonth === month || used >= limit };
+}
+
+function toModel(row: KeyRow, now = new Date()): ApiKeyModel {
+  const base = {
+    kind: row.kind,
+    last4: row.last4,
+    model: row.model,
+    credits: row.credits,
+    updatedAt: row.updatedAt,
+  };
+  if (row.kind !== 'JSEARCH') {
+    return { ...base, monthlyLimit: null, usedThisMonth: null, limitReached: false };
+  }
+  const usage = usageOf(row, now);
+  return {
+    ...base,
+    monthlyLimit: usage.limit,
+    usedThisMonth: usage.used,
+    limitReached: usage.limitReached,
+  };
+}
 
 /**
  * Before Settings existed, the server had one JobHunter token and one Claude key in .env. The
@@ -38,11 +105,12 @@ export class ApiKeysService {
 
   async list(userId: number): Promise<ApiKeyModel[]> {
     await this.adoptEnvKeys(userId);
-    return this.prisma.apiKey.findMany({
+    const rows = await this.prisma.apiKey.findMany({
       where: { userId },
       orderBy: { kind: 'asc' },
       select: SELECT,
     });
+    return rows.map((row) => toModel(row));
   }
 
   async save(
@@ -111,12 +179,15 @@ export class ApiKeysService {
       model: model?.trim() || null,
       credits: null,
     };
-    return this.prisma.apiKey.upsert({
-      where: { userId_kind: { userId, kind } },
-      create: { userId, kind, ...data },
-      update: data,
-      select: SELECT,
-    });
+    return this.prisma.apiKey
+      .upsert({
+        where: { userId_kind: { userId, kind } },
+        create: { userId, kind, ...data },
+        // A new key starts with a clean "used up" mark; the month's count stays (same plan).
+        update: { ...data, blockedMonth: null },
+        select: SELECT,
+      })
+      .then((row) => toModel(row));
   }
 
   async remove(userId: number, kind: ApiKeyKind): Promise<boolean> {
@@ -159,11 +230,76 @@ export class ApiKeysService {
   async setModel(userId: number, kind: ApiKeyKind, model: string | null): Promise<ApiKeyModel> {
     const row = await this.prisma.apiKey.findUnique({ where: { userId_kind: { userId, kind } } });
     if (!row) throw apiError(NotFoundException, 'API_KEY_NOT_FOUND', 'Save the key first.');
-    return this.prisma.apiKey.update({
+    const updated = await this.prisma.apiKey.update({
       where: { userId_kind: { userId, kind } },
       data: { model: model?.trim() || null },
       select: SELECT,
     });
+    return toModel(updated);
+  }
+
+  /** JSearch: the requests a month your plan allows. Null goes back to the starter plan's 200. */
+  async setMonthlyLimit(
+    userId: number,
+    kind: ApiKeyKind,
+    limit: number | null,
+  ): Promise<ApiKeyModel> {
+    const row = await this.prisma.apiKey.findUnique({ where: { userId_kind: { userId, kind } } });
+    if (!row) throw apiError(NotFoundException, 'API_KEY_NOT_FOUND', 'Save the key first.');
+    const updated = await this.prisma.apiKey.update({
+      where: { userId_kind: { userId, kind } },
+      // A bigger plan may lift a "used up" mark from this month.
+      data: { monthlyLimit: limit, blockedMonth: null },
+      select: SELECT,
+    });
+    return toModel(updated);
+  }
+
+  /** JSearch: this month's count and limit. Null when you have no JSearch key. */
+  async jsearchUsage(userId: number, now = new Date()): Promise<JSearchUsage | null> {
+    const row = await this.prisma.apiKey.findUnique({
+      where: { userId_kind: { userId, kind: 'JSEARCH' } },
+      select: SELECT,
+    });
+    return row ? usageOf(row, now) : null;
+  }
+
+  /**
+   * Counts one JSearch request towards this month (a new month starts again at 1). Returns the
+   * new count, and `warn` the first time this month it reaches 90% of the limit.
+   */
+  async countJSearch(
+    userId: number,
+    now = new Date(),
+  ): Promise<(JSearchUsage & { warn: boolean }) | null> {
+    const month = monthOf(now);
+    const row = await this.prisma.apiKey.findUnique({
+      where: { userId_kind: { userId, kind: 'JSEARCH' } },
+      select: { ...SELECT, warnedMonth: true },
+    });
+    if (!row) return null;
+    const used = (row.usedMonth === month ? row.used : 0) + 1;
+    const limit = row.monthlyLimit ?? JSEARCH_DEFAULT_LIMIT;
+    const warn = used >= Math.ceil(limit * JSEARCH_WARN_AT) && row.warnedMonth !== month;
+    await this.prisma.apiKey.update({
+      where: { userId_kind: { userId, kind: 'JSEARCH' } },
+      data: { used, usedMonth: month, ...(warn ? { warnedMonth: month } : {}) },
+    });
+    return { used, limit, limitReached: row.blockedMonth === month || used >= limit, warn };
+  }
+
+  /** JSearch said the plan is used up: no more requests this month. True the first time. */
+  async blockJSearch(userId: number, now = new Date()): Promise<boolean> {
+    const month = monthOf(now);
+    const { count } = await this.prisma.apiKey.updateMany({
+      where: {
+        userId,
+        kind: 'JSEARCH',
+        OR: [{ blockedMonth: null }, { blockedMonth: { not: month } }],
+      },
+      data: { blockedMonth: month },
+    });
+    return count > 0;
   }
 
   /** Remembers JobHunter's "credits left", so Settings can show it without a paid call. */

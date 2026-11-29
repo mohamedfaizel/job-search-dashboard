@@ -6,7 +6,7 @@ import {
   ObjectType,
   registerEnumType,
 } from '@nestjs/graphql';
-import { IsEnum, IsOptional, IsString, Length } from 'class-validator';
+import { IsEnum, IsInt, IsOptional, IsString, Length, Max, Min } from 'class-validator';
 import { ApiKeyKind } from '../generated/prisma/enums';
 
 registerEnumType(ApiKeyKind, { name: 'ApiKeyKind' });
@@ -29,6 +29,21 @@ export class ApiKeyModel {
 
   @Field(() => GraphQLISODateTime)
   updatedAt!: Date;
+
+  @Field(() => Int, {
+    nullable: true,
+    description: 'JSearch: requests a month your plan allows (200 until you change it).',
+  })
+  monthlyLimit!: number | null;
+
+  @Field(() => Int, {
+    nullable: true,
+    description: 'JSearch: requests this app made with the key this month.',
+  })
+  usedThisMonth!: number | null;
+
+  @Field({ description: 'JSearch: the monthly limit is used up; searches wait for next month.' })
+  limitReached!: boolean;
 }
 
 @InputType()
@@ -59,4 +74,18 @@ export class ApiKeyTestModel {
 
   @Field(() => String, { nullable: true, description: 'What the service said, when it failed.' })
   error!: string | null;
+}
+
+@InputType()
+export class SetMonthlyLimitInput {
+  @Field(() => ApiKeyKind)
+  @IsEnum(ApiKeyKind)
+  kind!: ApiKeyKind;
+
+  @Field(() => Int, { nullable: true, description: 'Requests a month. Empty goes back to 200.' })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(10_000_000)
+  limit?: number | null;
 }

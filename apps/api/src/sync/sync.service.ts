@@ -8,6 +8,7 @@ import { JobHunterClient } from '../jobhunter/jobhunter.client';
 import { mapJobHunterJob } from '../jobhunter/jobhunter.mapper';
 import type { JobHunterSearchRequest } from '../jobhunter/jobhunter.types';
 import { JobsService } from '../jobs/jobs.service';
+import { JSearchSyncService } from '../jsearch/jsearch-sync.service';
 import { KeyPoolService } from '../key-pool/key-pool.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { EUR_TO_USD } from '../salary/salary';
@@ -124,6 +125,7 @@ export class SyncService {
     private readonly companyBoards: CompanyBoardsSyncService,
     private readonly keys: ApiKeysService,
     private readonly pool: KeyPoolService,
+    private readonly jsearch: JSearchSyncService,
   ) {}
 
   async sync(input: SyncJobsInput, options: SyncOptions): Promise<SyncJobsResult> {
@@ -133,6 +135,10 @@ export class SyncService {
     }
     if (input.source === ImportSource.COMPANY_BOARDS) {
       return this.companyBoards.sync(input, options);
+    }
+    // JSearch: the user's own key, one page (10 jobs, 1 request) per run.
+    if (input.source === ImportSource.JSEARCH) {
+      return this.jsearch.sync(input, options);
     }
     // Each user pays with their own token (Settings > API keys), or one lent from the Key pool.
     const found = await this.keys.jobHunterToken(options.userId);
