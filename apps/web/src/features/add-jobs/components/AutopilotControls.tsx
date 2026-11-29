@@ -14,6 +14,7 @@ import { Hint } from '../../../components/Hint';
 import { InfoTip } from '../../../components/InfoTip';
 import { TipButton } from '../../../components/TipButton';
 import { useErrorText } from '../../../i18n/useErrorText';
+import { jsearchPausedUntil, useDay } from '../format';
 
 /**
  * Kit cost-saving settings. The API adds them in its own change; until then they are missing and
@@ -231,7 +232,7 @@ export function SearchSettings({ search }: { search: Search }) {
             />
           </div>
         )}
-        {search.scheduleNote && <p className="text-[11px] text-slate-600">{search.scheduleNote}</p>}
+        {search.scheduleNote && <ScheduleNote note={search.scheduleNote} />}
       </fieldset>
 
       <fieldset className="space-y-1.5 border-t border-slate-200 pt-2">
@@ -573,5 +574,17 @@ function Slider({
         {value}%
       </b>
     </div>
+  );
+}
+
+/** What the last scheduled run did; a JSearch search waiting for next month says so in words. */
+function ScheduleNote({ note }: { note: string }) {
+  const t = useTranslations('AddJobs.saved');
+  const day = useDay();
+  const until = jsearchPausedUntil(note);
+  return (
+    <p className={`text-[11px] ${until ? 'text-amber-800' : 'text-slate-600'}`}>
+      {until ? t('pausedNote', { date: day(until) }) : note}
+    </p>
   );
 }

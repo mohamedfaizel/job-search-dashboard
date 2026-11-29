@@ -44,7 +44,7 @@ describe('useErrorText', () => {
       'Du kannst höchstens 5 gespeicherte Suchen behalten. Lösche zuerst eine.',
     );
     expect(errorText('en')(failed('JOBHUNTER_TOKEN_REJECTED'))).toBe(
-      'JobHunter didn’t accept your token. Check it in Settings › API keys.',
+      'JobsPipe didn’t accept your token. Check it in Settings › API keys.',
     );
   });
 

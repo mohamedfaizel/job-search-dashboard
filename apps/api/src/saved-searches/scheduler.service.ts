@@ -1,6 +1,8 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
+import { ApiKeysService } from '../api-keys/api-keys.service';
 import { getErrorMessage } from '../common/errors';
+import { apiCodeOf } from '../jsearch/jsearch.client';
 import { NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SettingsService } from '../settings/settings.service';
@@ -17,6 +19,13 @@ export interface ImportBudget {
 
 const formatTime = (date: Date) =>
   date.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+
+/** The note on a JSearch search that waits for next month. The web app shows it as "Paused". */
+export const JSEARCH_PAUSED = 'JSEARCH_PAUSED';
+const jsearchPaused = (now: Date) => {
+  const next = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
+  return `${JSEARCH_PAUSED} ${next.toISOString().slice(0, 10)}`;
+};
 
 /**
  * Runs saved searches on their schedule. Every minute it picks the searches whose
@@ -35,6 +44,7 @@ export class SchedulerService {
     private readonly settings: SettingsService,
     private readonly notifications: NotificationsService,
     private readonly autopilot: AutopilotService,
+    private readonly keys: ApiKeysService,
   ) {}
 
   @Cron(CronExpression.EVERY_MINUTE)
@@ -74,6 +84,15 @@ export class SchedulerService {
         data: { nextRunAt: nextRunAfter(search.schedule, search.runAt, now) },
       });
 
+      // JSearch used up this month: the search waits for the next month (no request, no error).
+      if (
+        search.source === 'JSEARCH' &&
+        (await this.keys.jsearchUsage(search.userId, now))?.limitReached
+      ) {
+        await this.note(search.id, jsearchPaused(now));
+        continue;
+      }
+
       const { used, cap } = await this.budget(search.userId, now);
       // The free sources have no credits to run out of.
       const mostItCanCost = search.source === 'JOBHUNTER' ? search.pageSize * search.maxPages : 0;
@@ -101,6 +120,10 @@ export class SchedulerService {
           if (!sorted) await this.tellOwner(search.userId, search.name, startedAt);
         }
       } catch (error) {
+        if (apiCodeOf(error) === 'JSEARCH_LIMIT_REACHED') {
+          await this.note(search.id, jsearchPaused(now));
+          continue;
+        }
         this.logger.warn(`Scheduled run of "${search.name}" failed: ${getErrorMessage(error)}`);
         await this.note(search.id, `Failed at ${formatTime(now)}: ${getErrorMessage(error)}`);
       }

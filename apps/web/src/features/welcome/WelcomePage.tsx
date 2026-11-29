@@ -125,7 +125,7 @@ export function WelcomePage() {
               {errorText(keys.error)}
             </p>
           ) : (
-            <JobHunterKeys saved={ownKey} />
+            <JobHunterKeys saved={ownKey} link={false} />
           )}
           <div className="flex justify-end gap-2">
             <button

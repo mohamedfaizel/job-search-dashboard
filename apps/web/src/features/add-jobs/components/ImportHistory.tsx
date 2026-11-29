@@ -20,6 +20,7 @@ const SOURCE_TAG: Record<ImportSource, string> = {
   JOBHUNTER: 'bg-brand-50 text-amber-900 ring-brand-300',
   ARBEITSAGENTUR: 'bg-emerald-50 text-emerald-800 ring-emerald-200',
   COMPANY_BOARDS: 'bg-indigo-50 text-indigo-800 ring-indigo-200',
+  JSEARCH: 'bg-slate-900 text-brand-300 ring-slate-900',
 };
 
 /** Every import, newest first: what was searched and what it brought in, one line each. */
@@ -217,7 +218,13 @@ function MoreLeft({ run }: { run: SyncRun }) {
       <button
         type="button"
         disabled={continueImport.isPending}
-        title={run.source === 'JOBHUNTER' ? t('continueCredits') : t('continueTip')}
+        title={
+          run.source === 'JOBHUNTER'
+            ? t('continueCredits')
+            : run.source === 'JSEARCH'
+              ? t('continueJSearch')
+              : t('continueTip')
+        }
         onClick={() => {
           continueImport.mutate(run.id);
         }}

@@ -6,9 +6,16 @@ import { toUserModel } from '../auth/auth.service';
 import { getErrorMessage } from '../common/errors';
 import { AiProvider } from '../generated/prisma/enums';
 import { JobHunterClient } from '../jobhunter/jobhunter.client';
+import { apiCodeOf, JSearchClient, limitReached } from '../jsearch/jsearch.client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AI_PROVIDERS, checkAiKey, providerOfKind } from './ai-providers';
-import { ApiKeyKind, ApiKeyModel, ApiKeyTestModel, SaveApiKeyInput } from './api-keys.model';
+import {
+  ApiKeyKind,
+  ApiKeyModel,
+  ApiKeyTestModel,
+  SaveApiKeyInput,
+  SetMonthlyLimitInput,
+} from './api-keys.model';
 import { ApiKeysService } from './api-keys.service';
 
 /** Settings > API keys. Everything is about the logged-in user's own keys. */
@@ -17,6 +24,7 @@ export class ApiKeysResolver {
   constructor(
     private readonly keys: ApiKeysService,
     private readonly jobHunter: JobHunterClient,
+    private readonly jsearch: JSearchClient,
     private readonly prisma: PrismaService,
   ) {}
 
@@ -56,6 +64,16 @@ export class ApiKeysResolver {
     );
   }
 
+  @Mutation(() => ApiKeyModel, {
+    description: 'JSearch: sets the requests a month your plan allows. Empty means 200.',
+  })
+  setApiKeyLimit(
+    @CurrentUser() user: SessionUser,
+    @Args('input') input: SetMonthlyLimitInput,
+  ): Promise<ApiKeyModel> {
+    return this.keys.setMonthlyLimit(user.id, input.kind, input.limit ?? null);
+  }
+
   @Mutation(() => Boolean, { description: 'Deletes one of your keys.' })
   deleteApiKey(
     @CurrentUser() user: SessionUser,
@@ -66,7 +84,7 @@ export class ApiKeysResolver {
 
   @Mutation(() => ApiKeyTestModel, {
     description:
-      'Tries a saved key: JobHunter with a one-job search (at most 1 credit), Claude and OpenAI by listing their models (free).',
+      'Tries a saved key: JobHunter with a one-job search (at most 1 credit), JSearch with one search (1 request), Claude and OpenAI by listing their models (free).',
   })
   async testApiKey(
     @CurrentUser() user: SessionUser,
@@ -81,12 +99,29 @@ export class ApiKeysResolver {
       const error = await checkAiKey(provider, secret, model);
       return { ok: error === null, credits: null, error };
     }
+    if (kind === 'JSEARCH') return this.testJSearch(user.id, secret);
     try {
       const page = await this.jobHunter.searchJobs({ limit: 1, posted_at_max_age_days: 1 }, secret);
       const credits = page.metadata.credits_remaining;
       await this.keys.noteCredits(user.id, kind, credits);
       return { ok: true, credits, error: null };
     } catch (error) {
+      return { ok: false, credits: null, error: getErrorMessage(error) };
+    }
+  }
+
+  /** One small search in Germany: 1 request of your plan, counted like any other. */
+  private async testJSearch(userId: number, key: string): Promise<ApiKeyTestModel> {
+    try {
+      const usage = await this.keys.jsearchUsage(userId);
+      if (usage?.limitReached) throw limitReached();
+      await this.keys.countJSearch(userId);
+      await this.jsearch.search({ query: 'developer in Berlin', country: 'de' }, key);
+      return { ok: true, credits: null, error: null };
+    } catch (error) {
+      if (apiCodeOf(error) === 'JSEARCH_LIMIT_REACHED') {
+        await this.keys.blockJSearch(userId);
+      }
       return { ok: false, credits: null, error: getErrorMessage(error) };
     }
   }

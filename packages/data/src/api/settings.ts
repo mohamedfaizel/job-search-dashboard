@@ -6,6 +6,7 @@ import {
   MY_API_KEYS,
   SAVE_API_KEY,
   SET_AI_PROVIDER,
+  SET_API_KEY_LIMIT,
   SET_API_KEY_MODEL,
   TEST_API_KEY,
   SET_BRIEFING,
@@ -90,6 +91,17 @@ export function useSetAiProvider() {
  * Tries a saved key against its service: JobHunter with a one-job search (at most 1 credit),
  * Claude and OpenAI by listing their models (free).
  */
+/** JSearch: the requests a month your plan allows. Null goes back to 200. */
+export function useSetApiKeyLimit() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: { kind: ApiKeyKind; limit: number | null }) =>
+      (await graphqlClient.request<{ setApiKeyLimit: ApiKey }>(SET_API_KEY_LIMIT, { input }))
+        .setApiKeyLimit,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: apiKeysKey }),
+  });
+}
+
 export function useTestApiKey() {
   const queryClient = useQueryClient();
   return useMutation({

@@ -2,33 +2,33 @@ import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { HttpResponse } from 'msw';
 import { renderWithData } from '../test/render';
-import { api, requests, SAVED, server } from '../test/server';
+import { api, apiKeys, requests, SAVED, server } from '../test/server';
 import { SyncPanel } from './SyncPanel';
 
 describe('SyncPanel', () => {
-  it('starts on the Arbeitsagentur when you have no JobHunter token yet, and says why', async () => {
+  it('starts on the Arbeitsagentur when you have no JobsPipe token yet, and says why', async () => {
     server.use(api.query('MyApiKeys', () => HttpResponse.json({ data: { myApiKeys: [] } })));
     renderWithData(<SyncPanel />);
 
     await vi.waitFor(() => {
       expect(screen.getByRole('radio', { name: /Arbeitsagentur/ })).toBeChecked();
     });
-    expect(screen.getByText(/no JobHunter token yet/)).toBeInTheDocument();
+    expect(screen.getByText(/no JobsPipe token yet/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Settings › API keys/ })).toHaveAttribute(
       'href',
       '/settings',
     );
 
-    // Picking JobHunter anyway says it needs the token first.
-    await userEvent.click(screen.getByRole('radio', { name: /^JobHunter/ }));
-    expect(screen.getByText('JobHunter needs your own token first.')).toBeInTheDocument();
+    // Picking JobsPipe anyway says it needs the token first.
+    await userEvent.click(screen.getByRole('radio', { name: /^JobsPipe/ }));
+    expect(screen.getByText('JobsPipe needs your own token first.')).toBeInTheDocument();
   });
 
-  it('starts on JobHunter when your token is saved', async () => {
+  it('starts on JobsPipe when your token is saved', async () => {
     renderWithData(<SyncPanel />);
     await screen.findByRole('button', { name: 'Fill from my profile' });
-    expect(screen.getByRole('radio', { name: /^JobHunter/ })).toBeChecked();
-    expect(screen.queryByText(/no JobHunter token yet/)).not.toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: /^JobsPipe/ })).toBeChecked();
+    expect(screen.queryByText(/no JobsPipe token yet/)).not.toBeInTheDocument();
   });
 
   it('fills the search from the profile, keeping fields the profile leaves empty', async () => {
@@ -130,7 +130,7 @@ describe('SyncPanel', () => {
     await userEvent.click(screen.getByText('Page settings'));
     const pageSize = screen.getByLabelText('Jobs per page');
     // The plan limit is plain helper text under the fields, not a tooltip that covers them.
-    expect(pageSize).toHaveAccessibleDescription('Your JobHunter plan may allow at most 25');
+    expect(pageSize).toHaveAccessibleDescription('Your JobsPipe plan may allow at most 25');
     expect(fold?.querySelector('[role="tooltip"]')).toBeNull();
     await userEvent.clear(pageSize);
     await userEvent.type(pageSize, '0');
@@ -232,7 +232,7 @@ describe('SyncPanel', () => {
 
   it('imports from the free German board, hiding filters it ignores', async () => {
     renderWithData(<SyncPanel />);
-    expect(screen.getByRole('radio', { name: /JobHunter/ })).toBeChecked();
+    expect(screen.getByRole('radio', { name: /JobsPipe/ })).toBeChecked();
     await userEvent.type(screen.getByLabelText(/^cities or regions/i), 'Berlin');
 
     await userEvent.click(screen.getByRole('radio', { name: /Arbeitsagentur/ }));
@@ -384,5 +384,116 @@ describe('SyncPanel', () => {
         'lever:netflix',
       );
     });
+  });
+
+  it('imports from JSearch with your key: one country, 1 request, then Continue', async () => {
+    apiKeys.push({
+      kind: 'JSEARCH',
+      last4: 'wxyz',
+      model: null,
+      credits: null,
+      updatedAt: '2026-11-29T12:00:00.000Z',
+      monthlyLimit: 200,
+      usedThisMonth: 34,
+      limitReached: false,
+    });
+    server.use(
+      api.mutation('SyncJobs', ({ variables }) => {
+        requests.push({ operation: 'SyncJobs', variables });
+        const resumed = (variables['input'] as { resume?: boolean }).resume ?? false;
+        return HttpResponse.json({
+          data: {
+            syncJobs: {
+              pages: 1,
+              fetched: 10,
+              created: 9,
+              updated: 1,
+              totalAvailable: null,
+              hasMore: !resumed,
+              creditsRemaining: resumed ? 164 : 165,
+              creditsCharged: 0,
+              jobsAlreadyPaid: 0,
+              newSince: null,
+              resumed,
+              warnings: [],
+            },
+          },
+        });
+      }),
+    );
+    renderWithData(<SyncPanel />);
+
+    // The sources in their order: JobsPipe third, JSearch last.
+    const radios = await screen.findAllByRole('radio');
+    expect(radios.map((radio) => radio.closest('label')?.textContent)).toEqual([
+      expect.stringMatching(/^Arbeitsagentur/),
+      expect.stringMatching(/^Company career pages/),
+      expect.stringMatching(/^JobsPipe/),
+      expect.stringMatching(/^JSearch/),
+    ]);
+    await userEvent.click(screen.getByRole('radio', { name: /^JSearch/ }));
+
+    expect(screen.getByRole('heading', { name: 'Import from JSearch' })).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Countries' })).toBeInTheDocument();
+    expect(screen.queryByLabelText(/^skills/i)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Max pages')).not.toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: 'Contract' })).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'This search uses 1 request (up to 10 jobs). You will have 165 of 200 left.',
+      ),
+    ).toBeInTheDocument();
+
+    await userEvent.type(screen.getByLabelText(/^cities or regions/i), 'Berlin');
+    await userEvent.click(screen.getByRole('button', { name: 'Import' }));
+
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      '1 request used · 165 of 200 left.',
+    );
+    expect(requests[0]?.variables).toEqual({
+      input: {
+        source: 'JSEARCH',
+        titles: ['frontend'],
+        countryCodes: ['DE'],
+        locations: ['Berlin'],
+        maxAgeDays: 1,
+        pageSize: 10,
+        maxPages: 1,
+        onlyNew: true,
+      },
+    });
+
+    await userEvent.click(screen.getByRole('button', { name: 'Continue import (1 request)' }));
+    await vi.waitFor(() => {
+      expect(requests[1]?.variables).toMatchObject({ input: { source: 'JSEARCH', resume: true } });
+    });
+  });
+
+  it('says when JSearch has no key yet', async () => {
+    renderWithData(<SyncPanel />);
+    await userEvent.click(await screen.findByRole('radio', { name: /^JSearch/ }));
+    expect(await screen.findByText(/No JSearch key yet/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Go to Settings' })).toHaveAttribute(
+      'href',
+      '/settings',
+    );
+  });
+
+  it('warns when the JSearch limit is used up', async () => {
+    apiKeys.push({
+      kind: 'JSEARCH',
+      last4: 'wxyz',
+      model: null,
+      credits: null,
+      updatedAt: '2026-11-29T12:00:00.000Z',
+      monthlyLimit: 200,
+      usedThisMonth: 200,
+      limitReached: true,
+    });
+    renderWithData(<SyncPanel />);
+    await userEvent.click(await screen.findByRole('radio', { name: /^JSearch/ }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Your JSearch monthly limit is used up.',
+    );
   });
 });

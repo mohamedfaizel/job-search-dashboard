@@ -1273,6 +1273,9 @@ export const MY_API_KEYS = /* GraphQL */ `
       model
       credits
       updatedAt
+      monthlyLimit
+      usedThisMonth
+      limitReached
     }
   }
 `;
@@ -1285,6 +1288,9 @@ export const SAVE_API_KEY = /* GraphQL */ `
       model
       credits
       updatedAt
+      monthlyLimit
+      usedThisMonth
+      limitReached
     }
   }
 `;
@@ -1305,6 +1311,21 @@ export const TEST_API_KEY = /* GraphQL */ `
   }
 `;
 
+export const SET_API_KEY_LIMIT = /* GraphQL */ `
+  mutation SetApiKeyLimit($input: SetMonthlyLimitInput!) {
+    setApiKeyLimit(input: $input) {
+      kind
+      last4
+      model
+      credits
+      updatedAt
+      monthlyLimit
+      usedThisMonth
+      limitReached
+    }
+  }
+`;
+
 export const UPDATE_NOTIFICATION_SETTINGS = /* GraphQL */ `
   mutation UpdateNotificationSettings($input: NotificationSettingsInput!) {
     updateNotificationSettings(input: $input) {
@@ -1321,6 +1342,9 @@ export const SET_API_KEY_MODEL = /* GraphQL */ `
       model
       credits
       updatedAt
+      monthlyLimit
+      usedThisMonth
+      limitReached
     }
   }
 `;

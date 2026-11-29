@@ -37,7 +37,7 @@ describe('Welcome steps', () => {
       'href',
       'https://jobspipe.dev',
     );
-    await user.type(await screen.findByLabelText('JobHunter token'), 'jh_live_1234');
+    await user.type(await screen.findByLabelText('JobsPipe token'), 'jh_live_1234');
     await user.click(screen.getByRole('button', { name: 'Save' }));
     expect(await screen.findByRole('button', { name: 'Replace' })).toBeInTheDocument();
     expect(screen.queryByText(/1234/)).not.toBeInTheDocument();
@@ -101,7 +101,7 @@ describe('Welcome steps', () => {
     const user = await renderWelcome();
     expect(await screen.findByText(/Already set, nothing to do/)).toBeInTheDocument();
     // Your own token is still possible, folded away.
-    expect(screen.getByText('Your own JobHunter token (optional)')).toBeInTheDocument();
+    expect(screen.getByText('Your own JobsPipe token (optional)')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Done' }));
     expect(screen.getByText('Job data key set (from the pool, 500 credits)')).toBeInTheDocument();
     expect(screen.queryByText(/No job data key yet/)).not.toBeInTheDocument();

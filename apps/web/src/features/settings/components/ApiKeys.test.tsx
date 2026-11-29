@@ -4,20 +4,20 @@ import { renderWithData } from '../../profile/test/render';
 import { apiKeys, me, poolKey, PROFILE, requests } from '../../profile/test/server';
 import { SettingsPage } from '../SettingsPage';
 
-/** One key's card, found by its heading ("JobHunter token", "Claude API key"…). */
+/** One key's card, found by its heading ("JobsPipe token", "Claude API key"…). */
 async function card(name: string) {
   const heading = await screen.findByRole('heading', { name });
   return within(heading.closest('div.rounded-md') as HTMLElement);
 }
 
 describe('Settings > API keys', () => {
-  it('saves a JobHunter token, then shows only its last 4 characters', async () => {
+  it('saves a JobsPipe token, then shows only its last 4 characters', async () => {
     const user = userEvent.setup();
     renderWithData(<SettingsPage />);
-    const jobHunter = await card('JobHunter token');
+    const jobHunter = await card('JobsPipe token');
     expect(jobHunter.getByText('Not set')).toBeVisible();
 
-    await user.type(jobHunter.getByLabelText('JobHunter token'), 'jp_secret_a9F2');
+    await user.type(jobHunter.getByLabelText('JobsPipe token'), 'jp_secret_a9F2');
     await user.click(jobHunter.getByRole('button', { name: 'Save' }));
 
     expect(requests).toContainEqual({
@@ -28,7 +28,7 @@ describe('Settings > API keys', () => {
     expect(await jobHunter.findByRole('button', { name: 'Replace' })).toBeVisible();
     expect(jobHunter.getByText('✓ Saved')).toBeVisible();
     expect(jobHunter.queryByText(/a9F2/)).not.toBeInTheDocument();
-    expect(jobHunter.queryByLabelText('JobHunter token')).not.toBeInTheDocument();
+    expect(jobHunter.queryByLabelText('JobsPipe token')).not.toBeInTheDocument();
     expect(jobHunter.queryByText(/jp_secret/)).not.toBeInTheDocument();
   });
 
@@ -56,7 +56,7 @@ describe('Settings > API keys', () => {
     });
     const user = userEvent.setup();
     renderWithData(<SettingsPage />);
-    await user.click(await screen.findByRole('button', { name: 'Delete your JobHunter token' }));
+    await user.click(await screen.findByRole('button', { name: 'Delete your JobsPipe token' }));
     const confirm = screen.getByRole('alertdialog');
     await user.click(within(confirm).getByRole('button', { name: 'Delete key' }));
 
@@ -64,13 +64,13 @@ describe('Settings > API keys', () => {
       operation: 'DeleteApiKey',
       variables: { kind: 'JOBHUNTER' },
     });
-    expect(await (await card('JobHunter token')).findByText('Not set')).toBeVisible();
+    expect(await (await card('JobsPipe token')).findByText('Not set')).toBeVisible();
   });
 
   it('shows in German', async () => {
     renderWithData(<SettingsPage />, 'de');
     expect(await screen.findByRole('heading', { name: 'API-Schlüssel' })).toBeVisible();
-    expect((await card('JobHunter-Token')).getByText('Nicht gesetzt')).toBeVisible();
+    expect((await card('JobsPipe-Token')).getByText('Nicht gesetzt')).toBeVisible();
     expect((await card('Claude-API-Schlüssel')).getByText('Nicht gesetzt')).toBeVisible();
   });
 });
@@ -252,5 +252,51 @@ describe('Settings > Notifications', () => {
     renderWithData(<SettingsPage />);
     expect(await screen.findByText('No keys are free right now.')).toBeVisible();
     expect(screen.getByRole('button', { name: 'Join the waiting list' })).toBeVisible();
+  });
+
+  it("shows the JSearch key with this month's requests, and saves your plan's limit", async () => {
+    apiKeys.push({
+      kind: 'JSEARCH',
+      last4: 'wxyz',
+      model: null,
+      credits: null,
+      updatedAt: '2026-11-29T12:00:00.000Z',
+      monthlyLimit: 200,
+      usedThisMonth: 182,
+      limitReached: false,
+    });
+    const user = userEvent.setup();
+    renderWithData(<SettingsPage />);
+    const jsearch = await card('JSearch key');
+    expect(jsearch.getByText('182 / 200')).toBeVisible();
+    expect(jsearch.getByRole('progressbar', { name: 'Used this month' })).toHaveAttribute(
+      'aria-valuenow',
+      '182',
+    );
+    expect(jsearch.getByText(/Almost used up: 182 of 200/)).toBeVisible();
+    expect(jsearch.getByRole('link', { name: 'Get your key here' })).toHaveAttribute(
+      'href',
+      'https://app.openwebninja.com/api/jsearch',
+    );
+
+    const limit = jsearch.getByRole('textbox', { name: 'My monthly limit' });
+    await user.clear(limit);
+    await user.type(limit, '10000');
+    await user.click(jsearch.getByRole('button', { name: 'Save limit' }));
+
+    expect(requests).toContainEqual({
+      operation: 'SetApiKeyLimit',
+      variables: { input: { kind: 'JSEARCH', limit: 10000 } },
+    });
+    expect(await jsearch.findByText('182 / 10000')).toBeVisible();
+  });
+
+  it('links to where you get a JobsPipe token', async () => {
+    renderWithData(<SettingsPage />);
+    const jobsPipe = await card('JobsPipe token');
+    expect(jobsPipe.getByRole('link', { name: 'Get your token here' })).toHaveAttribute(
+      'href',
+      'https://jobspipe.dev',
+    );
   });
 });

@@ -20,7 +20,7 @@ export const APPLICATION_STATUSES = [
 ] as const;
 export type ApplicationStatus = (typeof APPLICATION_STATUSES)[number];
 
-export type JobSource = 'JOBHUNTER' | 'MANUAL' | 'ARBEITSAGENTUR' | 'COMPANY_BOARD';
+export type JobSource = 'JOBHUNTER' | 'MANUAL' | 'ARBEITSAGENTUR' | 'COMPANY_BOARD' | 'JSEARCH';
 
 export type JobSortField =
   'POSTED_AT' | 'TITLE' | 'COMPANY' | 'SENIORITY' | 'CITY' | 'SALARY' | 'WORKPLACE' | 'FIT';
@@ -180,10 +180,11 @@ export const EMPLOYMENT_TYPES = ['full-time', 'part-time', 'contract', 'internsh
 export type EmploymentType = (typeof EMPLOYMENT_TYPES)[number];
 
 /**
- * Where an import looks for jobs. ARBEITSAGENTUR (Germany only) and COMPANY_BOARDS (companies'
- * own career pages on Greenhouse, Lever and Ashby) are free.
+ * Where an import looks for jobs, in the order the import page shows them. ARBEITSAGENTUR
+ * (Germany only) and COMPANY_BOARDS (companies' own career pages on Greenhouse, Lever and Ashby)
+ * cost no credits; JSEARCH (Google for Jobs) uses your own JSearch key, 1 request per 10 jobs.
  */
-export const IMPORT_SOURCES = ['JOBHUNTER', 'ARBEITSAGENTUR', 'COMPANY_BOARDS'] as const;
+export const IMPORT_SOURCES = ['ARBEITSAGENTUR', 'COMPANY_BOARDS', 'JOBHUNTER', 'JSEARCH'] as const;
 export type ImportSource = (typeof IMPORT_SOURCES)[number];
 
 export interface SyncJobsInput {
@@ -505,7 +506,7 @@ export interface NotificationSettingsInput {
 }
 
 /** Which service a saved key is for. */
-export type ApiKeyKind = 'JOBHUNTER' | 'ANTHROPIC' | 'OPENAI';
+export type ApiKeyKind = 'JOBHUNTER' | 'ANTHROPIC' | 'OPENAI' | 'JSEARCH';
 
 /** A key you saved in Settings. The key itself never leaves the server. */
 export interface ApiKey {
@@ -516,6 +517,12 @@ export interface ApiKey {
   /** JobHunter credits left, as it last said. */
   credits: number | null;
   updatedAt: string;
+  /** JSearch: requests a month your plan allows (200 until you change it). Null for other keys. */
+  monthlyLimit?: number | null;
+  /** JSearch: requests this app made with the key this month. Null for other keys. */
+  usedThisMonth?: number | null;
+  /** JSearch: the monthly limit is used up; JSearch searches wait for next month. */
+  limitReached?: boolean;
 }
 
 export interface ApiKeyTest {

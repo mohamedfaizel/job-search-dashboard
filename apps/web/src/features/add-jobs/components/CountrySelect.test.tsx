@@ -20,7 +20,7 @@ const value = () => screen.getByRole('status', { name: 'Value' }).textContent;
 const input = () => screen.getByRole('combobox', { name: 'Countries' });
 
 describe('CountrySelect', () => {
-  it('starts on Worldwide, then lists the regions and JobHunter’s countries', async () => {
+  it('starts on Worldwide, then lists the regions and JobsPipe’s countries', async () => {
     render(<Harness />);
     await userEvent.click(input());
 

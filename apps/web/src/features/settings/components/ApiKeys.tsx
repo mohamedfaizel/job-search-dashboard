@@ -5,11 +5,14 @@ import {
   useMyApiKeys,
   useSaveApiKey,
   useSetAiProvider,
+  useSetApiKeyLimit,
   useSetApiKeyModel,
   useTestApiKey,
 } from '@jobsearch/data';
 import { useTranslations } from 'next-intl';
+import type { ReactNode } from 'react';
 import { useId, useState } from 'react';
+import { InfoTip } from '../../../components/InfoTip';
 import { useErrorText } from '../../../i18n/useErrorText';
 import { AI_CHATS } from '../../../lib/ai-chat';
 import { noteAiResult } from '../../../lib/ai-status';
@@ -50,6 +53,7 @@ export function ApiKeys() {
       ) : (
         <>
           <JobHunterKeys saved={keys.data.find((key) => key.kind === 'JOBHUNTER') ?? null} />
+          <JSearchKey saved={keys.data.find((key) => key.kind === 'JSEARCH') ?? null} />
           <AiKeys keys={keys.data} />
         </>
       )}
@@ -57,8 +61,11 @@ export function ApiKeys() {
   );
 }
 
-/** Your JobHunter token, or one lent from the Key pool. Also step 1 of the first-login setup. */
-export function JobHunterKeys({ saved }: { saved: ApiKey | null }) {
+/**
+ * Your JobHunter token, or one lent from the Key pool. Also step 1 of the first-login setup,
+ * which has its own "Get your token here" link (`link` false leaves this card's out).
+ */
+export function JobHunterKeys({ saved, link = true }: { saved: ApiKey | null; link?: boolean }) {
   const t = useTranslations('Settings.keys');
   return (
     <JobHunterKey
@@ -72,9 +79,120 @@ export function JobHunterKeys({ saved }: { saved: ApiKey | null }) {
           paste={t('paste')}
           confirmDelete={t('confirmDelete')}
           saved={saved}
+          {...(link
+            ? { link: { href: 'https://jobspipe.dev', label: t('jobhunter.getToken') } }
+            : {})}
         />
       }
     />
+  );
+}
+
+/** JSearch's own sign-up page, where each user gets their own key. */
+const JSEARCH_SIGNUP = 'https://app.openwebninja.com/api/jsearch';
+
+/**
+ * Your JSearch key, with this month's requests and your plan's limit. The app counts each
+ * request itself (JSearch doesn't say how many are left) and warns you at 90%.
+ */
+export function JSearchKey({ saved }: { saved: ApiKey | null }) {
+  const t = useTranslations('Settings.keys');
+  return (
+    <KeyCard
+      kind="JSEARCH"
+      name={t('jsearch.name')}
+      hint={t('jsearch.hint')}
+      testHint={t('jsearch.testHint')}
+      paste={t('jsearch.paste')}
+      confirmDelete={t('jsearch.confirmDelete')}
+      saved={saved}
+      link={{ href: JSEARCH_SIGNUP, label: t('jsearch.getKey') }}
+    >
+      {saved && <JSearchUsage saved={saved} />}
+    </KeyCard>
+  );
+}
+
+/** "Used this month 34 / 200" with a bar, and the box for your plan's monthly limit. */
+function JSearchUsage({ saved }: { saved: ApiKey }) {
+  const errorText = useErrorText();
+  const t = useTranslations('Settings.keys.jsearch');
+  const limitId = useId();
+  const setLimit = useSetApiKeyLimit();
+  const limit = saved.monthlyLimit ?? 200;
+  const used = saved.usedThisMonth ?? 0;
+  const [value, setValue] = useState(String(limit));
+  const share = Math.min(100, Math.round((used / limit) * 100));
+  const almost = !saved.limitReached && used >= Math.ceil(limit * 0.9);
+  const number = Number(value);
+  const valid = /^\d+$/.test(value.trim()) && number >= 1 && number <= 10_000_000;
+
+  return (
+    <div className="space-y-2">
+      <div>
+        <div className="flex justify-between text-xs text-slate-600">
+          <span>{t('used')}</span>
+          <span className="font-semibold tabular-nums text-slate-900">
+            {used} / {limit}
+          </span>
+        </div>
+        <div
+          role="progressbar"
+          aria-label={t('used')}
+          aria-valuemin={0}
+          aria-valuemax={limit}
+          aria-valuenow={used}
+          className="mt-1 h-2 overflow-hidden rounded-full bg-slate-200"
+        >
+          <span
+            className={`block h-full ${saved.limitReached ? 'bg-red-500' : 'bg-brand-400'}`}
+            style={{ width: `${share}%` }}
+          />
+        </div>
+      </div>
+      {saved.limitReached && (
+        <p role="alert" className="rounded-md bg-red-50 p-2 text-xs text-red-800">
+          {t('usedUp')}
+        </p>
+      )}
+      {almost && (
+        <p className="rounded-md bg-amber-50 p-2 text-xs text-amber-900">
+          {t('almost', { used, limit, left: limit - used })}
+        </p>
+      )}
+      <form
+        className="flex flex-wrap items-center gap-2 text-sm"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (valid) setLimit.mutate({ kind: 'JSEARCH', limit: number });
+        }}
+      >
+        <label htmlFor={limitId} className="text-slate-700">
+          {t('limit')}
+        </label>
+        <input
+          id={limitId}
+          inputMode="numeric"
+          value={value}
+          aria-invalid={valid ? undefined : true}
+          onChange={(event) => {
+            setValue(event.target.value);
+          }}
+          className="w-28 rounded-md border border-slate-300 px-2 py-1 text-sm tabular-nums aria-[invalid=true]:border-red-500"
+        />
+        <InfoTip label={t('limit')} text={t('limitHint')} />
+        {String(limit) !== value.trim() && (
+          <button type="submit" disabled={!valid || setLimit.isPending} className={button}>
+            {t('saveLimit')}
+          </button>
+        )}
+      </form>
+      {setLimit.isError && (
+        <p role="alert" className="text-sm text-red-700">
+          {t('limitFailed', { error: errorText(setLimit.error) })}
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -147,6 +265,10 @@ interface CardProps {
   saved: ApiKey | null;
   /** For an AI key: the default model and some others, for the model box. */
   models?: { default: string; more: string[] };
+  /** Where to get a key, e.g. "Get your token here". */
+  link?: { href: string; label: string };
+  /** More for this key under the box, e.g. JSearch's monthly count. */
+  children?: ReactNode;
 }
 
 /** One key: a Saved badge with Test, Replace and Delete when saved, a password box when not. */
@@ -159,6 +281,8 @@ export function KeyCard({
   confirmDelete,
   saved,
   models,
+  link,
+  children,
 }: CardProps) {
   const errorText = useErrorText();
   const t = useTranslations('Settings.keys');
@@ -344,8 +468,22 @@ export function KeyCard({
           {t('testFailed', { error: errorText(test.error) })}
         </p>
       )}
+      {children}
       <p className="text-xs text-slate-600">
         {hint} {saved && testHint}
+        {link && (
+          <>
+            {' '}
+            <a
+              href={link.href}
+              target="_blank"
+              rel="noreferrer"
+              className="font-medium text-slate-900 underline"
+            >
+              {link.label}
+            </a>
+          </>
+        )}
       </p>
     </div>
   );

@@ -243,6 +243,13 @@ export const server = setupServer(
     for (const key of apiKeys) key.credits = 412;
     return HttpResponse.json({ data: { testApiKey: { ok: true, credits: 412, error: null } } });
   }),
+  api.mutation('SetApiKeyLimit', ({ variables }) => {
+    requests.push({ operation: 'SetApiKeyLimit', variables });
+    const input = variables['input'] as { kind: string; limit: number | null };
+    const key = apiKeys.find((k) => k.kind === input.kind);
+    if (key) Object.assign(key, { monthlyLimit: input.limit ?? 200, limitReached: false });
+    return HttpResponse.json({ data: { setApiKeyLimit: key } });
+  }),
   api.mutation('SetApiKeyModel', ({ variables }) => {
     requests.push({ operation: 'SetApiKeyModel', variables });
     const key = apiKeys.find((k) => k.kind === variables['kind']);

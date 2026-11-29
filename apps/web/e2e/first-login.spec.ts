@@ -54,9 +54,9 @@ test.describe('desktop', () => {
     await page.getByRole('button', { name: 'Find my first jobs ›' }).click();
     await expect(page).toHaveURL(/\/jobs\/add$/);
 
-    // Add jobs opens on the import form; with a token it starts on JobHunter.
+    // Add jobs opens on the import form; with a token it starts on JobsPipe.
     await page.getByRole('tab', { name: 'Import jobs' }).click();
-    await expect(page.getByRole('radio', { name: /^JobHunter/ })).toBeChecked();
+    await expect(page.getByRole('radio', { name: /^JobsPipe/ })).toBeChecked();
 
     // The resume is on the Resume page and in My profile.
     await page.goto('/profile');
@@ -83,7 +83,7 @@ test.describe('desktop', () => {
     await page.goto('/jobs/add');
     await page.getByRole('tab', { name: /Jobs importieren|^Import$/ }).click();
     await expect(page.getByRole('radio', { name: /Arbeitsagentur/ })).toBeChecked();
-    await expect(page.getByText(/noch keinen JobHunter-Token/)).toBeVisible();
+    await expect(page.getByText(/noch keinen JobsPipe-Token/)).toBeVisible();
     await context.close();
   });
 });
