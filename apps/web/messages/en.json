@@ -2184,7 +2184,7 @@
       "saveError": "Could not save: {error}",
       "saved": "Saved \"{name}\".",
       "headingBoards": "Import from company career pages",
-      "introBoards": "Reads the open jobs straight from companies’ own career pages (Greenhouse, Lever, Ashby). No credits. Only jobs that match your search are saved.",
+      "introBoards": "Reads the open jobs straight from companies’ own career pages (Greenhouse, Lever, Ashby, Personio, SmartRecruiters, Recruitee). No credits. Only jobs that match your search are saved.",
       "headingFree": "Import from Arbeitsagentur",
       "introFree": "The German Federal Employment Agency’s job board. No credits. Germany only. Only some filters apply, so the rest are hidden.",
       "source": "Where to look",
@@ -2199,7 +2199,7 @@
         },
         "COMPANY_BOARDS": {
           "name": "Company career pages",
-          "hint": "Greenhouse, Lever, Ashby · 0 credits"
+          "hint": "Greenhouse, Personio and 4 more · 0 credits"
         },
         "JSEARCH": {
           "name": "JSearch",
@@ -2207,7 +2207,7 @@
         }
       },
       "boards": "Company career pages",
-      "boardsHint": "Comma separated: greenhouse:name, lever:name, ashby:name, or paste the career page address",
+      "boardsHint": "Comma separated: greenhouse:name, lever:name, ashby:name, personio:name, smartrecruiters:name, recruitee:name, or paste the career page address",
       "boardsPlaceholder": "e.g. greenhouse:stripe, lever:netflix, ashby:ramp",
       "pageSummaryBoards": "No. of days: {days}",
       "warnings": "Some things to know:",
@@ -2449,7 +2449,7 @@
     "SAVED_SEARCH_NOT_FOUND": "Saved search {id} was not found.",
     "SYNC_RUN_NOT_FOUND": "Import {id} was not found.",
     "SAVED_SEARCH_NAME_TAKEN": "A saved search named “{name}” already exists.",
-    "INVALID_BOARD": "Could not read the company board “{entry}”. Use greenhouse:name, lever:name or ashby:name, or paste the career page address.",
+    "INVALID_BOARD": "Could not read the company board “{entry}”. Use greenhouse:name, lever:name, ashby:name, personio:name, smartrecruiters:name or recruitee:name, or paste the career page address.",
     "NO_BOARDS": "Add at least one company board, for example greenhouse:stripe.",
     "NOTHING_TO_CONTINUE": "Nothing to continue: the last import of this search already fetched every page.",
     "TAILOR_FIRST": "Tailor your resume for this job first.",

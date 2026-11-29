@@ -28,7 +28,7 @@ export function boardsOf(input: SyncJobsInput): BoardRef[] {
       throw apiError(
         BadRequestException,
         'INVALID_BOARD',
-        `Could not read the company board "${entry}". Use greenhouse:name, lever:name or ashby:name, or paste the career page address.`,
+        `Could not read the company board "${entry}". Use greenhouse:name, lever:name, ashby:name, personio:name, smartrecruiters:name or recruitee:name, or paste the career page address.`,
         { entry },
       );
     }
@@ -61,7 +61,8 @@ export function companyBoardsKey(input: SyncJobsInput, boards: BoardRef[]): stri
 }
 
 /**
- * Imports jobs straight from companies' career pages (Greenhouse, Lever, Ashby). No credits.
+ * Imports jobs straight from companies' career pages (Greenhouse, Lever, Ashby, Personio,
+ * SmartRecruiters, Recruitee). No credits.
  * Each board is read whole and filtered here, since the feeds can't be searched.
  */
 @Injectable()
@@ -96,9 +97,11 @@ export class CompanyBoardsSyncService {
       try {
         const postings = await this.client.postings(board);
         seen += postings.length;
-        for (const posting of postings) {
-          if (fitsSearch(posting, input, startedAt))
-            mapped.push(mapBoardPosting(board, posting, startedAt));
+        const fitting = postings
+          .filter((posting) => fitsSearch(posting, input, startedAt))
+          .sort((a, b) => Number(b.postedAt ?? 0) - Number(a.postedAt ?? 0));
+        for (const posting of await this.client.withText(board, fitting)) {
+          mapped.push(mapBoardPosting(board, posting, startedAt));
         }
       } catch (error) {
         const reason = error instanceof Error ? error.message : 'unknown error';

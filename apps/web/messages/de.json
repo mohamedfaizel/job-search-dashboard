@@ -2184,7 +2184,7 @@
       "saveError": "Konnte nicht gespeichert werden: {error}",
       "saved": "„{name}“ gespeichert.",
       "headingBoards": "Von Firmen-Karriereseiten importieren",
-      "introBoards": "Liest die offenen Stellen direkt von den Karriereseiten der Firmen (Greenhouse, Lever, Ashby). Keine Credits. Nur passende Stellen werden gespeichert.",
+      "introBoards": "Liest die offenen Stellen direkt von den Karriereseiten der Firmen (Greenhouse, Lever, Ashby, Personio, SmartRecruiters, Recruitee). Keine Credits. Nur passende Stellen werden gespeichert.",
       "headingFree": "Von der Arbeitsagentur importieren",
       "introFree": "Die Jobbörse der Bundesagentur für Arbeit. Keine Credits. Nur Deutschland. Es gelten nur einige Filter, die anderen sind ausgeblendet.",
       "source": "Wo suchen",
@@ -2199,7 +2199,7 @@
         },
         "COMPANY_BOARDS": {
           "name": "Firmen-Karriereseiten",
-          "hint": "Greenhouse, Lever, Ashby · 0 Credits"
+          "hint": "Greenhouse, Personio und 4 weitere · 0 Credits"
         },
         "JSEARCH": {
           "name": "JSearch",
@@ -2207,7 +2207,7 @@
         }
       },
       "boards": "Firmen-Karriereseiten",
-      "boardsHint": "Mit Komma getrennt: greenhouse:name, lever:name, ashby:name oder die Adresse der Karriereseite einfügen",
+      "boardsHint": "Mit Komma getrennt: greenhouse:name, lever:name, ashby:name, personio:name, smartrecruiters:name, recruitee:name oder die Adresse der Karriereseite einfügen",
       "boardsPlaceholder": "z. B. greenhouse:stripe, lever:netflix, ashby:ramp",
       "pageSummaryBoards": "Anzahl Tage: {days}",
       "warnings": "Das solltest du wissen:",
@@ -2449,7 +2449,7 @@
     "SAVED_SEARCH_NOT_FOUND": "Die gespeicherte Suche {id} wurde nicht gefunden.",
     "SYNC_RUN_NOT_FOUND": "Der Import {id} wurde nicht gefunden.",
     "SAVED_SEARCH_NAME_TAKEN": "Eine gespeicherte Suche namens „{name}“ gibt es schon.",
-    "INVALID_BOARD": "Das Firmen-Board „{entry}“ konnte nicht gelesen werden. Nutze greenhouse:name, lever:name oder ashby:name oder füge die Adresse der Karriereseite ein.",
+    "INVALID_BOARD": "Das Firmen-Board „{entry}“ konnte nicht gelesen werden. Nutze greenhouse:name, lever:name, ashby:name, personio:name, smartrecruiters:name oder recruitee:name oder füge die Adresse der Karriereseite ein.",
     "NO_BOARDS": "Füge mindestens ein Firmen-Board hinzu, zum Beispiel greenhouse:stripe.",
     "NOTHING_TO_CONTINUE": "Nichts fortzusetzen: Der letzte Import dieser Suche hat schon alle Seiten geholt.",
     "TAILOR_FIRST": "Passe zuerst deinen Lebenslauf für diesen Job an.",

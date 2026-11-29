@@ -6,7 +6,23 @@ import type {
   BoardRef,
   GreenhouseFeed,
   LeverPosting,
+  RecruiteeFeed,
+  SmartRecruitersDetail,
+  SmartRecruitersList,
+  SmartRecruitersPosting,
 } from './company-boards.types';
+import {
+  fromPersonio,
+  fromRecruitee,
+  fromSmartRecruiters,
+  withSmartRecruitersText,
+} from './more-feeds';
+
+/** SmartRecruiters sends 100 postings a page; big companies (Bosch) have thousands. */
+const SR_PAGE = 100;
+const SR_MAX_PAGES = 10;
+/** Its text takes one request per posting, so a run reads it for this many at most a board. */
+const SR_MAX_TEXTS = 50;
 
 /**
  * Greenhouse and Lever keep European companies on their own servers: a board that is not on the
@@ -21,8 +37,12 @@ const EU_HOSTS: Record<string, string> = {
 @Injectable()
 export class CompanyBoardsClient {
   private async getJson<T>(url: string): Promise<T> {
+    return (await (await this.get(url, 'application/json')).json()) as T;
+  }
+
+  private async get(url: string, accept: string): Promise<Response> {
     const res = await fetch(url, {
-      headers: { Accept: 'application/json' },
+      headers: { Accept: accept },
       // Big companies (Palantir) send thousands of postings in one answer.
       signal: AbortSignal.timeout(60_000),
     });
@@ -34,11 +54,49 @@ export class CompanyBoardsClient {
       const next = new URL(url);
       next.hostname = eu;
       // The EU server failing to answer at all says no more than the 404 we already have.
-      return this.getJson<T>(next.toString()).catch((error: unknown) => {
+      return this.get(next.toString(), accept).catch((error: unknown) => {
         throw error instanceof TypeError ? notFound : error;
       });
     }
-    return (await res.json()) as T;
+    return res;
+  }
+
+  private async smartRecruiters(name: string): Promise<SmartRecruitersPosting[]> {
+    const all: SmartRecruitersPosting[] = [];
+    for (let page = 0; page < SR_MAX_PAGES; page++) {
+      const list = await this.getJson<SmartRecruitersList>(
+        `https://api.smartrecruiters.com/v1/companies/${name}/postings?limit=${SR_PAGE}&offset=${page * SR_PAGE}`,
+      );
+      const content = list.content ?? [];
+      all.push(...content);
+      if (content.length < SR_PAGE || all.length >= (list.totalFound ?? 0)) break;
+    }
+    return all;
+  }
+
+  /**
+   * Adds the text to postings whose list had none (SmartRecruiters), one request each, so only
+   * for the postings that fit the search. A posting whose page fails keeps going without text.
+   */
+  async withText({ ats, slug }: BoardRef, postings: BoardPosting[]): Promise<BoardPosting[]> {
+    if (ats !== 'smartrecruiters') return postings;
+    const name = encodeURIComponent(slug);
+    const out: BoardPosting[] = [];
+    for (const [index, posting] of postings.entries()) {
+      if (index >= SR_MAX_TEXTS) {
+        out.push(posting);
+        continue;
+      }
+      try {
+        const detail = await this.getJson<SmartRecruitersDetail>(
+          `https://api.smartrecruiters.com/v1/companies/${name}/postings/${encodeURIComponent(posting.id)}`,
+        );
+        out.push(withSmartRecruitersText(posting, detail));
+      } catch {
+        out.push(posting);
+      }
+    }
+    return out;
   }
 
   async postings({ ats, slug }: BoardRef): Promise<BoardPosting[]> {
@@ -59,6 +117,19 @@ export class CompanyBoardsClient {
       case 'ashby':
         return fromAshby(
           await this.getJson<AshbyFeed>(`https://api.ashbyhq.com/posting-api/job-board/${name}`),
+        );
+      case 'personio': {
+        const res = await this.get(`https://${name}.jobs.personio.de/xml`, 'application/xml');
+        const xml = await res.text();
+        // An unknown company gets Personio's web page, not a feed.
+        if (!xml.includes('<workzag-jobs')) throw new Error('404 Not Found');
+        return fromPersonio(xml, slug);
+      }
+      case 'smartrecruiters':
+        return fromSmartRecruiters(await this.smartRecruiters(name), slug);
+      case 'recruitee':
+        return fromRecruitee(
+          await this.getJson<RecruiteeFeed>(`https://${name}.recruitee.com/api/offers/`),
         );
     }
   }
