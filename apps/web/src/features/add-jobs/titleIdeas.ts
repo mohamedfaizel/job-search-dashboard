@@ -90,7 +90,7 @@ export const MAX_TITLES = 5;
 const norm = (title: string) =>
   title
     .toLowerCase()
-    .replace(/\((?:[mwfdxgn*]\s*\/?\s*){2,}\)|\(all genders?\)|\(gn\)/g, '')
+    .replace(/\([mwfdxgn*/\s]+\)|\(all genders?\)/g, '')
     .replace(/\s+/g, ' ')
     .trim();
 
