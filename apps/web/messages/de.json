@@ -2415,7 +2415,18 @@
       "none": "Keine Firma passt.",
       "hint": "Firmen wechseln manchmal ihr Bewerbungstool. Kann eine Seite nicht gelesen werden, nennt der Import sie, und du kannst den Haken entfernen."
     },
-    "moreAbout": "Mehr zu {field}"
+    "moreAbout": "Mehr zu {field}",
+    "titleIdeas": {
+      "open": "Ähnliche Titel hinzufügen",
+      "heading": "Ähnliche Jobtitel",
+      "aboutLabel": "Über ähnliche Titel",
+      "about": "Schlägt englische und deutsche Namen für denselben Job aus einer festen Liste vor. Keine KI, also ohne Kosten. Jeder Titel wird einzeln gesucht, bezahlte Quellen nutzen also pro Titel eine Anfrage oder Credits.",
+      "add": "„{title}“ hinzufügen",
+      "skip": "„{title}“ überspringen",
+      "none": "Keine weiteren Ideen für diese Titel. Gib eigene ein, mit Komma getrennt.",
+      "typeFirst": "Gib zuerst einen Jobtitel ein, dann schlagen wir ähnliche vor.",
+      "full": "{max} Titel sind das Maximum für eine Suche, damit ein Lauf günstig bleibt. Entferne einen, um einen anderen hinzuzufügen."
+    }
   },
   "Errors": {
     "NETWORK": "Gerade keine Verbindung. Prüfe dein Internet oder versuche es in einer Minute erneut.",

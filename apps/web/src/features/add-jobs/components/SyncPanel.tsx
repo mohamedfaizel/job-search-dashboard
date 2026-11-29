@@ -28,6 +28,7 @@ import {
 import { useWarningText } from '../useWarningText';
 import { CountrySelect } from './CountrySelect';
 import { ChipCheckbox, Field, GROUP_LABEL, inputClass } from './Field';
+import { TitleIdeas } from './TitleIdeas';
 
 /** The ad languages you can filter by, named in your language. */
 const LANGUAGES = ['en', 'de'] as const;
@@ -98,6 +99,7 @@ export function SyncPanel({ loaded = null }: Props) {
   const jsearchKey = keys.data?.find((key) => key.kind === 'JSEARCH') ?? null;
   const noJSearchKey = jsearch && keys.isSuccess && !jsearchKey;
   const boardsText = useWatch({ control, name: 'boards' });
+  const titlesText = useWatch({ control, name: 'titles' });
   const [pageSize, maxPages, maxAgeDays] = useWatch({
     control,
     name: ['pageSize', 'maxPages', 'maxAgeDays'],
@@ -287,6 +289,12 @@ export function SyncPanel({ loaded = null }: Props) {
             className="col-span-2 lg:col-span-1"
           >
             <input {...register('titles')} {...a11y('titles')} className={inputClass} />
+            <TitleIdeas
+              value={titlesText}
+              onChange={(text) => {
+                setValue('titles', text, { shouldValidate: Boolean(errors.titles) });
+              }}
+            />
           </Field>
           {!noCredits && (
             <Field label={t('sync.skills')} htmlFor="sync-skills" tip={t('sync.skillsHint')}>

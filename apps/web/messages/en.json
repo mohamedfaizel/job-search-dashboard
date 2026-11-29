@@ -2415,7 +2415,18 @@
       "none": "No company matches.",
       "hint": "Companies sometimes move to another hiring tool. If one can't be read, the import tells you which, and you can untick it."
     },
-    "moreAbout": "More about {field}"
+    "moreAbout": "More about {field}",
+    "titleIdeas": {
+      "open": "Add similar titles",
+      "heading": "Similar job titles",
+      "aboutLabel": "About similar titles",
+      "about": "Suggests English and German names for the same job from a built-in list. No AI, so it costs nothing. Each title is searched on its own, so paid sources use a request or credits per title.",
+      "add": "Add “{title}”",
+      "skip": "Skip “{title}”",
+      "none": "No more ideas for these titles. Type your own, comma separated.",
+      "typeFirst": "Type a job title first, then we suggest similar ones.",
+      "full": "{max} titles is the most for one search, so a run stays cheap. Remove one to add another."
+    }
   },
   "Errors": {
     "NETWORK": "Can’t connect right now. Check your internet, or try again in a minute.",
