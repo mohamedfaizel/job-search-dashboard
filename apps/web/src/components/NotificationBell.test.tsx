@@ -423,7 +423,7 @@ describe('NotificationBell', () => {
     renderBell();
     await user.click(await screen.findByRole('button', { name: 'Notifications, 1 unread' }));
     const list = screen.getByRole('dialog', { name: 'Notifications' });
-    expect(within(list).getByText('Cara Weber asks for a JobHunter token')).toBeInTheDocument();
+    expect(within(list).getByText('Cara Weber asks for a JobsPipe token')).toBeInTheDocument();
     expect(within(list).getByRole('link', { name: 'Open Key pool' })).toHaveAttribute(
       'href',
       '/admin?tab=keys',

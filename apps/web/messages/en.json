@@ -317,9 +317,10 @@
       "loading": "Loading your keys…",
       "loadFailed": "Could not load your keys: {error}",
       "jobhunter": {
-        "name": "JobHunter token",
-        "hint": "Used when you import jobs from JobHunter or your saved searches run.",
-        "testHint": "Test runs a search for one job, which costs at most 1 credit."
+        "name": "JobsPipe token",
+        "hint": "Used when you import jobs from JobsPipe or your saved searches run.",
+        "testHint": "Test runs a search for one job, which costs at most 1 credit.",
+        "getToken": "Get your token here"
       },
       "notSet": "Not set",
       "saved": "Saved",
@@ -380,7 +381,7 @@
         "approvedText": "Already set, nothing to do. Imports and saved searches use it now. Please use it with care, the pool is shared.",
         "giveBack": "Give back to the pool",
         "giveBackHint": "Give back · You can add your own token any time below, it replaces this one.",
-        "ownOptional": "Your own JobHunter token (optional)",
+        "ownOptional": "Your own JobsPipe token (optional)",
         "denied": "Request denied",
         "deniedTitle": "The admin said no.",
         "deniedNote": "Note: “{note}”",
@@ -392,6 +393,21 @@
         "waitLeft": "{hours, plural, one {About # hour left} other {About # hours left}}",
         "noneFreeTitle": "No key is free yet.",
         "noneFreeText": "You stay on the waiting list and get the next free key. You get a bell when it is set."
+      },
+      "jsearch": {
+        "name": "JSearch key",
+        "hint": "Used when you search with JSearch or your saved searches run. Each search uses 1 request of your plan.",
+        "testHint": "Test runs one small search, which uses 1 request.",
+        "paste": "Paste your JSearch key",
+        "getKey": "Get your key here",
+        "confirmDelete": "Delete this key? JSearch searches stop until you add one again.",
+        "used": "Used this month",
+        "limit": "My monthly limit",
+        "limitHint": "Depends on your JSearch plan (200, 10,000, 50,000 …). When you change plan, change the number here. We count every request and warn you at 90%.",
+        "saveLimit": "Save limit",
+        "limitFailed": "Could not save the limit: {error}",
+        "almost": "Almost used up: {used, number} of {limit, number}. {left, number} requests left this month.",
+        "usedUp": "Monthly limit used up. JSearch searches wait until next month."
       }
     },
     "notify": {
@@ -1024,7 +1040,7 @@
     "allTracked": "All your jobs are on the Tracker now. Find more on the “Job Market” page.",
     "empty": {
       "title": "No jobs yet",
-      "text": "Import jobs from JobHunter, the Arbeitsagentur or company career pages, or add one by hand.",
+      "text": "Import jobs from JobsPipe, the Arbeitsagentur or company career pages, or add one by hand.",
       "addJobs": "+ Job Market"
     },
     "status": {
@@ -1154,7 +1170,7 @@
       "newHint": "Imported since your last visit",
       "queue": "Queue #{n}",
       "queueHint": "Number {n} in your Apply queue",
-      "salaryEstimated": "Estimated by JobHunter",
+      "salaryEstimated": "Estimated by JobsPipe",
       "salaryStated": "Stated in the posting",
       "estimated": "est.",
       "statusFor": "Status for {job}",
@@ -1192,7 +1208,9 @@
       "fitShort": "Fit",
       "applyShort": "Kit",
       "matchShort": "AI",
-      "matchHint": "AI matcher (Resume-Matcher) score for your resume. Click for details"
+      "matchHint": "AI matcher (Resume-Matcher) score for your resume. Click for details",
+      "viaJSearch": "JSearch via {provider}",
+      "jsearch": "JSearch"
     },
     "queue": {
       "heading": "Apply queue ({count})",
@@ -2008,10 +2026,11 @@
       "bySource": "Where your applications came from",
       "source": "Source",
       "sources": {
-        "JOBHUNTER": "JobHunter",
+        "JOBHUNTER": "JobsPipe",
         "MANUAL": "Added by hand",
         "ARBEITSAGENTUR": "Arbeitsagentur",
-        "COMPANY_BOARD": "Company career pages"
+        "COMPANY_BOARD": "Company career pages",
+        "JSEARCH": "JSearch"
       },
       "hint": "A job counts for every step it reached: a rejection after an interview is still an interview. Percent = share of the step above."
     },
@@ -2111,8 +2130,8 @@
       }
     },
     "sync": {
-      "heading": "Import from JobHunter",
-      "intro": "Each job fetched uses one JobHunter credit. Jobs you already have are updated, never added twice, and fetching them again in the same month costs nothing.",
+      "heading": "Import from JobsPipe",
+      "intro": "Each job fetched uses one JobsPipe credit. Jobs you already have are updated, never added twice, and fetching them again in the same month costs nothing.",
       "fillProfile": "Fill from my profile",
       "titles": "Job titles",
       "commaSeparated": "Comma separated",
@@ -2140,7 +2159,7 @@
       "pageSummary": "No. of days: {days} · {size} per page · {pages, plural, one {# page} other {# pages}}",
       "maxAge": "No. of days",
       "pageSize": "Jobs per page",
-      "pageSizeHint": "Your JobHunter plan may allow at most 25",
+      "pageSizeHint": "Your JobsPipe plan may allow at most 25",
       "maxPages": "Max pages",
       "onlyNew": "New since last import",
       "onlyNewHint": "Skips postings this search already brought in. Untick to fetch everything again.",
@@ -2171,7 +2190,7 @@
       "source": "Where to look",
       "sources": {
         "JOBHUNTER": {
-          "name": "JobHunter",
+          "name": "JobsPipe",
           "hint": "Worldwide · 1 credit per job"
         },
         "ARBEITSAGENTUR": {
@@ -2181,6 +2200,10 @@
         "COMPANY_BOARDS": {
           "name": "Company career pages",
           "hint": "Greenhouse, Lever, Ashby · 0 credits"
+        },
+        "JSEARCH": {
+          "name": "JSearch",
+          "hint": "LinkedIn, Indeed, StepStone … · 1 request per 10 jobs"
         }
       },
       "boards": "Company career pages",
@@ -2193,11 +2216,24 @@
       "locationsPlaceholder": "e.g. Berlin, Bavaria",
       "excludePlaceholder": "e.g. Werkstudent, Praktikum",
       "noToken": {
-        "other": "You have no JobHunter token yet, so this starts on the Arbeitsagentur (no credits needed).",
-        "picked": "JobHunter needs your own token first.",
+        "other": "You have no JobsPipe token yet, so this starts on the Arbeitsagentur (no credits needed).",
+        "picked": "JobsPipe needs your own token first.",
         "link": "Add it in Settings › API keys"
       },
-      "filters": "Filters"
+      "filters": "Filters",
+      "headingJSearch": "Import from JSearch",
+      "introJSearch": "Finds jobs through Google for Jobs: LinkedIn, Indeed, StepStone, Glassdoor and company sites. Uses your own JSearch key. Each search gets up to 10 jobs for 1 request; Continue import gets the next 10.",
+      "countryJSearchHint": "JSearch searches one country: the first one you pick. Germany when you pick none.",
+      "noJSearch": {
+        "text": "No JSearch key yet. Add your key in Settings, then you can search with JSearch.",
+        "link": "Go to Settings"
+      },
+      "jsCost": "This search uses 1 request (up to 10 jobs). You will have {left, number} of {limit, number} left.",
+      "jsAlmost": "Almost used up: {used, number} of {limit, number}. {left, number} requests left this month.",
+      "jsUsedUp": "Your JSearch monthly limit is used up. JSearch searches wait until next month. Other sources still work.",
+      "jsUsed": "1 request used · {left, number} of {limit, number} left.",
+      "continueJSearch": "Continue import (1 request)",
+      "continueJSearchTip": "Gets the next 10 jobs of this same search. Each click uses 1 request."
     },
     "saved": {
       "heading": "Saved searches",
@@ -2322,7 +2358,10 @@
       "tipTarget": "The Kit score each tailored resume aims for.",
       "tipNext": "When this search runs next by itself.",
       "tipLastNew": "New jobs the last run found.",
-      "lastKitsNoCost": "Last run: {kits} kits"
+      "lastKitsNoCost": "Last run: {kits} kits",
+      "jsearchBadge": "JSearch",
+      "paused": "Paused",
+      "pausedNote": "Paused: your JSearch monthly limit is used up. Runs again on {date}."
     },
     "history": {
       "heading": "Import history",
@@ -2343,19 +2382,21 @@
       "showMore": "Show {count} more",
       "showLess": "Show less",
       "sources": {
-        "JOBHUNTER": "JobHunter",
+        "JOBHUNTER": "JobsPipe",
         "ARBEITSAGENTUR": "Arbeitsagentur",
-        "COMPANY_BOARDS": "Company"
+        "COMPANY_BOARDS": "Company",
+        "JSEARCH": "JSearch"
       },
       "continue": "Continue ›",
       "continueTip": "Fetch the next pages of this same search",
-      "continueCredits": "Fetch the next pages of this same search. Uses your JobHunter credits.",
+      "continueCredits": "Fetch the next pages of this same search. Uses your JobsPipe credits.",
       "continuing": "Continuing…",
       "newer": "Newer import ran",
       "newerTip": "A newer import of this search ran, so continue from that one",
-      "continueFailed": "Could not continue: {error}"
+      "continueFailed": "Could not continue: {error}",
+      "continueJSearch": "Get the next 10 jobs of this same search. Uses 1 JSearch request."
     },
-    "tokenHint": "Imports from JobHunter use the token in your Settings, so you spend your own credits.",
+    "tokenHint": "Imports from JobsPipe use the token in your Settings, so you spend your own credits.",
     "openSettings": "Open Settings",
     "picker": {
       "open": "Pick from {count} companies",
@@ -2435,9 +2476,9 @@
     "STORIES_FULL": "You can keep at most {max} stories. Delete one first.",
     "ANSWERS_INVALID": "Your answers could not be read.",
     "API_KEY_INVALID": "That does not look like a key. Paste the whole key, without spaces.",
-    "JOBHUNTER_TOKEN_MISSING": "Add your JobHunter token in Settings › API keys first.",
-    "JOBHUNTER_TOKEN_REJECTED": "JobHunter didn’t accept your token. Check it in Settings › API keys.",
-    "JOBHUNTER_NO_CREDITS": "Your JobHunter account has no credits left.",
+    "JOBHUNTER_TOKEN_MISSING": "Add your JobsPipe token in Settings › API keys first.",
+    "JOBHUNTER_TOKEN_REJECTED": "JobsPipe didn’t accept your token. Check it in Settings › API keys.",
+    "JOBHUNTER_NO_CREDITS": "Your JobsPipe account has no credits left.",
     "SOURCE_DOWN": "{source} isn’t answering right now. Try again in a few minutes.",
     "JOB_ALREADY_LISTED": "This job is already on your list: {title} at {company}.",
     "AI_KEY_MISSING": "Add your Claude or OpenAI API key in Settings › API keys first.",
@@ -2471,7 +2512,11 @@
     "KITS_NOTHING_TO_WRITE": "Every job in your Apply queue already has a kit.",
     "KITS_QUEUE_EMPTY": "Nothing to write: your Apply queue is empty. Add jobs to it on My Jobs first.",
     "KIT_PARTS_EMPTY": "Pick at least one part for Claude to write: resume, cover letter or form answers.",
-    "PUSH_TOKEN_INVALID": "The phone sent a push token the app does not know. Update the phone app."
+    "PUSH_TOKEN_INVALID": "The phone sent a push token the app does not know. Update the phone app.",
+    "JSEARCH_KEY_MISSING": "Add your JSearch key in Settings › API keys first.",
+    "JSEARCH_KEY_REJECTED": "JSearch did not accept your key. Check it in Settings or get a new one.",
+    "JSEARCH_LIMIT_REACHED": "Your JSearch monthly limit is used up. JSearch searches wait until next month. Other sources still work.",
+    "JSEARCH_BUSY": "JSearch asked for a short pause. Try again in a minute."
   },
   "Notifications": {
     "bell": "Notifications",
@@ -2487,7 +2532,7 @@
     "close": "Close",
     "interviewSoon": "Interview soon: {when}",
     "interviewHint": "Open the job to practise on the Interview tab",
-    "keyRequest": "{name} asks for a JobHunter token",
+    "keyRequest": "{name} asks for a JobsPipe token",
     "keyRequestHint": "{count, plural, =0 {No free keys left} one {# free key} other {# free keys}}",
     "poolLow": "Key pool is running low: {count, plural, =0 {no free keys} one {# free key} other {# free keys}} left",
     "keyApproved": "Token request approved. It is already set in your Settings, with a limit of {count} credits.",
@@ -2541,7 +2586,9 @@
     "kitsSaved": "Cache saved {percent}%",
     "kitsSavedHint": "Claude kept the part that is the same for every job, so later kits read it for a tenth of the price.",
     "kitsUsedMaster": "{count, plural, one {# used} other {# used}} your master resume as it is (it already fit).",
-    "keyWait": "Token request received. Please come back in about {count} hours: then your key is set by itself."
+    "keyWait": "Token request received. Please come back in about {count} hours: then your key is set by itself.",
+    "jsearchLow": "JSearch: only {count, plural, one {1 request} other {# requests}} left this month.",
+    "jsearchLimit": "Your JSearch monthly limit is used up. JSearch searches wait until next month."
   },
   "Welcome": {
     "title": "Welcome, {name}!",
@@ -2885,14 +2932,14 @@
     },
     "sourceList": {
       "title": "Live jobs from 40+ sources",
-      "sub": "The Arbeitsagentur and company career pages are built in. Every new account also gets 500 JobHunter credits, so you can search all of these live from day one:",
+      "sub": "The Arbeitsagentur and company career pages are built in. Every new account also gets 500 JobsPipe credits, so you can search all of these live from day one:",
       "boards": "Job boards",
       "public": "Public employment services",
       "ats": "Company career sites"
     },
     "features": {
       "marketTag": "Job Market",
-      "market1": "Search the Arbeitsagentur, company career pages and JobHunter from one form.",
+      "market1": "Search the Arbeitsagentur, company career pages and JobsPipe from one form.",
       "market2": "Save a search and run it again on a schedule.",
       "market3": "Skip titles you don't want, like Werkstudent or Praktikum.",
       "marketAlt": "Job Market form with three sources",
@@ -2991,7 +3038,7 @@
             "items": {
               "1": "Your account: your email address, your name and your password. The password is only kept as a scrambled hash (Argon2), so nobody can read it.",
               "2": "What you add: your resume and profile, the jobs you import or save, your tracker and applications, saved searches, saved answers, stories, interview notes and the messages you send to the maker.",
-              "3": "Your keys: your own Claude or OpenAI key and your JobHunter token. They are stored encrypted (AES-256-GCM) and only used for your own requests.",
+              "3": "Your keys: your own Claude or OpenAI key and your JobsPipe token. They are stored encrypted (AES-256-GCM) and only used for your own requests.",
               "4": "Every account is separate. Other users never see your data."
             }
           },
@@ -3008,7 +3055,7 @@
             "intro": "Only when you use the feature that needs them:",
             "items": {
               "1": "Claude (Anthropic) or OpenAI: when you use an AI feature, the job ad and the parts of your resume it needs are sent with your own key. Their own privacy rules apply.",
-              "2": "JobHunter, the job data provider: your search words and filters, sent with your token or with a token an admin lent you from the key pool.",
+              "2": "JobsPipe, the job data provider: your search words and filters, sent with your token or with a token an admin lent you from the key pool.",
               "3": "Bundesagentur für Arbeit and company career pages (for example Greenhouse or Lever): your search words, to find jobs. No personal data.",
               "4": "Google Gmail, only if you connect it: read-only access to find replies to your applications. The app never sends, changes or deletes mail. It keeps only the sender, subject and a short preview of mails that match a job. Google's access key is stored encrypted.",
               "5": "Google Calendar, only if you connect it: the app adds, moves and removes the interview events it made. Nothing else in your calendar.",

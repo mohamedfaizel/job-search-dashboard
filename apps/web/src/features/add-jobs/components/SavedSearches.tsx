@@ -2,6 +2,7 @@ import type { SavedSearch, SyncJobsResult } from '@jobsearch/data';
 import {
   useDeleteSavedSearch,
   useImportBudget,
+  useMyApiKeys,
   useRunSavedSearch,
   useSavedSearches,
   useSaveSearch,
@@ -14,7 +15,7 @@ import { TipButton } from '../../../components/TipButton';
 import { useErrorText } from '../../../i18n/useErrorText';
 import { useJobFormat } from '../../jobs/useJobFormat';
 import { countryName } from '../countries';
-import { useDateTime } from '../format';
+import { nextMonthStart, useDateTime, useDay } from '../format';
 import { savedSearchToForm, toSavedSearchInput } from '../schema';
 import { useWarningText } from '../useWarningText';
 import { SearchSettings } from './AutopilotControls';
@@ -182,6 +183,14 @@ function SavedSearchRow({
   const [renaming, setRenaming] = useState(false);
   const last = search.lastRun;
   const free = search.source !== 'JOBHUNTER';
+  const day = useDay();
+  // JSearch used up this month: its searches wait for the 1st of next month.
+  const keys = useMyApiKeys();
+  const paused =
+    search.source === 'JSEARCH' &&
+    keys.data?.some((key) => key.kind === 'JSEARCH' && key.limitReached)
+      ? nextMonthStart(new Date())
+      : null;
   const settingsId = `saved-settings-${search.id}`;
   const what = describe(search);
 
@@ -257,13 +266,30 @@ function SavedSearchRow({
         />
       </div>
       <p className="truncate text-xs text-slate-600" title={what}>
-        {free && (
+        {search.source === 'JSEARCH' ? (
           <>
-            <span className="font-medium text-emerald-800">
-              {t(search.source === 'COMPANY_BOARDS' ? 'saved.boardsBadge' : 'saved.freeBadge')}
+            <span className="rounded bg-slate-900 px-1 font-medium text-brand-300">
+              {t('saved.jsearchBadge')}
             </span>
+            {paused && (
+              <span
+                title={t('saved.pausedNote', { date: day(paused) })}
+                className="ml-1 rounded bg-amber-100 px-1 font-medium text-amber-900"
+              >
+                {t('saved.paused')}
+              </span>
+            )}
             {' · '}
           </>
+        ) : (
+          free && (
+            <>
+              <span className="font-medium text-emerald-800">
+                {t(search.source === 'COMPANY_BOARDS' ? 'saved.boardsBadge' : 'saved.freeBadge')}
+              </span>
+              {' · '}
+            </>
+          )
         )}
         {what}
       </p>

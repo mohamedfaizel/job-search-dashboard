@@ -76,6 +76,7 @@ export {
   useMyApiKeys,
   useSaveApiKey,
   useSetAiProvider,
+  useSetApiKeyLimit,
   useSetApiKeyModel,
   useTestApiKey,
   useUpdateNotificationSettings,

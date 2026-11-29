@@ -1,4 +1,10 @@
-import type { Job, JobFilterOptions, JobSortField, ListFilterKey } from '@jobsearch/data';
+import type {
+  Job,
+  JobFilterOptions,
+  JobSortField,
+  JobSource,
+  ListFilterKey,
+} from '@jobsearch/data';
 import { APPLICATION_STATUSES, VISA_SPONSORSHIPS, WORKPLACES } from '@jobsearch/data';
 import { columnVisibilityFeature, createColumnHelper, tableFeatures } from '@tanstack/react-table';
 import { useTranslations } from 'next-intl';
@@ -90,6 +96,19 @@ export type ColumnNameKey =
 function ColumnName({ id, srOnly = false }: { id: ColumnNameKey; srOnly?: boolean }) {
   const t = useTranslations('Jobs.columns');
   return srOnly ? <span className="sr-only">{t(id)}</span> : t(id);
+}
+
+/** Where the job was posted; a JSearch job says "JSearch via LinkedIn". */
+function ProviderCell({ provider, source }: { provider: string | null; source: JobSource }) {
+  const t = useTranslations('Jobs.row');
+  if (source === 'JSEARCH') {
+    return (
+      <span className="whitespace-nowrap">
+        {provider ? t('viaJSearch', { provider }) : t('jsearch')}
+      </span>
+    );
+  }
+  return provider ? <span className="whitespace-nowrap">{capitalize(provider)}</span> : dash;
 }
 
 function LanguageBadge({ code }: { code: string }) {
@@ -619,10 +638,7 @@ export const columns = helper.columns([
   }),
   helper.accessor('provider', {
     header: () => <ColumnName id="provider" />,
-    cell: (info) => {
-      const value = info.getValue();
-      return value ? <span className="whitespace-nowrap">{capitalize(value)}</span> : dash;
-    },
+    cell: (info) => <ProviderCell provider={info.getValue()} source={info.row.original.source} />,
   }),
   helper.display({
     id: 'status',

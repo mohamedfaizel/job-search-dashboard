@@ -38,7 +38,9 @@ const KEY_POOL: Partial<
         | 'keyEmpty'
         | 'keyLimit'
         | 'keyTakenBack'
-        | 'keyWait';
+        | 'keyWait'
+        | 'jsearchLow'
+        | 'jsearchLimit';
       link: string;
     }
   >
@@ -51,6 +53,9 @@ const KEY_POOL: Partial<
   KEY_LIMIT: { text: 'keyLimit', link: '/settings' },
   KEY_TAKEN_BACK: { text: 'keyTakenBack', link: '/settings' },
   KEY_WAIT: { text: 'keyWait', link: '/settings' },
+  // JSearch: almost used up this month (`count` left), or used up.
+  JSEARCH_LOW: { text: 'jsearchLow', link: '/settings' },
+  JSEARCH_LIMIT: { text: 'jsearchLimit', link: '/settings' },
 };
 
 /** A saved search's Autopilot sorted new jobs: queued, hidden, left for you. */

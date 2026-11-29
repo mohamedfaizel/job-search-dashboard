@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import type { SavedSearch } from '@jobsearch/data';
+import type { ApiKey, SavedSearch } from '@jobsearch/data';
 import {
   EMPLOYMENT_TYPES,
   IMPORT_SOURCES,
@@ -90,9 +90,13 @@ export function SyncPanel({ loaded = null }: Props) {
     pickedNoCredits.current = true;
     setValue('source', 'ARBEITSAGENTUR');
   }, [noToken, loaded, setValue]);
-  // Arbeitsagentur and company pages: no credits, and only some of the filters apply.
+  // Arbeitsagentur, company pages and JSearch: no credits, and only some of the filters apply.
   const noCredits = source !== 'JOBHUNTER';
   const boards = source === 'COMPANY_BOARDS';
+  // JSearch: your own key, one page of up to 10 jobs (1 request) a search, and one country.
+  const jsearch = source === 'JSEARCH';
+  const jsearchKey = keys.data?.find((key) => key.kind === 'JSEARCH') ?? null;
+  const noJSearchKey = jsearch && keys.isSuccess && !jsearchKey;
   const boardsText = useWatch({ control, name: 'boards' });
   const [pageSize, maxPages, maxAgeDays] = useWatch({
     control,
@@ -107,6 +111,7 @@ export function SyncPanel({ loaded = null }: Props) {
   // "Continue import" repeats the last search from where it stopped, with the same page settings.
   const lastInput = sync.variables;
   const continueCredits = (lastInput?.pageSize ?? 0) * (lastInput?.maxPages ?? 0);
+  const lastWasJSearch = lastInput?.source === 'JSEARCH';
 
   const onSubmit = handleSubmit((values) => {
     sync.mutate(toSyncJobsInput(values));
@@ -152,7 +157,15 @@ export function SyncPanel({ loaded = null }: Props) {
     >
       <div className="space-y-3 p-3 sm:p-4">
         <h2 id="sync-heading" className="sr-only">
-          {t(boards ? 'sync.headingBoards' : noCredits ? 'sync.headingFree' : 'sync.heading')}
+          {t(
+            jsearch
+              ? 'sync.headingJSearch'
+              : boards
+                ? 'sync.headingBoards'
+                : noCredits
+                  ? 'sync.headingFree'
+                  : 'sync.heading',
+          )}
         </h2>
 
         <fieldset className="space-y-2">
@@ -164,7 +177,15 @@ export function SyncPanel({ loaded = null }: Props) {
               </span>
               <InfoTip
                 label={t('moreAbout', { field: t('sync.source') })}
-                text={t(boards ? 'sync.introBoards' : noCredits ? 'sync.introFree' : 'sync.intro')}
+                text={t(
+                  jsearch
+                    ? 'sync.introJSearch'
+                    : boards
+                      ? 'sync.introBoards'
+                      : noCredits
+                        ? 'sync.introFree'
+                        : 'sync.intro',
+                )}
               />
             </div>
             {hasProfile && (
@@ -188,7 +209,7 @@ export function SyncPanel({ loaded = null }: Props) {
               </button>
             )}
           </div>
-          <div className="grid gap-2 sm:grid-cols-3">
+          <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
             {IMPORT_SOURCES.map((value) => (
               <label
                 key={value}
@@ -218,6 +239,15 @@ export function SyncPanel({ loaded = null }: Props) {
             {t(source === 'JOBHUNTER' ? 'sync.noToken.picked' : 'sync.noToken.other')}{' '}
             <Link href="/settings" className="font-medium underline">
               {t('sync.noToken.link')}
+            </Link>
+          </p>
+        )}
+
+        {noJSearchKey && (
+          <p role="status" className="rounded-md bg-brand-50 p-2 text-xs text-slate-800">
+            {t('sync.noJSearch.text')}{' '}
+            <Link href="/settings" className="font-medium underline">
+              {t('sync.noJSearch.link')}
             </Link>
           </p>
         )}
@@ -263,12 +293,12 @@ export function SyncPanel({ loaded = null }: Props) {
               <input {...register('skills')} {...a11y('skills')} className={inputClass} />
             </Field>
           )}
-          {!noCredits && (
+          {(!noCredits || jsearch) && (
             <Field
               label={t('sync.countries')}
               htmlFor="sync-countryCodes"
               error={errors.countryCodes?.message}
-              tip={t('sync.countriesHint')}
+              tip={t(jsearch ? 'sync.countryJSearchHint' : 'sync.countriesHint')}
             >
               <Controller
                 control={control}
@@ -443,7 +473,7 @@ export function SyncPanel({ loaded = null }: Props) {
                 <path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1" />
               </svg>
               <span className="sr-only">{t('sync.pageSettings')}</span>
-              {boards
+              {boards || jsearch
                 ? t('sync.pageSummaryBoards', { days: maxAgeDays })
                 : t('sync.pageSummary', {
                     days: maxAgeDays,
@@ -472,7 +502,7 @@ export function SyncPanel({ loaded = null }: Props) {
                   className={inputClass}
                 />
               </Field>
-              {!boards && (
+              {!boards && !jsearch && (
                 <>
                   <Field
                     label={t('sync.pageSize')}
@@ -513,6 +543,8 @@ export function SyncPanel({ loaded = null }: Props) {
           </details>
         </div>
 
+        {jsearch && jsearchKey && <JSearchCost saved={jsearchKey} />}
+
         {sync.isError && (
           <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-800">
             {t('importFailed', { error: errorText(sync.error) })}
@@ -539,7 +571,14 @@ export function SyncPanel({ loaded = null }: Props) {
             {sync.data.totalAvailable !== null && !sync.data.resumed && (
               <p>{t('sync.total', { jobs: t('jobs', { count: sync.data.totalAvailable }) })}</p>
             )}
-            {lastInput?.source && lastInput.source !== 'JOBHUNTER' ? (
+            {lastWasJSearch ? (
+              <p>
+                {t('sync.jsUsed', {
+                  left: sync.data.creditsRemaining ?? 0,
+                  limit: jsearchKey?.monthlyLimit ?? 200,
+                })}
+              </p>
+            ) : lastInput?.source && lastInput.source !== 'JOBHUNTER' ? (
               <p>{t('sync.usedFree')}</p>
             ) : (
               <p>
@@ -569,14 +608,17 @@ export function SyncPanel({ loaded = null }: Props) {
             <button
               type="button"
               disabled={sync.isPending}
+              title={lastWasJSearch ? t('sync.continueJSearchTip') : undefined}
               onClick={() => {
                 sync.mutate({ ...lastInput, resume: true });
               }}
               className="rounded-md bg-amber-600 px-3 py-1.5 font-medium text-white hover:bg-amber-700 disabled:opacity-50"
             >
-              {lastInput.source && lastInput.source !== 'JOBHUNTER'
-                ? t('sync.continueFree')
-                : t('sync.continueUpTo', { credits: t('credits', { count: continueCredits }) })}
+              {lastWasJSearch
+                ? t('sync.continueJSearch')
+                : lastInput.source && lastInput.source !== 'JOBHUNTER'
+                  ? t('sync.continueFree')
+                  : t('sync.continueUpTo', { credits: t('credits', { count: continueCredits }) })}
             </button>
           </div>
         )}
@@ -667,5 +709,33 @@ export function SyncPanel({ loaded = null }: Props) {
         )}
       </div>
     </form>
+  );
+}
+
+/**
+ * What a JSearch search will use, before you press Import: 1 request of this month's limit.
+ * Turns amber near the limit and red when it is used up.
+ */
+function JSearchCost({ saved }: { saved: ApiKey }) {
+  const t = useTranslations('AddJobs');
+  const limit = saved.monthlyLimit ?? 200;
+  const used = saved.usedThisMonth ?? 0;
+  if (saved.limitReached) {
+    return (
+      <p role="alert" className="rounded-md bg-red-50 p-2 text-xs text-red-800">
+        {t('sync.jsUsedUp')}
+      </p>
+    );
+  }
+  const left = Math.max(0, limit - used - 1);
+  const almost = used >= Math.ceil(limit * 0.9);
+  return (
+    <p
+      className={`rounded-md p-2 text-xs ${almost ? 'bg-amber-50 text-amber-900' : 'bg-brand-50 text-slate-800'}`}
+    >
+      {almost
+        ? t('sync.jsAlmost', { used, limit, left: limit - used })
+        : t('sync.jsCost', { left, limit })}
+    </p>
   );
 }

@@ -188,6 +188,7 @@ export function toSyncJobsInput(values: SyncFormValues): SyncJobsInput {
   // The free sources look at titles, places, job type, remote, skipped titles and age.
   // Fields they ignore are left out, so a value hidden in the form is never sent.
   const free = values.source !== 'JOBHUNTER';
+  const jsearch = values.source === 'JSEARCH';
   const boards = splitBoards(values.boards);
   return {
     ...(free ? { source: values.source } : {}),
@@ -195,6 +196,8 @@ export function toSyncJobsInput(values: SyncFormValues): SyncJobsInput {
     titles: splitList(values.titles),
     ...(skills.length && !free ? { skills } : {}),
     ...(countryCodes.length && !free ? { countryCodes } : {}),
+    // JSearch searches one country: the first one picked, Germany when none is.
+    ...(jsearch ? { countryCodes: [countryCodes[0] ?? 'DE'] } : {}),
     ...(locations.length ? { locations } : {}),
     ...(values.languages.length && !free ? { languages: values.languages } : {}),
     ...(values.skipFluentGerman && !free ? { skipFluentGerman: true } : {}),
@@ -203,8 +206,9 @@ export function toSyncJobsInput(values: SyncFormValues): SyncJobsInput {
     ...(values.employmentTypes.length ? { employmentTypes: values.employmentTypes } : {}),
     ...(minSalary && !free ? { minSalaryEur: Number(minSalary) } : {}),
     maxAgeDays: Number(values.maxAgeDays),
-    pageSize: Number(values.pageSize),
-    maxPages: Number(values.maxPages),
+    // JSearch: one page of up to 10 jobs (1 request) a run; "Continue import" gets the next.
+    pageSize: jsearch ? 10 : Number(values.pageSize),
+    maxPages: jsearch ? 1 : Number(values.maxPages),
     onlyNew: values.onlyNew,
   };
 }

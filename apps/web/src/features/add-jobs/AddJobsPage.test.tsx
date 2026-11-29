@@ -14,7 +14,7 @@ describe('App tabs', () => {
     );
     expect(screen.getAllByRole('tab')).toHaveLength(2);
     expect(await screen.findByRole('heading', { name: 'Saved searches (1)' })).toBeVisible();
-    expect(screen.getByRole('heading', { name: 'Import from JobHunter' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Import from JobsPipe' })).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('tab', { name: 'Add a job by hand' }));
 

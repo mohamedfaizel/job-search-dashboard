@@ -317,9 +317,10 @@
       "loading": "Deine Schlüssel werden geladen…",
       "loadFailed": "Deine Schlüssel konnten nicht geladen werden: {error}",
       "jobhunter": {
-        "name": "JobHunter-Token",
-        "hint": "Wird genutzt, wenn du Jobs von JobHunter importierst oder deine gespeicherten Suchen laufen.",
-        "testHint": "Testen sucht einen einzigen Job und kostet höchstens 1 Credit."
+        "name": "JobsPipe-Token",
+        "hint": "Wird genutzt, wenn du Jobs von JobsPipe importierst oder deine gespeicherten Suchen laufen.",
+        "testHint": "Testen sucht einen einzigen Job und kostet höchstens 1 Credit.",
+        "getToken": "Token hier holen"
       },
       "notSet": "Nicht gesetzt",
       "saved": "Gespeichert",
@@ -380,7 +381,7 @@
         "approvedText": "Schon eingetragen, nichts zu tun. Import und gespeicherte Suchen nutzen ihn jetzt. Bitte sparsam nutzen, der Pool wird geteilt.",
         "giveBack": "An den Pool zurückgeben",
         "giveBackHint": "Zurückgeben · Du kannst unten jederzeit deinen eigenen Token eintragen, er ersetzt diesen.",
-        "ownOptional": "Dein eigener JobHunter-Token (optional)",
+        "ownOptional": "Dein eigener JobsPipe-Token (optional)",
         "denied": "Anfrage abgelehnt",
         "deniedTitle": "Der Admin hat abgelehnt.",
         "deniedNote": "Notiz: „{note}“",
@@ -392,6 +393,21 @@
         "waitLeft": "{hours, plural, one {Noch etwa # Stunde} other {Noch etwa # Stunden}}",
         "noneFreeTitle": "Noch ist kein Schlüssel frei.",
         "noneFreeText": "Du bleibst auf der Warteliste und bekommst den nächsten freien Schlüssel. Du bekommst eine Glocke, wenn er eingetragen ist."
+      },
+      "jsearch": {
+        "name": "JSearch-Schlüssel",
+        "hint": "Wird genutzt, wenn du mit JSearch suchst oder deine gespeicherten Suchen laufen. Jede Suche nutzt 1 Anfrage deines Plans.",
+        "testHint": "Test macht eine kleine Suche und nutzt 1 Anfrage.",
+        "paste": "JSearch-Schlüssel einfügen",
+        "getKey": "Schlüssel hier holen",
+        "confirmDelete": "Diesen Schlüssel löschen? JSearch-Suchen stoppen, bis du wieder einen hinzufügst.",
+        "used": "Diesen Monat genutzt",
+        "limit": "Mein Monatslimit",
+        "limitHint": "Hängt von deinem JSearch-Plan ab (200, 10.000, 50.000 …). Wechselst du den Plan, ändere die Zahl hier. Wir zählen jede Anfrage mit und warnen dich bei 90 %.",
+        "saveLimit": "Limit speichern",
+        "limitFailed": "Limit konnte nicht gespeichert werden: {error}",
+        "almost": "Fast aufgebraucht: {used, number} von {limit, number}. Noch {left, number} Anfragen diesen Monat.",
+        "usedUp": "Monatslimit aufgebraucht. JSearch-Suchen warten bis zum nächsten Monat."
       }
     },
     "notify": {
@@ -1024,7 +1040,7 @@
     "allTracked": "Alle deine Jobs sind jetzt bei den Bewerbungen. Mehr findest du auf der Seite „Stellenmarkt“.",
     "empty": {
       "title": "Noch keine Jobs",
-      "text": "Importiere Jobs von JobHunter, der Arbeitsagentur oder Karriereseiten von Firmen, oder füge einen von Hand hinzu.",
+      "text": "Importiere Jobs von JobsPipe, der Arbeitsagentur oder Karriereseiten von Firmen, oder füge einen von Hand hinzu.",
       "addJobs": "+ Stellenmarkt"
     },
     "status": {
@@ -1154,7 +1170,7 @@
       "newHint": "Seit deinem letzten Besuch importiert",
       "queue": "Liste #{n}",
       "queueHint": "Nummer {n} in deiner Bewerbungsliste",
-      "salaryEstimated": "Von JobHunter geschätzt",
+      "salaryEstimated": "Von JobsPipe geschätzt",
       "salaryStated": "Steht in der Anzeige",
       "estimated": "geschätzt",
       "statusFor": "Status für {job}",
@@ -1192,7 +1208,9 @@
       "fitShort": "Fit",
       "applyShort": "Kit",
       "matchShort": "KI",
-      "matchHint": "Bewertung des KI-Matchers (Resume-Matcher) für deinen Lebenslauf. Klick für Details"
+      "matchHint": "Bewertung des KI-Matchers (Resume-Matcher) für deinen Lebenslauf. Klick für Details",
+      "viaJSearch": "JSearch über {provider}",
+      "jsearch": "JSearch"
     },
     "queue": {
       "heading": "Bewerbungsliste ({count})",
@@ -2008,10 +2026,11 @@
       "bySource": "Woher deine Bewerbungen kamen",
       "source": "Quelle",
       "sources": {
-        "JOBHUNTER": "JobHunter",
+        "JOBHUNTER": "JobsPipe",
         "MANUAL": "Von Hand hinzugefügt",
         "ARBEITSAGENTUR": "Arbeitsagentur",
-        "COMPANY_BOARD": "Karriereseiten von Firmen"
+        "COMPANY_BOARD": "Karriereseiten von Firmen",
+        "JSEARCH": "JSearch"
       },
       "hint": "Eine Stelle zählt für jeden Schritt, den sie erreicht hat: eine Absage nach einem Gespräch bleibt ein Gespräch. Prozent = Anteil am Schritt darüber."
     },
@@ -2111,8 +2130,8 @@
       }
     },
     "sync": {
-      "heading": "Aus JobHunter importieren",
-      "intro": "Jeder geholte Job kostet einen JobHunter-Credit. Jobs, die du schon hast, werden aktualisiert, nie doppelt hinzugefügt, und im selben Monat erneut zu holen kostet nichts.",
+      "heading": "Aus JobsPipe importieren",
+      "intro": "Jeder geholte Job kostet einen JobsPipe-Credit. Jobs, die du schon hast, werden aktualisiert, nie doppelt hinzugefügt, und im selben Monat erneut zu holen kostet nichts.",
       "fillProfile": "Aus meinem Profil übernehmen",
       "titles": "Jobtitel",
       "commaSeparated": "Mit Kommas getrennt",
@@ -2140,7 +2159,7 @@
       "pageSummary": "Anzahl Tage: {days} · {size} pro Seite · {pages, plural, one {# Seite} other {# Seiten}}",
       "maxAge": "Anzahl Tage",
       "pageSize": "Jobs pro Seite",
-      "pageSizeHint": "Dein JobHunter-Plan erlaubt evtl. höchstens 25",
+      "pageSizeHint": "Dein JobsPipe-Plan erlaubt evtl. höchstens 25",
       "maxPages": "Höchstzahl Seiten",
       "onlyNew": "Nur neue seit letztem Import",
       "onlyNewHint": "Überspringt Anzeigen, die diese Suche schon geholt hat. Nimm den Haken weg, um alles neu zu holen.",
@@ -2171,7 +2190,7 @@
       "source": "Wo suchen",
       "sources": {
         "JOBHUNTER": {
-          "name": "JobHunter",
+          "name": "JobsPipe",
           "hint": "Weltweit · 1 Credit pro Job"
         },
         "ARBEITSAGENTUR": {
@@ -2181,6 +2200,10 @@
         "COMPANY_BOARDS": {
           "name": "Firmen-Karriereseiten",
           "hint": "Greenhouse, Lever, Ashby · 0 Credits"
+        },
+        "JSEARCH": {
+          "name": "JSearch",
+          "hint": "LinkedIn, Indeed, StepStone … · 1 Anfrage pro 10 Jobs"
         }
       },
       "boards": "Firmen-Karriereseiten",
@@ -2193,11 +2216,24 @@
       "locationsPlaceholder": "z. B. Berlin, Bayern",
       "excludePlaceholder": "z. B. Werkstudent, Praktikum",
       "noToken": {
-        "other": "Du hast noch keinen JobHunter-Token, darum startet es mit der Arbeitsagentur (ohne Credits).",
-        "picked": "JobHunter braucht zuerst deinen eigenen Token.",
+        "other": "Du hast noch keinen JobsPipe-Token, darum startet es mit der Arbeitsagentur (ohne Credits).",
+        "picked": "JobsPipe braucht zuerst deinen eigenen Token.",
         "link": "In Einstellungen › API-Schlüssel hinzufügen"
       },
-      "filters": "Filter"
+      "filters": "Filter",
+      "headingJSearch": "Aus JSearch importieren",
+      "introJSearch": "Findet Jobs über Google for Jobs: LinkedIn, Indeed, StepStone, Glassdoor und Firmenseiten. Nutzt deinen eigenen JSearch-Schlüssel. Jede Suche holt bis zu 10 Jobs für 1 Anfrage; „Import fortsetzen“ holt die nächsten 10.",
+      "countryJSearchHint": "JSearch sucht in einem Land: dem ersten, das du wählst. Deutschland, wenn du keins wählst.",
+      "noJSearch": {
+        "text": "Noch kein JSearch-Schlüssel. Füge deinen Schlüssel in den Einstellungen ein, dann kannst du mit JSearch suchen.",
+        "link": "Zu den Einstellungen"
+      },
+      "jsCost": "Diese Suche nutzt 1 Anfrage (bis zu 10 Jobs). Danach bleiben {left, number} von {limit, number}.",
+      "jsAlmost": "Fast aufgebraucht: {used, number} von {limit, number}. Noch {left, number} Anfragen diesen Monat.",
+      "jsUsedUp": "Dein JSearch-Monatslimit ist aufgebraucht. JSearch-Suchen warten bis zum nächsten Monat. Andere Quellen gehen weiter.",
+      "jsUsed": "1 Anfrage genutzt · {left, number} von {limit, number} übrig.",
+      "continueJSearch": "Import fortsetzen (1 Anfrage)",
+      "continueJSearchTip": "Holt die nächsten 10 Jobs genau dieser Suche. Jeder Klick nutzt 1 Anfrage."
     },
     "saved": {
       "heading": "Gespeicherte Suchen",
@@ -2322,7 +2358,10 @@
       "tipTarget": "Der Kit-Score, den jeder angepasste Lebenslauf anstrebt.",
       "tipNext": "Wann diese Suche das nächste Mal selbst läuft.",
       "tipLastNew": "Neue Jobs aus dem letzten Lauf.",
-      "lastKitsNoCost": "Letzter Lauf: {kits} Kits"
+      "lastKitsNoCost": "Letzter Lauf: {kits} Kits",
+      "jsearchBadge": "JSearch",
+      "paused": "Pausiert",
+      "pausedNote": "Pausiert: dein JSearch-Monatslimit ist aufgebraucht. Läuft wieder am {date}."
     },
     "history": {
       "heading": "Import-Verlauf",
@@ -2343,19 +2382,21 @@
       "showMore": "{count} weitere zeigen",
       "showLess": "Weniger zeigen",
       "sources": {
-        "JOBHUNTER": "JobHunter",
+        "JOBHUNTER": "JobsPipe",
         "ARBEITSAGENTUR": "Arbeitsagentur",
-        "COMPANY_BOARDS": "Firmen"
+        "COMPANY_BOARDS": "Firmen",
+        "JSEARCH": "JSearch"
       },
       "continue": "Weiter ›",
       "continueTip": "Die nächsten Seiten derselben Suche holen",
-      "continueCredits": "Die nächsten Seiten derselben Suche holen. Verbraucht deine JobHunter-Credits.",
+      "continueCredits": "Die nächsten Seiten derselben Suche holen. Verbraucht deine JobsPipe-Credits.",
       "continuing": "Läuft…",
       "newer": "Neuerer Import lief",
       "newerTip": "Ein neuerer Import dieser Suche lief, mach dort weiter",
-      "continueFailed": "Konnte nicht weitermachen: {error}"
+      "continueFailed": "Konnte nicht weitermachen: {error}",
+      "continueJSearch": "Holt die nächsten 10 Jobs dieser Suche. Nutzt 1 JSearch-Anfrage."
     },
-    "tokenHint": "Importe von JobHunter nutzen den Token aus deinen Einstellungen, also deine eigenen Credits.",
+    "tokenHint": "Importe von JobsPipe nutzen den Token aus deinen Einstellungen, also deine eigenen Credits.",
     "openSettings": "Einstellungen öffnen",
     "picker": {
       "open": "Aus {count} Firmen wählen",
@@ -2435,9 +2476,9 @@
     "STORIES_FULL": "Du kannst höchstens {max} Geschichten speichern. Lösche zuerst eine.",
     "ANSWERS_INVALID": "Deine Antworten konnten nicht gelesen werden.",
     "API_KEY_INVALID": "Das sieht nicht wie ein Schlüssel aus. Füge den ganzen Schlüssel ohne Leerzeichen ein.",
-    "JOBHUNTER_TOKEN_MISSING": "Füge zuerst deinen JobHunter-Token unter Einstellungen › API-Schlüssel hinzu.",
-    "JOBHUNTER_TOKEN_REJECTED": "JobHunter hat deinen Token nicht angenommen. Prüfe ihn unter Einstellungen › API-Schlüssel.",
-    "JOBHUNTER_NO_CREDITS": "Dein JobHunter-Konto hat keine Credits mehr.",
+    "JOBHUNTER_TOKEN_MISSING": "Füge zuerst deinen JobsPipe-Token unter Einstellungen › API-Schlüssel hinzu.",
+    "JOBHUNTER_TOKEN_REJECTED": "JobsPipe hat deinen Token nicht angenommen. Prüfe ihn unter Einstellungen › API-Schlüssel.",
+    "JOBHUNTER_NO_CREDITS": "Dein JobsPipe-Konto hat keine Credits mehr.",
     "SOURCE_DOWN": "{source} antwortet gerade nicht. Versuche es in ein paar Minuten erneut.",
     "JOB_ALREADY_LISTED": "Dieser Job ist schon in deiner Liste: {title} bei {company}.",
     "AI_KEY_MISSING": "Füge zuerst deinen Claude- oder OpenAI-API-Schlüssel unter Einstellungen › API-Schlüssel hinzu.",
@@ -2471,7 +2512,11 @@
     "KITS_NOTHING_TO_WRITE": "Jeder Job auf deiner Bewerbungsliste hat schon ein Kit.",
     "KITS_QUEUE_EMPTY": "Nichts zu schreiben: Deine Bewerbungsliste ist leer. Setze zuerst unter Meine Jobs Jobs darauf.",
     "KIT_PARTS_EMPTY": "Wähle mindestens einen Teil, den Claude schreibt: Lebenslauf, Anschreiben oder Formularantworten.",
-    "PUSH_TOKEN_INVALID": "Das Handy hat einen unbekannten Push-Token gesendet. Aktualisiere die Handy-App."
+    "PUSH_TOKEN_INVALID": "Das Handy hat einen unbekannten Push-Token gesendet. Aktualisiere die Handy-App.",
+    "JSEARCH_KEY_MISSING": "Füge zuerst deinen JSearch-Schlüssel in Einstellungen › API-Schlüssel hinzu.",
+    "JSEARCH_KEY_REJECTED": "JSearch hat deinen Schlüssel abgelehnt. Prüfe ihn in den Einstellungen oder hol einen neuen.",
+    "JSEARCH_LIMIT_REACHED": "Dein JSearch-Monatslimit ist aufgebraucht. JSearch-Suchen warten bis zum nächsten Monat. Andere Quellen gehen weiter.",
+    "JSEARCH_BUSY": "JSearch bittet um eine kurze Pause. Versuch es in einer Minute noch einmal."
   },
   "Notifications": {
     "bell": "Benachrichtigungen",
@@ -2487,7 +2532,7 @@
     "close": "Schließen",
     "interviewSoon": "Interview bald: {when}",
     "interviewHint": "Öffne den Job und übe im Tab Interview",
-    "keyRequest": "{name} möchte einen JobHunter-Token",
+    "keyRequest": "{name} möchte einen JobsPipe-Token",
     "keyRequestHint": "{count, plural, =0 {Kein freier Schlüssel mehr} one {# freier Schlüssel} other {# freie Schlüssel}}",
     "poolLow": "Schlüssel-Pool wird knapp: {count, plural, =0 {kein freier Schlüssel} one {# freier Schlüssel} other {# freie Schlüssel}} übrig",
     "keyApproved": "Token-Anfrage freigegeben. Er ist schon in deinen Einstellungen eingetragen, mit einem Limit von {count} Credits.",
@@ -2541,7 +2586,9 @@
     "kitsSaved": "Cache sparte {percent} %",
     "kitsSavedHint": "Claude hat den Teil behalten, der für jeden Job gleich ist. Spätere Kits lesen ihn für ein Zehntel des Preises.",
     "kitsUsedMaster": "{count, plural, one {# nutzte} other {# nutzten}} deinen Master-Lebenslauf unverändert (er passte schon).",
-    "keyWait": "Token-Anfrage erhalten. Bitte komm in etwa {count} Stunden wieder: dann ist dein Schlüssel von selbst eingetragen."
+    "keyWait": "Token-Anfrage erhalten. Bitte komm in etwa {count} Stunden wieder: dann ist dein Schlüssel von selbst eingetragen.",
+    "jsearchLow": "JSearch: nur noch {count, plural, one {1 Anfrage} other {# Anfragen}} diesen Monat.",
+    "jsearchLimit": "Dein JSearch-Monatslimit ist aufgebraucht. JSearch-Suchen warten bis zum nächsten Monat."
   },
   "Welcome": {
     "title": "Willkommen, {name}!",
@@ -2885,14 +2932,14 @@
     },
     "sourceList": {
       "title": "Live-Jobs aus über 40 Quellen",
-      "sub": "Arbeitsagentur und Karriereseiten sind eingebaut. Jedes neue Konto bekommt außerdem 500 JobHunter-Credits, damit Sie alle diese Quellen vom ersten Tag an live durchsuchen können:",
+      "sub": "Arbeitsagentur und Karriereseiten sind eingebaut. Jedes neue Konto bekommt außerdem 500 JobsPipe-Credits, damit Sie alle diese Quellen vom ersten Tag an live durchsuchen können:",
       "boards": "Jobbörsen",
       "public": "Öffentliche Arbeitsvermittlung",
       "ats": "Karriereseiten von Firmen"
     },
     "features": {
       "marketTag": "Jobmarkt",
-      "market1": "Arbeitsagentur, Karriereseiten und JobHunter in einem Formular durchsuchen.",
+      "market1": "Arbeitsagentur, Karriereseiten und JobsPipe in einem Formular durchsuchen.",
       "market2": "Suche speichern und automatisch wiederholen lassen.",
       "market3": "Unerwünschte Titel ausblenden, z. B. Werkstudent oder Praktikum.",
       "marketAlt": "Jobmarkt-Formular mit drei Quellen",
@@ -2991,7 +3038,7 @@
             "items": {
               "1": "Dein Konto: deine E-Mail-Adresse, dein Name und dein Passwort. Das Passwort wird nur als Hash (Argon2) gespeichert, niemand kann es lesen.",
               "2": "Was du hinzufügst: Lebenslauf und Profil, importierte oder gespeicherte Jobs, Tracker und Bewerbungen, gespeicherte Suchen, gespeicherte Antworten, Storys, Notizen zu Vorstellungsgesprächen und deine Nachrichten an den Entwickler.",
-              "3": "Deine Schlüssel: dein eigener Claude- oder OpenAI-Schlüssel und dein JobHunter-Token. Sie werden verschlüsselt gespeichert (AES-256-GCM) und nur für deine eigenen Anfragen genutzt.",
+              "3": "Deine Schlüssel: dein eigener Claude- oder OpenAI-Schlüssel und dein JobsPipe-Token. Sie werden verschlüsselt gespeichert (AES-256-GCM) und nur für deine eigenen Anfragen genutzt.",
               "4": "Jedes Konto ist getrennt. Andere Nutzer sehen deine Daten nie."
             }
           },
@@ -3008,7 +3055,7 @@
             "intro": "Nur wenn du die Funktion nutzt, die sie braucht:",
             "items": {
               "1": "Claude (Anthropic) oder OpenAI: Wenn du eine KI-Funktion nutzt, werden die Stellenanzeige und die nötigen Teile deines Lebenslaufs mit deinem eigenen Schlüssel gesendet. Es gelten deren Datenschutzregeln.",
-              "2": "JobHunter, der Anbieter der Jobdaten: deine Suchbegriffe und Filter, gesendet mit deinem Token oder einem Token, das dir ein Admin aus dem Schlüssel-Pool geliehen hat.",
+              "2": "JobsPipe, der Anbieter der Jobdaten: deine Suchbegriffe und Filter, gesendet mit deinem Token oder einem Token, das dir ein Admin aus dem Schlüssel-Pool geliehen hat.",
               "3": "Bundesagentur für Arbeit und Karriereseiten von Firmen (zum Beispiel Greenhouse oder Lever): deine Suchbegriffe, um Jobs zu finden. Keine persönlichen Daten.",
               "4": "Google Gmail, nur wenn du es verbindest: Lesezugriff, um Antworten auf deine Bewerbungen zu finden. Die App sendet, ändert und löscht nie E-Mails. Sie speichert nur Absender, Betreff und eine kurze Vorschau von Mails, die zu einem Job passen. Der Zugriffsschlüssel von Google wird verschlüsselt gespeichert.",
               "5": "Google Kalender, nur wenn du ihn verbindest: Die App legt die Termine für Vorstellungsgespräche an, verschiebt und entfernt sie. Sonst nichts in deinem Kalender.",

@@ -32,7 +32,7 @@ describe('ImportHistory', () => {
     const table = await screen.findByRole('table', { name: 'Your last imports' });
     const rows = within(table).getAllByRole('row');
     expect(rows).toHaveLength(4);
-    expect(rows[1]).toHaveTextContent('JobHunterFrontend in Berlin:frontend · react · DE · Berlin');
+    expect(rows[1]).toHaveTextContent('JobsPipeFrontend in Berlin:frontend · react · DE · Berlin');
     const cells = within(rows[1]!)
       .getAllByRole('cell')
       .map((cell) => cell.textContent);
