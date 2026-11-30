@@ -992,7 +992,7 @@ export interface AppNotification {
   /** AUTOPILOT: `count` jobs queued, `hidden` hidden, `kept` left on Job posts. */
   hidden: number;
   kept: number;
-  /** ALERT_JOBS: job alert emails read (`count` jobs added, `kept` completed, `hidden` skipped). */
+  /** ALERT_JOBS: job alert emails read (`count` jobs in them, `kept` completed, `hidden` skipped). */
   mails: number;
   /** AUTOPILOT: you pressed Undo. */
   undone: boolean;
@@ -1014,6 +1014,8 @@ export interface AppNotification {
   briefing: BriefingCounts | null;
   /** WEEKLY_REPORT: what the weekly report counted. */
   weekly: WeeklyReport | null;
+  /** ALERT_JOBS: the rest of the 8:00 alert summary. */
+  alerts: AlertSummary | null;
   /** ISO time you read it; null = unread. */
   readAt: string | null;
   createdAt: string;
@@ -1048,6 +1050,8 @@ export interface WeeklyReport {
   interviews: number;
   newJobs: number;
   goodJobs: number;
+  /** Of the new jobs, the ones from your job alert emails. */
+  alerts: number;
   /** The saved search that found the most good jobs. */
   best: WeeklySearch | null;
   /** A scheduled search to pause: many new jobs, none good. */
@@ -1562,4 +1566,36 @@ export interface ChromeReply {
   blocked: number;
   skipped: number;
   ignored: number;
+}
+
+/** The 8:00 alert summary, beyond its counts. */
+export interface AlertSummary {
+  /** Jobs that were on your list already. */
+  already: number;
+  /** Jobs with a Fit of at least the note's `fitMin` (the best are in `jobs`). */
+  good: number;
+  /** Alert jobs that still need Claude in Chrome. */
+  chrome: number;
+  /** A company whose career page you could watch. */
+  watch: { companyId: number; company: string; jobs: number } | null;
+}
+
+/** Saved search › Get this search by email too: one board. */
+export interface AlertSetup {
+  board: string;
+  name: string;
+  /** This search's alert emails from the board; 0 = not set up yet. */
+  emails: number;
+  jobs: number;
+  /** The board's own search, filled in from the saved search. */
+  url: string;
+}
+
+/** A company from 3+ of your alerts whose career page you could watch. */
+export interface WatchSuggestion {
+  companyId: number;
+  company: string;
+  /** "greenhouse:zalando" */
+  board: string;
+  jobs: number;
 }

@@ -32,6 +32,7 @@ const notice = (id: number, readAt: string | null): AppNotification => ({
   reason: null,
   briefing: null,
   weekly: null,
+  alerts: null,
   readAt,
   createdAt: '2026-11-05T10:00:00.000Z',
 });

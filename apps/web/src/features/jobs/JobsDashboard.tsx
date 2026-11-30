@@ -49,6 +49,7 @@ import { SkippedChip } from './components/SkippedChip';
 import type { StatCardKey } from './components/StatCards';
 import { StatCards } from './components/StatCards';
 import { Toolbar } from './components/Toolbar';
+import { WatchSuggestions } from './components/WatchSuggestions';
 import { useColumnVisibility } from './useColumnVisibility';
 import { useIsPhone } from './useIsPhone';
 import { usePendingApplies } from './usePendingApplies';
@@ -324,6 +325,7 @@ export function JobsDashboard() {
       {showingHidden && <p className="text-sm text-slate-600">{t('hiddenIntro')}</p>}
       {!showingHidden && <WhatsNewCard />}
       {!showingHidden && <ChromePanel />}
+      {!showingHidden && <WatchSuggestions />}
 
       {lastChange && (
         <p

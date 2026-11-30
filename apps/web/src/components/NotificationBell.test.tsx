@@ -49,6 +49,7 @@ const NEW_MATCHES = {
   reason: null,
   briefing: null,
   weekly: null,
+  alerts: null,
   readAt: null,
   createdAt: new Date(Date.now() - 5 * 60_000).toISOString(),
   jobs: [
@@ -276,7 +277,16 @@ describe('NotificationBell', () => {
         mails: 6,
         kept: 11,
         hidden: 4,
-        jobs: [],
+        fitMin: 90,
+        jobs: [
+          { id: 'job-9', title: 'Senior Backend Engineer', company: 'Trade Republic', fit: 91 },
+        ],
+        alerts: {
+          already: 3,
+          good: 2,
+          chrome: 5,
+          watch: { companyId: 7, company: 'Zalando', jobs: 5 },
+        },
       },
     ];
     bell.unread = 1;
@@ -285,7 +295,19 @@ describe('NotificationBell', () => {
     await user.click(await screen.findByRole('button', { name: 'Notifications, 1 unread' }));
     const list = screen.getByRole('dialog', { name: 'Notifications' });
     expect(within(list).getByText('✉ 18 jobs from 6 alert emails')).toBeInTheDocument();
-    expect(within(list).getByText(/11 complete · 4 skipped by your rules/)).toBeInTheDocument();
+    expect(
+      within(list).getByText(/11 complete · 3 already in your list · 4 skipped by your rules/),
+    ).toBeInTheDocument();
+    expect(within(list).getByText('2 jobs at 90% or more')).toBeInTheDocument();
+    expect(within(list).getByText('Senior Backend Engineer')).toBeInTheDocument();
+    expect(
+      within(list).getByText('5 jobs need Claude in Chrome: Copy prompt on Job posts'),
+    ).toBeInTheDocument();
+    expect(within(list).getByText(/Watch Zalando's career page\? It came up in 5/)).toBeVisible();
+    expect(within(list).getByRole('link', { name: 'Open suggestions' })).toHaveAttribute(
+      'href',
+      '/jobs#watch-suggestions',
+    );
     expect(within(list).getByRole('link', { name: 'Open Job posts' })).toHaveAttribute(
       'href',
       '/jobs',
@@ -344,6 +366,7 @@ describe('NotificationBell', () => {
           interviews: 1,
           newJobs: 20,
           goodJobs: 2,
+          alerts: 4,
           best: { id: 4, name: 'Frontend Berlin', jobs: 8, good: 2 },
           pause: { id: 7, name: 'Sales', jobs: 12, good: 0, runAt: '06:15' },
         },
@@ -360,6 +383,7 @@ describe('NotificationBell', () => {
     expect(
       within(list).getByText('Best search: Frontend Berlin (2 good jobs)'),
     ).toBeInTheDocument();
+    expect(within(list).getByText('Alerts: 4 jobs from your job alert emails')).toBeInTheDocument();
     expect(within(list).getByRole('link', { name: /React Developer/ })).toBeInTheDocument();
     expect(
       within(list).getByText('“Sales” brought 12 jobs, none with 70% or more. Pause it?'),
@@ -388,6 +412,7 @@ describe('NotificationBell', () => {
           interviews: 0,
           newJobs: 4,
           goodJobs: 0,
+          alerts: 0,
           best: null,
           pause: { id: 7, name: 'Sales', jobs: 5, good: 0, runAt: null },
         },

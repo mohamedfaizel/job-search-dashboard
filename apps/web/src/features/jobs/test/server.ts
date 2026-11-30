@@ -44,6 +44,14 @@ export const chromeJobs: {
   company: string;
 }[] = [];
 
+/** Companies from 3+ alerts whose career page could be watched. Tests fill it. */
+export const watchSuggestions: {
+  companyId: number;
+  company: string;
+  board: string;
+  jobs: number;
+}[] = [];
+
 /** The test user's tracker. Tests fill it; status changes update it like the real API. */
 export const applications: Application[] = [];
 
@@ -773,6 +781,21 @@ const handlers = [
         pasteChromeReply: { completed: done - 1, closed: 1, blocked: 0, skipped: 0, ignored: 0 },
       },
     });
+  }),
+  api.query('WatchSuggestions', () =>
+    HttpResponse.json({ data: { watchSuggestions: watchSuggestions } }),
+  ),
+  api.mutation('WatchCompany', ({ variables }) => {
+    requests.push({ operation: 'WatchCompany', variables });
+    const at = watchSuggestions.findIndex((item) => item.companyId === variables['companyId']);
+    watchSuggestions.splice(at, 1);
+    return HttpResponse.json({ data: { watchCompany: 'Backend Berlin' } });
+  }),
+  api.mutation('DismissWatchSuggestion', ({ variables }) => {
+    requests.push({ operation: 'DismissWatchSuggestion', variables });
+    const at = watchSuggestions.findIndex((item) => item.companyId === variables['companyId']);
+    watchSuggestions.splice(at, 1);
+    return HttpResponse.json({ data: { dismissWatchSuggestion: true } });
   }),
   api.query('HiddenJobCount', () =>
     HttpResponse.json({ data: { hiddenJobCount: hiddenIds.size } }),

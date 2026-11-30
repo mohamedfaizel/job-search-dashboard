@@ -2,7 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { getErrorMessage } from '../common/errors';
-import { ApplicationStatus, ScheduleFrequency } from '../generated/prisma/enums';
+import { ApplicationStatus, JobSource, ScheduleFrequency } from '../generated/prisma/enums';
 import { FitService } from '../insights/fit.service';
 import { NotificationsService, TOP_JOBS } from '../notifications/notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -112,6 +112,7 @@ export class WeeklyService {
           select: {
             id: true,
             title: true,
+            source: true,
             company: { select: { name: true } },
             fits: { where: { userId, estimate: false }, select: { score: true } },
             hiddenBy: { where: { userId }, select: { userId: true } },
@@ -121,6 +122,7 @@ export class WeeklyService {
     });
     const jobs = added.map(({ addedAt, job }) => ({
       addedAt,
+      alert: job.source === JobSource.EMAIL_ALERT,
       id: job.id,
       title: job.title,
       company: job.company.name,
@@ -136,6 +138,7 @@ export class WeeklyService {
       interviews: events.filter((e) => e.status === ApplicationStatus.INTERVIEWING).length,
       newJobs: jobs.length,
       goodJobs: good.length,
+      alerts: jobs.filter((job) => job.alert).length,
     };
     if (!hasWeek(counts)) return false;
 

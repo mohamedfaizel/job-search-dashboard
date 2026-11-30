@@ -1994,6 +1994,15 @@
       "readReply": "Antwort lesen",
       "result": "{completed} vervollständigt, {closed} geschlossen, {blocked} brauchen eine Anmeldung, {skipped} von deinen Regeln übersprungen.",
       "ignored": "{count, plural, one {# Zeile war} other {# Zeilen waren}} für keinen Job in dieser Liste."
+    },
+    "watch": {
+      "title": "Vorschläge",
+      "intro": "Diese Firmen kamen 3-mal oder öfter in deinen Alerts vor, und ihre Karriereseiten lassen sich direkt lesen:",
+      "hint": "Beobachtete Seiten kommen zu den Firmen-Karriereseiten deiner gespeicherten Suche, für 0 Credits. Firmen veröffentlichen dort zuerst, also kann ein Job vor dem Alert der Jobbörse auftauchen.",
+      "jobs": "{tool} · {count, plural, one {# Alert-Job} other {# Alert-Jobs}}",
+      "watch": "Karriereseite von {company} beobachten",
+      "dismiss": "Nein danke, {company}",
+      "watched": "{company} zu „{search}“ hinzugefügt. Der nächste Lauf liest die Karriereseite."
     }
   },
   "Tracker": {
@@ -2413,7 +2422,19 @@
       "lastKitsNoCost": "Letzter Lauf: {kits} Kits",
       "jsearchBadge": "JSearch",
       "paused": "Pausiert",
-      "pausedNote": "Pausiert: dein JSearch-Monatslimit ist aufgebraucht. Läuft wieder am {date}."
+      "pausedNote": "Pausiert: dein JSearch-Monatslimit ist aufgebraucht. Läuft wieder am {date}.",
+      "alerts": {
+        "title": "✉ Diese Suche auch per E-Mail",
+        "hint": "Jeder Button öffnet die Suche der Jobbörse mit deinen Titeln und deiner Stadt. Dort klickst du auf „Als Job-Alert speichern“. Die Jobbörse schickt dir dann E-Mails, und die App liest sie.",
+        "found": "✓ Alert gefunden",
+        "counts": "{emails, plural, one {# E-Mail} other {# E-Mails}} · {jobs, plural, one {# Job} other {# Jobs}}",
+        "notSet": "Nicht eingerichtet",
+        "open": "{name} öffnen ↗",
+        "openTip": "Öffnet die Jobsuche von {name} in einem neuen Tab, ausgefüllt mit dieser Suche",
+        "rules": "Jobs aus diesen Alerts bekommen die Ausschlusswörter dieser Suche, und dein Deutschniveau wird geprüft. Welcher Alert zu welcher Suche gehört, erkennt die App am Betreff der E-Mail.",
+        "off": "Die App liest diese E-Mails, sobald du „Jobs aus Job-Alert-E-Mails hinzufügen“ einschaltest.",
+        "openSettings": "Einstellungen › Gmail öffnen"
+      }
     },
     "history": {
       "heading": "Import-Verlauf",
@@ -2577,6 +2598,8 @@
     "KITS_NOTHING_TO_WRITE": "Jeder Job auf deiner Bewerbungsliste hat schon ein Kit.",
     "KITS_QUEUE_EMPTY": "Nichts zu schreiben: Deine Bewerbungsliste ist leer. Setze zuerst unter Meine Jobs Jobs darauf.",
     "UNKNOWN_ALERT_SENDER": "Die Job-Alert-E-Mails dieser Jobbörse können nicht gelesen werden.",
+    "NO_CAREER_PAGE": "Die Karriereseite dieser Firma können wir nicht lesen.",
+    "NO_SAVED_SEARCH": "Speichere zuerst eine Suche, dann können ihre Läufe die Karriereseite lesen.",
     "KIT_PARTS_EMPTY": "Wähle mindestens einen Teil, den Claude schreibt: Lebenslauf, Anschreiben oder Formularantworten.",
     "PUSH_TOKEN_INVALID": "Das Handy hat einen unbekannten Push-Token gesendet. Aktualisiere die Handy-App.",
     "JSEARCH_KEY_MISSING": "Füge zuerst deinen JSearch-Schlüssel in Einstellungen › API-Schlüssel hinzu.",
@@ -2659,12 +2682,17 @@
     "jsearchLow": "JSearch: nur noch {count, plural, one {1 Anfrage} other {# Anfragen}} diesen Monat.",
     "jsearchLimit": "Dein JSearch-Monatslimit ist aufgebraucht. JSearch-Suchen warten bis zum nächsten Monat.",
     "alertJobs": "✉ {count, plural, one {# Job} other {# Jobs}} aus {mails, plural, one {# Alert-E-Mail} other {# Alert-E-Mails}}",
-    "alertJobsHint": "{kept} vollständig · {hidden} von deinen Regeln übersprungen",
+    "alertJobsHint": "{kept} vollständig · {already} schon in deiner Liste · {hidden} von deinen Regeln übersprungen",
     "openJobs": "Jobanzeigen öffnen",
     "chromeDone": "Claude in Chrome hat {count, plural, one {# Job} other {# Jobs}} vervollständigt",
     "chromeDoneHint": "{kept} geschlossen · {hidden} von deinen Regeln übersprungen",
     "chromeReminder": "{count, plural, one {# Job braucht} other {# Jobs brauchen}} Claude in Chrome",
-    "chromeReminderHint": "Prompt kopieren in den Jobanzeigen"
+    "chromeReminderHint": "Prompt kopieren in den Jobanzeigen",
+    "alertGood": "{count, plural, one {# Job} other {# Jobs}} mit {fit} % oder mehr",
+    "alertChrome": "{count, plural, one {# Job braucht} other {# Jobs brauchen}} Claude in Chrome: Prompt kopieren in den Jobanzeigen",
+    "alertWatch": "Die Karriereseite von {company} beobachten? Sie kam in {count} deiner Alerts vor.",
+    "alertWatchLink": "Vorschläge öffnen",
+    "weeklyAlerts": "Alerts: {count, plural, one {# Job} other {# Jobs}} aus deinen Job-Alert-E-Mails"
   },
   "Welcome": {
     "title": "Willkommen, {name}!",

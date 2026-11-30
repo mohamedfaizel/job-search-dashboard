@@ -42,6 +42,7 @@ describe('useHeadline', () => {
       interviews: 1,
       newJobs: 9,
       goodJobs: 2,
+      alerts: 0,
       best: null,
       pause: null,
     };

@@ -2,7 +2,7 @@ import { useTranslations } from 'next-intl';
 import { useCallback } from 'react';
 
 /** The career-page tools the API reads, as people know them. */
-const TOOLS: Record<string, string> = {
+export const TOOLS: Record<string, string> = {
   greenhouse: 'Greenhouse',
   lever: 'Lever',
   ashby: 'Ashby',

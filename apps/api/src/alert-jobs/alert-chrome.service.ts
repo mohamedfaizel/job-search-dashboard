@@ -1,5 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
-import { Cron } from '@nestjs/schedule';
+import { Injectable } from '@nestjs/common';
 import type { Prisma } from '../generated/prisma/client';
 import { JobSource, Workplace } from '../generated/prisma/enums';
 import { germanRequirement } from '../insights/german';
@@ -9,11 +8,14 @@ import { PrismaService } from '../prisma/prisma.service';
 import type { ChromeJobsModel, ChromeReplyModel } from './alert-jobs.model';
 import type { AlertRaw } from './alert-jobs.service';
 import { AlertJobsService, SKIP_EXCLUDED_TITLE, SKIP_GERMAN_LEVEL } from './alert-jobs.service';
-import { germanLevelOf, needsMoreGerman } from './alert-match';
+import { excludedFor, germanLevelOf, needsMoreGerman } from './alert-match';
 import type { ChromeLine } from './chrome-reply';
 import { CHROME_BATCH, chromeRef, parseChromeReply } from './chrome-reply';
 
-/** Bell: one note after a pasted reply, and the 8:00 "N jobs need Claude in Chrome". */
+/**
+ * Bell: one note after a pasted reply, and the 8:00 "N jobs need Claude in Chrome" (sent by
+ * AlertSummaryService on a day with no alert summary).
+ */
 export const CHROME_DONE = 'CHROME_DONE';
 export const CHROME_REMINDER = 'CHROME_REMINDER';
 
@@ -38,8 +40,6 @@ interface LinkOnly {
  */
 @Injectable()
 export class AlertChromeService {
-  private readonly logger = new Logger(AlertChromeService.name);
-
   constructor(
     private readonly prisma: PrismaService,
     private readonly alerts: AlertJobsService,
@@ -67,6 +67,11 @@ export class AlertChromeService {
       if (!raw?.alert || raw.chrome === 'blocked' || !row.url) return [];
       return [{ id: row.id, title: row.title, url: row.url, company: row.company.name, raw }];
     });
+  }
+
+  /** How many jobs need Claude in Chrome (the 8:00 summary or reminder says so). */
+  async count(userId: number): Promise<number> {
+    return (await this.linkOnly(userId)).length;
   }
 
   /** How many jobs need Claude in Chrome, and the next prompt's jobs. */
@@ -99,8 +104,8 @@ export class AlertChromeService {
     const { lines, bad } = parseChromeReply(reply);
     result.ignored += bad;
     const byRef = new Map((await this.linkOnly(userId)).map((job) => [chromeRef(job.id), job]));
-    const [excluded, profile] = await Promise.all([
-      this.alerts.excludedWords(userId),
+    const [searches, profile] = await Promise.all([
+      this.alerts.searchRules(userId),
       this.prisma.profile.findUnique({ where: { userId }, select: { languages: true } }),
     ]);
     const myGerman = germanLevelOf(profile?.languages ?? []);
@@ -127,6 +132,7 @@ export class AlertChromeService {
         const title = await this.complete(job, line);
         result.completed += 1;
         const asked = line.germanLevel ?? germanRequirement(line.description, line.language).level;
+        const excluded = excludedFor(job.raw.alert.subject, searches);
         const reason = excluded.some((word) => title.toLowerCase().includes(word))
           ? SKIP_EXCLUDED_TITLE
           : needsMoreGerman(asked, myGerman)
@@ -178,28 +184,5 @@ export class AlertChromeService {
       where: { id: jobId },
       data: { raw: raw as unknown as Prisma.InputJsonValue },
     });
-  }
-
-  /** 8:00: "23 jobs need Claude in Chrome", for each user who has some (Settings › Gmail). */
-  @Cron('0 8 * * *')
-  async remindEveryone(): Promise<void> {
-    const profiles = await this.prisma.profile.findMany({
-      where: { alertJobs: true, alertChromeReminder: true },
-      select: { userId: true },
-    });
-    for (const { userId } of profiles) {
-      try {
-        const count = (await this.linkOnly(userId)).length;
-        if (count === 0) continue;
-        await this.notifications.push(userId, CHROME_REMINDER, {
-          searchName: '',
-          count,
-          fitMin: 0,
-          jobs: [],
-        });
-      } catch (error) {
-        this.logger.warn(`Claude in Chrome reminder for user ${userId} failed: ${String(error)}`);
-      }
-    }
   }
 }

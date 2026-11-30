@@ -19,6 +19,7 @@ import { nextMonthStart, useDateTime, useDay } from '../format';
 import { savedSearchToForm, toSavedSearchInput } from '../schema';
 import { useWarningText } from '../useWarningText';
 import { SearchSettings } from './AutopilotControls';
+import { EmailAlertSetup } from './EmailAlertSetup';
 
 interface Props {
   /** Put a saved search into the import form to edit it. */
@@ -345,6 +346,7 @@ function SavedSearchRow({
           </p>
         )}
         {open && <SearchSettings search={search} />}
+        {open && <EmailAlertSetup search={search} />}
       </div>
     </article>
   );

@@ -5,6 +5,7 @@ import type { Prisma } from '../generated/prisma/client';
 import { FitService } from '../insights/fit.service';
 import { PrismaService } from '../prisma/prisma.service';
 import type {
+  AlertSummaryModel,
   BriefingCountsModel,
   NotificationJobModel,
   NotificationModel,
@@ -53,8 +54,10 @@ export interface NotificationData {
   mailIds?: number[];
   /** BRIEFING: what the morning briefing counted. */
   briefing?: BriefingCountsModel;
-  /** WEEKLY_REPORT: what the weekly report counted. */
-  weekly?: WeeklyReportModel;
+  /** WEEKLY_REPORT: what the weekly report counted (no `alerts` before the Alerts line). */
+  weekly?: Omit<WeeklyReportModel, 'alerts'> & { alerts?: number };
+  /** ALERT_JOBS: the rest of the 8:00 alert summary. */
+  alerts?: AlertSummaryModel;
 }
 
 /** How long before an interview the bell reminds you. */
@@ -82,7 +85,8 @@ function toModel(row: {
     mails: data.mails ?? 0,
     undone: data.undone ?? false,
     briefing: data.briefing ?? null,
-    weekly: data.weekly ?? null,
+    weekly: data.weekly ? { ...data.weekly, alerts: data.weekly.alerts ?? 0 } : null,
+    alerts: data.alerts ?? null,
     failed: data.failed ?? 0,
     belowTarget: data.belowTarget ?? 0,
     target: data.target ?? null,

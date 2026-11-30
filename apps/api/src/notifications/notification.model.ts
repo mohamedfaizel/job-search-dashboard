@@ -89,6 +89,39 @@ export class WeeklyReportModel {
     description: 'A scheduled search to pause: many new jobs, none good',
   })
   pause!: WeeklySearchModel | null;
+
+  @Field(() => Int, { description: 'Of the new jobs, the ones from your job alert emails' })
+  alerts!: number;
+}
+
+@ObjectType()
+export class WatchNoteModel {
+  @Field(() => Int)
+  companyId!: number;
+
+  @Field()
+  company!: string;
+
+  @Field(() => Int, { description: 'Jobs of this company that came from your job alerts' })
+  jobs!: number;
+}
+
+@ObjectType()
+export class AlertSummaryModel {
+  @Field(() => Int, { description: 'Jobs that were on your list already' })
+  already!: number;
+
+  @Field(() => Int, { description: 'Jobs with a Fit of at least `fitMin` (the best in `jobs`)' })
+  good!: number;
+
+  @Field(() => Int, { description: 'Alert jobs that still need Claude in Chrome' })
+  chrome!: number;
+
+  @Field(() => WatchNoteModel, {
+    nullable: true,
+    description: 'A company whose career page you could watch (it came up in 3+ alerts)',
+  })
+  watch!: WatchNoteModel | null;
 }
 
 @ObjectType('Notification', {
@@ -101,7 +134,7 @@ export class NotificationModel {
 
   @Field({
     description:
-      'NEW_MATCHES: a scheduled search found new jobs that fit you. INTERVIEW_SOON: your interview for jobs[0] is within a day. Key pool: KEY_REQUEST and POOL_LOW (admins), KEY_WAIT (asked; the key comes after `count` hours), KEY_APPROVED, KEY_DENIED, KEY_EMPTY, KEY_LIMIT, KEY_TAKEN_BACK. MESSAGE_REPLY: an admin (searchName) answered your message. AUTOPILOT: a saved search with Autopilot queued `count` jobs (best in `jobs`), hid `hidden` and left `kept`. KITS_READY: `count` apply kits written with your AI key (first in `jobs`). KITS_FAILED: none written (`reason`). BRIEFING: the morning briefing (`briefing`, best new jobs in `jobs`). MAIL_AUTO: clear employer emails moved `count` jobs (each with its new `status` in `jobs`); Undo with undoMailAuto. WEEKLY_REPORT: the Sunday summary (`weekly`, best good jobs of the week in `jobs`). ALERT_JOBS: `count` jobs added from `mails` job alert emails, `kept` of them completed with the full ad, `hidden` skipped by your rules. CHROME_DONE: a pasted Claude in Chrome reply completed `count` jobs, closed `kept`, skipped `hidden`. CHROME_REMINDER: `count` alert jobs need Claude in Chrome',
+      'NEW_MATCHES: a scheduled search found new jobs that fit you. INTERVIEW_SOON: your interview for jobs[0] is within a day. Key pool: KEY_REQUEST and POOL_LOW (admins), KEY_WAIT (asked; the key comes after `count` hours), KEY_APPROVED, KEY_DENIED, KEY_EMPTY, KEY_LIMIT, KEY_TAKEN_BACK. MESSAGE_REPLY: an admin (searchName) answered your message. AUTOPILOT: a saved search with Autopilot queued `count` jobs (best in `jobs`), hid `hidden` and left `kept`. KITS_READY: `count` apply kits written with your AI key (first in `jobs`). KITS_FAILED: none written (`reason`). BRIEFING: the morning briefing (`briefing`, best new jobs in `jobs`). MAIL_AUTO: clear employer emails moved `count` jobs (each with its new `status` in `jobs`); Undo with undoMailAuto. WEEKLY_REPORT: the Sunday summary (`weekly`, best good jobs of the week in `jobs`). ALERT_JOBS: the 8:00 summary: `count` jobs from `mails` job alert emails since the last one, `kept` completed with the full ad, `hidden` skipped by your rules, the rest in `alerts` (best in `jobs`). CHROME_DONE: a pasted Claude in Chrome reply completed `count` jobs, closed `kept`, skipped `hidden`. CHROME_REMINDER: `count` alert jobs need Claude in Chrome',
   })
   kind!: string;
 
@@ -155,6 +188,12 @@ export class NotificationModel {
     description: 'WEEKLY_REPORT: what the weekly report counted. Null for other kinds',
   })
   weekly!: WeeklyReportModel | null;
+
+  @Field(() => AlertSummaryModel, {
+    nullable: true,
+    description: 'ALERT_JOBS: the rest of the 8:00 alert summary. Null for other kinds',
+  })
+  alerts!: AlertSummaryModel | null;
 
   @Field(() => Int, { description: 'KITS_READY / KITS_FAILED: kits that could not be written' })
   failed!: number;

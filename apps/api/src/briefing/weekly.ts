@@ -22,6 +22,8 @@ export interface WeeklyCounts {
   newJobs: number;
   /** Of those, the ones with at least your "match" Fit %. */
   goodJobs: number;
+  /** Of the new jobs, the ones from your job alert emails. */
+  alerts: number;
 }
 
 /** A search needs this many new jobs in a week, none of them good, before the report says pause. */
@@ -63,6 +65,7 @@ const WORDS: Record<
     applied: (n: number) => string;
     replies: (n: number) => string;
     goodJobs: (n: number) => string;
+    alerts: (n: number) => string;
     best: (name: string, n: number) => string;
     pause: (name: string) => string;
   }
@@ -72,6 +75,7 @@ const WORDS: Record<
     applied: (n) => `${String(n)} applied`,
     replies: (n) => `${String(n)} ${n === 1 ? 'reply' : 'replies'}`,
     goodJobs: (n) => `${String(n)} good ${n === 1 ? 'job' : 'jobs'}`,
+    alerts: (n) => `Alerts: ${String(n)} ${n === 1 ? 'job' : 'jobs'} from your job alert emails`,
     best: (name, n) => `Best search: ${name} (${String(n)} good)`,
     pause: (name) => `Pause "${name}"? No good jobs this week`,
   },
@@ -80,6 +84,7 @@ const WORDS: Record<
     applied: (n) => `${String(n)} beworben`,
     replies: (n) => `${String(n)} ${n === 1 ? 'Antwort' : 'Antworten'}`,
     goodJobs: (n) => `${String(n)} ${n === 1 ? 'guter Job' : 'gute Jobs'}`,
+    alerts: (n) => `Alerts: ${String(n)} ${n === 1 ? 'Job' : 'Jobs'} aus deinen Job-Alert-E-Mails`,
     best: (name, n) => `Beste Suche: ${name} (${String(n)} gute)`,
     pause: (name) => `„${name}“ pausieren? Diese Woche keine guten Jobs`,
   },
@@ -94,7 +99,11 @@ export function weeklyText(
 ): { title: string; body: string } {
   const w = WORDS[locale === 'de' ? 'de' : 'en'];
   const parts = [w.applied(counts.applied), w.replies(counts.replies), w.goodJobs(counts.goodJobs)];
-  const lines = [best ? w.best(best.name, best.good) : '', pause ? w.pause(pause.name) : ''];
+  const lines = [
+    best ? w.best(best.name, best.good) : '',
+    pause ? w.pause(pause.name) : '',
+    counts.alerts > 0 ? w.alerts(counts.alerts) : '',
+  ];
   return { title: `${w.title}: ${parts.join(', ')}`, body: lines.filter(Boolean).join('\n') };
 }
 

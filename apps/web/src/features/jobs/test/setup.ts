@@ -12,6 +12,7 @@ import {
   kitRunChange,
   alertSkipped,
   chromeJobs,
+  watchSuggestions,
   hiddenIds,
   interviewPrep,
   interviewAt,
@@ -45,6 +46,7 @@ afterEach(() => {
   hiddenIds.clear();
   alertSkipped.count = 0;
   chromeJobs.length = 0;
+  watchSuggestions.length = 0;
   applications.length = 0;
   funnel.current = null;
   trust.clear();
