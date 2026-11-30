@@ -3,7 +3,7 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { HttpResponse } from 'msw';
 import { renderWithData } from '../../profile/test/render';
-import { api, gmail, ME, requests, server } from '../../profile/test/server';
+import { alertJobs, api, gmail, ME, requests, server } from '../../profile/test/server';
 import { SettingsPage } from '../SettingsPage';
 
 const ACCOUNT = {
@@ -40,6 +40,45 @@ describe('Gmail accounts in Settings', () => {
     await user.click(box);
     expect(await within(section).findByText('Saved.')).toBeVisible();
     expect(requests).toContainEqual({ operation: 'SetMailAutoStatus', variables: { on: false } });
+  });
+
+  it('adds jobs from job alert emails once you switch it on, with a chip per sender', async () => {
+    gmail.accounts = [ACCOUNT];
+    const { user, section } = await openGmailTab();
+    const box = await within(section).findByRole('checkbox', {
+      name: /Add jobs from job alert emails/,
+    });
+    expect(box).not.toBeChecked();
+    expect(within(section).queryByRole('group', { name: 'Alert senders' })).not.toBeInTheDocument();
+    await user.click(box);
+    expect(requests).toContainEqual({ operation: 'SetAlertJobs', variables: { on: true } });
+    const senders = await within(section).findByRole('group', { name: 'Alert senders' });
+    const stepstone = within(senders).getByRole('checkbox', {
+      name: 'Read StepStone alert emails',
+    });
+    expect(stepstone).toBeChecked();
+    expect(within(senders).getByText('StepStone · 9')).toBeVisible();
+    await user.click(stepstone);
+    expect(requests).toContainEqual({
+      operation: 'SetAlertSender',
+      variables: { board: 'stepstone', on: false },
+    });
+    await user.click(within(section).getByRole('button', { name: 'Check alert emails now' }));
+    expect(
+      await within(section).findByText(
+        '3 alert emails: 5 jobs added, 4 complete, 1 skipped by your rules.',
+      ),
+    ).toBeVisible();
+  });
+
+  it('keeps job alert emails switched on from before', async () => {
+    gmail.accounts = [ACCOUNT];
+    alertJobs.on = true;
+    const { section } = await openGmailTab();
+    expect(
+      await within(section).findByRole('checkbox', { name: /Add jobs from job alert emails/ }),
+    ).toBeChecked();
+    expect(within(section).getByRole('group', { name: 'Alert senders' })).toBeVisible();
   });
 
   it('lists several accounts and offers another one, without a Check now (that is on the Tracker)', async () => {

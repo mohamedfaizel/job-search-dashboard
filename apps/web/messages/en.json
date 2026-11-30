@@ -456,7 +456,18 @@
       },
       "auto": "Move jobs by themselves when an email is clear",
       "autoHint": "A clear rejection marks the job Rejected, a clear interview invitation marks it Interviewing. The bell tells you, with Undo. Anything unclear waits for your answer.",
-      "autoSaved": "Saved."
+      "autoSaved": "Saved.",
+      "alerts": "Add jobs from job alert emails",
+      "alertsHint": "Reads the job alerts StepStone, LinkedIn, Indeed and others email you, every hour. Each job gets its full ad from a free source (the company's career page, Arbeitsagentur, Arbeitnow, or Adzuna with your key). Jobs that fail your saved searches' rules wait under Hidden for 30 days.",
+      "alertSenders": "Alert senders",
+      "alertSendersHint": "Tick the boards whose alert emails to read. The number is how many of your jobs came from them.",
+      "alertSender": "{name} · {count}",
+      "alertSenderLabel": "Read {name} alert emails",
+      "alertsCheck": "Check alert emails now",
+      "alertsChecking": "Checking…",
+      "alertsChecked": "{mails, plural, =0 {No new alert emails.} one {1 alert email:} other {# alert emails:}} {added, plural, =0 {} one {1 job added,} other {# jobs added,}} {completed} complete, {skipped} skipped by your rules.",
+      "alertsLastChecked": "Last read {date}",
+      "alertsReadOnly": "Read-only, like the rest: no new permission, and no email is marked, moved or deleted. The app never opens the board pages the emails link to."
     },
     "matcher": {
       "intro": "Scores each job against your resume (ATS score) and writes a tailored version.",
@@ -1221,7 +1232,8 @@
       "viaJSearch": "JSearch via {provider}",
       "jsearch": "JSearch",
       "byAdzuna": "Jobs by Adzuna",
-      "alsoOn": "Also found on {board}. Saved once."
+      "alsoOn": "Also found on {board}. Saved once.",
+      "fromAlert": "From your {board} job alert email"
     },
     "queue": {
       "heading": "Apply queue ({count})",
@@ -1962,7 +1974,9 @@
       "chatHint": "AI chat: you paste a prompt into Claude, ChatGPT or any AI chat",
       "openSettings": "Open Settings › API keys ↗"
     },
-    "infoLabel": "About this page"
+    "infoLabel": "About this page",
+    "skippedChip": "Skipped by your rules · {count}",
+    "skippedHint": "Jobs from your alert emails that fail your saved searches' rules (skip words, German level). They wait under Hidden for 30 days, in case a rule was too strict."
   },
   "Tracker": {
     "title": "Tracker",
@@ -2544,6 +2558,7 @@
     "AUTOPILOT_LIMITS": "The Fit % for hiding must be lower than the Fit % for the queue.",
     "KITS_NOTHING_TO_WRITE": "Every job in your Apply queue already has a kit.",
     "KITS_QUEUE_EMPTY": "Nothing to write: your Apply queue is empty. Add jobs to it on My Jobs first.",
+    "UNKNOWN_ALERT_SENDER": "That job board's alert emails can't be read.",
     "KIT_PARTS_EMPTY": "Pick at least one part for Claude to write: resume, cover letter or form answers.",
     "PUSH_TOKEN_INVALID": "The phone sent a push token the app does not know. Update the phone app.",
     "JSEARCH_KEY_MISSING": "Add your JSearch key in Settings › API keys first.",
@@ -2624,7 +2639,10 @@
     "kitsUsedMaster": "{count, plural, one {# used} other {# used}} your master resume as it is (it already fit).",
     "keyWait": "Token request received. Please come back in about {count} hours: then your key is set by itself.",
     "jsearchLow": "JSearch: only {count, plural, one {1 request} other {# requests}} left this month.",
-    "jsearchLimit": "Your JSearch monthly limit is used up. JSearch searches wait until next month."
+    "jsearchLimit": "Your JSearch monthly limit is used up. JSearch searches wait until next month.",
+    "alertJobs": "✉ {count, plural, one {# job} other {# jobs}} from {mails, plural, one {# alert email} other {# alert emails}}",
+    "alertJobsHint": "{kept} complete · {hidden} skipped by your rules",
+    "openJobs": "Open Job posts"
   },
   "Welcome": {
     "title": "Welcome, {name}!",

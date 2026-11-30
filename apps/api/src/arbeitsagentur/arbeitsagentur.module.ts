@@ -7,6 +7,6 @@ import { ArbeitsagenturClient } from './arbeitsagentur.client';
 @Module({
   imports: [JobsModule],
   providers: [ArbeitsagenturClient, ArbeitsagenturSyncService],
-  exports: [ArbeitsagenturSyncService],
+  exports: [ArbeitsagenturSyncService, ArbeitsagenturClient],
 })
 export class ArbeitsagenturModule {}

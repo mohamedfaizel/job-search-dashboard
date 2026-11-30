@@ -20,6 +20,7 @@ const notice = (id: number, readAt: string | null): AppNotification => ({
   refId: null,
   hidden: 0,
   kept: 0,
+  mails: 0,
   undone: false,
   failed: 0,
   belowTarget: 0,

@@ -44,6 +44,7 @@ import { JobDetailsDialog } from './components/JobDetailsDialog';
 import { JobsTable } from './components/JobsTable';
 import { Pagination } from './components/Pagination';
 import { QuickFilters } from './components/QuickFilters';
+import { SkippedChip } from './components/SkippedChip';
 import type { StatCardKey } from './components/StatCards';
 import { StatCards } from './components/StatCards';
 import { Toolbar } from './components/Toolbar';
@@ -285,6 +286,13 @@ export function JobsDashboard() {
           newOnly={tableState.newOnly}
           onToggleNew={showingHidden ? undefined : () => dispatch(setNewOnly(!tableState.newOnly))}
         />
+        {!showingHidden && (
+          <SkippedChip
+            onOpen={() => {
+              selectCard('hidden');
+            }}
+          />
+        )}
         <div className="ml-auto flex items-center gap-2">
           {!isPhone && activeFilterCount > 0 && (
             <span className="flex items-center gap-2 text-sm whitespace-nowrap">

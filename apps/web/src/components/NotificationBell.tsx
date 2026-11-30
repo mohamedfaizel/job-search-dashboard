@@ -69,6 +69,8 @@ const BRIEFING = 'BRIEFING';
 const KITS_FAILED = 'KITS_FAILED';
 /** The Sunday weekly report: your week, the best saved search and one to pause. */
 const WEEKLY_REPORT = 'WEEKLY_REPORT';
+/** Jobs added from your job alert emails (Settings › Gmail). */
+const ALERT_JOBS = 'ALERT_JOBS';
 const KIT_REASONS = ['NO_KEY', 'KEY_REFUSED', 'NO_RESUME', 'NONE_WRITTEN'] as const;
 type KitReason = (typeof KIT_REASONS)[number];
 const kitReason = (reason: string | null): KitReason =>
@@ -105,6 +107,9 @@ function useHeadline() {
       }
       if (item.kind === KITS_READY) return t('kitsReady', { count: item.count });
       if (item.kind === MAIL_AUTO) return t('mailAuto', { count: item.count });
+      if (item.kind === ALERT_JOBS) {
+        return t('alertJobs', { count: item.count, mails: item.mails });
+      }
       if (item.kind === BRIEFING && item.briefing) {
         const b = item.briefing;
         const parts = [
@@ -425,6 +430,7 @@ function Item({ item, onOpen }: { item: AppNotification; onOpen: () => void }) {
   const interview = item.kind === 'INTERVIEW_SOON';
   const kits = item.kind === KITS_READY;
   const briefing = item.kind === BRIEFING;
+  const alerts = item.kind === ALERT_JOBS;
   if (item.kind === 'MESSAGE_REPLY') {
     return (
       <li className={item.readAt ? '' : 'bg-brand-50'}>
@@ -470,7 +476,9 @@ function Item({ item, onOpen }: { item: AppNotification; onOpen: () => void }) {
             ? t('kitsHint')
             : briefing
               ? t('briefingHint')
-              : t('fitAtLeast', { fit: item.fitMin })}{' '}
+              : alerts
+                ? t('alertJobsHint', { kept: item.kept, hidden: item.hidden })
+                : t('fitAtLeast', { fit: item.fitMin })}{' '}
         · {timeAgo(item.createdAt, locale)}
       </p>
       {kits && item.failed > 0 && (
@@ -509,7 +517,7 @@ function Item({ item, onOpen }: { item: AppNotification; onOpen: () => void }) {
       </ul>
       {item.count > item.jobs.length && (
         <Link href="/jobs" onClick={onOpen} className="text-xs text-brand-700 hover:underline">
-          {t('more', { count: item.count - item.jobs.length })}
+          {alerts ? t('openJobs') : t('more', { count: item.count - item.jobs.length })}
         </Link>
       )}
     </li>

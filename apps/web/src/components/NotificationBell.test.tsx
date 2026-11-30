@@ -37,6 +37,7 @@ const NEW_MATCHES = {
   refId: null,
   hidden: 0,
   kept: 0,
+  mails: 0,
   undone: false,
   failed: 0,
   belowTarget: 0,
@@ -263,6 +264,32 @@ describe('NotificationBell', () => {
       variables: { notificationId: 15 },
     });
     expect(await within(list).findByText('Undone')).toBeInTheDocument();
+  });
+
+  it('says how many jobs came from job alert emails', async () => {
+    bell.items = [
+      {
+        ...NEW_MATCHES,
+        id: 16,
+        kind: 'ALERT_JOBS',
+        count: 18,
+        mails: 6,
+        kept: 11,
+        hidden: 4,
+        jobs: [],
+      },
+    ];
+    bell.unread = 1;
+    const user = userEvent.setup();
+    renderBell();
+    await user.click(await screen.findByRole('button', { name: 'Notifications, 1 unread' }));
+    const list = screen.getByRole('dialog', { name: 'Notifications' });
+    expect(within(list).getByText('✉ 18 jobs from 6 alert emails')).toBeInTheDocument();
+    expect(within(list).getByText(/11 complete · 4 skipped by your rules/)).toBeInTheDocument();
+    expect(within(list).getByRole('link', { name: 'Open Job posts' })).toHaveAttribute(
+      'href',
+      '/jobs',
+    );
   });
 
   it('shows the morning briefing', async () => {

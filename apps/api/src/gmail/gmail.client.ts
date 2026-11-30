@@ -22,6 +22,104 @@ export interface MailMessage {
   receivedAt: Date;
 }
 
+/** A job alert email with its plain text, for the alert reader (alert-mail.ts). */
+export interface AlertMailMessage {
+  id: string;
+  from: string;
+  subject: string;
+  text: string;
+  receivedAt: Date;
+}
+
+interface MessagePart {
+  mimeType?: string;
+  body?: { data?: string };
+  parts?: MessagePart[];
+}
+
+/** Gmail sends bodies in base64url. */
+const decode = (data: string) => Buffer.from(data, 'base64url').toString('utf8');
+
+/** The first part of this MIME type, looking inside multipart parts too. */
+function findPart(part: MessagePart | undefined, mimeType: string): string | null {
+  if (!part) return null;
+  if (part.mimeType === mimeType && part.body?.data) return decode(part.body.data);
+  for (const child of part.parts ?? []) {
+    const found = findPart(child, mimeType);
+    if (found !== null) return found;
+  }
+  return null;
+}
+
+const BLOCK_TAGS = new Set(['br', 'p', 'div', 'tr', 'li', 'h1', 'h2', 'h3', 'h4', 'table']);
+const ENTITIES: Record<string, string> = {
+  '&nbsp;': ' ',
+  '&amp;': '&',
+  '&quot;': '"',
+  '&#39;': "'",
+  '&lt;': '<',
+  '&gt;': '>',
+};
+
+/** The href of an opening <a> tag's inside ("a class=x href=\"…\""), or null. */
+function hrefOf(tag: string): string | null {
+  const at = tag.indexOf('href="');
+  if (at < 0) return null;
+  const end = tag.indexOf('"', at + 6);
+  return end < 0 ? null : tag.slice(at + 6, end);
+}
+
+/**
+ * An HTML-only email as plain text: one line per block, each link's URL on its own line after
+ * its text, so the alert reader sees it like a plain text email. A plain loop, no regex
+ * backtracking on long emails.
+ */
+export function htmlToText(html: string): string {
+  let out = '';
+  let link: string | null = null;
+  let i = 0;
+  while (i < html.length) {
+    const open = html.indexOf('<', i);
+    if (open < 0) {
+      out += html.slice(i);
+      break;
+    }
+    out += html.slice(i, open);
+    const close = html.indexOf('>', open);
+    if (close < 0) break;
+    const tag = html.slice(open + 1, close).trim();
+    const closing = tag.startsWith('/');
+    const name = tag.replace(/^\//, '').split(/[\s/]/)[0]?.toLowerCase() ?? '';
+    i = close + 1;
+    if (!closing && (name === 'script' || name === 'style')) {
+      const end = html.toLowerCase().indexOf(`</${name}`, i);
+      i = end < 0 ? html.length : end;
+    } else if (name === 'a' && !closing) {
+      link = hrefOf(tag);
+    } else if (name === 'a') {
+      if (link) out += `\n${link}\n`;
+      link = null;
+    } else if (BLOCK_TAGS.has(name)) {
+      out += '\n';
+    }
+  }
+  return out
+    .replace(/&(?:nbsp|amp|quot|#39|lt|gt);/g, (entity) => ENTITIES[entity] ?? entity)
+    .split('\n')
+    .map((line) => line.trim())
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
+/** The email's text: its text/plain part, or its HTML part turned into text. */
+export function mailText(payload: MessagePart | undefined): string {
+  const plain = findPart(payload, 'text/plain');
+  if (plain !== null && plain.trim() !== '') return plain;
+  const html = findPart(payload, 'text/html');
+  return html === null ? '' : htmlToText(html);
+}
+
 /** Google said the refresh token no longer works (access revoked, or the account is gone). */
 export class AccessRevokedError extends Error {}
 
@@ -39,8 +137,11 @@ interface MessageReply {
   id: string;
   snippet?: string;
   internalDate?: string;
-  payload?: { headers?: { name: string; value: string }[] };
+  payload?: MessagePart & { headers?: { name: string; value: string }[] };
 }
+
+const headerOf = (reply: MessageReply, name: string) =>
+  reply.payload?.headers?.find((h) => h.name.toLowerCase() === name)?.value ?? '';
 
 /** The few Google calls we need, with plain `fetch` (no Google library to learn or update). */
 @Injectable()
@@ -114,6 +215,44 @@ export class GmailClient {
     return found;
   }
 
+  /**
+   * Job alert emails from these senders (addresses or domains) since `after`, newest first,
+   * with their text. Alert emails often sit in Promotions or Updates, so those are read too.
+   */
+  async alertMail(
+    accessToken: string,
+    senders: string[],
+    after: Date,
+    max: number,
+  ): Promise<AlertMailMessage[]> {
+    const query = `from:(${senders.join(' OR ')}) after:${Math.floor(after.getTime() / 1000)} -in:sent -in:drafts -in:spam`;
+    const list = await this.get<ListReply>(
+      accessToken,
+      `/messages?${new URLSearchParams({ q: query, maxResults: String(max) }).toString()}`,
+    );
+    const ids = (list.messages ?? []).map((message) => message.id);
+    const found: AlertMailMessage[] = [];
+    for (let i = 0; i < ids.length; i += 5) {
+      const batch = await Promise.all(
+        ids.slice(i, i + 5).map(async (id) => {
+          const reply = await this.get<MessageReply>(
+            accessToken,
+            `/messages/${encodeURIComponent(id)}?format=full`,
+          );
+          return {
+            id: reply.id,
+            from: headerOf(reply, 'from'),
+            subject: headerOf(reply, 'subject'),
+            text: mailText(reply.payload),
+            receivedAt: new Date(Number(reply.internalDate ?? Date.now())),
+          };
+        }),
+      );
+      found.push(...batch);
+    }
+    return found;
+  }
+
   /** Tells Google to forget the access. Best effort: the account is removed here either way. */
   async revoke(refreshToken: string): Promise<void> {
     await fetch('https://oauth2.googleapis.com/revoke', {
@@ -127,12 +266,10 @@ export class GmailClient {
   private async message(accessToken: string, id: string): Promise<MailMessage> {
     const path = `/messages/${encodeURIComponent(id)}?format=metadata&metadataHeaders=From&metadataHeaders=Subject`;
     const reply = await this.get<MessageReply>(accessToken, path);
-    const header = (name: string) =>
-      reply.payload?.headers?.find((h) => h.name.toLowerCase() === name)?.value ?? '';
     return {
       id: reply.id,
-      from: header('from'),
-      subject: header('subject'),
+      from: headerOf(reply, 'from'),
+      subject: headerOf(reply, 'subject'),
       snippet: reply.snippet ?? '',
       receivedAt: new Date(Number(reply.internalDate ?? Date.now())),
     };
