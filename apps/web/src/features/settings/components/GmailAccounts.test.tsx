@@ -79,6 +79,15 @@ describe('Gmail accounts in Settings', () => {
       await within(section).findByRole('checkbox', { name: /Add jobs from job alert emails/ }),
     ).toBeChecked();
     expect(within(section).getByRole('group', { name: 'Alert senders' })).toBeVisible();
+    const reminder = within(section).getByRole('checkbox', {
+      name: /Remind me at 8:00 about jobs that need Claude in Chrome/,
+    });
+    expect(reminder).toBeChecked();
+    await userEvent.click(reminder);
+    expect(requests).toContainEqual({
+      operation: 'SetAlertChromeReminder',
+      variables: { on: false },
+    });
   });
 
   it('lists several accounts and offers another one, without a Check now (that is on the Tracker)', async () => {

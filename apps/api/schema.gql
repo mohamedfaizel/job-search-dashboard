@@ -84,6 +84,9 @@ enum AiProvider {
 type AlertJobsModel {
   checkedAt: DateTime
 
+  """At 8:00 the bell says how many jobs need Claude in Chrome"""
+  chromeReminder: Boolean!
+
   """Settings › Gmail: add the jobs in job alert emails to Job posts"""
   on: Boolean!
   senders: [AlertSenderModel!]!
@@ -308,6 +311,45 @@ input BriefingInput {
 
   """Send the morning briefing"""
   on: Boolean!
+}
+
+type ChromeJobModel {
+  company: String!
+  jobId: String!
+
+  """
+  Short code that ties the reply line to this job, e.g. "js-8f2a"
+  """
+  ref: String!
+  title: String!
+
+  """The alert email's link to the job page"""
+  url: String!
+}
+
+type ChromeJobsModel {
+  """The next prompt: up to 10 of them"""
+  batch: [ChromeJobModel!]!
+
+  """Link-only alert jobs that still need Claude in Chrome"""
+  total: Int!
+}
+
+type ChromeReplyModel {
+  """Pages that asked for a login or a captcha"""
+  blocked: Int!
+
+  """Jobs the page said are closed (moved to Expired)"""
+  closed: Int!
+
+  """Jobs given their full ad"""
+  completed: Int!
+
+  """Lines for no job of yours, or that could not be read"""
+  ignored: Int!
+
+  """Completed jobs your rules skipped"""
+  skipped: Int!
 }
 
 type Company {
@@ -1569,6 +1611,11 @@ type Mutation {
   moveInApplyQueue(direction: QueueDirection!, jobId: ID!): [ApplyQueueItem!]!
 
   """
+  Reads Claude in Chrome's pasted reply and completes, closes or skips the jobs
+  """
+  pasteChromeReply(reply: String!): ChromeReplyModel!
+
+  """
   Works out Fit % for every job again, now. Normally it happens by itself. Returns how many jobs got a score
   """
   recalculateFit: Int!
@@ -1687,6 +1734,9 @@ type Mutation {
   Picks your AI: Claude or OpenAI, for the AI score and the copy-and-open buttons.
   """
   setAiProvider(provider: AiProvider!): User!
+
+  """The 8:00 reminder for jobs that need Claude in Chrome"""
+  setAlertChromeReminder(on: Boolean!): Boolean!
 
   """Add the jobs in job alert emails to Job posts, or not"""
   setAlertJobs(on: Boolean!): Boolean!
@@ -1938,7 +1988,7 @@ type Notification {
   kept: Int!
 
   """
-  NEW_MATCHES: a scheduled search found new jobs that fit you. INTERVIEW_SOON: your interview for jobs[0] is within a day. Key pool: KEY_REQUEST and POOL_LOW (admins), KEY_WAIT (asked; the key comes after `count` hours), KEY_APPROVED, KEY_DENIED, KEY_EMPTY, KEY_LIMIT, KEY_TAKEN_BACK. MESSAGE_REPLY: an admin (searchName) answered your message. AUTOPILOT: a saved search with Autopilot queued `count` jobs (best in `jobs`), hid `hidden` and left `kept`. KITS_READY: `count` apply kits written with your AI key (first in `jobs`). KITS_FAILED: none written (`reason`). BRIEFING: the morning briefing (`briefing`, best new jobs in `jobs`). MAIL_AUTO: clear employer emails moved `count` jobs (each with its new `status` in `jobs`); Undo with undoMailAuto. WEEKLY_REPORT: the Sunday summary (`weekly`, best good jobs of the week in `jobs`). ALERT_JOBS: `count` jobs added from `mails` job alert emails, `kept` of them completed with the full ad, `hidden` skipped by your rules
+  NEW_MATCHES: a scheduled search found new jobs that fit you. INTERVIEW_SOON: your interview for jobs[0] is within a day. Key pool: KEY_REQUEST and POOL_LOW (admins), KEY_WAIT (asked; the key comes after `count` hours), KEY_APPROVED, KEY_DENIED, KEY_EMPTY, KEY_LIMIT, KEY_TAKEN_BACK. MESSAGE_REPLY: an admin (searchName) answered your message. AUTOPILOT: a saved search with Autopilot queued `count` jobs (best in `jobs`), hid `hidden` and left `kept`. KITS_READY: `count` apply kits written with your AI key (first in `jobs`). KITS_FAILED: none written (`reason`). BRIEFING: the morning briefing (`briefing`, best new jobs in `jobs`). MAIL_AUTO: clear employer emails moved `count` jobs (each with its new `status` in `jobs`); Undo with undoMailAuto. WEEKLY_REPORT: the Sunday summary (`weekly`, best good jobs of the week in `jobs`). ALERT_JOBS: `count` jobs added from `mails` job alert emails, `kept` of them completed with the full ad, `hidden` skipped by your rules. CHROME_DONE: a pasted Claude in Chrome reply completed `count` jobs, closed `kept`, skipped `hidden`. CHROME_REMINDER: `count` alert jobs need Claude in Chrome
   """
   kind: String!
 
@@ -2278,6 +2328,11 @@ type Query {
 
   """One Claude prompt for the queued jobs that have no reply yet (up to 5)"""
   applyQueuePrompt: ApplyQueuePrompt!
+
+  """
+  Alert jobs no free source had, and the next Claude in Chrome prompt (up to 10)
+  """
+  chromeJobs: ChromeJobsModel!
 
   """Your cover letter template in one language"""
   coverLetterTemplate(language: String!): CoverLetterTemplate!

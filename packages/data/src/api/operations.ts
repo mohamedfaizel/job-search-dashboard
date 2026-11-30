@@ -1943,6 +1943,7 @@ export const ALERT_JOBS = /* GraphQL */ `
   query AlertJobs {
     alertJobs {
       on
+      chromeReminder
       skipped
       checkedAt
       senders {
@@ -1975,6 +1976,39 @@ export const CHECK_ALERT_EMAILS = /* GraphQL */ `
       completed
       skipped
       warnings
+    }
+  }
+`;
+
+export const SET_ALERT_CHROME_REMINDER = /* GraphQL */ `
+  mutation SetAlertChromeReminder($on: Boolean!) {
+    setAlertChromeReminder(on: $on)
+  }
+`;
+
+export const CHROME_JOBS = /* GraphQL */ `
+  query ChromeJobs {
+    chromeJobs {
+      total
+      batch {
+        ref
+        jobId
+        url
+        title
+        company
+      }
+    }
+  }
+`;
+
+export const PASTE_CHROME_REPLY = /* GraphQL */ `
+  mutation PasteChromeReply($reply: String!) {
+    pasteChromeReply(reply: $reply) {
+      completed
+      closed
+      blocked
+      skipped
+      ignored
     }
   }
 `;

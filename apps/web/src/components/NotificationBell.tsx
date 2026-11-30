@@ -71,6 +71,9 @@ const KITS_FAILED = 'KITS_FAILED';
 const WEEKLY_REPORT = 'WEEKLY_REPORT';
 /** Jobs added from your job alert emails (Settings › Gmail). */
 const ALERT_JOBS = 'ALERT_JOBS';
+/** A pasted Claude in Chrome reply completed alert jobs; the 8:00 reminder that some still need it. */
+const CHROME_DONE = 'CHROME_DONE';
+const CHROME_REMINDER = 'CHROME_REMINDER';
 const KIT_REASONS = ['NO_KEY', 'KEY_REFUSED', 'NO_RESUME', 'NONE_WRITTEN'] as const;
 type KitReason = (typeof KIT_REASONS)[number];
 const kitReason = (reason: string | null): KitReason =>
@@ -110,6 +113,8 @@ function useHeadline() {
       if (item.kind === ALERT_JOBS) {
         return t('alertJobs', { count: item.count, mails: item.mails });
       }
+      if (item.kind === CHROME_DONE) return t('chromeDone', { count: item.count });
+      if (item.kind === CHROME_REMINDER) return t('chromeReminder', { count: item.count });
       if (item.kind === BRIEFING && item.briefing) {
         const b = item.briefing;
         const parts = [
@@ -430,7 +435,7 @@ function Item({ item, onOpen }: { item: AppNotification; onOpen: () => void }) {
   const interview = item.kind === 'INTERVIEW_SOON';
   const kits = item.kind === KITS_READY;
   const briefing = item.kind === BRIEFING;
-  const alerts = item.kind === ALERT_JOBS;
+  const alerts = [ALERT_JOBS, CHROME_DONE, CHROME_REMINDER].includes(item.kind);
   if (item.kind === 'MESSAGE_REPLY') {
     return (
       <li className={item.readAt ? '' : 'bg-brand-50'}>
@@ -477,7 +482,14 @@ function Item({ item, onOpen }: { item: AppNotification; onOpen: () => void }) {
             : briefing
               ? t('briefingHint')
               : alerts
-                ? t('alertJobsHint', { kept: item.kept, hidden: item.hidden })
+                ? t(
+                    item.kind === CHROME_DONE
+                      ? 'chromeDoneHint'
+                      : item.kind === CHROME_REMINDER
+                        ? 'chromeReminderHint'
+                        : 'alertJobsHint',
+                    { kept: item.kept, hidden: item.hidden },
+                  )
                 : t('fitAtLeast', { fit: item.fitMin })}{' '}
         · {timeAgo(item.createdAt, locale)}
       </p>

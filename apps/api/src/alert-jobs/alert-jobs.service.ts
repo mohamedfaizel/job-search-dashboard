@@ -24,7 +24,7 @@ const MAX_MAILS = 50;
 /** Full ads one run looks for per user. The rest wait for the next hour. */
 const MAX_COMPLETE = 15;
 /** A job no source had is looked for this many times, then waits for Claude in Chrome. */
-const MAX_TRIES = 2;
+export const MAX_TRIES = 2;
 /** Jobs your rules skipped stay under Hidden this long, in case a rule was too strict. */
 const SKIPPED_DAYS = 30;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -37,9 +37,11 @@ export const SKIP_EXCLUDED_TITLE = 'EXCLUDED_TITLE';
 export const SKIP_GERMAN_LEVEL = 'GERMAN_LEVEL';
 
 /** What we keep about the email a job came from (Job.raw). */
-interface AlertRaw {
+export interface AlertRaw {
   alert: { board: string; mailId: string; url: string; subject: string; truncated: boolean };
   tries?: number;
+  /** Claude in Chrome could not read the page (login or captcha): it isn't offered again. */
+  chrome?: 'blocked';
   found?: { source: string; externalId: string; url: string | null };
 }
 
@@ -109,7 +111,7 @@ export class AlertJobsService {
     const [profile, byBoard, skipped, account] = await Promise.all([
       this.prisma.profile.findUnique({
         where: { userId },
-        select: { alertJobs: true, alertSendersOff: true },
+        select: { alertJobs: true, alertSendersOff: true, alertChromeReminder: true },
       }),
       this.prisma.job.groupBy({
         by: ['provider'],
@@ -126,6 +128,7 @@ export class AlertJobsService {
     const off = profile?.alertSendersOff ?? [];
     return {
       on: profile?.alertJobs ?? false,
+      chromeReminder: profile?.alertChromeReminder ?? true,
       senders: ALERT_SENDERS.map((sender) => ({
         board: sender.board,
         name: sender.name,
@@ -139,6 +142,17 @@ export class AlertJobsService {
 
   skippedCount(userId: number): Promise<number> {
     return this.prisma.hiddenJob.count({ where: { userId, reason: { not: null } } });
+  }
+
+  /** Settings › Gmail: the 8:00 bell reminder for jobs that need Claude in Chrome. */
+  async setChromeReminder(userId: number, on: boolean): Promise<boolean> {
+    await this.prisma.profile.upsert({
+      where: { userId },
+      create: { userId, alertChromeReminder: on },
+      update: { alertChromeReminder: on },
+      select: { userId: true },
+    });
+    return on;
   }
 
   async setOn(userId: number, on: boolean): Promise<boolean> {
@@ -408,7 +422,7 @@ export class AlertJobsService {
   }
 
   /** The words your saved searches skip in titles ("werkstudent", "senior"). */
-  private async excludedWords(userId: number): Promise<string[]> {
+  async excludedWords(userId: number): Promise<string[]> {
     const searches = await this.prisma.savedSearch.findMany({
       where: { userId },
       select: { excludeTitles: true },
@@ -423,12 +437,17 @@ export class AlertJobsService {
   }
 
   private async skip(userId: number, jobId: string, reason: string, counts: Counts) {
+    await this.skipJob(userId, jobId, reason);
+    counts.skipped += 1;
+  }
+
+  /** Hides a job because one of your rules says so; it waits under Hidden for 30 days. */
+  async skipJob(userId: number, jobId: string, reason: string): Promise<void> {
     await this.prisma.hiddenJob.upsert({
       where: { userId_jobId: { userId, jobId } },
       create: { userId, jobId, reason },
       update: {},
     });
-    counts.skipped += 1;
   }
 
   /** Skipped jobs older than 30 days come off the list for good. */
