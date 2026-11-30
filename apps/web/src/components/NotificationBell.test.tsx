@@ -292,6 +292,22 @@ describe('NotificationBell', () => {
     );
   });
 
+  it('tells what a Claude in Chrome reply did, and reminds when jobs still need it', async () => {
+    bell.items = [
+      { ...NEW_MATCHES, id: 17, kind: 'CHROME_DONE', count: 6, kept: 1, hidden: 1, jobs: [] },
+      { ...NEW_MATCHES, id: 18, kind: 'CHROME_REMINDER', count: 23, jobs: [] },
+    ];
+    bell.unread = 2;
+    const user = userEvent.setup();
+    renderBell();
+    await user.click(await screen.findByRole('button', { name: 'Notifications, 2 unread' }));
+    const list = screen.getByRole('dialog', { name: 'Notifications' });
+    expect(within(list).getByText('Claude in Chrome completed 6 jobs')).toBeInTheDocument();
+    expect(within(list).getByText(/1 closed · 1 skipped by your rules/)).toBeInTheDocument();
+    expect(within(list).getByText('23 jobs need Claude in Chrome')).toBeInTheDocument();
+    expect(within(list).getByText(/Copy prompt on Job posts/)).toBeInTheDocument();
+  });
+
   it('shows the morning briefing', async () => {
     bell.items = [
       {

@@ -467,7 +467,9 @@
       "alertsChecking": "Checking…",
       "alertsChecked": "{mails, plural, =0 {No new alert emails.} one {1 alert email:} other {# alert emails:}} {added, plural, =0 {} one {1 job added,} other {# jobs added,}} {completed} complete, {skipped} skipped by your rules.",
       "alertsLastChecked": "Last read {date}",
-      "alertsReadOnly": "Read-only, like the rest: no new permission, and no email is marked, moved or deleted. The app never opens the board pages the emails link to."
+      "alertsReadOnly": "Read-only, like the rest: no new permission, and no email is marked, moved or deleted. The app never opens the board pages the emails link to.",
+      "chromeReminder": "Remind me at 8:00 about jobs that need Claude in Chrome",
+      "chromeReminderHint": "Jobs no free source had wait on Job posts with a Copy prompt button. The bell reminds you once a morning while some are left."
     },
     "matcher": {
       "intro": "Scores each job against your resume (ATS score) and writes a tailored version.",
@@ -1976,7 +1978,23 @@
     },
     "infoLabel": "About this page",
     "skippedChip": "Skipped by your rules · {count}",
-    "skippedHint": "Jobs from your alert emails that fail your saved searches' rules (skip words, German level). They wait under Hidden for 30 days, in case a rule was too strict."
+    "skippedHint": "Jobs from your alert emails that fail your saved searches' rules (skip words, German level). They wait under Hidden for 30 days, in case a rule was too strict.",
+    "chrome": {
+      "title": "Complete jobs with Claude in Chrome",
+      "badge": "{count, plural, one {# job needs} other {# jobs need}} Claude in Chrome",
+      "hint": "These alert jobs have only the email's link: no free source had the full ad. 1. Copy prompt. 2. Paste it into the Claude in Chrome extension and let it run. 3. Copy its reply and press Paste reply. Up to 10 jobs per prompt. The app never opens these pages itself.",
+      "copy": "⧉ Copy prompt {n} of {of} · {count, plural, one {# job} other {# jobs}}",
+      "paste": "📋 Paste reply",
+      "reading": "Reading…",
+      "edit": "✎ Edit prompt",
+      "copied": "Copied. Paste it into Claude in Chrome, then copy its reply and press Paste reply.",
+      "copyBlocked": "Your browser blocked copying. Copy the prompt below by hand.",
+      "promptLabel": "Prompt for Claude in Chrome",
+      "boxLabel": "Clipboard blocked? Paste the reply by hand",
+      "readReply": "Read reply",
+      "result": "{completed} completed, {closed} closed, {blocked} need a login, {skipped} skipped by your rules.",
+      "ignored": "{count, plural, one {# line was} other {# lines were}} not for a job in this list."
+    }
   },
   "Tracker": {
     "title": "Tracker",
@@ -2642,7 +2660,11 @@
     "jsearchLimit": "Your JSearch monthly limit is used up. JSearch searches wait until next month.",
     "alertJobs": "✉ {count, plural, one {# job} other {# jobs}} from {mails, plural, one {# alert email} other {# alert emails}}",
     "alertJobsHint": "{kept} complete · {hidden} skipped by your rules",
-    "openJobs": "Open Job posts"
+    "openJobs": "Open Job posts",
+    "chromeDone": "Claude in Chrome completed {count, plural, one {# job} other {# jobs}}",
+    "chromeDoneHint": "{kept} closed · {hidden} skipped by your rules",
+    "chromeReminder": "{count, plural, one {# job needs} other {# jobs need}} Claude in Chrome",
+    "chromeReminderHint": "Copy prompt on Job posts"
   },
   "Welcome": {
     "title": "Welcome, {name}!",

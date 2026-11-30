@@ -467,7 +467,9 @@
       "alertsChecking": "Wird geprüft…",
       "alertsChecked": "{mails, plural, =0 {Keine neuen Alert-E-Mails.} one {1 Alert-E-Mail:} other {# Alert-E-Mails:}} {added, plural, =0 {} one {1 Job hinzugefügt,} other {# Jobs hinzugefügt,}} {completed} vollständig, {skipped} von deinen Regeln übersprungen.",
       "alertsLastChecked": "Zuletzt gelesen {date}",
-      "alertsReadOnly": "Nur lesen, wie alles hier: keine neue Berechtigung, und keine E-Mail wird markiert, verschoben oder gelöscht. Die App öffnet nie die Seiten der Jobbörsen, auf die die E-Mails verlinken."
+      "alertsReadOnly": "Nur lesen, wie alles hier: keine neue Berechtigung, und keine E-Mail wird markiert, verschoben oder gelöscht. Die App öffnet nie die Seiten der Jobbörsen, auf die die E-Mails verlinken.",
+      "chromeReminder": "Erinnere mich um 8:00 an Jobs, die Claude in Chrome brauchen",
+      "chromeReminderHint": "Jobs, die keine kostenlose Quelle hatte, warten in den Jobanzeigen mit einem Prompt-kopieren-Knopf. Die Glocke erinnert dich einmal am Morgen, solange welche übrig sind."
     },
     "matcher": {
       "intro": "Bewertet jede Stelle anhand deines Lebenslaufs (ATS-Wert) und schreibt eine angepasste Version.",
@@ -1976,7 +1978,23 @@
     },
     "infoLabel": "Über diese Seite",
     "skippedChip": "Von deinen Regeln übersprungen · {count}",
-    "skippedHint": "Jobs aus deinen Alert-E-Mails, die die Regeln deiner gespeicherten Suchen nicht erfüllen (Ausschlusswörter, Deutschniveau). Sie warten 30 Tage unter Ausgeblendet, falls eine Regel zu streng war."
+    "skippedHint": "Jobs aus deinen Alert-E-Mails, die die Regeln deiner gespeicherten Suchen nicht erfüllen (Ausschlusswörter, Deutschniveau). Sie warten 30 Tage unter Ausgeblendet, falls eine Regel zu streng war.",
+    "chrome": {
+      "title": "Jobs mit Claude in Chrome vervollständigen",
+      "badge": "{count, plural, one {# Job braucht} other {# Jobs brauchen}} Claude in Chrome",
+      "hint": "Diese Alert-Jobs haben nur den Link aus der E-Mail: Keine kostenlose Quelle hatte die volle Anzeige. 1. Prompt kopieren. 2. In die Claude-in-Chrome-Erweiterung einfügen und laufen lassen. 3. Die Antwort kopieren und Antwort einfügen drücken. Bis zu 10 Jobs pro Prompt. Die App öffnet diese Seiten nie selbst.",
+      "copy": "⧉ Prompt {n} von {of} kopieren · {count, plural, one {# Job} other {# Jobs}}",
+      "paste": "📋 Antwort einfügen",
+      "reading": "Wird gelesen…",
+      "edit": "✎ Prompt bearbeiten",
+      "copied": "Kopiert. Füge ihn in Claude in Chrome ein, kopiere dann die Antwort und drücke Antwort einfügen.",
+      "copyBlocked": "Dein Browser hat das Kopieren blockiert. Kopiere den Prompt unten von Hand.",
+      "promptLabel": "Prompt für Claude in Chrome",
+      "boxLabel": "Zwischenablage blockiert? Füge die Antwort von Hand ein",
+      "readReply": "Antwort lesen",
+      "result": "{completed} vervollständigt, {closed} geschlossen, {blocked} brauchen eine Anmeldung, {skipped} von deinen Regeln übersprungen.",
+      "ignored": "{count, plural, one {# Zeile war} other {# Zeilen waren}} für keinen Job in dieser Liste."
+    }
   },
   "Tracker": {
     "title": "Tracker",
@@ -2642,7 +2660,11 @@
     "jsearchLimit": "Dein JSearch-Monatslimit ist aufgebraucht. JSearch-Suchen warten bis zum nächsten Monat.",
     "alertJobs": "✉ {count, plural, one {# Job} other {# Jobs}} aus {mails, plural, one {# Alert-E-Mail} other {# Alert-E-Mails}}",
     "alertJobsHint": "{kept} vollständig · {hidden} von deinen Regeln übersprungen",
-    "openJobs": "Jobanzeigen öffnen"
+    "openJobs": "Jobanzeigen öffnen",
+    "chromeDone": "Claude in Chrome hat {count, plural, one {# Job} other {# Jobs}} vervollständigt",
+    "chromeDoneHint": "{kept} geschlossen · {hidden} von deinen Regeln übersprungen",
+    "chromeReminder": "{count, plural, one {# Job braucht} other {# Jobs brauchen}} Claude in Chrome",
+    "chromeReminderHint": "Prompt kopieren in den Jobanzeigen"
   },
   "Welcome": {
     "title": "Willkommen, {name}!",

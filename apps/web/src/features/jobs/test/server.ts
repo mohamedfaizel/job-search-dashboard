@@ -35,6 +35,14 @@ export const requests: { operation: string; variables: Record<string, unknown> }
 export const hiddenIds = new Set<string>();
 /** Jobs from alert emails that your rules skipped, in the current test. */
 export const alertSkipped = { count: 0 };
+/** Link-only alert jobs that need Claude in Chrome, in the current test. */
+export const chromeJobs: {
+  ref: string;
+  jobId: string;
+  url: string;
+  title: string;
+  company: string;
+}[] = [];
 
 /** The test user's tracker. Tests fill it; status changes update it like the real API. */
 export const applications: Application[] = [];
@@ -752,6 +760,20 @@ const handlers = [
       },
     }),
   ),
+  api.query('ChromeJobs', () =>
+    HttpResponse.json({
+      data: { chromeJobs: { total: chromeJobs.length, batch: chromeJobs.slice(0, 10) } },
+    }),
+  ),
+  api.mutation('PasteChromeReply', ({ variables }) => {
+    requests.push({ operation: 'PasteChromeReply', variables });
+    const done = chromeJobs.splice(0, 10).length;
+    return HttpResponse.json({
+      data: {
+        pasteChromeReply: { completed: done - 1, closed: 1, blocked: 0, skipped: 0, ignored: 0 },
+      },
+    });
+  }),
   api.query('HiddenJobCount', () =>
     HttpResponse.json({ data: { hiddenJobCount: hiddenIds.size } }),
   ),

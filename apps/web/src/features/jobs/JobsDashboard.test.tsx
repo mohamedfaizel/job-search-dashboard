@@ -8,6 +8,7 @@ import { JobsDashboard } from './JobsDashboard';
 import { JOBS, makeJob } from './test/fixtures';
 import {
   alertSkipped,
+  chromeJobs,
   api,
   applications,
   applyQueue,
@@ -893,6 +894,50 @@ describe('JobsDashboard', () => {
     await user.click(chip);
     expect(screen.getByRole('heading', { name: 'Hidden jobs' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Skipped by your rules/ })).not.toBeInTheDocument();
+  });
+
+  it('hands link-only alert jobs to Claude in Chrome with two buttons', async () => {
+    for (let i = 0; i < 12; i++) {
+      chromeJobs.push({
+        ref: `js-${i}`,
+        jobId: `job-${i}`,
+        url: `https://click.stepstone.de/${i}`,
+        title: `Developer ${i}`,
+        company: 'Acme',
+      });
+    }
+    const user = userEvent.setup();
+    renderDashboard();
+    const panel = await screen.findByRole('region', {
+      name: 'Complete jobs with Claude in Chrome',
+    });
+    expect(within(panel).getByText('12 jobs need Claude in Chrome')).toBeVisible();
+    // The prompt stays hidden until you ask to edit it.
+    expect(within(panel).queryByRole('textbox')).not.toBeInTheDocument();
+
+    await user.click(within(panel).getByRole('button', { name: '⧉ Copy prompt 1 of 2 · 10 jobs' }));
+    const prompt = await navigator.clipboard.readText();
+    expect(prompt).toContain('js-0  https://click.stepstone.de/0');
+    expect(prompt).toContain('js-9  https://click.stepstone.de/9');
+    expect(prompt).not.toContain('js-10');
+    expect(prompt).toContain("Don't apply, sign in");
+
+    await navigator.clipboard.writeText('===START===\n{"ref":"js-0","status":"closed"}\n===END===');
+    await user.click(within(panel).getByRole('button', { name: '📋 Paste reply' }));
+    expect(await within(panel).findByText(/9 completed, 1 closed/)).toBeVisible();
+    expect(requests).toContainEqual({
+      operation: 'PasteChromeReply',
+      variables: { reply: '===START===\n{"ref":"js-0","status":"closed"}\n===END===' },
+    });
+    expect(
+      await within(panel).findByRole('button', { name: '⧉ Copy prompt 2 of 2 · 2 jobs' }),
+    ).toBeVisible();
+
+    await user.click(within(panel).getByRole('button', { name: '✎ Edit prompt' }));
+    const box = within(panel).getByRole<HTMLTextAreaElement>('textbox', {
+      name: 'Prompt for Claude in Chrome',
+    });
+    expect(box.value).toContain('js-10');
   });
 
   it('shows no "Skipped" chip when nothing was skipped', async () => {

@@ -1,6 +1,7 @@
 import {
   useAlertJobs,
   useCheckAlertEmails,
+  useSetAlertChromeReminder,
   useSetAlertJobs,
   useSetAlertSender,
 } from '@jobsearch/data';
@@ -23,9 +24,12 @@ export function AlertJobsSettings() {
   const setOn = useSetAlertJobs();
   const setSender = useSetAlertSender();
   const check = useCheckAlertEmails();
+  const setReminder = useSetAlertChromeReminder();
   if (!alerts.data) return null;
   const on = (setOn.isPending ? setOn.variables : undefined) ?? alerts.data.on;
-  const error = setOn.error ?? setSender.error ?? check.error;
+  const error = setOn.error ?? setSender.error ?? check.error ?? setReminder.error;
+  const reminder =
+    (setReminder.isPending ? setReminder.variables : undefined) ?? alerts.data.chromeReminder;
   return (
     <div className="space-y-2 border-t border-slate-100 pt-3">
       <label className="flex items-start gap-2 text-sm text-slate-800">
@@ -65,6 +69,21 @@ export function AlertJobsSettings() {
               ))}
             </div>
           </div>
+          <label className="flex items-start gap-2 text-sm text-slate-800">
+            <input
+              type="checkbox"
+              checked={reminder}
+              disabled={setReminder.isPending}
+              onChange={(event) => {
+                setReminder.mutate(event.target.checked);
+              }}
+              className="mt-0.5 h-4 w-4 rounded border-slate-300"
+            />
+            <span>
+              {t('chromeReminder')}{' '}
+              <InfoTip label={t('chromeReminder')} text={t('chromeReminderHint')} />
+            </span>
+          </label>
           <div className="flex flex-wrap items-center gap-3">
             <button
               type="button"

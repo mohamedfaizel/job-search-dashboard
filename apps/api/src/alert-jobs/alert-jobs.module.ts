@@ -7,6 +7,7 @@ import { CompanyBoardsModule } from '../company-boards/company-boards.module';
 import { GoogleClientModule } from '../gmail/google-client.module';
 import { JobsModule } from '../jobs/jobs.module';
 import { NotificationsModule } from '../notifications/notifications.module';
+import { AlertChromeService } from './alert-chrome.service';
 import { AlertCompleteService } from './alert-complete.service';
 import { AlertJobsResolver } from './alert-jobs.resolver';
 import { AlertJobsService } from './alert-jobs.service';
@@ -23,6 +24,6 @@ import { AlertJobsService } from './alert-jobs.service';
     AdzunaModule,
     ApiKeysModule,
   ],
-  providers: [AlertJobsService, AlertCompleteService, AlertJobsResolver],
+  providers: [AlertJobsService, AlertCompleteService, AlertChromeService, AlertJobsResolver],
 })
 export class AlertJobsModule {}

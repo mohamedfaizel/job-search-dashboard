@@ -312,6 +312,7 @@ export const server = setupServer(
       data: {
         alertJobs: {
           on: alertJobs.on,
+          chromeReminder: true,
           skipped: alertJobs.skipped,
           checkedAt: alertJobs.checkedAt,
           senders: ALERT_SENDERS.map((sender) => ({
@@ -326,6 +327,10 @@ export const server = setupServer(
     requests.push({ operation: 'SetAlertJobs', variables });
     alertJobs.on = variables['on'] as boolean;
     return HttpResponse.json({ data: { setAlertJobs: alertJobs.on } });
+  }),
+  api.mutation('SetAlertChromeReminder', ({ variables }) => {
+    requests.push({ operation: 'SetAlertChromeReminder', variables });
+    return HttpResponse.json({ data: { setAlertChromeReminder: variables['on'] } });
   }),
   api.mutation('SetAlertSender', ({ variables }) => {
     requests.push({ operation: 'SetAlertSender', variables });

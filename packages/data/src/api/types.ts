@@ -1522,6 +1522,8 @@ export interface AlertSender {
 /** Settings › Gmail: jobs from your job alert emails. */
 export interface AlertJobs {
   on: boolean;
+  /** At 8:00 the bell says how many jobs need Claude in Chrome. */
+  chromeReminder: boolean;
   senders: AlertSender[];
   /** Jobs your rules skipped, waiting under Hidden for 30 days. */
   skipped: number;
@@ -1535,4 +1537,29 @@ export interface AlertRun {
   completed: number;
   skipped: number;
   warnings: string[];
+}
+
+/** One link-only alert job in a Claude in Chrome prompt. */
+export interface ChromeJob {
+  /** Ties the reply line to the job, e.g. "js-8f2a01". */
+  ref: string;
+  jobId: string;
+  url: string;
+  title: string;
+  company: string;
+}
+
+/** Alert jobs no free source had: how many, and the next prompt's (up to 10). */
+export interface ChromeJobs {
+  total: number;
+  batch: ChromeJob[];
+}
+
+/** What a pasted Claude in Chrome reply did. */
+export interface ChromeReply {
+  completed: number;
+  closed: number;
+  blocked: number;
+  skipped: number;
+  ignored: number;
 }
