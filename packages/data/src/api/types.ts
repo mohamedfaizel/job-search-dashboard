@@ -62,6 +62,8 @@ export interface Job {
   provider: string | null;
   /** Other boards the same job was found on, e.g. ["adzuna"]. */
   alsoOn: string[];
+  /** False while an alert email job still waits for its full ad (missing in old tests). */
+  hasAd?: boolean;
   workplace: Workplace | null;
   /** Read from the description; null for a job the API hasn't checked yet. */
   visa: VisaSponsorship | null;

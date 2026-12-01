@@ -454,6 +454,11 @@ A date-time string at UTC, such as 2019-12-03T09:54:33Z, compliant with the date
 """
 scalar DateTime
 
+input DeleteMyAccountInput {
+  email: String!
+  password: String!
+}
+
 input DeleteUserInput {
   confirmEmail: String!
   userId: Int!
@@ -822,6 +827,11 @@ type Job {
   Fit %: how well your profile resume covers the skills, keywords and title (0-100). No AI. Null without a resume
   """
   fitScore: Int
+
+  """
+  True when the full ad text is saved. Cheap: tables leave the text itself out.
+  """
+  hasAd: Boolean!
   id: ID!
   industry: String
   jobFunction: String
@@ -1133,6 +1143,22 @@ type JobPage {
   page: Int!
   pageSize: Int!
   total: Int!
+}
+
+"""A job read from one web page, ready for the Add-a-job-by-hand form"""
+type JobPageDraftModel {
+  city: String
+  companyName: String!
+  countryCode: String
+  description: String
+  title: String!
+
+  """The page link after redirects"""
+  url: String!
+
+  """JOB_INFO: built into the page (no AI cost). AI: read by your AI key."""
+  via: String!
+  workplace: Workplace
 }
 
 """
@@ -1564,6 +1590,11 @@ type Mutation {
   """Deletes your master resume in a language"""
   deleteLanguageResume(language: String!): Profile!
 
+  """
+  Deletes your account and all its data at once, and logs you out everywhere
+  """
+  deleteMyAccount(input: DeleteMyAccountInput!): Boolean!
+
   """Deletes My design"""
   deleteMyDesign: DocumentStyle!
 
@@ -1648,6 +1679,11 @@ type Mutation {
   Reads Claude in Chrome's pasted reply and completes, closes or skips the jobs
   """
   pasteChromeReply(reply: String!): ChromeReplyModel!
+
+  """
+  Read one job ad page and return its fields for Add a job by hand. Saves nothing by itself.
+  """
+  readJobPage(url: String!): JobPageDraftModel!
 
   """
   Works out Fit % for every job again, now. Normally it happens by itself. Returns how many jobs got a score
@@ -1865,6 +1901,11 @@ type Mutation {
   Tries a saved key: JobHunter with a one-job search (at most 1 credit), JSearch with one search (1 request), Adzuna with one search (1 call), Claude and OpenAI by listing their models (free).
   """
   testApiKey(kind: ApiKeyKind!): ApiKeyTest!
+
+  """
+  Undo a job you just added by hand or from a link: it leaves your list, and is deleted when nobody else has it.
+  """
+  undoAddJob(id: ID!): Boolean!
 
   """Undo one Autopilot run (bell): its jobs leave the queue and show again"""
   undoAutopilot(notificationId: Int!): Boolean!
@@ -2370,6 +2411,11 @@ type Query {
   """
   alertSetup(searchId: Int!): [AlertSetupModel!]!
 
+  """
+  True when you are the only admin left: then you can’t delete your account
+  """
+  amLastAdmin: Boolean!
+
   """Sign-up mode and limits (admins only)"""
   appSettings: AppSettings!
 
@@ -2463,6 +2509,9 @@ type Query {
 
   """Jobs you lined up to apply for, oldest first"""
   myApplyQueue: [ApplyQueueItem!]!
+
+  """All your data as JSON text (my-data.json). No files, keys or passwords"""
+  myData: String!
 
   """
   Your master resume's copy in Resume-Matcher, which jobs are matched against

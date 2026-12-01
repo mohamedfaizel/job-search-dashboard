@@ -24,6 +24,7 @@ const JOB_FIELDS = /* GraphQL */ `
     salaryEstimated
     provider
     alsoOn
+    hasAd
     workplace
     visa
     industry

@@ -110,7 +110,15 @@
     "WRONG_LOGIN": "E-Mail oder Passwort falsch.",
     "TOO_MANY_TRIES": "Zu viele Versuche. Bitte warte {minutes} Minuten und versuche es erneut.",
     "unknown": "Etwas ist schiefgelaufen: {message}",
-    "LAST_ADMIN": "Mach zuerst jemand anderen zum Admin, damit die App noch einen Admin hat."
+    "LAST_ADMIN": "Mach zuerst jemand anderen zum Admin, damit die App noch einen Admin hat.",
+    "BAD_LINK": "Das ist kein Link zu einer öffentlichen Webseite.",
+    "BLOCKED_SITE": "Diese Jobbörse erlaubt Apps nicht, ihre Seiten zu lesen.",
+    "PAGE_UNREACHABLE": "Die Seite ließ sich nicht öffnen.",
+    "NOT_A_PAGE": "Der Link ist keine Webseite.",
+    "NO_JOB_INFO": "Diese Seite hat keine eingebauten Job-Infos. Speichere zuerst deinen KI-Schlüssel in den Einstellungen.",
+    "NO_JOB_FOUND": "Auf dieser Seite wurde keine Stellenanzeige gefunden.",
+    "TOO_MANY_PAGES": "Zu viele Links in dieser Stunde. Versuch es später noch einmal.",
+    "NOT_ADDED_BY_HAND": "Nur Jobs, die du selbst hinzugefügt hast, lassen sich rückgängig machen."
   },
   "Account": {
     "title": "Konto",

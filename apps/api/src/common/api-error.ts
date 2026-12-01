@@ -112,6 +112,14 @@ export const API_ERROR_CODES = [
   'NO_CAREER_PAGE',
   'NO_SAVED_SEARCH',
   'LAST_ADMIN',
+  'BAD_LINK',
+  'BLOCKED_SITE',
+  'PAGE_UNREACHABLE',
+  'NOT_A_PAGE',
+  'NO_JOB_INFO',
+  'NO_JOB_FOUND',
+  'TOO_MANY_PAGES',
+  'NOT_ADDED_BY_HAND',
 ] as const;
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];

@@ -17,6 +17,7 @@ import { queryLimits } from './common/query-limits';
 import { GmailModule } from './gmail/gmail.module';
 import { HealthModule } from './health/health.module';
 import { InsightsModule } from './insights/insights.module';
+import { JobPageModule } from './job-page/job-page.module';
 import { JobsModule } from './jobs/jobs.module';
 import { KeyPoolModule } from './key-pool/key-pool.module';
 import { LivenessModule } from './liveness/liveness.module';
@@ -78,6 +79,7 @@ import { SyncModule } from './sync/sync.module';
     SalaryModule,
     GmailModule,
     AlertJobsModule,
+    JobPageModule,
     CalendarModule,
     MessagesModule,
   ],

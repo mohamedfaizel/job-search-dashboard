@@ -115,4 +115,100 @@ describe('AddJobForm', () => {
     expect(screen.getByText('Firma ist Pflicht')).toBeInTheDocument();
     expect(requests).toHaveLength(0);
   });
+
+  describe('Auto-add from a link', () => {
+    const draft = {
+      title: 'Data Engineer',
+      companyName: 'Example GmbH',
+      url: 'https://careers.example.com/job/1',
+      city: 'München',
+      countryCode: 'DE',
+      workplace: 'HYBRID',
+      description: 'Build pipelines.',
+      via: 'JOB_INFO',
+    };
+    const readPage = () =>
+      api.mutation('ReadJobPage', ({ variables }) => {
+        requests.push({ operation: 'ReadJobPage', variables });
+        return HttpResponse.json({ data: { readJobPage: draft } });
+      });
+
+    beforeEach(() => {
+      localStorage.clear();
+    });
+
+    it('reads the page, saves the job by itself and offers Undo', async () => {
+      server.use(
+        readPage(),
+        api.mutation('UndoAddJob', ({ variables }) => {
+          requests.push({ operation: 'UndoAddJob', variables });
+          return HttpResponse.json({ data: { undoAddJob: true } });
+        }),
+      );
+      renderWithData(<AddJobForm />);
+      await userEvent.type(
+        screen.getByRole('textbox', { name: 'Auto-add from a link' }),
+        'https://careers.example.com/job/1',
+      );
+      await userEvent.click(screen.getByRole('button', { name: 'Auto-add' }));
+
+      expect(await screen.findByRole('status')).toHaveTextContent(
+        'Saved “Data Engineer at Example GmbH”, read from the job info built into the page.',
+      );
+      expect(requests.find((r) => r.operation === 'CreateJob')?.variables).toEqual({
+        input: {
+          title: 'Data Engineer',
+          companyName: 'Example GmbH',
+          url: 'https://careers.example.com/job/1',
+          city: 'München',
+          countryCode: 'DE',
+          workplace: 'HYBRID',
+          description: 'Build pipelines.',
+          applicationStatus: 'SAVED',
+        },
+      });
+
+      await userEvent.click(screen.getByRole('button', { name: /^Undo/ }));
+      await waitFor(() => {
+        expect(requests.at(-1)).toEqual({ operation: 'UndoAddJob', variables: { id: 'new-job' } });
+      });
+    });
+
+    it('only fills the form when Save by itself is off', async () => {
+      server.use(readPage());
+      renderWithData(<AddJobForm />);
+      await userEvent.click(screen.getByRole('checkbox', { name: 'Save by itself' }));
+      await userEvent.type(
+        screen.getByRole('textbox', { name: 'Auto-add from a link' }),
+        'https://x.example/1{Enter}',
+      );
+
+      await waitFor(() => {
+        expect(screen.getByLabelText(/job title/i)).toHaveValue('Data Engineer');
+      });
+      expect(screen.getByLabelText(/job title/i)).toHaveClass('bg-brand-50');
+      expect(requests.some((r) => r.operation === 'CreateJob')).toBe(false);
+      expect(localStorage.getItem('jobsearch.autoAdd.saveSelf')).toBe('off');
+    });
+
+    it('says why a page cannot be read', async () => {
+      server.use(
+        api.mutation('ReadJobPage', () =>
+          HttpResponse.json({
+            errors: [{ message: 'blocked', extensions: { apiCode: 'BLOCKED_SITE' } }],
+          }),
+        ),
+      );
+      renderWithData(<AddJobForm />);
+      await userEvent.type(
+        screen.getByRole('textbox', { name: 'Auto-add from a link' }),
+        'https://www.linkedin.com/jobs/view/1',
+      );
+      await userEvent.click(screen.getByRole('button', { name: 'Auto-add' }));
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        "This job site doesn't allow apps to read its pages.",
+      );
+    });
+  });
 });
