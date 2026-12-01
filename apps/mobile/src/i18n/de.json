@@ -150,5 +150,15 @@
       "go": "Endgültig löschen",
       "deleting": "Wird gelöscht…"
     }
+  },
+  "Share": {
+    "title": "Job hinzufügen",
+    "noLink": "In dem Geteilten ist kein Job-Link.",
+    "reading": "Stellenanzeige wird gelesen…",
+    "saved": "„{title}“ bei {company} gespeichert.",
+    "undone": "Wieder aus deiner Liste genommen.",
+    "open": "Job öffnen",
+    "undo": "Rückgängig",
+    "done": "Fertig"
   }
 }
