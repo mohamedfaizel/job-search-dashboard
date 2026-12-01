@@ -25,6 +25,24 @@ export class PageCaptureInput {
   @ArrayMaxSize(10)
   jsonLd!: string[];
 
+  @Field(() => String, { nullable: true, description: "The page's main heading" })
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  heading?: string;
+
+  @Field(() => String, { nullable: true, description: 'The company name as the job site shows it' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(300)
+  company?: string;
+
+  @Field(() => String, { nullable: true, description: 'The place as the job site shows it' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(300)
+  place?: string;
+
   @Field(() => ID, {
     nullable: true,
     description: 'The email job whose "Get it now" you pressed just before, if any',

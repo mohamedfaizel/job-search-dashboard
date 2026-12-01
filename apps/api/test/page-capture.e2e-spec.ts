@@ -3,17 +3,19 @@ import type { TestApp } from './helpers';
 import { createTestApp, resetDatabase, seedTestUsers } from './helpers';
 
 const CAPTURE = `mutation ($input: PageCaptureInput!) {
-  addJobFromPage(input: $input) { jobId title company outcome via skipped }
+  addJobFromPage(input: $input) { jobId title company outcome via skipped aiProblem draft { title companyName city } }
 }`;
 
 interface Capture {
   addJobFromPage: {
-    jobId: string;
+    jobId: string | null;
     title: string;
     company: string;
     outcome: string;
     via: string;
     skipped: boolean;
+    aiProblem: string | null;
+    draft: { title: string; companyName: string; city: string | null } | null;
   };
 }
 
@@ -83,6 +85,8 @@ describe('the "+ Job Hunter" button', () => {
       outcome: 'COMPLETED',
       via: 'JOB_INFO',
       skipped: false,
+      aiProblem: null,
+      draft: null,
     });
     const job = await t.prisma.job.findUniqueOrThrow({ where: { id: waiting } });
     expect(job.description).toBe('You build pipelines.');
@@ -110,9 +114,38 @@ describe('the "+ Job Hunter" button', () => {
     });
   });
 
-  it('asks for an AI key when the page has no job info and fits no email job', async () => {
-    const res = await send({ text: 'Some other page', title: 'Other' });
-    expect(res.errors?.[0]?.extensions?.['apiCode']).toBe('NO_JOB_INFO');
+  it('reads the page itself, free, and saves it when title and company are found', async () => {
+    const res = await send({
+      url: 'https://de.indeed.com/viewjob?jk=1',
+      title: 'Frontend Developer - Nordlicht Software GmbH - Hamburg | Indeed.com',
+      heading: 'Frontend Developer (React)',
+      company: 'Nordlicht Software GmbH',
+      place: 'Hamburg',
+      text: 'Frontend Developer (React)\nHybrid\nYour tasks: build React screens.',
+    });
+    expect(res.errors).toBeUndefined();
+    expect(res.data!.addJobFromPage).toMatchObject({
+      outcome: 'ADDED',
+      via: 'PAGE',
+      title: 'Frontend Developer (React)',
+      company: 'Nordlicht Software GmbH',
+    });
+    const job = await t.prisma.job.findUniqueOrThrow({
+      where: { id: res.data!.addJobFromPage.jobId! },
+    });
+    expect(job.city).toBe('Hamburg');
+    expect(job.workplace).toBe('HYBRID');
+    expect(job.description).toContain('build React screens');
+  });
+
+  it('asks you to check when the company is not on the page', async () => {
+    const res = await send({ text: 'Some other page', title: 'Other', heading: 'Data Analyst' });
+    expect(res.data!.addJobFromPage).toMatchObject({
+      jobId: null,
+      outcome: 'NEEDS_CHECK',
+      via: 'PAGE',
+      draft: { title: 'Data Analyst', companyName: '' },
+    });
   });
 
   it("never fills another user's email job", async () => {

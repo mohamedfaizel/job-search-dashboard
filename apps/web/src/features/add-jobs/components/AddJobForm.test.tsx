@@ -191,6 +191,40 @@ describe('AddJobForm', () => {
       expect(localStorage.getItem('jobsearch.autoAdd.saveSelf')).toBe('off');
     });
 
+    it('waits for you when the free reading found no company, and says the key failed', async () => {
+      server.use(
+        api.mutation('ReadJobPage', () =>
+          HttpResponse.json({
+            data: {
+              readJobPage: {
+                ...draft,
+                companyName: '',
+                via: 'PAGE',
+                aiProblem: 'The key was refused (401).',
+              },
+            },
+          }),
+        ),
+      );
+      renderWithData(<AddJobForm />);
+      await userEvent.type(
+        screen.getByRole('textbox', { name: 'Auto-add from a link' }),
+        'https://x.example/1{Enter}',
+      );
+
+      expect(
+        await screen.findByText(/Your AI key didn’t work, so the app read the page without AI/),
+      ).toBeVisible();
+      expect(screen.getByRole('link', { name: 'Check key in Settings' })).toHaveAttribute(
+        'href',
+        '/settings?tab=keys',
+      );
+      expect(screen.getByText(/the company wasn’t found on this page/)).toBeVisible();
+      expect(screen.getByLabelText(/company/i, { selector: 'input' })).toHaveClass('border-dashed');
+      expect(screen.getByLabelText(/job title/i)).toHaveValue('Data Engineer');
+      expect(requests.some((r) => r.operation === 'CreateJob')).toBe(false);
+    });
+
     it('says why a page cannot be read', async () => {
       server.use(
         api.mutation('ReadJobPage', () =>

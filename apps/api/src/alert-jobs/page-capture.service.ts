@@ -1,11 +1,10 @@
-import { BadRequestException, HttpException, Injectable } from '@nestjs/common';
-import { apiError } from '../common/api-error';
+import { HttpException, Injectable } from '@nestjs/common';
 import type { Prisma } from '../generated/prisma/client';
 import { JobSource } from '../generated/prisma/enums';
 import { germanRequirement } from '../insights/german';
 import { JobPageService } from '../job-page/job-page.service';
 import type { JobDraft } from '../job-page/job-posting';
-import { jobFromJsonLd, plainText } from '../job-page/job-posting';
+import { jobFromHints, jobFromJsonLd, plainText } from '../job-page/job-posting';
 import { JobsService } from '../jobs/jobs.service';
 import { visaSponsorship } from '../jobs/visa';
 import { PrismaService } from '../prisma/prisma.service';
@@ -30,7 +29,7 @@ interface Waiting {
   raw: AlertRaw;
 }
 
-type Via = 'JOB_INFO' | 'AI' | 'TEXT';
+type Via = 'JOB_INFO' | 'AI' | 'PAGE' | 'TEXT';
 
 /** The page text as an ad: menus and footers can't be told apart without AI, so it is cut. */
 const MAX_TEXT_AD = 20_000;
@@ -56,25 +55,45 @@ export class PageCaptureService {
     const blocks = input.jsonLd
       .map((block) => `<script type="application/ld+json">${block}</script>`)
       .join('');
-    let draft: JobDraft | null = jobFromJsonLd(blocks, input.url);
-    let via: Via = 'JOB_INFO';
+    const built = jobFromJsonLd(blocks, input.url);
     const waiting = await this.waiting(userId);
-    let target = this.pick(waiting, input, draft);
-
-    if (!draft && (await this.pages.hasAiKey(userId))) {
-      draft = await this.pages.fromText(userId, input.url, input.text);
-      via = 'AI';
-      target ??= this.pick(waiting, input, draft);
+    if (built) {
+      const target = this.pick(waiting, input, built);
+      return target
+        ? this.complete(userId, target, built, input, 'JOB_INFO')
+        : this.add(userId, built, 'JOB_INFO');
     }
-    if (target) return this.complete(userId, target, draft, input, draft ? via : 'TEXT');
-    if (!draft) {
-      throw apiError(
-        BadRequestException,
-        'NO_JOB_INFO',
-        'This page has no built-in job info. Save your AI key in Settings so the app can read it.',
-      );
+    // No job info built in: your AI key reads the text, else the free reading (no AI).
+    const read = await this.pages.fromText(userId, input.url, input.text, () =>
+      jobFromHints(input),
+    );
+    const found = read.draft.title !== '' && read.draft.companyName !== '';
+    const aiProblem = read.aiProblem ?? null;
+    const target =
+      this.pick(waiting, input, null) ?? (found ? this.pick(waiting, input, read.draft) : null);
+    if (target) {
+      const done =
+        read.via === 'AI'
+          ? await this.complete(userId, target, read.draft, input, 'AI')
+          : await this.complete(userId, target, null, input, 'TEXT');
+      done.aiProblem = aiProblem;
+      return done;
     }
-    return this.add(userId, draft, via);
+    if (found) {
+      const added = await this.add(userId, read.draft, read.via);
+      added.aiProblem = aiProblem;
+      return added;
+    }
+    return {
+      jobId: null,
+      title: read.draft.title,
+      company: read.draft.companyName,
+      outcome: 'NEEDS_CHECK',
+      via: read.via,
+      skipped: false,
+      aiProblem,
+      draft: { ...read.draft, via: read.via, aiProblem },
+    };
   }
 
   /** Your email jobs still without their full ad. */

@@ -1,3 +1,4 @@
+import type { JobPageDraft } from './jobPage';
 // TypeScript mirrors of the GraphQL schema (apps/api/schema.gql).
 
 export const WORKPLACES = ['ONSITE', 'HYBRID', 'REMOTE'] as const;
@@ -1568,20 +1569,32 @@ export interface PageCapture {
   title: string;
   text: string;
   jsonLd: string[];
+  /** The page's heading, company and place as the job site shows them (free reading). */
+  heading?: string;
+  company?: string;
+  place?: string;
   /** The email job whose "Get it now" you pressed just before. */
   forJobId?: string;
 }
 
 /** What the "+ Job Hunter" button did with the page. */
 export interface PageCaptureResult {
-  jobId: string;
+  /** Null when the job still needs a check (NEEDS_CHECK). */
+  jobId: string | null;
   title: string;
   company: string;
-  /** COMPLETED: an email job got its full ad. ADDED: a new job. ALREADY: on your list. */
-  outcome: 'COMPLETED' | 'ADDED' | 'ALREADY';
-  /** JOB_INFO: built into the page. AI: your AI key. TEXT: the page text as it is. */
-  via: 'JOB_INFO' | 'AI' | 'TEXT';
+  /**
+   * COMPLETED: an email job got its full ad. ADDED: a new job. ALREADY: on your list.
+   * NEEDS_CHECK: not saved, the title or company wasn't found (see `draft`).
+   */
+  outcome: 'COMPLETED' | 'ADDED' | 'ALREADY' | 'NEEDS_CHECK';
+  /** JOB_INFO: built into the page. AI: your AI key. PAGE: the page itself, no AI. TEXT: the page text as it is. */
+  via: 'JOB_INFO' | 'AI' | 'PAGE' | 'TEXT';
   skipped: boolean;
+  /** Why your AI key failed, when the free reading took over. */
+  aiProblem?: string | null;
+  /** NEEDS_CHECK: what was found, for the form. */
+  draft?: Omit<JobPageDraft, 'aiProblem'> | null;
 }
 
 /** The 8:00 alert summary, beyond its counts. */

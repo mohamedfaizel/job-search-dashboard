@@ -2163,7 +2163,12 @@
       "savedInfo": "„{title}“ gespeichert, aus den eingebauten Job-Infos der Seite.",
       "savedAi": "„{title}“ gespeichert, gelesen mit deinem KI-Schlüssel.",
       "undo": "Rückgängig ({seconds} s)",
-      "open": "Öffnen"
+      "open": "Öffnen",
+      "savedPage": "„{title}“ gespeichert, direkt von der Seite gelesen (kostenlos, ohne KI).",
+      "aiFailed": "Dein KI-Schlüssel hat nicht funktioniert, darum hat die App die Seite ohne KI gelesen.",
+      "checkKey": "Schlüssel in den Einstellungen prüfen",
+      "missingTitle": "Fast fertig: Der Jobtitel stand nicht auf der Seite. Trag ihn ins rote Feld ein und drück Speichern.",
+      "missingCompany": "Fast fertig: Die Firma stand nicht auf der Seite. Trag sie ins rote Feld ein und drück Speichern."
     },
     "form": {
       "heading": "Job von Hand hinzufügen",
@@ -3311,12 +3316,26 @@
     "via": {
       "JOB_INFO": "Aus den eingebauten Job-Infos der Seite gelesen.",
       "AI": "Mit deinem KI-Schlüssel gelesen.",
-      "TEXT": "Der Seitentext ist als Anzeige gespeichert."
+      "TEXT": "Der Seitentext ist als Anzeige gespeichert.",
+      "PAGE": "Direkt von der Seite gelesen (kostenlos, ohne KI)."
     },
     "skipped": "Eine deiner Regeln (Titelwörter oder Deutschniveau) hat ihn nach Ausgeblendet verschoben.",
     "open": "Öffnen",
     "close": "Fenster schließen",
     "byHand": "Stattdessen von Hand hinzufügen",
-    "noPage": "Dieses Fenster öffnet sich über den + Job Hunter-Knopf in deiner Lesezeichenleiste. Richte ihn einmal ein:"
+    "noPage": "Dieses Fenster öffnet sich über den + Job Hunter-Knopf in deiner Lesezeichenleiste. Richte ihn einmal ein:",
+    "undo": "Rückgängig",
+    "undone": "{name} ist wieder von deiner Liste.",
+    "check": {
+      "almost": {
+        "title": "Fast fertig: Der Jobtitel stand nicht auf der Seite. Trag ihn ein und drück Speichern.",
+        "company": "Fast fertig: Die Firma stand nicht auf der Seite. Trag sie ein und drück Speichern."
+      },
+      "typeCompany": "Firma eintragen",
+      "save": "Job speichern",
+      "goldHint": "Gold = für dich ausgefüllt",
+      "saved": "„{title}“ gespeichert.",
+      "open": "Öffnen"
+    }
   }
 }
