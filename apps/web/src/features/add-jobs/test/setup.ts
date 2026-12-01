@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom/vitest';
 import { configure } from '@testing-library/react';
-import { kitRun, requests, resetApiKeys, server, session } from './server';
+import { kitRun, noPoolKey, poolKey, requests, resetApiKeys, server, session } from './server';
 
 // Turbo runs every package's tests at once, so on a busy CI runner a query can take longer than
 // findBy*'s 1 s default. Same setting as the dashboard's tests.
@@ -17,6 +17,7 @@ afterEach(() => {
   requests.length = 0;
   resetApiKeys();
   kitRun.current = null;
+  poolKey.current = noPoolKey();
   session.user = { ...session.user, role: 'ADMIN' };
 });
 afterAll(() => {

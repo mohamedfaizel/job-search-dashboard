@@ -1,4 +1,12 @@
-import type { ApiKey, KitRun, Profile, SavedSearch, SyncRun, User } from '@jobsearch/data';
+import type {
+  ApiKey,
+  KitRun,
+  MyPoolKey,
+  Profile,
+  SavedSearch,
+  SyncRun,
+  User,
+} from '@jobsearch/data';
 import { API_URL } from '@jobsearch/data';
 import { HttpResponse } from 'msw';
 import { graphql } from 'msw/graphql';
@@ -143,6 +151,21 @@ export function resetApiKeys(): void {
 }
 resetApiKeys();
 
+/** Where the fake user's Key pool request stands: none unless a test says otherwise. */
+export const poolKey: { current: MyPoolKey } = { current: noPoolKey() };
+export function noPoolKey(): MyPoolKey {
+  return {
+    state: 'NONE',
+    requestedAt: null,
+    note: null,
+    askAgainAt: null,
+    limit: 500,
+    used: 0,
+    poolEmpty: false,
+    readyAt: null,
+  };
+}
+
 /** The latest apply-kits run the fake API reports. */
 export const kitRun: { current: KitRun | null } = { current: null };
 
@@ -150,6 +173,21 @@ export const server = setupServer(
   api.query('Me', () => HttpResponse.json({ data: { me: session.user } })),
   api.query('MyProfile', () => HttpResponse.json({ data: { myProfile: PROFILE } })),
   api.query('MyApiKeys', () => HttpResponse.json({ data: { myApiKeys: apiKeys } })),
+  api.query('MyPoolKey', () => HttpResponse.json({ data: { myPoolKey: poolKey.current } })),
+  // "Add key" on a greyed-out source saves the key like Settings does.
+  api.mutation('SaveApiKey', ({ variables }) => {
+    requests.push({ operation: 'SaveApiKey', variables });
+    const input = variables['input'] as { kind: ApiKey['kind'] };
+    const key: ApiKey = {
+      kind: input.kind,
+      last4: 'new1',
+      model: null,
+      credits: null,
+      updatedAt: '2026-12-01T10:00:00.000Z',
+    };
+    apiKeys.push(key);
+    return HttpResponse.json({ data: { saveApiKey: key } });
+  }),
   api.query('KitRun', () => HttpResponse.json({ data: { kitRun: kitRun.current } })),
   api.mutation('CreateJob', ({ variables }) => {
     requests.push({ operation: 'CreateJob', variables });

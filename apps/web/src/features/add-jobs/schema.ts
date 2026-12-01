@@ -132,8 +132,8 @@ export function syncFormSchema(t: ErrorText) {
         message: t('wholeNumber', { max }),
       });
   const fields = z.object({
-    source: z.enum(IMPORT_SOURCES),
-    extraSources: z.array(z.enum(IMPORT_SOURCES)),
+    // Every place one run looks, ticked in one list. At least one.
+    sources: z.array(z.enum(IMPORT_SOURCES)).min(1, t('sources')),
     boards: z.string(),
     titles: z.string().refine((v) => splitList(v).length > 0, t('titles')),
     skills: z.string(),
@@ -160,14 +160,14 @@ export function syncFormSchema(t: ErrorText) {
   });
   // Career pages are only asked for when that source is picked.
   return fields.refine(
-    (v) => !pickedSources(v).includes('COMPANY_BOARDS') || splitBoards(v.boards).length > 0,
+    (v) => !v.sources.includes('COMPANY_BOARDS') || splitBoards(v.boards).length > 0,
     { path: ['boards'], message: t('boards') },
   );
 }
 
 export type SyncFormValues = z.infer<ReturnType<typeof syncFormSchema>>;
 
-/** Every place one run looks: the main source first, then "Also look in", each once. */
+/** Every place a saved search or run looks: the main source first, then the others, each once. */
 export function pickedSources(values: {
   source: ImportSource;
   extraSources: ImportSource[];
@@ -175,9 +175,26 @@ export function pickedSources(values: {
   return [...new Set([values.source, ...values.extraSources])];
 }
 
+/**
+ * Which ticked source goes first, as the run's main source. Sources with a key lead, so a saved
+ * search's badge ("JSearch", or none for one that uses credits) still tells the truth.
+ */
+const MAIN_ORDER: readonly ImportSource[] = [
+  'JOBHUNTER',
+  'JSEARCH',
+  'ADZUNA',
+  'ARBEITSAGENTUR',
+  'COMPANY_BOARDS',
+  'ARBEITNOW',
+];
+
+/** The ticked sources, each once, main source first. */
+export function orderSources(sources: readonly ImportSource[]): ImportSource[] {
+  return MAIN_ORDER.filter((source) => sources.includes(source));
+}
+
 export const defaultSyncForm: SyncFormValues = {
-  source: 'JOBHUNTER',
-  extraSources: [],
+  sources: ['JOBHUNTER'],
   boards: '',
   titles: 'frontend',
   skills: 'react',
@@ -206,15 +223,16 @@ export function toSyncJobsInput(values: SyncFormValues): SyncJobsInput {
   const minSalary = values.minSalaryEur.trim();
   // The free sources look at titles, places, job type, remote, skipped titles and age.
   // Fields they ignore are left out, so a value hidden in the form is never sent.
-  const picked = pickedSources(values);
+  const picked = orderSources(values.sources);
+  const source = picked[0] ?? 'JOBHUNTER';
   const extraSources = picked.slice(1);
   const free = !picked.includes('JOBHUNTER');
-  const jsearch = values.source === 'JSEARCH';
+  const jsearch = source === 'JSEARCH';
   // JSearch alone: one page of up to 10 jobs. With other sources the server keeps it to that.
   const jsearchOnly = jsearch && picked.length === 1;
   const boards = splitBoards(values.boards);
   return {
-    ...(values.source !== 'JOBHUNTER' ? { source: values.source } : {}),
+    ...(source !== 'JOBHUNTER' ? { source } : {}),
     ...(extraSources.length ? { extraSources } : {}),
     ...(picked.includes('COMPANY_BOARDS') ? { boards } : {}),
     titles: splitList(values.titles),
@@ -240,8 +258,7 @@ export function toSyncJobsInput(values: SyncFormValues): SyncJobsInput {
 /** A saved search → the import form, so it can be edited, run or saved again. */
 export function savedSearchToForm(search: SavedSearch): SyncFormValues {
   return {
-    source: search.source,
-    extraSources: search.extraSources,
+    sources: orderSources(pickedSources(search)),
     boards: search.boards.join(', '),
     titles: search.titles.join(', '),
     skills: search.skills.join(', '),

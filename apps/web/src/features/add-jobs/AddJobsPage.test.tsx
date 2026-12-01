@@ -64,15 +64,12 @@ describe('App tabs', () => {
     }
   });
 
-  it('lets a regular user add jobs too, with their own token', async () => {
+  it('lets a regular user add jobs too, with no "Open Settings" line on top', async () => {
     session.user = { ...session.user, role: 'USER' };
     renderWithData(<App />);
 
-    expect(await screen.findByText(/use the token in your Settings/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Open Settings' })).toHaveAttribute(
-      'href',
-      '/settings',
-    );
+    expect(await screen.findByRole('checkbox', { name: /^JobsPipe/ })).toBeInTheDocument();
+    expect(screen.queryByText(/use the token in your Settings/)).not.toBeInTheDocument();
     expect(screen.getAllByRole('tab').length).toBeGreaterThan(0);
   });
 });
