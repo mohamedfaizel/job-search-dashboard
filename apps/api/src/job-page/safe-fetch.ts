@@ -1,6 +1,7 @@
 import { lookup as dnsLookup } from 'node:dns';
 import type { LookupAddress } from 'node:dns';
 import { isIP } from 'node:net';
+import type { Dispatcher } from 'undici';
 import { Agent, request } from 'undici';
 import { isBlockedHost } from './job-posting';
 
@@ -106,14 +107,17 @@ export function checkLink(raw: string): URL {
  * final link. It follows up to five redirects (each checked again), stops at 3 MB and 10
  * seconds, and never reaches private addresses or job boards that forbid apps.
  */
-export async function fetchPage(raw: string): Promise<{ html: string; url: string }> {
+export async function fetchPage(
+  raw: string,
+  dispatcher: Dispatcher = agent,
+): Promise<{ html: string; url: string }> {
   let url = checkLink(raw);
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
     let res;
     try {
       res = await request(url, {
         method: 'GET',
-        dispatcher: agent,
+        dispatcher,
         headers: {
           'user-agent': 'Mozilla/5.0 (compatible; JobSearchHunter/1.0; one page on request)',
           accept: 'text/html,application/xhtml+xml',

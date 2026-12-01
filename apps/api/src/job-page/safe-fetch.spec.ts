@@ -1,5 +1,6 @@
+import { MockAgent } from 'undici';
 import { describe, expect, it } from 'vitest';
-import { checkLink, isPrivateAddress, PageError } from './safe-fetch';
+import { checkLink, fetchPage, isPrivateAddress, PageError } from './safe-fetch';
 
 const problem = (fn: () => unknown) => {
   try {
@@ -45,5 +46,59 @@ describe('checkLink', () => {
     expect(problem(() => checkLink('http://[::1]/'))).toBe('BAD_LINK');
     expect(problem(() => checkLink('not a link'))).toBe('BAD_LINK');
     expect(problem(() => checkLink('https://www.linkedin.com/jobs/view/1'))).toBe('BLOCKED_SITE');
+  });
+});
+
+describe('fetchPage', () => {
+  const pool = () => {
+    const mock = new MockAgent();
+    mock.disableNetConnect();
+    return mock;
+  };
+
+  it('reads an HTML page, following a checked redirect', async () => {
+    const mock = pool();
+    const site = mock.get('https://jobs.example.com');
+    site.intercept({ path: '/old' }).reply(301, '', { headers: { location: '/job/1' } });
+    site
+      .intercept({ path: '/job/1' })
+      .reply(200, '<html>job</html>', { headers: { 'content-type': 'text/html; charset=utf-8' } });
+    await expect(fetchPage('https://jobs.example.com/old', mock)).resolves.toEqual({
+      html: '<html>job</html>',
+      url: 'https://jobs.example.com/job/1',
+    });
+  });
+
+  it('stops at redirects to blocked boards, errors and files that are not pages', async () => {
+    const mock = pool();
+    const site = mock.get('https://jobs.example.com');
+    site
+      .intercept({ path: '/to-linkedin' })
+      .reply(302, '', { headers: { location: 'https://www.linkedin.com/jobs/view/1' } });
+    site.intercept({ path: '/gone' }).reply(404, 'no');
+    site
+      .intercept({ path: '/file.pdf' })
+      .reply(200, '%PDF', { headers: { 'content-type': 'application/pdf' } });
+    site.intercept({ path: '/no-location' }).reply(302, '');
+    const problem = async (path: string) => {
+      try {
+        await fetchPage(`https://jobs.example.com${path}`, mock);
+      } catch (error) {
+        return error instanceof PageError ? error.problem : 'other';
+      }
+      return null;
+    };
+    expect(await problem('/to-linkedin')).toBe('BLOCKED_SITE');
+    expect(await problem('/gone')).toBe('PAGE_UNREACHABLE');
+    expect(await problem('/file.pdf')).toBe('NOT_A_PAGE');
+    expect(await problem('/no-location')).toBe('PAGE_UNREACHABLE');
+    expect(await problem('/not-set-up')).toBe('PAGE_UNREACHABLE');
+  });
+
+  it('never connects to a name that points inside the machine', async () => {
+    // "localtest.me" style names resolve to 127.0.0.1; "localhost." with a dot skips our name check.
+    await expect(fetchPage('http://localhost./')).rejects.toMatchObject({
+      problem: 'PAGE_UNREACHABLE',
+    });
   });
 });
