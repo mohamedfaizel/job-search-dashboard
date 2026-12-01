@@ -2,6 +2,7 @@ import type { JobPageDraft } from '@jobsearch/data';
 import { getErrorCode, useReadJobPage } from '@jobsearch/data';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { ClaudeChromePrompt } from '../../../components/ClaudeChromePrompt';
 import { InfoTip } from '../../../components/InfoTip';
 import { JobHunterButton } from '../../../components/JobHunterButton';
 import { useErrorText } from '../../../i18n/useErrorText';
@@ -39,11 +40,14 @@ export function AutoAddBox({
   const errorText = useErrorText();
   const read = useReadJobPage();
   const [link, setLink] = useState('');
+  // The link a blocked site refused, for the Claude in Chrome prompt.
+  const [blockedLink, setBlockedLink] = useState('');
   const [saveSelf, setSaveSelf] = useState(readSaveSelf);
 
   const go = async () => {
     const url = link.trim();
     if (!url || read.isPending) return;
+    setBlockedLink(url);
     const draft = await read.mutateAsync(url).catch(() => null);
     if (!draft) return;
     setLink('');
@@ -108,7 +112,12 @@ export function AutoAddBox({
           {errorText(read.error)}
         </p>
       )}
-      {getErrorCode(read.error)?.code === 'BLOCKED_SITE' && <JobHunterButton />}
+      {getErrorCode(read.error)?.code === 'BLOCKED_SITE' && (
+        <div className="space-y-2">
+          <JobHunterButton />
+          <ClaudeChromePrompt jobs={[{ url: blockedLink }]} />
+        </div>
+      )}
     </div>
   );
 }

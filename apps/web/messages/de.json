@@ -2199,7 +2199,8 @@
       "description": "Beschreibung",
       "saving": "Wird gespeichert…",
       "save": "Job speichern",
-      "clear": "Leeren"
+      "clear": "Leeren",
+      "forEmailJob": "Dieses Formular gehört zu einem deiner E-Mail-Jobs: Speichern fügt diesem Job die ganze Anzeige hinzu."
     },
     "country": {
       "worldwide": "Weltweit (jedes Land)",
@@ -3340,5 +3341,18 @@
       "saved": "„{title}“ gespeichert.",
       "open": "Öffnen"
     }
+  },
+  "ChromePrompt": {
+    "button": "Prompt für Claude in Chrome kopieren",
+    "buttonAll": "Prompt für Claude in Chrome kopieren (alle {count})",
+    "tip": "Kopiert einen Prompt für die Claude-Erweiterung in Chrome. Sie öffnet jede Anzeige, liest sie und speichert sie hier. Das nutzt deinen Claude-Plan, keinen KI-Schlüssel. Etwa 1 bis 2 Minuten pro Job. + Job Hunter ist kostenlos und sofort.",
+    "copied": "Kopiert. Öffne Claude in Chrome (das Claude-Symbol in deiner Symbolleiste) und füge ihn dort ein (Strg+V).",
+    "blocked": "Dein Browser hat das Kopieren nicht erlaubt. Markiere den Prompt unten und kopiere ihn selbst.",
+    "show": "Prompt ansehen",
+    "intro": "Für jeden Job unten: Öffne den Link zur Anzeige in einem neuen Tab und lies die Anzeige. Öffne dann seinen Hinzufügen-Link, fülle „{title}“, „{company}“, „{city}“, „{workplace}“, „{url}“ (den Link zur Anzeige) und „{description}“ (den ganzen Anzeigentext) aus und drück „{save}“. Wenn die App sagt, dass der Job schon auf der Liste ist, mach mit dem nächsten weiter.",
+    "never": "Bewirb dich nie, melde dich nie an und schick nie etwas an die Firma.",
+    "line": "{n}. {title} · {company}\n   Anzeige: {url}\n   Hinzufügen: {add}",
+    "lineLink": "{n}. Anzeige: {url}\n   Hinzufügen: {add}",
+    "about": "Über Claude in Chrome"
   }
 }

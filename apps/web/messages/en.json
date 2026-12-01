@@ -2199,7 +2199,8 @@
       "description": "Description",
       "saving": "Saving…",
       "save": "Save job",
-      "clear": "Clear"
+      "clear": "Clear",
+      "forEmailJob": "This form is for one of your email jobs: Save adds the full ad to that job."
     },
     "country": {
       "worldwide": "Worldwide (any country)",
@@ -3340,5 +3341,18 @@
       "saved": "Saved “{title}”.",
       "open": "Open it"
     }
+  },
+  "ChromePrompt": {
+    "button": "Copy prompt for Claude in Chrome",
+    "buttonAll": "Copy prompt for Claude in Chrome (all {count})",
+    "tip": "Copies a prompt for the Claude extension in Chrome. It opens each job ad, reads it and saves it here. It uses your Claude plan, not an AI key. About 1 to 2 minutes per job. + Job Hunter is free and instant.",
+    "copied": "Copied. Open Claude in Chrome (the Claude icon in your toolbar) and paste it there (Ctrl+V).",
+    "blocked": "Your browser didn’t allow copying. Select the prompt below and copy it yourself.",
+    "show": "See the prompt",
+    "intro": "For each job below: open its job ad link in a new tab and read the ad. Then open its Add link, fill “{title}”, “{company}”, “{city}”, “{workplace}”, “{url}” (the job ad link) and “{description}” (the full ad text), and press “{save}”. If the app says the job is already on the list, go to the next one.",
+    "never": "Never apply, never sign in, never send anything to the company.",
+    "line": "{n}. {title} · {company}\n   Job ad: {url}\n   Add: {add}",
+    "lineLink": "{n}. Job ad: {url}\n   Add: {add}",
+    "about": "About Claude in Chrome"
   }
 }

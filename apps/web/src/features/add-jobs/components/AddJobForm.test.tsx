@@ -243,6 +243,48 @@ describe('AddJobForm', () => {
       expect(await screen.findByRole('alert')).toHaveTextContent(
         "This job site doesn't allow apps to read its pages.",
       );
+      expect(
+        screen.getByRole('button', { name: 'Copy prompt for Claude in Chrome' }),
+      ).toBeVisible();
     });
+  });
+
+  it('gives an email job its full ad when opened for it', async () => {
+    server.use(
+      api.mutation('AddJobFromPage', ({ variables }) => {
+        requests.push({ operation: 'AddJobFromPage', variables });
+        return HttpResponse.json({
+          data: {
+            addJobFromPage: {
+              jobId: 'job-7',
+              title: 'Data Engineer',
+              company: 'Zalando SE',
+              outcome: 'COMPLETED',
+              via: 'TEXT',
+              skipped: false,
+            },
+          },
+        });
+      }),
+    );
+    renderWithData(<AddJobForm forJobId="job-7" />);
+    expect(screen.getByRole('note')).toHaveTextContent('Save adds the full ad to that job');
+    expect(screen.queryByRole('textbox', { name: 'Auto-add from a link' })).toBeNull();
+    await userEvent.type(screen.getByLabelText(/job title/i), 'Data Engineer');
+    await userEvent.type(screen.getByLabelText(/company/i, { selector: 'input' }), 'Zalando SE');
+    await userEvent.type(screen.getByLabelText(/link to the posting/i), 'https://x.example/1');
+    await userEvent.click(screen.getByRole('button', { name: 'Save job' }));
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Data Engineer · Zalando SE');
+    expect(requests.find((r) => r.operation === 'AddJobFromPage')?.variables).toEqual({
+      input: {
+        url: 'https://x.example/1',
+        title: 'Data Engineer',
+        text: 'Data Engineer\nZalando SE',
+        jsonLd: [],
+        forJobId: 'job-7',
+      },
+    });
+    expect(requests.some((r) => r.operation === 'CreateJob')).toBe(false);
   });
 });

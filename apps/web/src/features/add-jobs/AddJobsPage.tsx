@@ -14,6 +14,17 @@ import { Tabs } from './components/Tabs';
 type TabId = 'import' | 'manual';
 
 /**
+ * "?tab=manual" opens Add a job by hand; "?for=<id>" also saves the form as the full ad of that
+ * email job (the Claude in Chrome prompt links here).
+ */
+function addParams(): { manual: boolean; forJobId: string | null } {
+  if (typeof window === 'undefined') return { manual: false, forJobId: null };
+  const params = new URLSearchParams(window.location.search);
+  const forJobId = params.get('for');
+  return { manual: params.get('tab') === 'manual' || forJobId !== null, forJobId };
+}
+
+/**
  * Add jobs: imports (with your saved searches beside the form) and adding a job by hand. Anyone
  * can add jobs. Keys for the sources that need one are added right in the Job Market list.
  */
@@ -34,7 +45,8 @@ export function AddJobsPage() {
 
 function AddJobs() {
   const t = useTranslations('AddJobs');
-  const [tab, setTab] = useState<TabId>('import');
+  const [opened] = useState(addParams);
+  const [tab, setTab] = useState<TabId>(opened.manual ? 'manual' : 'import');
   // "Edit" on a saved search puts it into the import form. The key remounts the form with it.
   const [loaded, setLoaded] = useState<SavedSearch | null>(null);
   const [formKey, setFormKey] = useState(0);
@@ -81,7 +93,7 @@ function AddJobs() {
             short: t('tabs.manualShort'),
             panel: (
               <div className="space-y-6">
-                <AddJobForm />
+                <AddJobForm forJobId={opened.forJobId} />
                 <ImportHistory />
               </div>
             ),

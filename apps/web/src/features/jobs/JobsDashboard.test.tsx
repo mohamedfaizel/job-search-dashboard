@@ -949,7 +949,9 @@ describe('JobsDashboard', () => {
     expect(JSON.parse(localStorage.getItem('jobsearch.getItNow') ?? '{}')).toMatchObject({
       jobId: 'job-0',
     });
-    expect(within(panel).queryByRole('button', { name: /Copy prompt/ })).not.toBeInTheDocument();
+    expect(
+      within(panel).getByRole('button', { name: 'Copy prompt for Claude in Chrome (all 10)' }),
+    ).toBeVisible();
   });
 
   it('suggests watching a company that came up in 3 alerts', async () => {

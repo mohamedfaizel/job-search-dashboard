@@ -219,9 +219,9 @@ const SITE_WORDS =
 
 const clean = (v: string | null | undefined): string => (v ?? '').replace(/\s+/g, ' ').trim();
 
-/** A tab title cut at " | ", without the job site's name at its end. */
+/** A tab title (spaces already collapsed) cut at " | ", without the job site's name at its end. */
 function tabParts(title: string): string[] {
-  const parts = title.split(/\s+[|–—·]\s+/).filter(Boolean);
+  const parts = title.split(/ [|–—·] /).filter(Boolean);
   const last = parts.at(-1) ?? '';
   const site = SITE_WORDS.test(last) || /\.[a-z]{2,3}$/i.test(last) || parts.length >= 3;
   return parts.length > 1 && site ? parts.slice(0, -1) : parts;
@@ -248,7 +248,7 @@ export function readTabTitle(raw: string): FromTitle {
   if (hiring) return { company: hiring[1] ?? '', title: hiring[2] ?? '', place: hiring[3] ?? '' };
   const at = /^(.+?) (?:bei|at|@) (.+?)(?: in (.+))?$/i.exec(title);
   if (at) return { title: at[1] ?? '', company: at[2] ?? '', place: at[3] ?? '' };
-  const dashed = title.split(/\s+-\s+/).filter((part) => !SITE_WORDS.test(part));
+  const dashed = title.split(/ - /).filter((part) => !SITE_WORDS.test(part));
   if (dashed.length >= 2) {
     return { title: dashed[0] ?? '', company: dashed[1] ?? '', place: dashed[2] ?? '' };
   }
