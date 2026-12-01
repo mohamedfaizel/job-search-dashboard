@@ -150,5 +150,15 @@
       "go": "Delete for good",
       "deleting": "Deleting…"
     }
+  },
+  "Share": {
+    "title": "Add a job",
+    "noLink": "No job link in what you shared.",
+    "reading": "Reading the job ad…",
+    "saved": "Saved “{title}” at {company}.",
+    "undone": "Taken off your list again.",
+    "open": "Open job",
+    "undo": "Undo",
+    "done": "Done"
   }
 }
