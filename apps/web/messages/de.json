@@ -345,13 +345,16 @@
         "pick": "Deine KI",
         "ANTHROPIC": "Claude",
         "OPENAI": "OpenAI (ChatGPT)",
+        "GEMINI": "Gemini (kostenloser Schlüssel)",
         "keyName": {
           "ANTHROPIC": "Claude-API-Schlüssel",
-          "OPENAI": "OpenAI-API-Schlüssel"
+          "OPENAI": "OpenAI-API-Schlüssel",
+          "GEMINI": "Gemini-API-Schlüssel"
         },
         "hint": {
           "ANTHROPIC": "Erstelle einen auf console.anthropic.com (Settings > API keys).",
-          "OPENAI": "Erstelle einen auf platform.openai.com (API keys)."
+          "OPENAI": "Erstelle einen auf platform.openai.com (API keys).",
+          "GEMINI": "Kostenlos: Öffne aistudio.google.com, melde dich mit Google an, klicke auf „Get API key“ und füge ihn hier ein. Keine Karte nötig; es gibt Tageslimits, und Google kann im kostenlosen Tarif deine Eingaben zur Verbesserung seiner Produkte nutzen."
         },
         "testHint": "Testen listet die Modelle des Anbieters auf: kostenlos, und es prüft, ob dein Modell existiert.",
         "paste": "Füge deinen API-Schlüssel ein",
@@ -1325,7 +1328,7 @@
       "keyButton": "Mit meinem Key schreiben",
       "keyWriting": "Schreibt…",
       "keyAbout": "Über Mit meinem Key schreiben",
-      "keyHint": "Schreibt jetzt die Kits aller wartenden Jobs, mit deinem eigenen Claude- oder OpenAI-Key aus den Einstellungen. Das kostet API-Geld, etwa 4 bis 6 Cent pro Kit. Prompt kopieren und in den Chat einfügen ist kostenlos.",
+      "keyHint": "Schreibt jetzt die Kits aller wartenden Jobs, mit deinem eigenen Claude-, OpenAI- oder Gemini-Key aus den Einstellungen. Das kostet API-Geld, etwa 4 bis 6 Cent pro Kit. Prompt kopieren und in den Chat einfügen ist kostenlos.",
       "keySettings": "Kit-Einstellungen",
       "keyWrites": "Claude schreibt",
       "partResume": "Lebenslauf",
@@ -1334,7 +1337,7 @@
       "keyMaster": "Meinen Master-Lebenslauf nutzen, wenn er schon {score}% erreicht",
       "keyMasterAbout": "Über den Master-Lebenslauf",
       "keyMasterHint": "Erreicht dein Master-Lebenslauf diesen kostenlosen Kit-Score schon, schreibt Claude nur Anschreiben und Formularantworten. Spart etwa die Hälfte.",
-      "keyNoKey": "Noch kein Claude- oder OpenAI-Key gespeichert.",
+      "keyNoKey": "Noch kein Claude-, OpenAI- oder Gemini-Key gespeichert.",
       "keyAddKey": "In den Einstellungen hinzufügen, oder den Prompt kostenlos kopieren.",
       "keyProgress": "Schreibe Kit {done} von {total}… Etwa eine Minute pro Kit. Du kannst das Fenster schließen: die 🔔 sagt dir, wenn es fertig ist.",
       "keyDone": "{count, plural, one {# Kit geschrieben} other {# Kits geschrieben}}",
@@ -2006,7 +2009,7 @@
         "notSetUp": "Resume-Matcher ist ausgeschaltet: setze RESUME_MATCHER_URL in .env.",
         "notRunning": "Resume-Matcher läuft nicht: starte ihn mit pnpm rm:up.",
         "keyFailed": "Dein KI-Schlüssel fehlt, ist abgelaufen oder hat kein Guthaben mehr.",
-        "noKey": "Du hast noch keinen KI-Schlüssel: füge deinen Claude- oder OpenAI-Schlüssel in den Einstellungen hinzu.",
+        "noKey": "Du hast noch keinen KI-Schlüssel: füge deinen Claude-, OpenAI- oder Gemini-Schlüssel in den Einstellungen hinzu.",
         "unavailable": "Resume-Matcher ist gerade nicht verfügbar. Bitte versuche es später noch einmal."
       },
       "chatHint": "KI-Chat: du fügst einen Prompt in Claude, ChatGPT oder einen anderen KI-Chat ein",
@@ -2413,7 +2416,7 @@
       "kitsHint": "Direkt nach jedem Lauf: Lebenslauf, Anschreiben und Formularantworten, mit deinem eigenen KI-Schlüssel. Etwa 1 bis 5 Cent pro Kit, höchstens {max} pro Tag (die Zahl oben).",
       "kitsTarget": "Ziel-Score",
       "kitsTargetHint": "Darunter bekommt die KI ein oder zwei weitere Versuche und ergänzt nur Kenntnisse, die du wirklich hast. Sie erfindet nie etwas, darum bleiben manche Kits darunter.",
-      "kitsNoKey": "Braucht deinen Claude- oder OpenAI-Schlüssel.",
+      "kitsNoKey": "Braucht deinen Claude-, OpenAI- oder Gemini-Schlüssel.",
       "kitsAddKey": "Schlüssel eintragen",
       "kitsWriting": "Schreibe Kit {done} von {total}… Etwa eine Minute pro Kit. Die 🔔 sagt dir, wenn sie fertig sind.",
       "cancelAutopilot": "Abbrechen",
@@ -2620,7 +2623,7 @@
     "JOBHUNTER_NO_CREDITS": "Dein JobsPipe-Konto hat keine Credits mehr.",
     "SOURCE_DOWN": "{source} antwortet gerade nicht. Versuche es in ein paar Minuten erneut.",
     "JOB_ALREADY_LISTED": "Dieser Job ist schon in deiner Liste: {title} bei {company}.",
-    "AI_KEY_MISSING": "Füge zuerst deinen Claude- oder OpenAI-API-Schlüssel unter Einstellungen › API-Schlüssel hinzu.",
+    "AI_KEY_MISSING": "Füge zuerst deinen Claude-, OpenAI- oder Gemini-API-Schlüssel unter Einstellungen › API-Schlüssel hinzu.",
     "API_KEY_NOT_FOUND": "Speichere zuerst den Schlüssel.",
     "RESUME_BUILD_INVALID": "Dieser Lebenslauf konnte nicht gespeichert werden. Lade die Seite neu und versuch es erneut.",
     "RESUME_REPLY_EMPTY": "Füge zuerst die Antwort des KI-Chats ein.",
@@ -2657,7 +2660,7 @@
     "BLOCKED_SITE": "Diese Jobbörse erlaubt Apps nicht, ihre Seiten zu lesen. Öffne die Anzeige und drücke + Job Hunter in deinem Browser.",
     "PAGE_UNREACHABLE": "Die Seite ließ sich nicht öffnen. Prüfe den Link oder trage den Job von Hand ein.",
     "NOT_A_PAGE": "Der Link ist keine Webseite (zum Beispiel ein PDF).",
-    "NO_JOB_INFO": "Diese Seite hat keine eingebauten Job-Infos. Speichere deinen Claude- oder OpenAI-Schlüssel unter Einstellungen › API-Schlüssel, damit die App sie lesen kann.",
+    "NO_JOB_INFO": "Diese Seite hat keine eingebauten Job-Infos. Speichere deinen Claude-, OpenAI- oder Gemini-Schlüssel unter Einstellungen › API-Schlüssel, damit die App sie lesen kann.",
     "NO_JOB_FOUND": "Auf dieser Seite wurde keine Stellenanzeige gefunden.",
     "TOO_MANY_PAGES": "Zu viele Links in dieser Stunde. Versuch es später noch einmal.",
     "NOT_ADDED_BY_HAND": "Nur Jobs, die du selbst hinzugefügt hast, lassen sich rückgängig machen.",
@@ -2712,7 +2715,7 @@
     "kitsBelowTarget": "{count, plural, one {# Kit blieb} other {# Kits blieben}} unter deinem Ziel von {target} %: Der Job verlangt Kenntnisse, die du nicht hast.",
     "kitsFailedSome": "{count, plural, one {# Kit konnte} other {# Kits konnten}} nicht geschrieben werden. Sie bleiben auf deiner Bewerbungsliste, dort schreibt ein Prompt sie.",
     "kitsReason": {
-      "NO_KEY": "Trag deinen Claude- oder OpenAI-Schlüssel unter Einstellungen › API-Schlüssel ein.",
+      "NO_KEY": "Trag deinen Claude-, OpenAI- oder Gemini-Schlüssel unter Einstellungen › API-Schlüssel ein.",
       "KEY_REFUSED": "Dein KI-Schlüssel wurde abgelehnt. Prüf ihn unter Einstellungen › API-Schlüssel.",
       "NO_RESUME": "Füge zuerst deinen Lebenslauf in Mein Profil hinzu.",
       "NONE_WRITTEN": "Der KI-Anbieter hat nicht geantwortet. Die Jobs bleiben auf deiner Bewerbungsliste, dort schreibt ein Prompt sie."
@@ -2777,7 +2780,7 @@
     },
     "ai": {
       "title": "2. Dein KI-Schlüssel (optional)",
-      "intro": "Wähle Claude oder OpenAI und füge den Schlüssel ein. Er wird für den KI-Score, die fertigen Bewerbungspakete vom Autopilot und „Mit meinem Key schreiben“ genutzt. Du zahlst deine KI-Kosten selbst, die Glocke zeigt sie an.",
+      "intro": "Wähle Claude, OpenAI oder Gemini und füge den Schlüssel ein. Er wird für den KI-Score, die fertigen Bewerbungspakete vom Autopilot und „Mit meinem Key schreiben“ genutzt. Du zahlst deine KI-Kosten selbst, die Glocke zeigt sie an.",
       "noKey": "Kein Schlüssel? Die Kopieren-und-Öffnen-Buttons funktionieren im KI-Chat trotzdem, ohne Kosten."
     },
     "resume": {
@@ -3158,7 +3161,7 @@
       "t1Title": "Nur Sie sehen Ihre Jobs",
       "t1": "Jobs, Lebenslauf und Board sind privat. Admins sehen nur Zahlen.",
       "t2Title": "Ihr eigener KI-Schlüssel",
-      "t2": "Claude- oder OpenAI-Schlüssel eintragen. Sie zahlen direkt beim Anbieter, und die Glocke zeigt, was jedes Paket gekostet hat.",
+      "t2": "Claude-, OpenAI- oder Gemini-Schlüssel eintragen. Sie zahlen direkt beim Anbieter, und die Glocke zeigt, was jedes Paket gekostet hat.",
       "t3Title": "Deutsch und Englisch",
       "t3": "Die ganze App mit einem Tipp umstellen. Lebensläufe in beiden Sprachen.",
       "t4Title": "Auch auf dem Handy",
@@ -3205,7 +3208,7 @@
             "items": {
               "1": "Dein Konto: deine E-Mail-Adresse, dein Name und dein Passwort. Das Passwort wird nur als Hash (Argon2) gespeichert, niemand kann es lesen.",
               "2": "Was du hinzufügst: Lebenslauf und Profil, importierte oder gespeicherte Jobs, Tracker und Bewerbungen, gespeicherte Suchen, gespeicherte Antworten, Storys, Notizen zu Vorstellungsgesprächen und deine Nachrichten an den Entwickler.",
-              "3": "Deine Schlüssel: dein eigener Claude- oder OpenAI-Schlüssel und dein JobsPipe-Token. Sie werden verschlüsselt gespeichert (AES-256-GCM) und nur für deine eigenen Anfragen genutzt.",
+              "3": "Deine Schlüssel: dein eigener Claude-, OpenAI- oder Gemini-Schlüssel und dein JobsPipe-Token. Sie werden verschlüsselt gespeichert (AES-256-GCM) und nur für deine eigenen Anfragen genutzt.",
               "4": "Jedes Konto ist getrennt. Andere Nutzer sehen deine Daten nie."
             }
           },

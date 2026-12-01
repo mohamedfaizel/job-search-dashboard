@@ -262,7 +262,7 @@ describe('SavedSearches', () => {
     await openMore();
     await userEvent.click(card.getByRole('switch', { name: 'Autopilot' }));
 
-    expect(await card.findByText('Needs your Claude or OpenAI key.')).toBeInTheDocument();
+    expect(await card.findByText('Needs your Claude, OpenAI or Gemini key.')).toBeInTheDocument();
     expect(card.getByLabelText('Write apply kits for the jobs it queues')).toBeDisabled();
     expect(card.getByRole('link', { name: 'Add your key' })).toHaveAttribute(
       'href',

@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
 import { useErrorText } from '../../../i18n/useErrorText';
-import { useAiChat } from '../../../lib/ai-chat';
+import { AI_KEY_KINDS, useAiChat } from '../../../lib/ai-chat';
 import { lineDiff } from '../docOps';
 import { TickIcon, XIcon } from './icons';
 import { FIELD, SMALL_BUTTON } from './ui';
@@ -56,7 +56,7 @@ export function ImproveFlow<T>({ title, hint, getPrompt, run, onKeep, onClose }:
   const [suggestion, setSuggestion] = useState<Suggestion<T> | null>(null);
   const fieldId = useId();
   const replyId = useId();
-  const hasKey = (keys.data ?? []).some((k) => k.kind === 'ANTHROPIC' || k.kind === 'OPENAI');
+  const hasKey = (keys.data ?? []).some((k) => AI_KEY_KINDS.includes(k.kind));
 
   const ask = (pasted: string | null) => {
     setPending(pasted === null ? 'key' : 'reply');

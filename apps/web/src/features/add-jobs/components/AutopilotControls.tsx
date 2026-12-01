@@ -14,6 +14,7 @@ import { Hint } from '../../../components/Hint';
 import { InfoTip } from '../../../components/InfoTip';
 import { TipButton } from '../../../components/TipButton';
 import { useErrorText } from '../../../i18n/useErrorText';
+import { AI_KEY_KINDS } from '../../../lib/ai-chat';
 import { jsearchPausedUntil, useDay } from '../format';
 
 /**
@@ -380,7 +381,7 @@ function KitsBox({
   const format = useFormatter();
   const keys = useMyApiKeys();
   const run = useKitRun();
-  const hasKey = (keys.data ?? []).some((k) => k.kind === 'ANTHROPIC' || k.kind === 'OPENAI');
+  const hasKey = (keys.data ?? []).some((k) => AI_KEY_KINDS.includes(k.kind));
   // Until the keys are loaded, don't grey it out.
   const noKey = keys.isSuccess && !hasKey;
   const writing = run.data?.running ? run.data : null;

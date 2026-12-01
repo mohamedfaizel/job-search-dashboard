@@ -345,13 +345,16 @@
         "pick": "Your AI",
         "ANTHROPIC": "Claude",
         "OPENAI": "OpenAI (ChatGPT)",
+        "GEMINI": "Gemini (free key)",
         "keyName": {
           "ANTHROPIC": "Claude API key",
-          "OPENAI": "OpenAI API key"
+          "OPENAI": "OpenAI API key",
+          "GEMINI": "Gemini API key"
         },
         "hint": {
           "ANTHROPIC": "Create one at console.anthropic.com (Settings > API keys).",
-          "OPENAI": "Create one at platform.openai.com (API keys)."
+          "OPENAI": "Create one at platform.openai.com (API keys).",
+          "GEMINI": "Free: open aistudio.google.com, sign in with Google, click \"Get API key\" and paste it here. No card needed; daily limits apply, and Google may use what you send on the free plan to improve its products."
         },
         "testHint": "Test lists the provider's models: free, and it checks that your model exists.",
         "paste": "Paste your API key",
@@ -1325,7 +1328,7 @@
       "keyButton": "Write with my key",
       "keyWriting": "Writing…",
       "keyAbout": "About Write with my key",
-      "keyHint": "Writes the kits of all waiting jobs now, with your own Claude or OpenAI key from Settings. This costs API money, about 4 to 6 cents a kit. Copy prompt and paste into the chat is free.",
+      "keyHint": "Writes the kits of all waiting jobs now, with your own Claude, OpenAI or Gemini key from Settings. This costs API money, about 4 to 6 cents a kit. Copy prompt and paste into the chat is free.",
       "keySettings": "Kit settings",
       "keyWrites": "Claude writes",
       "partResume": "Resume",
@@ -1334,7 +1337,7 @@
       "keyMaster": "Use my master resume when it already scores {score}%",
       "keyMasterAbout": "About the master resume",
       "keyMasterHint": "If your master resume already gets this free Kit score for a job, Claude writes only the cover letter and form answers. Saves about half.",
-      "keyNoKey": "No Claude or OpenAI key saved yet.",
+      "keyNoKey": "No Claude, OpenAI or Gemini key saved yet.",
       "keyAddKey": "Add one in Settings, or use the copy prompt for free.",
       "keyProgress": "Writing kit {done} of {total}… About a minute each. You can close this window: the 🔔 tells you when it is done.",
       "keyDone": "{count, plural, one {# kit written} other {# kits written}}",
@@ -2006,7 +2009,7 @@
         "notSetUp": "Resume-Matcher is switched off: set RESUME_MATCHER_URL in .env.",
         "notRunning": "Resume-Matcher is not running: start it with pnpm rm:up.",
         "keyFailed": "Your AI key is missing, expired or out of credits.",
-        "noKey": "You have no AI key yet: add your Claude or OpenAI key in Settings.",
+        "noKey": "You have no AI key yet: add your Claude, OpenAI or Gemini key in Settings.",
         "unavailable": "Resume-Matcher is not available right now. Please try again later."
       },
       "chatHint": "AI chat: you paste a prompt into Claude, ChatGPT or any AI chat",
@@ -2413,7 +2416,7 @@
       "kitsHint": "Right after each run: resume, cover letter and form answers, with your own AI key. About 1 to 5 cents each, at most {max} a day (the number above).",
       "kitsTarget": "Target score",
       "kitsTargetHint": "Below it, the AI gets one or two more tries, adding only skills you really have. It never makes skills up, so some kits stay lower.",
-      "kitsNoKey": "Needs your Claude or OpenAI key.",
+      "kitsNoKey": "Needs your Claude, OpenAI or Gemini key.",
       "kitsAddKey": "Add your key",
       "kitsWriting": "Writing kit {done} of {total}… About a minute each. The 🔔 tells you when they are ready.",
       "cancelAutopilot": "Cancel",
@@ -2620,7 +2623,7 @@
     "JOBHUNTER_NO_CREDITS": "Your JobsPipe account has no credits left.",
     "SOURCE_DOWN": "{source} isn’t answering right now. Try again in a few minutes.",
     "JOB_ALREADY_LISTED": "This job is already on your list: {title} at {company}.",
-    "AI_KEY_MISSING": "Add your Claude or OpenAI API key in Settings › API keys first.",
+    "AI_KEY_MISSING": "Add your Claude, OpenAI or Gemini API key in Settings › API keys first.",
     "API_KEY_NOT_FOUND": "Save the key first.",
     "RESUME_BUILD_INVALID": "This resume could not be saved. Reload the page and try again.",
     "RESUME_REPLY_EMPTY": "Paste the AI chat’s reply first.",
@@ -2657,7 +2660,7 @@
     "BLOCKED_SITE": "This job site doesn't allow apps to read its pages. Open the ad and press + Job Hunter in your browser.",
     "PAGE_UNREACHABLE": "The page could not be opened. Check the link, or add the job by hand.",
     "NOT_A_PAGE": "The link is not a web page (for example a PDF).",
-    "NO_JOB_INFO": "This page has no built-in job info. Save your Claude or OpenAI key in Settings › API keys so the app can read it.",
+    "NO_JOB_INFO": "This page has no built-in job info. Save your Claude, OpenAI or Gemini key in Settings › API keys so the app can read it.",
     "NO_JOB_FOUND": "No job ad found on this page.",
     "TOO_MANY_PAGES": "Too many links this hour. Try again later.",
     "NOT_ADDED_BY_HAND": "Only jobs you added yourself can be undone.",
@@ -2712,7 +2715,7 @@
     "kitsBelowTarget": "{count, plural, one {# kit stayed} other {# kits stayed}} below your {target}% target: the job asks for skills you don’t have.",
     "kitsFailedSome": "{count, plural, one {# kit} other {# kits}} could not be written. They stay in your Apply queue, where one prompt writes them.",
     "kitsReason": {
-      "NO_KEY": "Add your Claude or OpenAI key in Settings › API keys.",
+      "NO_KEY": "Add your Claude, OpenAI or Gemini key in Settings › API keys.",
       "KEY_REFUSED": "Your AI key was refused. Check it in Settings › API keys.",
       "NO_RESUME": "Add your resume in My profile first.",
       "NONE_WRITTEN": "The AI provider did not answer. The jobs stay in your Apply queue, where one prompt writes them."
@@ -2777,7 +2780,7 @@
     },
     "ai": {
       "title": "2. Your AI key (optional)",
-      "intro": "Pick Claude or OpenAI and paste its key. It is used for the AI score, the ready apply kits from Autopilot and \"Write with my key\". You pay your own AI costs, and the bell shows the cost.",
+      "intro": "Pick Claude, OpenAI or Gemini and paste its key. It is used for the AI score, the ready apply kits from Autopilot and \"Write with my key\". You pay your own AI costs, and the bell shows the cost.",
       "noKey": "No key? The copy-and-open buttons still work in the AI chat, at no cost."
     },
     "resume": {
@@ -3158,7 +3161,7 @@
       "t1Title": "Only you see your jobs",
       "t1": "Your jobs, resume and board are private. Admins only see counts.",
       "t2Title": "Your own AI key",
-      "t2": "Add your Claude or OpenAI key. You pay your provider directly, and the bell shows what each kit cost.",
+      "t2": "Add your Claude, OpenAI or Gemini key. You pay your provider directly, and the bell shows what each kit cost.",
       "t3Title": "English and German",
       "t3": "Switch the whole app with one tap. Write resumes in either language.",
       "t4Title": "On your phone too",
@@ -3205,7 +3208,7 @@
             "items": {
               "1": "Your account: your email address, your name and your password. The password is only kept as a scrambled hash (Argon2), so nobody can read it.",
               "2": "What you add: your resume and profile, the jobs you import or save, your tracker and applications, saved searches, saved answers, stories, interview notes and the messages you send to the maker.",
-              "3": "Your keys: your own Claude or OpenAI key and your JobsPipe token. They are stored encrypted (AES-256-GCM) and only used for your own requests.",
+              "3": "Your keys: your own Claude, OpenAI or Gemini key and your JobsPipe token. They are stored encrypted (AES-256-GCM) and only used for your own requests.",
               "4": "Every account is separate. Other users never see your data."
             }
           },
