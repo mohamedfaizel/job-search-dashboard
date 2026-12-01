@@ -3,6 +3,7 @@ import type { CreateJobInput, JobPageDraft } from '@jobsearch/data';
 import {
   APPLICATION_STATUSES,
   getErrorCode,
+  useAddJobFromPage,
   useCreateJob,
   useUndoAddJob,
   WORKPLACES,
@@ -46,8 +47,11 @@ interface Undoable {
   left: number;
 }
 
-/** Add a job by hand: React Hook Form manages the inputs, Zod validates them. */
-export function AddJobForm() {
+/**
+ * Add a job by hand: React Hook Form manages the inputs, Zod validates them. With `forJobId`
+ * (opened from the Claude in Chrome prompt) Save gives that email job its full ad instead.
+ */
+export function AddJobForm({ forJobId = null }: { forJobId?: string | null } = {}) {
   const errorText = useErrorText();
   const t = useTranslations('AddJobs');
   const locale = useLocale();
@@ -55,6 +59,7 @@ export function AddJobForm() {
   const schema = useMemo(() => jobFormSchema((key, values) => t(`errors.${key}`, values)), [t]);
   const createJob = useCreateJob();
   const undoAdd = useUndoAddJob();
+  const completeAd = useAddJobFromPage();
   const [savedTitle, setSavedTitle] = useState<string | null>(null);
   // Fields the last link filled in: shown in gold until you save or clear.
   const [filled, setFilled] = useState<Set<keyof JobFormValues>>(new Set());
@@ -98,7 +103,28 @@ export function AddJobForm() {
       reset(emptyJobForm);
     }
   };
-  const onSubmit = handleSubmit((values) => save(toCreateJobInput(values)));
+  /** The form as the full ad of the email job it was opened for. */
+  const complete = async (values: JobFormValues, jobId: string) => {
+    setSavedTitle(null);
+    const result = await completeAd
+      .mutateAsync({
+        url: values.url.trim() || window.location.href,
+        title: values.title,
+        text: [values.title, values.companyName, values.city, values.description]
+          .filter(Boolean)
+          .join('\n'),
+        jsonLd: [],
+        forJobId: jobId,
+      })
+      .catch(() => null);
+    if (!result) return;
+    setFilled(new Set());
+    setSavedTitle(`${result.title} · ${result.company}`);
+    reset(emptyJobForm);
+  };
+  const onSubmit = handleSubmit((values) =>
+    forJobId ? complete(values, forJobId) : save(toCreateJobInput(values)),
+  );
 
   // A job read from a link: fill the form, then save it when "Save by itself" is on.
   const fromPage = async (draft: JobPageDraft, saveSelf: boolean) => {
@@ -141,7 +167,18 @@ export function AddJobForm() {
         {t('form.heading')}
       </h2>
 
-      <AutoAddBox onDraft={fromPage} />
+      {forJobId ? (
+        <p role="note" className="rounded-md bg-brand-50 p-3 text-sm text-slate-800">
+          {t('form.forEmailJob')}
+        </p>
+      ) : (
+        <AutoAddBox onDraft={fromPage} />
+      )}
+      {completeAd.isError && (
+        <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-800">
+          {t('form.saveError', { error: errorText(completeAd.error) })}
+        </p>
+      )}
 
       {undoable && (
         <p role="status" className="rounded-md bg-emerald-50 p-3 text-sm text-emerald-800">
@@ -171,7 +208,7 @@ export function AddJobForm() {
       )}
 
       {savedTitle && (
-        <AutoHide key={createJob.submittedAt}>
+        <AutoHide key={createJob.submittedAt + completeAd.submittedAt}>
           <p role="status" className="rounded-md bg-emerald-50 p-3 text-sm text-emerald-800">
             {t('form.saved', { title: savedTitle })}
           </p>

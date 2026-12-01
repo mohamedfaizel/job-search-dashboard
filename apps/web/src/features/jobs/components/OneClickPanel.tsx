@@ -1,5 +1,6 @@
 import { useChromeJobs } from '@jobsearch/data';
 import { useTranslations } from 'next-intl';
+import { ClaudeChromePrompt } from '../../../components/ClaudeChromePrompt';
 import { InfoTip } from '../../../components/InfoTip';
 import { JobHunterButton } from '../../../components/JobHunterButton';
 import { useErrorText } from '../../../i18n/useErrorText';
@@ -28,6 +29,14 @@ export function OneClickPanel() {
         </span>
         <InfoTip label={t('title')} text={t('hint')} />
       </div>
+      <ClaudeChromePrompt
+        jobs={list.map((job) => ({
+          url: job.url,
+          title: job.title,
+          company: job.company,
+          jobId: job.jobId,
+        }))}
+      />
       {list.length > 0 && (
         <ul className="divide-y divide-slate-100 rounded-md border border-slate-200">
           {list.map((job) => (
