@@ -5,11 +5,11 @@ import { getErrorCode, useAddJobFromPage } from '@jobsearch/data';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
-import { FlagStripe } from '@/components/FlagStripe';
-import { JobHunterButton } from '@/components/JobHunterButton';
-import { jobLink } from '@/components/NotificationBell';
-import { useErrorText } from '@/i18n/useErrorText';
-import { forgetGetItNow, readSentPage, recentGetItNow } from '@/lib/jobHunterButton';
+import { FlagStripe } from '../../components/FlagStripe';
+import { JobHunterButton } from '../../components/JobHunterButton';
+import { jobLink } from '../../components/NotificationBell';
+import { useErrorText } from '../../i18n/useErrorText';
+import { forgetGetItNow, readSentPage, recentGetItNow } from '../../lib/jobHunterButton';
 
 /**
  * The small window the "+ Job Hunter" bookmark opens. It reads the page you were on from the
