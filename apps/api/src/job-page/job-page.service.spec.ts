@@ -71,24 +71,45 @@ describe('JobPageService', () => {
     ai.answer = '{"title": null}';
     expect(await code(service.read(1, 'https://x.example/1'))).toBe('NO_JOB_FOUND');
     expect(await code(service.read(1, 'https://x.example/short'))).toBe('NO_JOB_FOUND');
-    ai.answer = new AiProviders.AiCallError('Your key was refused');
-    expect(await code(service.read(1, 'https://x.example/1'))).toBe('AI_CALL_FAILED');
     expect(await code(service.read(1, 'https://x.example/missing'))).toBe('PAGE_UNREACHABLE');
-    key = null;
-    expect(await code(service.read(1, 'https://x.example/1'))).toBe('NO_JOB_INFO');
   });
 
-  it('reads text the + Job Hunter button sent, and knows when you have a key', async () => {
-    ai.answer = '{"title":"BI Developer","company":"Acme","description":"Build reports."}';
-    await expect(service.hasAiKey(1)).resolves.toBe(true);
-    await expect(
-      service.fromText(1, 'https://www.linkedin.com/jobs/view/1', 'Build reports. '.repeat(30)),
-    ).resolves.toMatchObject({
-      title: 'BI Developer',
-      url: 'https://www.linkedin.com/jobs/view/1',
+  it('reads the page itself, free, when the key fails or there is none', async () => {
+    pages.set('https://x.example/1', text);
+    ai.answer = new AiProviders.AiCallError('The key was refused (401).');
+    await expect(service.read(1, 'https://x.example/1')).resolves.toMatchObject({
+      via: 'PAGE',
+      aiProblem: 'The key was refused (401).',
+      draft: { title: 'BI Developer', companyName: '' },
     });
     key = null;
-    await expect(service.hasAiKey(1)).resolves.toBe(false);
+    await expect(service.read(1, 'https://x.example/1')).resolves.toMatchObject({
+      via: 'PAGE',
+      aiProblem: null,
+    });
+  });
+
+  it('reads text the + Job Hunter button sent, with the key or free', async () => {
+    const free = vi.fn(() => ({
+      title: 'Free',
+      companyName: 'Acme',
+      url: 'u',
+      city: null,
+      countryCode: null,
+      workplace: null,
+      description: null,
+    }));
+    ai.answer = '{"title":"BI Developer","company":"Acme","description":"Build reports."}';
+    const link = 'https://www.linkedin.com/jobs/view/1';
+    await expect(
+      service.fromText(1, link, 'Build reports. '.repeat(30), free),
+    ).resolves.toMatchObject({ via: 'AI', draft: { title: 'BI Developer', url: link } });
+    expect(free).not.toHaveBeenCalled();
+    key = null;
+    await expect(service.fromText(1, link, 'text', free)).resolves.toMatchObject({
+      via: 'PAGE',
+      draft: { title: 'Free' },
+    });
   });
 
   it('stops after 40 links an hour for one user', async () => {

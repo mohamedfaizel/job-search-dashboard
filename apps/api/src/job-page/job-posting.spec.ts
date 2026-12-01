@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { draftFromAnswer, isBlockedHost, jobFromJsonLd, pageText } from './job-posting';
+import {
+  draftFromAnswer,
+  isBlockedHost,
+  jobFromHints,
+  jobFromHtml,
+  jobFromJsonLd,
+  pageText,
+  readTabTitle,
+  workplaceIn,
+} from './job-posting';
 
 const ld = (data: unknown) =>
   `<html><head><script type="application/ld+json">${JSON.stringify(data)}</script></head><body>x</body></html>`;
@@ -85,5 +94,73 @@ describe('pageText', () => {
   it('drops scripts and cuts long pages', () => {
     const html = `<head><title>t</title></head><body><script>var a=1</script><p>${'a'.repeat(50)}</p></body>`;
     expect(pageText(html, 20)).toBe('a'.repeat(20));
+  });
+});
+
+describe('free reading (no AI)', () => {
+  it('reads title, company and place out of the usual tab titles', () => {
+    expect(readTabTitle('Acme hiring Data Analyst in Berlin, Germany | LinkedIn')).toEqual({
+      title: 'Data Analyst',
+      company: 'Acme',
+      place: 'Berlin, Germany',
+    });
+    expect(readTabTitle('Data Analyst (m/w/d) bei Nordlicht GmbH in Hamburg | StepStone')).toEqual({
+      title: 'Data Analyst (m/w/d)',
+      company: 'Nordlicht GmbH',
+      place: 'Hamburg',
+    });
+    expect(readTabTitle('QA Engineer at Elbtal Health')).toMatchObject({
+      title: 'QA Engineer',
+      company: 'Elbtal Health',
+    });
+    expect(readTabTitle('BI Developer - Rheinwerk Energie - Köln | Indeed.com')).toEqual({
+      title: 'BI Developer',
+      company: 'Rheinwerk Energie',
+      place: 'Köln',
+    });
+    expect(readTabTitle('Data Engineer | Zalando SE | LinkedIn')).toMatchObject({
+      title: 'Data Engineer',
+      company: 'Zalando SE',
+    });
+    expect(readTabTitle('Careers')).toEqual({ title: 'Careers', company: '', place: '' });
+  });
+
+  it("prefers the job site's own boxes, and finds the workplace", () => {
+    expect(
+      jobFromHints({
+        url: 'https://de.indeed.com/viewjob?jk=1',
+        title: 'Something - Else | Indeed.com',
+        heading: 'Frontend Developer (React)',
+        company: 'Nordlicht Software GmbH',
+        place: 'Hamburg, Deutschland',
+        text: 'Your tasks: build React screens. 2 days home office.',
+      }),
+    ).toEqual({
+      title: 'Frontend Developer (React)',
+      companyName: 'Nordlicht Software GmbH',
+      url: 'https://de.indeed.com/viewjob?jk=1',
+      city: 'Hamburg',
+      countryCode: 'DE',
+      workplace: 'REMOTE',
+      description: 'Your tasks: build React screens. 2 days home office.',
+    });
+    expect(workplaceIn('Hybrid, Berlin')).toBe('HYBRID');
+    expect(workplaceIn('Office in Berlin')).toBeNull();
+  });
+
+  it('reads a fetched page from its title, heading and og tags', () => {
+    const html = `<html><head><title>Jobs</title><meta property="og:title" content="Data Analyst | Hafenblick Logistik | Jobs"><meta property="og:site_name" content="Hafenblick"></head><body><h1>Data Analyst (m/w/d)</h1><p>Remote possible.</p></body></html>`;
+    expect(jobFromHtml(html, 'https://jobs.example/1')).toMatchObject({
+      title: 'Data Analyst (m/w/d)',
+      companyName: 'Hafenblick Logistik',
+      workplace: 'REMOTE',
+    });
+    const bare =
+      '<html><head><meta property="og:site_name" content="Acme"></head><body></body></html>';
+    expect(jobFromHtml(bare, 'u')).toMatchObject({
+      title: '',
+      companyName: 'Acme',
+      description: null,
+    });
   });
 });

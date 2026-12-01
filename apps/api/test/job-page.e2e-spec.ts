@@ -19,7 +19,7 @@ vi.mock('../src/job-page/safe-fetch', async (load) => {
 });
 
 const READ = `mutation ($url: String!) {
-  readJobPage(url: $url) { title companyName url city countryCode workplace description via }
+  readJobPage(url: $url) { title companyName url city countryCode workplace description via aiProblem }
 }`;
 const CREATE = `mutation ($input: CreateJobInput!) { createJob(input: $input) { id hasAd } }`;
 const UNDO = `mutation ($id: ID!) { undoAddJob(id: $id) }`;
@@ -61,17 +61,28 @@ describe('auto-add from a link', () => {
         workplace: null,
         description: 'Build pipelines.',
         via: 'JOB_INFO',
+        aiProblem: null,
       },
     });
   });
 
-  it('asks for an AI key when the page has no job info, and never reads blocked boards', async () => {
+  it('reads the page itself without an AI key, and never reads blocked boards', async () => {
     pages.set(
       'https://jobs.example.org/2',
-      `<html><body>${'Some job text. '.repeat(40)}</body></html>`,
+      `<html><head><title>Data Analyst (m/w/d) bei Nordlicht GmbH in Hamburg | Jobs</title></head><body><h1>Data Analyst (m/w/d)</h1>${'Hybrid. Some job text. '.repeat(40)}</body></html>`,
     );
-    const noInfo = await t.asUser(READ, { url: 'https://jobs.example.org/2' });
-    expect(noInfo.errors?.[0]?.extensions?.['apiCode']).toBe('NO_JOB_INFO');
+    const free = await t.asUser<{ readJobPage: Record<string, unknown> }>(READ, {
+      url: 'https://jobs.example.org/2',
+    });
+    expect(free.errors).toBeUndefined();
+    expect(free.data!.readJobPage).toMatchObject({
+      title: 'Data Analyst (m/w/d)',
+      companyName: 'Nordlicht GmbH',
+      city: 'Hamburg',
+      workplace: 'HYBRID',
+      via: 'PAGE',
+      aiProblem: null,
+    });
 
     const blocked = await t.asUser(READ, { url: 'https://www.linkedin.com/jobs/view/1' });
     expect(blocked.errors?.[0]?.extensions?.['apiCode']).toBe('BLOCKED_SITE');

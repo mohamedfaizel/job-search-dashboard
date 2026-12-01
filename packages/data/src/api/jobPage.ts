@@ -12,8 +12,13 @@ export interface JobPageDraft {
   countryCode: string | null;
   workplace: Workplace | null;
   description: string | null;
-  /** JOB_INFO: built into the page (no AI cost). AI: read by your AI key. */
-  via: 'JOB_INFO' | 'AI';
+  /**
+   * JOB_INFO: built into the page (no AI cost). AI: read by your AI key. PAGE: read from the page
+   * itself without AI (title or company may be empty).
+   */
+  via: 'JOB_INFO' | 'AI' | 'PAGE';
+  /** Why your AI key failed, when the free reading took over. */
+  aiProblem?: string | null;
 }
 
 export const READ_JOB_PAGE = /* GraphQL */ `
@@ -27,6 +32,7 @@ export const READ_JOB_PAGE = /* GraphQL */ `
       workplace
       description
       via
+      aiProblem
     }
   }
 `;

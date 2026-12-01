@@ -16,7 +16,7 @@ export class JobPageResolver {
     @CurrentUser() user: SessionUser,
     @Args('url') url: string,
   ): Promise<JobPageDraftModel> {
-    const { draft, via } = await this.pages.read(user.id, url);
-    return { ...draft, via };
+    const { draft, via, aiProblem } = await this.pages.read(user.id, url);
+    return { ...draft, via, aiProblem: aiProblem ?? null };
   }
 }
