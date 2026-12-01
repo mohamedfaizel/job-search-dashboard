@@ -1,7 +1,7 @@
 import { AiProvider, ApiKeyKind } from '../generated/prisma/enums';
 
 /**
- * The two AI providers you can pick in Settings > API keys, and how each one is named where it
+ * The AI providers you can pick in Settings > API keys, and how each one is named where it
  * matters: its key in our store, its name in Resume-Matcher, and the model used when you
  * leave the model box empty.
  */
@@ -18,11 +18,38 @@ export const AI_PROVIDERS = {
     defaultModel: 'gpt-5-mini',
     modelsUrl: 'https://api.openai.com/v1/models',
   },
+  [AiProvider.GEMINI]: {
+    kind: ApiKeyKind.GEMINI,
+    rmName: 'gemini',
+    // On Google's free tier (aistudio.google.com, no card), within its daily limits.
+    defaultModel: 'gemini-3.8-flash',
+    modelsUrl: 'https://generativelanguage.googleapis.com/v1beta/openai/models',
+  },
 } as const;
+
+/** Where each provider answers a chat call. Gemini speaks the OpenAI format at its own address. */
+const CHAT_URL: Record<AiProvider, string> = {
+  [AiProvider.ANTHROPIC]: 'https://api.anthropic.com/v1/messages',
+  [AiProvider.OPENAI]: 'https://api.openai.com/v1/chat/completions',
+  [AiProvider.GEMINI]: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions',
+};
+
+const KEY_REFUSED = 'The key was refused (401): it is wrong, revoked or has no access.';
+const DAILY_LIMIT =
+  'The AI said "too many requests": a free key has daily limits. Try again later or tomorrow.';
+
+/**
+ * True when the answer means the key itself is bad. Gemini answers a wrong key with 400 and
+ * API_KEY_INVALID instead of 401.
+ */
+function keyRefused(status: number, body: string): boolean {
+  return status === 401 || status === 403 || (status === 400 && body.includes('API_KEY_INVALID'));
+}
 
 export function providerOfKind(kind: ApiKeyKind): AiProvider | null {
   if (kind === ApiKeyKind.ANTHROPIC) return AiProvider.ANTHROPIC;
   if (kind === ApiKeyKind.OPENAI) return AiProvider.OPENAI;
+  if (kind === ApiKeyKind.GEMINI) return AiProvider.GEMINI;
   return null;
 }
 
@@ -49,14 +76,18 @@ export async function checkAiKey(
   } catch {
     return `${new URL(modelsUrl).host} is not reachable. Try again in a minute.`;
   }
-  if (res.status === 401 || res.status === 403) {
-    return 'The key was refused (401): it is wrong, revoked or has no access.';
+  if (!res.ok) {
+    const text = await res.text().catch(() => '');
+    if (keyRefused(res.status, text)) return KEY_REFUSED;
+    if (res.status === 429) return DAILY_LIMIT;
+    return `The provider answered ${res.status}. Try again in a minute.`;
   }
-  if (!res.ok) return `The provider answered ${res.status}. Try again in a minute.`;
   const body = (await res.json().catch(() => null)) as { data?: { id?: unknown }[] } | null;
   const ids = (body?.data ?? [])
     .map((m) => m.id)
-    .filter((id): id is string => typeof id === 'string');
+    .filter((id): id is string => typeof id === 'string')
+    // Gemini lists its models as "models/gemini-…".
+    .map((id) => id.replace(/^models\//, ''));
   // An alias such as claude-sonnet-5-5 stands for a dated id such as claude-sonnet-5-5-20261001.
   const known = ids.some((id) => id === model || id.startsWith(`${model}-`));
   if (ids.length > 0 && !known) {
@@ -135,39 +166,34 @@ export async function completeWithUsage(
   const anthropic = provider === AiProvider.ANTHROPIC;
   let res: Response;
   try {
-    res = await fetch(
-      anthropic
-        ? 'https://api.anthropic.com/v1/messages'
-        : 'https://api.openai.com/v1/chat/completions',
-      {
-        method: 'POST',
-        headers: {
-          'content-type': 'application/json',
-          ...(anthropic
-            ? { 'x-api-key': key, 'anthropic-version': '2023-06-01' }
-            : { Authorization: `Bearer ${key}` }),
-        },
-        body: JSON.stringify(
-          anthropic
-            ? {
-                model,
-                max_tokens: maxTokens,
-                messages: [{ role: 'user', content: anthropicContent(prompt) }],
-              }
-            : { model, messages: [{ role: 'user', content: joined(prompt) }] },
-        ),
-        signal: AbortSignal.timeout(options.timeoutMs ?? COMPLETE_TIMEOUT_MS),
+    res = await fetch(CHAT_URL[provider], {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        ...(anthropic
+          ? { 'x-api-key': key, 'anthropic-version': '2023-06-01' }
+          : { Authorization: `Bearer ${key}` }),
       },
-    );
+      body: JSON.stringify(
+        anthropic
+          ? {
+              model,
+              max_tokens: maxTokens,
+              messages: [{ role: 'user', content: anthropicContent(prompt) }],
+            }
+          : { model, messages: [{ role: 'user', content: joined(prompt) }] },
+      ),
+      signal: AbortSignal.timeout(options.timeoutMs ?? COMPLETE_TIMEOUT_MS),
+    });
   } catch {
     throw new AiCallError('The AI provider is not reachable. Try again in a minute.');
   }
-  if (res.status === 401 || res.status === 403) {
-    throw new AiCallError('The key was refused (401): it is wrong, revoked or has no access.', {
-      cause: 'KEY_REFUSED',
-    });
+  if (!res.ok) {
+    const text = await res.text().catch(() => '');
+    if (keyRefused(res.status, text)) throw new AiCallError(KEY_REFUSED, { cause: 'KEY_REFUSED' });
+    if (res.status === 429) throw new AiCallError(DAILY_LIMIT, { cause: 'DAILY_LIMIT' });
+    throw new AiCallError(`The AI provider answered ${String(res.status)}.`);
   }
-  if (!res.ok) throw new AiCallError(`The AI provider answered ${String(res.status)}.`);
   const body = (await res.json().catch(() => null)) as {
     content?: { type?: string; text?: string }[];
     choices?: { message?: { content?: string } }[];
@@ -183,7 +209,7 @@ export async function completeWithUsage(
   return { text, usage: usageOf(anthropic, body?.usage) };
 }
 
-/** Token counts as Claude (input_tokens…) or OpenAI (prompt_tokens…) send them. */
+/** Token counts as Claude (input_tokens…) or OpenAI and Gemini (prompt_tokens…) send them. */
 interface RawUsage {
   input_tokens?: number;
   output_tokens?: number;

@@ -142,6 +142,23 @@ describe('Settings > API keys > AI', () => {
     expect(screen.getByText('Copy-and-open buttons open ChatGPT.')).toBeVisible();
   });
 
+  it('offers Gemini with its free key and where to get one', async () => {
+    const user = userEvent.setup();
+    renderWithData(<SettingsPage />);
+    await card('Claude API key');
+
+    await user.click(screen.getByRole('radio', { name: 'Gemini (free key)' }));
+
+    expect(requests).toContainEqual({
+      operation: 'SetAiProvider',
+      variables: { provider: 'GEMINI' },
+    });
+    const gemini = await card('Gemini API key');
+    expect(gemini.getByLabelText('Model')).toHaveAttribute('placeholder', 'gemini-3.8-flash');
+    expect(gemini.getByText(/aistudio\.google\.com/)).toBeVisible();
+    expect(screen.getByText('Copy-and-open buttons open Gemini.')).toBeVisible();
+  });
+
   it('shows Resume-Matcher under the AI key', async () => {
     renderWithData(<SettingsPage />);
     expect(await screen.findByRole('heading', { name: 'Resume-Matcher' })).toBeVisible();

@@ -42,7 +42,7 @@ export class RmAiQueue {
       throw apiError(
         BadRequestException,
         'AI_KEY_MISSING',
-        'Add your Claude or OpenAI API key in Settings > API keys first.',
+        'Add your Claude, OpenAI or Gemini API key in Settings > API keys first.',
       );
     }
     return { provider, model: saved.model ?? defaultModel, key: saved.key };

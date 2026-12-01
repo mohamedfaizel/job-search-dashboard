@@ -5,6 +5,7 @@ import { useFormatter, useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import { InfoTip } from '../../../components/InfoTip';
 import { useErrorText } from '../../../i18n/useErrorText';
+import { AI_KEY_KINDS } from '../../../lib/ai-chat';
 
 /** Kept in this browser only: which parts the AI writes, and the master-resume rule. */
 const SETTINGS_KEY = 'jobsearch.queueKits';
@@ -34,7 +35,7 @@ function saveSettings(settings: QueueKitsInput): void {
 
 /**
  * "Write with my key": the server writes the kits of every queued job with no reply yet, with
- * your own Claude or OpenAI key. It costs API money; the copy-and-paste prompt next to it is free.
+ * your own Claude, OpenAI or Gemini key. It costs API money; the copy-and-paste prompt next to it is free.
  */
 export function WriteWithKey({
   waiting,
@@ -62,7 +63,7 @@ export function WriteWithKey({
     setSettings(loadSettings());
   }, []);
 
-  const hasKey = (keys.data ?? []).some((k) => k.kind === 'ANTHROPIC' || k.kind === 'OPENAI');
+  const hasKey = (keys.data ?? []).some((k) => AI_KEY_KINDS.includes(k.kind));
   const noKey = keys.isSuccess && !hasKey;
   const writing = run?.running ? run : null;
   const change = (patch: Partial<QueueKitsInput>) => {

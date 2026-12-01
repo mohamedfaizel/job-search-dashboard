@@ -1351,7 +1351,7 @@ describe('JobsDashboard', () => {
     expect(status).toHaveTextContent('Cost unknown for this model');
   });
 
-  it('greys out Write with my key without a Claude or OpenAI key', async () => {
+  it('greys out Write with my key without a Claude, OpenAI or Gemini key', async () => {
     me.keys = [];
     const user = userEvent.setup();
     renderDashboard();
@@ -1361,7 +1361,7 @@ describe('JobsDashboard', () => {
     await user.click(within(bar).getByRole('button', { name: 'Add to Apply queue' }));
     const queue = await openQueue(user, 2);
     expect(await within(queue).findByRole('alert')).toHaveTextContent(
-      'No Claude or OpenAI key saved yet.',
+      'No Claude, OpenAI or Gemini key saved yet.',
     );
     expect(within(queue).getByRole('button', { name: 'Write with my key' })).toBeDisabled();
   });
