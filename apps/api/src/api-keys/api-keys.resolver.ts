@@ -55,7 +55,8 @@ export class ApiKeysResolver {
   }
 
   @Mutation(() => UserModel, {
-    description: 'Picks your AI: Claude or OpenAI, for the AI score and the copy-and-open buttons.',
+    description:
+      'Picks your AI: Claude, OpenAI or Gemini, for the AI score and the copy-and-open buttons.',
   })
   async setAiProvider(
     @CurrentUser() user: SessionUser,

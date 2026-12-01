@@ -27,8 +27,9 @@ const button =
 const MODELS: Record<AiProvider, { default: string; more: string[] }> = {
   ANTHROPIC: { default: 'claude-sonnet-5-5', more: ['claude-haiku-5-5', 'claude-opus-5-5'] },
   OPENAI: { default: 'gpt-5-mini', more: ['gpt-5', 'gpt-5-nano'] },
+  GEMINI: { default: 'gemini-3.8-flash', more: ['gemini-4-hydrogen', 'gemini-3.5-flash-lite'] },
 };
-const PROVIDERS: AiProvider[] = ['ANTHROPIC', 'OPENAI'];
+const PROVIDERS: AiProvider[] = ['ANTHROPIC', 'OPENAI', 'GEMINI'];
 
 /** Settings > API keys: your own keys, so you spend your own credits. */
 export function ApiKeys() {
@@ -230,7 +231,7 @@ function JSearchUsage({ saved }: { saved: ApiKey }) {
 }
 
 /**
- * Your AI: Claude or OpenAI, with its key and model. The AI score runs on it, and the
+ * Your AI: Claude, OpenAI or Gemini (free key), with its key and model. The AI score runs on it, and the
  * copy-and-open buttons everywhere open its chat. Resume-Matcher's status sits below, since it
  * is what uses the key (`matcher` false leaves it out, as in the first-login setup).
  */
@@ -250,7 +251,7 @@ export function AiKeys({ keys, matcher = true }: { keys: ApiKey[]; matcher?: boo
         <span id="ai-pick" className="text-sm font-medium text-slate-800">
           {t('pick')}
         </span>
-        <div role="radiogroup" aria-labelledby="ai-pick" className="flex gap-1">
+        <div role="radiogroup" aria-labelledby="ai-pick" className="flex flex-wrap gap-1">
           {PROVIDERS.map((option) => (
             <button
               key={option}

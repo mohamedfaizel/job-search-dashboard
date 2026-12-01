@@ -467,7 +467,7 @@ describe('NotificationBell', () => {
     expect(within(list).getByText(/1 used your master resume as it is/)).toBeInTheDocument();
     expect(within(list).getByRole('link', { name: /React Developer/ })).toBeInTheDocument();
     expect(within(list).getByText('Apply kits were not written')).toBeInTheDocument();
-    expect(within(list).getByText(/Add your Claude or OpenAI key/)).toBeInTheDocument();
+    expect(within(list).getByText(/Add your Claude, OpenAI or Gemini key/)).toBeInTheDocument();
     expect(within(list).getByRole('link', { name: 'Open Settings' })).toHaveAttribute(
       'href',
       '/settings',

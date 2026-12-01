@@ -79,6 +79,8 @@ enum Role {
 enum AiProvider {
   ANTHROPIC
   OPENAI
+  /// Google Gemini: has a free tier (aistudio.google.com, no card), with daily limits.
+  GEMINI
 }
 
 enum ApiKeyKind {
@@ -92,6 +94,8 @@ enum ApiKeyKind {
   JSEARCH
   /// Adzuna App ID and key, saved together as "appId:key". 1 call per job title.
   ADZUNA
+  /// Google AI Studio key for Gemini (free tier, daily limits).
+  GEMINI
 }
 
 /// A user's own key for a paid service, so each person spends their own credits.

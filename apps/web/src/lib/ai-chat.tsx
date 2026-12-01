@@ -1,6 +1,6 @@
 'use client';
 
-import type { AiProvider } from '@jobsearch/data';
+import type { AiProvider, ApiKeyKind } from '@jobsearch/data';
 import { useMe } from '@jobsearch/data';
 import type { AbstractIntlMessages } from 'next-intl';
 import { NextIntlClientProvider, useLocale, useMessages, useTimeZone } from 'next-intl';
@@ -11,7 +11,11 @@ import { useMemo } from 'react';
 export const AI_CHATS: Record<AiProvider, { name: string; url: string }> = {
   ANTHROPIC: { name: 'Claude', url: 'https://claude.ai/new' },
   OPENAI: { name: 'ChatGPT', url: 'https://chatgpt.com/' },
+  GEMINI: { name: 'Gemini', url: 'https://gemini.google.com/app' },
 };
+
+/** The saved keys that are AI keys (any of them makes "write with my key" work). */
+export const AI_KEY_KINDS: readonly ApiKeyKind[] = ['ANTHROPIC', 'OPENAI', 'GEMINI'];
 
 /** Your AI chat: its name for the texts and the page the copy-and-open buttons open. */
 export function useAiChat(): { name: string; url: string } {

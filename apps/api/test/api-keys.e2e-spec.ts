@@ -61,6 +61,15 @@ const server = setupServer(
   http.get('https://api.openai.com/v1/models', () =>
     HttpResponse.json({ data: [{ id: 'gpt-5-mini' }, { id: 'gpt-5' }] }),
   ),
+  // Gemini lists models as "models/…" and answers a wrong key with 400 API_KEY_INVALID.
+  http.get('https://generativelanguage.googleapis.com/v1beta/openai/models', ({ request }) =>
+    request.headers.get('authorization') === 'Bearer AIza-good'
+      ? HttpResponse.json({ data: [{ id: 'models/gemini-3.8-flash' }] })
+      : HttpResponse.json(
+          { error: { status: 'INVALID_ARGUMENT', details: [{ reason: 'API_KEY_INVALID' }] } },
+          { status: 400 },
+        ),
+  ),
   http.post(`${JOBHUNTER_URL}/jobs/search`, ({ request }) => {
     tokens.push(request.headers.get('authorization'));
     return HttpResponse.json(loadSearchResponse());
@@ -177,6 +186,19 @@ describe('API keys (Settings)', () => {
     expect(res.data).toEqual({ testApiKey: { ok: true, credits: null, error: null } });
   });
 
+  it('tests a free Gemini key, and says when it is refused', async () => {
+    await t.asUser(SAVE, { input: { kind: 'GEMINI', value: 'AIza-good' } });
+    expect((await t.asUser(TEST, { kind: 'GEMINI' })).data).toEqual({
+      testApiKey: { ok: true, credits: null, error: null },
+    });
+
+    await t.asUser(SAVE, { input: { kind: 'GEMINI', value: 'AIza-wrong' } });
+    const refused = await t.asUser<{ testApiKey: { ok: boolean; error: string } }>(TEST, {
+      kind: 'GEMINI',
+    });
+    expect(refused.data?.testApiKey.error).toContain('refused');
+  });
+
   it('remembers which AI you picked', async () => {
     const me = `query { me { aiProvider } }`;
     expect((await t.asUser(me)).data).toEqual({ me: { aiProvider: 'ANTHROPIC' } });
@@ -184,6 +206,10 @@ describe('API keys (Settings)', () => {
     await t.asUser(`mutation { setAiProvider(provider: OPENAI) { aiProvider } }`);
 
     expect((await t.asUser(me)).data).toEqual({ me: { aiProvider: 'OPENAI' } });
+
+    await t.asUser(`mutation { setAiProvider(provider: GEMINI) { aiProvider } }`);
+
+    expect((await t.asUser(me)).data).toEqual({ me: { aiProvider: 'GEMINI' } });
   });
 
   it('tests a JobHunter token with a one-job search', async () => {

@@ -53,7 +53,7 @@ export class JobPageService {
     return { draft: await this.withAi(userId, page.url, pageText(page.html)), via: 'AI' };
   }
 
-  /** True when this user has saved a key for their AI (Claude or OpenAI). */
+  /** True when this user has saved a key for their AI (Claude, OpenAI or Gemini). */
   async hasAiKey(userId: number): Promise<boolean> {
     const user = await this.prisma.user.findUniqueOrThrow({
       where: { id: userId },
