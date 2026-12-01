@@ -12,7 +12,11 @@ export function JobHunterButton() {
   const t = useTranslations('JobHunterButton');
   const link = useRef<HTMLAnchorElement>(null);
   useEffect(() => {
-    link.current?.setAttribute('href', bookmarkletFor(window.location.origin));
+    // Only this app's own plain address goes into the bookmark; anything else leaves it unset.
+    const origin = window.location.origin;
+    if (!/^https?:\/\/[a-z0-9.-]+(:\d{1,5})?$/i.test(origin)) return;
+    // The bookmark is a javascript: link by design; it only opens this app with the page's text.
+    link.current?.setAttribute('href', bookmarkletFor(origin)); // NOSONAR
   }, []);
   return (
     <div className="space-y-2 text-sm text-slate-700">
