@@ -1157,7 +1157,8 @@ describe('JobsDashboard', () => {
     const ask = screen.getByRole('list', { name: 'Did you apply?' });
     expect(ask).toHaveTextContent('Did you apply to Senior Frontend Engineer at Acme?');
     // Kept in this browser, so the question is still there after a reload.
-    expect(localStorage.getItem('jobsearch.dashboard.applying')).toContain('job-1');
+    // Kept for this account only (Ada is user 2), never for whoever logs in next.
+    expect(localStorage.getItem('jobsearch.dashboard.applying.u2')).toContain('job-1');
 
     await user.click(within(ask).getByRole('button', { name: 'Yes, mark Applied' }));
     await waitFor(() => {
@@ -1167,6 +1168,58 @@ describe('JobsDashboard', () => {
       });
     });
     expect(screen.queryByRole('list', { name: 'Did you apply?' })).not.toBeInTheDocument();
+  });
+
+  it("never asks about another account's job, and drops the old shared list", async () => {
+    const asked = (id: string) => [
+      { id, title: 'Someone else’s job', company: 'Other Co', openedAt: Date.now() },
+    ];
+    localStorage.setItem('jobsearch.dashboard.applying', JSON.stringify(asked('old-1')));
+    localStorage.setItem('jobsearch.dashboard.applying.u7', JSON.stringify(asked('theirs-1')));
+    renderDashboard();
+    await screen.findByRole('button', { name: 'Senior Frontend Engineer' });
+
+    expect(screen.queryByRole('list', { name: 'Did you apply?' })).not.toBeInTheDocument();
+    expect(localStorage.getItem('jobsearch.dashboard.applying')).toBeNull();
+    // User 7's own list stays for when they log in again.
+    expect(localStorage.getItem('jobsearch.dashboard.applying.u7')).toContain('theirs-1');
+  });
+
+  it('quietly drops "Did you apply?" when that job is gone', async () => {
+    localStorage.setItem(
+      'jobsearch.dashboard.applying.u2',
+      JSON.stringify([
+        { id: 'gone-1', title: 'Deleted Job', company: 'Gone GmbH', openedAt: Date.now() },
+      ]),
+    );
+    let answered = false;
+    server.use(
+      api.mutation('UpdateJobStatus', () => {
+        answered = true;
+        return HttpResponse.json({
+          errors: [
+            {
+              message: 'Job gone-1 not found',
+              extensions: { apiCode: 'JOB_NOT_FOUND', apiParams: { id: 'gone-1' } },
+            },
+          ],
+        });
+      }),
+    );
+    const user = userEvent.setup();
+    renderDashboard();
+
+    const ask = await screen.findByRole('list', { name: 'Did you apply?' });
+    expect(ask).toHaveTextContent('Deleted Job');
+    await user.click(within(ask).getByRole('button', { name: 'Yes, mark Applied' }));
+
+    expect(screen.queryByRole('list', { name: 'Did you apply?' })).not.toBeInTheDocument();
+    await waitFor(() => {
+      expect(answered).toBe(true);
+    });
+    expect(localStorage.getItem('jobsearch.dashboard.applying.u2')).toBe('[]');
+    expect(screen.queryByText(/was not found/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it('writes the queued kits with your own key, and shows what it cost', async () => {

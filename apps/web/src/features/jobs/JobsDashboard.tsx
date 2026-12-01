@@ -1,5 +1,6 @@
 import type { ApplicationStatus, Job, JobSortField, ListFilterKey } from '@jobsearch/data';
 import {
+  getErrorCode,
   clearAll,
   clearFilter,
   countActiveFilters,
@@ -26,6 +27,7 @@ import {
   useJob,
   useJobsPage,
   useJobsVisit,
+  useMe,
   useMyApplications,
   useSetJobHidden,
   useUpdateJobStatus,
@@ -108,7 +110,13 @@ export function JobsDashboard() {
     };
   }, [lastChange]);
   const [checked, setChecked] = useState<Set<string>>(() => new Set());
-  const applying = usePendingApplies();
+  const { data: user } = useMe();
+  const applying = usePendingApplies(user?.id);
+  // Its own request, so a job that is gone (deleted, or cleaned up after 30 days) just drops
+  // the question instead of showing a red "not found" error.
+  const confirmApplied = useUpdateJobStatus();
+  const confirmFailed =
+    confirmApplied.isError && getErrorCode(confirmApplied.error)?.code !== 'JOB_NOT_FOUND';
   const askingIds = useMemo(() => new Set(applying.pending.map((p) => p.id)), [applying.pending]);
   const showingHidden = tableState.showHidden;
   const columnChoices = useMemo(
@@ -381,8 +389,8 @@ export function JobsDashboard() {
               <button
                 type="button"
                 onClick={() => {
-                  updateStatus.mutate({ id: p.id, status: 'APPLIED' });
                   applying.answer(p.id);
+                  confirmApplied.mutate({ id: p.id, status: 'APPLIED' });
                 }}
                 className="rounded-md bg-brand-600 px-3 py-1 font-medium text-white hover:bg-brand-700"
               >
@@ -509,6 +517,11 @@ export function JobsDashboard() {
       {updateStatus.isError && (
         <div role="alert" className={ERROR_BOX}>
           {t('errors.status', { error: errorText(updateStatus.error) })}
+        </div>
+      )}
+      {confirmFailed && (
+        <div role="alert" className={ERROR_BOX}>
+          {t('errors.status', { error: errorText(confirmApplied.error) })}
         </div>
       )}
 
