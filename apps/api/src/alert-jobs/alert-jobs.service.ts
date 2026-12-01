@@ -11,12 +11,12 @@ import { decryptToken, tokenKey } from '../gmail/token-crypto';
 import { germanRequirement } from '../insights/german';
 import type { MappedJob } from '../jobhunter/jobhunter.mapper';
 import { JobsService } from '../jobs/jobs.service';
-import { NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
 import type { FoundAd } from './alert-complete.service';
 import { AlertCompleteService, CompleteRun } from './alert-complete.service';
 import type { AlertJobsModel, AlertRunModel } from './alert-jobs.model';
-import { germanLevelOf, needsMoreGerman } from './alert-match';
+import type { SearchRules } from './alert-match';
+import { excludedFor, germanLevelOf, needsMoreGerman } from './alert-match';
 
 /** The first run reads this far back; later runs read what came in since the last one. */
 const FIRST_LOOK_BACK_DAYS = 14;
@@ -29,7 +29,7 @@ export const MAX_TRIES = 2;
 const SKIPPED_DAYS = 30;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** Bell: the jobs one run added from your job alert emails. */
+/** Bell: the 8:00 summary of the jobs your job alert emails brought since the last one. */
 export const ALERT_JOBS = 'ALERT_JOBS';
 
 /** Why a rule skipped a job (HiddenJob.reason). The web app turns them into words. */
@@ -47,9 +47,52 @@ export interface AlertRaw {
 
 interface Counts {
   mails: number;
+  /** Jobs in the emails, each once. */
+  jobs: number;
   added: number;
   completed: number;
+  /** Jobs that were on your list already, or whose ad was already a job of its own. */
+  already: number;
   skipped: number;
+  /** The completed jobs, for the summary's best Fit. */
+  ids: string[];
+}
+
+/** What the hourly runs found since the last 8:00 summary (Profile.alertDigest). */
+export interface AlertDigest {
+  mails: number;
+  jobs: number;
+  completed: number;
+  already: number;
+  skipped: number;
+  jobIds: string[];
+}
+
+/** The summary names its best jobs from at most this many completed ones. */
+const DIGEST_IDS = 200;
+
+const emptyCounts = (): Counts => ({
+  mails: 0,
+  jobs: 0,
+  added: 0,
+  completed: 0,
+  already: 0,
+  skipped: 0,
+  ids: [],
+});
+
+/** Reads Profile.alertDigest; anything else is an empty one. */
+export function readDigest(value: unknown): AlertDigest {
+  const d = (value ?? {}) as Partial<AlertDigest>;
+  const n = (x: unknown) => (typeof x === 'number' && x > 0 ? x : 0);
+  return {
+    mails: n(d.mails),
+    jobs: n(d.jobs),
+    completed: n(d.completed),
+    already: n(d.already),
+    skipped: n(d.skipped),
+    jobIds: Array.isArray(d.jobIds) ? d.jobIds.filter((id) => typeof id === 'string') : [],
+  };
 }
 
 const alertExternalId = (board: string, ref: string) => `mail:${board}:${ref}`;
@@ -102,7 +145,6 @@ export class AlertJobsService {
     private readonly client: GmailClient,
     private readonly jobs: JobsService,
     private readonly complete: AlertCompleteService,
-    private readonly notifications: NotificationsService,
     private readonly config: ConfigService,
   ) {}
 
@@ -208,16 +250,19 @@ export class AlertJobsService {
     }
   }
 
-  /** Reads one user's new alert emails, adds and completes their jobs, and rings the bell. */
+  /**
+   * Reads one user's new alert emails, adds and completes their jobs, and keeps the counts for
+   * the 8:00 summary (no note per email).
+   */
   async runUser(userId: number, run = new CompleteRun()): Promise<AlertRunModel> {
-    const counts: Counts = { mails: 0, added: 0, completed: 0, skipped: 0 };
+    const counts = emptyCounts();
     const warnings: string[] = [];
     await this.dropOldSkipped(userId);
     const profile = await this.prisma.profile.findUnique({
       where: { userId },
       select: { alertJobs: true, alertSendersOff: true, languages: true },
     });
-    if (!profile?.alertJobs) return { ...counts, warnings };
+    if (!profile?.alertJobs) return this.result(counts, warnings);
     const senders = ALERT_SENDERS.filter(
       (sender) => !profile.alertSendersOff.includes(sender.board),
     );
@@ -236,20 +281,39 @@ export class AlertJobsService {
         warnings.push(`${account.email}: Gmail could not be read. Try again later.`);
       }
     }
+    counts.jobs = mapped.size;
     const fresh = await this.save(userId, [...mapped.values()], counts);
     await this.finish(userId, fresh, germanLevelOf(profile.languages), counts, run);
-    if (counts.added > 0) {
-      await this.notifications.push(userId, ALERT_JOBS, {
-        searchName: '',
-        count: counts.added,
-        fitMin: 0,
-        jobs: [],
-        mails: counts.mails,
-        kept: counts.completed,
-        hidden: counts.skipped,
-      });
-    }
-    return { ...counts, warnings };
+    await this.addToDigest(userId, counts);
+    return this.result(counts, warnings);
+  }
+
+  private result(counts: Counts, warnings: string[]): AlertRunModel {
+    const { mails, added, completed, skipped } = counts;
+    return { mails, added, completed, skipped, warnings };
+  }
+
+  /** Adds one run's counts to what the 8:00 summary will say. */
+  private async addToDigest(userId: number, counts: Counts): Promise<void> {
+    if (counts.jobs + counts.completed + counts.skipped === 0) return;
+    const profile = await this.prisma.profile.findUnique({
+      where: { userId },
+      select: { alertDigest: true },
+    });
+    const was = readDigest(profile?.alertDigest);
+    const next: AlertDigest = {
+      mails: was.mails + counts.mails,
+      jobs: was.jobs + counts.jobs,
+      completed: was.completed + counts.completed,
+      already: was.already + counts.already,
+      skipped: was.skipped + counts.skipped,
+      jobIds: [...new Set([...counts.ids, ...was.jobIds])].slice(0, DIGEST_IDS),
+    };
+    await this.prisma.profile.update({
+      where: { userId },
+      data: { alertDigest: next as unknown as Prisma.InputJsonValue },
+      select: { userId: true },
+    });
   }
 
   private async readAccount(
@@ -287,6 +351,7 @@ export class AlertJobsService {
     });
     const knownIds = new Set(known.map((job) => job.externalId));
     const notListed = known.filter((job) => job.listedFor.length === 0).map((job) => job.id);
+    counts.already += known.length - notListed.length;
     await this.jobs.list(userId, notListed);
     const result = await this.jobs.upsertMany(
       mapped.filter((m) => !knownIds.has(m.job.externalId)),
@@ -317,7 +382,7 @@ export class AlertJobsService {
     run: CompleteRun,
   ): Promise<void> {
     if (jobIds.length === 0) return;
-    const excluded = await this.excludedWords(userId);
+    const searches = await this.searchRules(userId);
     const rows = await this.prisma.job.findMany({
       where: { id: { in: jobIds } },
       select: {
@@ -331,12 +396,13 @@ export class AlertJobsService {
     });
     let looked = 0;
     for (const job of rows) {
+      const raw = job.raw as unknown as AlertRaw | null;
       const title = job.title.toLowerCase();
-      if (excluded.some((word) => title.includes(word))) {
+      // The rules of the saved search the alert belongs to (see excludedFor).
+      if (excludedFor(raw?.alert.subject, searches).some((word) => title.includes(word))) {
         await this.skip(userId, job.id, SKIP_EXCLUDED_TITLE, counts);
         continue;
       }
-      const raw = job.raw as unknown as AlertRaw | null;
       if (!raw?.alert || (raw.tries ?? 0) >= MAX_TRIES || looked >= MAX_COMPLETE) continue;
       looked += 1;
       const found = await this.complete.find(
@@ -358,8 +424,11 @@ export class AlertJobsService {
         });
         continue;
       }
-      counts.completed += 1;
       const heldBy = await this.applyAd(userId, job.id, raw, found);
+      if (heldBy === job.id) {
+        counts.completed += 1;
+        counts.ids.push(job.id);
+      } else counts.already += 1;
       const german = germanRequirement(
         found.mapped.job.description ?? null,
         found.mapped.job.language ?? null,
@@ -421,19 +490,13 @@ export class AlertJobsService {
     return jobId;
   }
 
-  /** The words your saved searches skip in titles ("werkstudent", "senior"). */
-  async excludedWords(userId: number): Promise<string[]> {
-    const searches = await this.prisma.savedSearch.findMany({
+  /** Your saved searches' titles and the words they skip in titles ("werkstudent"). */
+  searchRules(userId: number): Promise<SearchRules[]> {
+    return this.prisma.savedSearch.findMany({
       where: { userId },
-      select: { excludeTitles: true },
+      select: { id: true, titles: true, excludeTitles: true },
+      orderBy: { id: 'asc' },
     });
-    return [
-      ...new Set(
-        searches.flatMap((search) =>
-          search.excludeTitles.map((word) => word.trim().toLowerCase()).filter(Boolean),
-        ),
-      ),
-    ];
   }
 
   private async skip(userId: number, jobId: string, reason: string, counts: Counts) {

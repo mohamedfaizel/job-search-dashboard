@@ -64,3 +64,38 @@ export function needsMoreGerman(asked: string | null, mine: string | null): bool
   const m = LEVELS.indexOf(mine.toUpperCase());
   return a >= 0 && m >= 0 && a > m;
 }
+
+/** A saved search's titles and skip words, as the alert rules need them. */
+export interface SearchRules {
+  id: number;
+  titles: string[];
+  excludeTitles: string[];
+}
+
+/**
+ * The alert email is this search's: its subject ("Backend Developer in Berlin") names one of the
+ * search's titles. That is how the app knows which alert is which.
+ */
+export function subjectMatches(subject: string | null | undefined, titles: string[]): boolean {
+  const said = ` ${sameJobTitle(subject ?? '')} `;
+  if (said.trim() === '') return false;
+  return titles.some((title) => {
+    const want = sameJobTitle(title);
+    return want.length >= 2 && said.includes(` ${want} `);
+  });
+}
+
+/**
+ * The skip words for a job from one alert email: those of the searches its subject names, or of
+ * all your searches when it names none.
+ */
+export function excludedFor(subject: string | null | undefined, searches: SearchRules[]): string[] {
+  const mine = searches.filter((search) => subjectMatches(subject, search.titles));
+  return [
+    ...new Set(
+      (mine.length > 0 ? mine : searches).flatMap((search) =>
+        search.excludeTitles.map((word) => word.trim().toLowerCase()).filter(Boolean),
+      ),
+    ),
+  ];
+}

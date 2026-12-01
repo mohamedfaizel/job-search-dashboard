@@ -1205,6 +1205,7 @@ export const NOTIFICATIONS = /* GraphQL */ `
           interviews
           newJobs
           goodJobs
+          alerts
           best {
             id
             name
@@ -1217,6 +1218,16 @@ export const NOTIFICATIONS = /* GraphQL */ `
             jobs
             good
             runAt
+          }
+        }
+        alerts {
+          already
+          good
+          chrome
+          watch {
+            companyId
+            company
+            jobs
           }
         }
         readAt
@@ -2010,5 +2021,40 @@ export const PASTE_CHROME_REPLY = /* GraphQL */ `
       skipped
       ignored
     }
+  }
+`;
+
+export const ALERT_SETUP = /* GraphQL */ `
+  query AlertSetup($searchId: Int!) {
+    alertSetup(searchId: $searchId) {
+      board
+      name
+      emails
+      jobs
+      url
+    }
+  }
+`;
+
+export const WATCH_SUGGESTIONS = /* GraphQL */ `
+  query WatchSuggestions {
+    watchSuggestions {
+      companyId
+      company
+      board
+      jobs
+    }
+  }
+`;
+
+export const WATCH_COMPANY = /* GraphQL */ `
+  mutation WatchCompany($companyId: Int!) {
+    watchCompany(companyId: $companyId)
+  }
+`;
+
+export const DISMISS_WATCH_SUGGESTION = /* GraphQL */ `
+  mutation DismissWatchSuggestion($companyId: Int!) {
+    dismissWatchSuggestion(companyId: $companyId)
   }
 `;

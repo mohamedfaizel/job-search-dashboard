@@ -30,6 +30,28 @@ describe('SavedSearches', () => {
     expect(card.getByText(/20 new, 5 already saved, 20 credits\./)).toBeVisible();
   });
 
+  it('offers one alert button per board, filled in from the search', async () => {
+    const card = await renderCard();
+    await openMore();
+    const setup = within(
+      await card.findByRole('region', { name: '✉ Get this search by email too' }),
+    );
+    // StepStone's alert is in Gmail already; Indeed is one click away.
+    expect(setup.getByText('✓ Alert found')).toBeVisible();
+    expect(setup.getByText('9 emails · 41 jobs')).toBeVisible();
+    const indeed = setup.getByRole('link', { name: 'Open Indeed ↗' });
+    expect(indeed).toHaveAttribute(
+      'href',
+      'https://de.indeed.com/jobs?q=Backend+Developer&l=Berlin',
+    );
+    expect(indeed).toHaveAttribute('target', '_blank');
+    // Alert emails are off: a link to switch them on.
+    expect(setup.getByRole('link', { name: 'Open Settings › Gmail' })).toHaveAttribute(
+      'href',
+      '/settings?tab=gmail',
+    );
+  });
+
   it('marks an Arbeitsagentur search and shows no credits for it', async () => {
     server.use(
       api.query('SavedSearches', () =>

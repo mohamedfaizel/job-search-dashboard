@@ -105,6 +105,7 @@ export function notification(over: Partial<AppNotification> & Pick<AppNotificati
     reason: null,
     briefing: null,
     weekly: null,
+    alerts: null,
     readAt: null,
     createdAt: '2026-11-09T08:00:00.000Z',
     ...over,

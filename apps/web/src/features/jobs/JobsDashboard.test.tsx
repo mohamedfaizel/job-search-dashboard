@@ -9,6 +9,7 @@ import { JOBS, makeJob } from './test/fixtures';
 import {
   alertSkipped,
   chromeJobs,
+  watchSuggestions,
   api,
   applications,
   applyQueue,
@@ -938,6 +939,34 @@ describe('JobsDashboard', () => {
       name: 'Prompt for Claude in Chrome',
     });
     expect(box.value).toContain('js-10');
+  });
+
+  it('suggests watching a company that came up in 3 alerts', async () => {
+    watchSuggestions.push(
+      { companyId: 1, company: 'Zalando SE', board: 'greenhouse:zalando', jobs: 5 },
+      { companyId: 2, company: 'Delivery Hero', board: 'smartrecruiters:deliveryhero', jobs: 3 },
+    );
+    const user = userEvent.setup();
+    renderDashboard();
+    const card = within(await screen.findByRole('region', { name: 'Suggestions' }));
+    expect(card.getByText('Greenhouse · 5 alert jobs')).toBeVisible();
+    expect(card.getByText('SmartRecruiters · 3 alert jobs')).toBeVisible();
+
+    await user.click(card.getByRole('button', { name: "Watch Zalando SE's career page" }));
+    expect(
+      await card.findByText(
+        'Added Zalando SE to “Backend Berlin”. Its next run reads the career page.',
+      ),
+    ).toBeVisible();
+    await user.click(card.getByRole('button', { name: 'No thanks, Delivery Hero' }));
+    expect(requests).toContainEqual({ operation: 'WatchCompany', variables: { companyId: 1 } });
+    expect(requests).toContainEqual({
+      operation: 'DismissWatchSuggestion',
+      variables: { companyId: 2 },
+    });
+    await waitFor(() => {
+      expect(card.queryByText('Delivery Hero')).not.toBeInTheDocument();
+    });
   });
 
   it('shows no "Skipped" chip when nothing was skipped', async () => {

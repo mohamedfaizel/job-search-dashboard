@@ -72,14 +72,20 @@ export {
 } from './api/gmail';
 export {
   alertJobsKey,
+  alertSetupKey,
   chromeJobsKey,
   useAlertJobs,
+  useAlertSetup,
   useCheckAlertEmails,
   useChromeJobs,
+  useDismissWatchSuggestion,
   usePasteChromeReply,
   useSetAlertChromeReminder,
   useSetAlertJobs,
   useSetAlertSender,
+  useWatchCompany,
+  useWatchSuggestions,
+  watchSuggestionsKey,
 } from './api/alertJobs';
 export {
   apiKeysKey,

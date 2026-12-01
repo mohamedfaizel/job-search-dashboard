@@ -350,6 +350,9 @@ function WeeklyItem({ item, onOpen }: { item: AppNotification; onOpen: () => voi
           {t('weeklyBest', { name: best.name, count: best.good })}
         </p>
       )}
+      {item.weekly && item.weekly.alerts > 0 && (
+        <p className="text-xs text-slate-700">{t('weeklyAlerts', { count: item.weekly.alerts })}</p>
+      )}
       {item.jobs.length > 0 && (
         <ul className="space-y-1">
           {item.jobs.map((job) => (
@@ -428,6 +431,36 @@ function KitsFailedItem({ item, onOpen }: { item: AppNotification; onOpen: () =>
   );
 }
 
+/** The 8:00 alert summary's last lines: Claude in Chrome, and a career page to watch. */
+function AlertSummaryLines({
+  alerts,
+  onOpen,
+}: {
+  alerts: NonNullable<AppNotification['alerts']>;
+  onOpen: () => void;
+}) {
+  const t = useTranslations('Notifications');
+  return (
+    <>
+      {alerts.chrome > 0 && (
+        <p className="text-xs text-slate-700">{t('alertChrome', { count: alerts.chrome })}</p>
+      )}
+      {alerts.watch && (
+        <p className="text-xs text-slate-700">
+          {t('alertWatch', { company: alerts.watch.company, count: alerts.watch.jobs })}{' '}
+          <Link
+            href="/jobs#watch-suggestions"
+            onClick={onOpen}
+            className="text-brand-700 hover:underline"
+          >
+            {t('alertWatchLink')}
+          </Link>
+        </p>
+      )}
+    </>
+  );
+}
+
 function Item({ item, onOpen }: { item: AppNotification; onOpen: () => void }) {
   const t = useTranslations('Notifications');
   const locale = useLocale();
@@ -488,7 +521,7 @@ function Item({ item, onOpen }: { item: AppNotification; onOpen: () => void }) {
                       : item.kind === CHROME_REMINDER
                         ? 'chromeReminderHint'
                         : 'alertJobsHint',
-                    { kept: item.kept, hidden: item.hidden },
+                    { kept: item.kept, hidden: item.hidden, already: item.alerts?.already ?? 0 },
                   )
                 : t('fitAtLeast', { fit: item.fitMin })}{' '}
         · {timeAgo(item.createdAt, locale)}
@@ -522,11 +555,17 @@ function Item({ item, onOpen }: { item: AppNotification; onOpen: () => void }) {
           )}
         </p>
       )}
+      {item.alerts && item.alerts.good > 0 && (
+        <p className="text-xs font-medium text-emerald-800">
+          {t('alertGood', { count: item.alerts.good, fit: item.fitMin })}
+        </p>
+      )}
       <ul className="space-y-1">
         {item.jobs.map((job) => (
           <JobRow key={job.id} job={job} onOpen={onOpen} showFit={!interview} />
         ))}
       </ul>
+      {item.alerts && <AlertSummaryLines alerts={item.alerts} onOpen={onOpen} />}
       {item.count > item.jobs.length && (
         <Link href="/jobs" onClick={onOpen} className="text-xs text-brand-700 hover:underline">
           {alerts ? t('openJobs') : t('more', { count: item.count - item.jobs.length })}

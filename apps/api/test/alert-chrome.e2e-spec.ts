@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { AlertChromeService } from '../src/alert-jobs/alert-chrome.service';
+import { AlertSummaryService } from '../src/alert-jobs/alert-summary.service';
 import { chromeRef } from '../src/alert-jobs/chrome-reply';
 import type { TestApp } from './helpers';
 import { createTestApp, resetDatabase, seedTestUsers } from './helpers';
@@ -150,14 +150,14 @@ describe('Claude in Chrome for alert jobs', () => {
   });
 
   it('reminds at 8:00 when jobs need Claude in Chrome, unless you switched it off', async () => {
-    const chrome = t.app.get(AlertChromeService);
-    await chrome.remindEveryone();
+    const summary = t.app.get(AlertSummaryService);
+    await summary.sendEveryone();
     const bell = await t.prisma.notification.findMany({ where: { userId: 1 } });
     expect(bell.map((n) => [n.kind, (n.data as { count: number }).count])).toEqual([
       ['CHROME_REMINDER', 11],
     ]);
     await t.gql(`mutation { setAlertChromeReminder(on: false) }`);
-    await chrome.remindEveryone();
+    await summary.sendEveryone();
     expect(await t.prisma.notification.count({ where: { userId: 1 } })).toBe(1);
   });
 });

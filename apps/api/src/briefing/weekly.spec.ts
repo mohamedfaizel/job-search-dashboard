@@ -10,7 +10,14 @@ const week = (over: Partial<SearchWeek>): SearchWeek => ({
   good: 0,
   ...over,
 });
-const counts: WeeklyCounts = { applied: 3, replies: 1, interviews: 1, newJobs: 20, goodJobs: 1 };
+const counts: WeeklyCounts = {
+  applied: 3,
+  replies: 1,
+  interviews: 1,
+  newJobs: 20,
+  goodJobs: 1,
+  alerts: 0,
+};
 
 describe('weekly report', () => {
   it('picks the search with the most good jobs, more jobs breaking a tie', () => {
@@ -34,7 +41,7 @@ describe('weekly report', () => {
   });
 
   it('knows a quiet week', () => {
-    expect(hasWeek({ applied: 0, replies: 0, interviews: 0, newJobs: 0, goodJobs: 0 })).toBe(false);
+    expect(hasWeek({ ...counts, applied: 0, replies: 0, newJobs: 0, goodJobs: 0 })).toBe(false);
     expect(hasWeek(counts)).toBe(true);
   });
 
@@ -51,6 +58,10 @@ describe('weekly report', () => {
     });
     expect(weeklyText(counts, 'de', null, null).title).toBe(
       'Deine Woche: 3 beworben, 1 Antwort, 1 guter Job',
+    );
+    // The Alerts line: what your job alert emails brought this week.
+    expect(weeklyText({ ...counts, alerts: 7 }, 'en', null, null).body).toBe(
+      'Alerts: 7 jobs from your job alert emails',
     );
   });
 });

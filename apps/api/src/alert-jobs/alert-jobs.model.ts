@@ -95,3 +95,36 @@ export class ChromeReplyModel {
   @Field(() => Int, { description: 'Lines for no job of yours, or that could not be read' })
   ignored!: number;
 }
+
+@ObjectType()
+export class AlertSetupModel {
+  @Field({ description: 'Our id for the board, e.g. "stepstone"' })
+  board!: string;
+
+  @Field()
+  name!: string;
+
+  @Field(() => Int, { description: "This search's alert emails from the board found in Gmail" })
+  emails!: number;
+
+  @Field(() => Int, { description: 'Jobs on your list from those emails' })
+  jobs!: number;
+
+  @Field({ description: "The board's own search with the titles and city filled in" })
+  url!: string;
+}
+
+@ObjectType()
+export class WatchSuggestionModel {
+  @Field(() => Int)
+  companyId!: number;
+
+  @Field()
+  company!: string;
+
+  @Field({ description: 'Its career page, e.g. "greenhouse:zalando"' })
+  board!: string;
+
+  @Field(() => Int, { description: 'Jobs of this company that came from your job alerts' })
+  jobs!: number;
+}

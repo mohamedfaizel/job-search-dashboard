@@ -294,6 +294,11 @@ model Profile {
   alertSendersOff     String[]  @default([])
   /// At 8:00 the bell says how many alert jobs still need Claude in Chrome (link only).
   alertChromeReminder Boolean   @default(true)
+  /// What the hourly alert runs found since the last 8:00 summary: { mails, jobs, completed,
+  /// already, skipped, jobIds }. Sent and cleared at 8:00, so there is no note per email.
+  alertDigest         Json?
+  /// Career pages ("greenhouse:acme") you said no to watching; they aren't suggested again.
+  watchSuggestionsOff String[]  @default([])
   /// Your own fields for anything else forms ask: [{ "label": "Xing", "value": "…" }].
   customFields        Json      @default("[]")
   updatedAt           DateTime  @updatedAt

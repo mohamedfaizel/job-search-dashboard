@@ -190,6 +190,33 @@ export const server = setupServer(
     });
   }),
   api.query('SavedSearches', () => HttpResponse.json({ data: { savedSearches: [SAVED] } })),
+  api.query('AlertJobs', () =>
+    HttpResponse.json({
+      data: { alertJobs: { on: false, skipped: 0, checkedAt: null, senders: [] } },
+    }),
+  ),
+  api.query('AlertSetup', () =>
+    HttpResponse.json({
+      data: {
+        alertSetup: [
+          {
+            board: 'stepstone',
+            name: 'StepStone',
+            emails: 9,
+            jobs: 41,
+            url: 'https://www.stepstone.de/jobs/backend-developer/in-berlin',
+          },
+          {
+            board: 'indeed',
+            name: 'Indeed',
+            emails: 0,
+            jobs: 0,
+            url: 'https://de.indeed.com/jobs?q=Backend+Developer&l=Berlin',
+          },
+        ],
+      },
+    }),
+  ),
   api.query('SyncRuns', () =>
     HttpResponse.json({
       data: {

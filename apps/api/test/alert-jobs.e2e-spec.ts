@@ -2,6 +2,7 @@ import { ConfigService } from '@nestjs/config';
 import type { MockInstance } from 'vitest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AlertJobsService } from '../src/alert-jobs/alert-jobs.service';
+import { AlertSummaryService } from '../src/alert-jobs/alert-summary.service';
 import { ArbeitnowSyncService } from '../src/arbeitnow/arbeitnow-sync.service';
 import { ArbeitsagenturClient } from '../src/arbeitsagentur/arbeitsagentur.client';
 import { CompanyBoardsClient } from '../src/company-boards/company-boards.client';
@@ -134,7 +135,7 @@ describe('Jobs from job alert emails', () => {
     expect(alertMail).not.toHaveBeenCalled();
   });
 
-  it('adds the jobs, completes the one a free source has, and rings the bell once', async () => {
+  it('adds the jobs, completes the one a free source has, and tells you at 8:00', async () => {
     await t.gql(SET_ON, { on: true });
     expect(await check()).toEqual({ mails: 1, added: 2, completed: 1, skipped: 0, warnings: [] });
     // Only alert senders are asked for, and the first run looks back two weeks.
@@ -164,9 +165,23 @@ describe('Jobs from job alert emails', () => {
       ['Acme Labs', 'greenhouse:acmelabs'],
       ['Nordwind GmbH', ''],
     ]);
+    // No note per run: the counts wait for the 8:00 summary.
+    expect(await t.prisma.notification.count()).toBe(0);
+    await t.app.get(AlertSummaryService).sendEveryone();
     const bell = await t.prisma.notification.findMany({ where: { userId: 1 } });
     expect(bell.map((n) => n.kind)).toEqual(['ALERT_JOBS']);
-    expect(bell[0]!.data).toMatchObject({ count: 2, mails: 1, kept: 1, hidden: 0 });
+    expect(bell[0]!.data).toMatchObject({
+      count: 2,
+      mails: 1,
+      kept: 1,
+      hidden: 0,
+      // Nordwind's job still needs Claude in Chrome.
+      alerts: { already: 0, good: 0, chrome: 1, watch: null },
+    });
+    // Sent once: the next morning only the Claude in Chrome reminder is left.
+    await t.app.get(AlertSummaryService).sendEveryone();
+    const next = await t.prisma.notification.findMany({ orderBy: { id: 'asc' } });
+    expect(next.map((n) => n.kind)).toEqual(['ALERT_JOBS', 'CHROME_REMINDER']);
   });
 
   it('reads only new mail next time and never adds a job twice', async () => {
@@ -180,7 +195,10 @@ describe('Jobs from job alert emails', () => {
     expect(alertMail.mock.calls[1]![2]).toEqual(account.alertsCheckedAt);
     // The career page was read once; the next run had nothing left to look for.
     expect(boards.mock.calls.filter(([ref]) => ref.slug === 'acmelabs')).toHaveLength(1);
-    expect(await t.prisma.notification.count()).toBe(1);
+    // Both runs wait for one 8:00 summary; the second found only jobs you had.
+    expect(await t.prisma.notification.count()).toBe(0);
+    const profile = await t.prisma.profile.findUniqueOrThrow({ where: { userId: 1 } });
+    expect(profile.alertDigest).toMatchObject({ mails: 2, jobs: 4, completed: 1, already: 2 });
   });
 
   it('skips jobs your saved searches skip, and asks for less German than the ad wants', async () => {

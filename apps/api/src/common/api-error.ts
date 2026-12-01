@@ -109,6 +109,8 @@ export const API_ERROR_CODES = [
   'KITS_QUEUE_EMPTY',
   'KIT_PARTS_EMPTY',
   'UNKNOWN_ALERT_SENDER',
+  'NO_CAREER_PAGE',
+  'NO_SAVED_SEARCH',
 ] as const;
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];

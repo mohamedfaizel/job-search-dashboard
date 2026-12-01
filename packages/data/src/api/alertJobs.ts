@@ -4,17 +4,30 @@ import { queryKeys } from './hooks';
 import { notificationsKey } from './notifications';
 import {
   ALERT_JOBS,
+  ALERT_SETUP,
   CHECK_ALERT_EMAILS,
   CHROME_JOBS,
+  DISMISS_WATCH_SUGGESTION,
   PASTE_CHROME_REPLY,
   SET_ALERT_CHROME_REMINDER,
   SET_ALERT_JOBS,
   SET_ALERT_SENDER,
+  WATCH_COMPANY,
+  WATCH_SUGGESTIONS,
 } from './operations';
-import type { AlertJobs, AlertRun, ChromeJobs, ChromeReply } from './types';
+import type {
+  AlertJobs,
+  AlertRun,
+  AlertSetup,
+  ChromeJobs,
+  ChromeReply,
+  WatchSuggestion,
+} from './types';
 
 export const alertJobsKey = ['gmail', 'alertJobs'] as const;
 export const chromeJobsKey = ['gmail', 'chromeJobs'] as const;
+export const alertSetupKey = ['gmail', 'alertSetup'] as const;
+export const watchSuggestionsKey = ['gmail', 'watchSuggestions'] as const;
 
 /** Settings › Gmail: jobs from job alert emails (on/off, senders, how many were skipped). */
 export function useAlertJobs(enabled = true) {
@@ -101,5 +114,54 @@ export function usePasteChromeReply() {
       await queryClient.invalidateQueries({ queryKey: queryKeys.jobs });
       await queryClient.invalidateQueries({ queryKey: notificationsKey });
     },
+  });
+}
+
+/** Saved search › Get this search by email too: each board's alert, with a filled-in link. */
+export function useAlertSetup(searchId: number, enabled = true) {
+  return useQuery({
+    queryKey: [...alertSetupKey, searchId],
+    queryFn: async () =>
+      (await graphqlClient.request<{ alertSetup: AlertSetup[] }>(ALERT_SETUP, { searchId }))
+        .alertSetup,
+    enabled,
+  });
+}
+
+/** Companies from 3+ of your alerts whose career page you could watch. */
+export function useWatchSuggestions() {
+  return useQuery({
+    queryKey: watchSuggestionsKey,
+    queryFn: async () =>
+      (await graphqlClient.request<{ watchSuggestions: WatchSuggestion[] }>(WATCH_SUGGESTIONS))
+        .watchSuggestions,
+  });
+}
+
+/** Adds a company's career page to a saved search. Returns that search's name. */
+export function useWatchCompany() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (companyId: number) =>
+      (await graphqlClient.request<{ watchCompany: string }>(WATCH_COMPANY, { companyId }))
+        .watchCompany,
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: watchSuggestionsKey });
+      await queryClient.invalidateQueries({ queryKey: queryKeys.savedSearches });
+    },
+  });
+}
+
+/** "No thanks": the company isn't suggested again. */
+export function useDismissWatchSuggestion() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (companyId: number) =>
+      (
+        await graphqlClient.request<{ dismissWatchSuggestion: boolean }>(DISMISS_WATCH_SUGGESTION, {
+          companyId,
+        })
+      ).dismissWatchSuggestion,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: watchSuggestionsKey }),
   });
 }
