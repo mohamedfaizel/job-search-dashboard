@@ -80,7 +80,7 @@ describe('Gmail accounts in Settings', () => {
     ).toBeChecked();
     expect(within(section).getByRole('group', { name: 'Alert senders' })).toBeVisible();
     const reminder = within(section).getByRole('checkbox', {
-      name: /Remind me at 8:00 about jobs that need Claude in Chrome/,
+      name: /Remind me at 8:00 about jobs that need one click/,
     });
     expect(reminder).toBeChecked();
     await userEvent.click(reminder);

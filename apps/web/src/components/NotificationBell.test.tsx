@@ -301,7 +301,7 @@ describe('NotificationBell', () => {
     expect(within(list).getByText('2 jobs at 90% or more')).toBeInTheDocument();
     expect(within(list).getByText('Senior Backend Engineer')).toBeInTheDocument();
     expect(
-      within(list).getByText('5 jobs need Claude in Chrome: Copy prompt on Job posts'),
+      within(list).getByText('5 jobs need one click: Get it now on Job posts'),
     ).toBeInTheDocument();
     expect(within(list).getByText(/Watch Zalando's career page\? It came up in 5/)).toBeVisible();
     expect(within(list).getByRole('link', { name: 'Open suggestions' })).toHaveAttribute(
@@ -314,7 +314,7 @@ describe('NotificationBell', () => {
     );
   });
 
-  it('tells what a Claude in Chrome reply did, and reminds when jobs still need it', async () => {
+  it('tells what an older Claude in Chrome reply did, and reminds when jobs need one click', async () => {
     bell.items = [
       { ...NEW_MATCHES, id: 17, kind: 'CHROME_DONE', count: 6, kept: 1, hidden: 1, jobs: [] },
       { ...NEW_MATCHES, id: 18, kind: 'CHROME_REMINDER', count: 23, jobs: [] },
@@ -326,8 +326,8 @@ describe('NotificationBell', () => {
     const list = screen.getByRole('dialog', { name: 'Notifications' });
     expect(within(list).getByText('Claude in Chrome completed 6 jobs')).toBeInTheDocument();
     expect(within(list).getByText(/1 closed · 1 skipped by your rules/)).toBeInTheDocument();
-    expect(within(list).getByText('23 jobs need Claude in Chrome')).toBeInTheDocument();
-    expect(within(list).getByText(/Copy prompt on Job posts/)).toBeInTheDocument();
+    expect(within(list).getByText('23 jobs need one click')).toBeInTheDocument();
+    expect(within(list).getByText(/Get it now on Job posts/)).toBeInTheDocument();
   });
 
   it('shows the morning briefing', async () => {

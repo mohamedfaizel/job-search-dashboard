@@ -40,11 +40,11 @@ import { InfoTip } from '@/components/InfoTip';
 import { WhatsNewCard } from '@/features/welcome/WhatsNewCard';
 import { useErrorText } from '../../i18n/useErrorText';
 import { ApplyQueuePanel } from './components/ApplyQueuePanel';
-import { ChromePanel } from './components/ChromePanel';
 import { DEFAULT_HIDDEN_COLUMNS, MENU_COLUMNS } from './components/columns';
 import { ColumnsMenu } from './components/ColumnsMenu';
 import { JobDetailsDialog } from './components/JobDetailsDialog';
 import { JobsTable } from './components/JobsTable';
+import { OneClickPanel } from './components/OneClickPanel';
 import { Pagination } from './components/Pagination';
 import { QuickFilters } from './components/QuickFilters';
 import { SkippedChip } from './components/SkippedChip';
@@ -332,7 +332,7 @@ export function JobsDashboard() {
       </div>
       {showingHidden && <p className="text-sm text-slate-600">{t('hiddenIntro')}</p>}
       {!showingHidden && <WhatsNewCard />}
-      {!showingHidden && <ChromePanel />}
+      {!showingHidden && <OneClickPanel />}
       {!showingHidden && <WatchSuggestions />}
 
       {lastChange && (

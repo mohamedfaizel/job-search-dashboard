@@ -50,7 +50,25 @@ export class JobPageService {
     }
     const built = jobFromJsonLd(page.html, page.url);
     if (built) return { draft: built, via: 'JOB_INFO' };
-    return { draft: await this.withAi(userId, page), via: 'AI' };
+    return { draft: await this.withAi(userId, page.url, pageText(page.html)), via: 'AI' };
+  }
+
+  /** True when this user has saved a key for their AI (Claude or OpenAI). */
+  async hasAiKey(userId: number): Promise<boolean> {
+    const user = await this.prisma.user.findUniqueOrThrow({
+      where: { id: userId },
+      select: { aiProvider: true },
+    });
+    return (await this.apiKeys.aiKey(userId, AI_PROVIDERS[user.aiProvider].kind)) !== null;
+  }
+
+  /**
+   * The "+ Job Hunter" button: the page text your browser sent. Same AI step as a link, no
+   * fetching. Counts toward the same hourly limit.
+   */
+  fromText(userId: number, url: string, text: string): Promise<JobDraft> {
+    this.countRead(userId);
+    return this.withAi(userId, url, text.slice(0, 12_000));
   }
 
   private countRead(userId: number, now = Date.now()): void {
@@ -62,7 +80,7 @@ export class JobPageService {
     this.recent.set(userId, times);
   }
 
-  private async withAi(userId: number, page: { html: string; url: string }): Promise<JobDraft> {
+  private async withAi(userId: number, url: string, text: string): Promise<JobDraft> {
     const user = await this.prisma.user.findUniqueOrThrow({
       where: { id: userId },
       select: { aiProvider: true },
@@ -76,7 +94,6 @@ export class JobPageService {
         'This page has no built-in job info. Save your AI key in Settings so the app can read it.',
       );
     }
-    const text = pageText(page.html);
     if (text.length < 200) {
       throw apiError(BadRequestException, 'NO_JOB_FOUND', 'No job ad found on this page.');
     }
@@ -86,7 +103,7 @@ export class JobPageService {
         user.aiProvider,
         saved.key,
         saved.model ?? provider.defaultModel,
-        extractPrompt(page.url, text),
+        extractPrompt(url, text),
         { maxTokens: 4096 },
       );
     } catch (error) {
@@ -95,7 +112,7 @@ export class JobPageService {
         reason: error.message,
       });
     }
-    const draft = draftFromAnswer(answer, page.url);
+    const draft = draftFromAnswer(answer, url);
     if (!draft)
       throw apiError(BadRequestException, 'NO_JOB_FOUND', 'No job ad found on this page.');
     return draft;

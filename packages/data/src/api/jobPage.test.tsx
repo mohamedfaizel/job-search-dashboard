@@ -2,9 +2,11 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { useAddJobFromPage } from './alertJobs';
 import { graphqlClient } from './client';
 import { queryKeys } from './hooks';
 import { READ_JOB_PAGE, UNDO_ADD_JOB, useReadJobPage, useUndoAddJob } from './jobPage';
+import { ADD_JOB_FROM_PAGE } from './operations';
 
 function setup() {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -41,6 +43,22 @@ describe('Auto-add from a link hooks', () => {
       await result.current.mutateAsync('job-1');
     });
     expect(request).toHaveBeenCalledWith(UNDO_ADD_JOB, { id: 'job-1' });
+    expect(refresh).toHaveBeenCalledWith({ queryKey: queryKeys.jobs });
+  });
+
+  it('sends a page from the + Job Hunter button and refreshes the lists', async () => {
+    const done = { jobId: 'j', title: 'Dev', company: 'Acme', outcome: 'ADDED', via: 'AI' };
+    const request = vi.spyOn(graphqlClient, 'request').mockResolvedValue({ addJobFromPage: done });
+    const { queryClient, wrapper } = setup();
+    const refresh = vi.spyOn(queryClient, 'invalidateQueries');
+    const { result } = renderHook(() => useAddJobFromPage(), { wrapper });
+    const input = { url: 'https://x.example', title: 'T', text: 'x', jsonLd: [] };
+    let got: unknown;
+    await act(async () => {
+      got = await result.current.mutateAsync(input);
+    });
+    expect(got).toEqual(done);
+    expect(request).toHaveBeenCalledWith(ADD_JOB_FROM_PAGE, { input });
     expect(refresh).toHaveBeenCalledWith({ queryKey: queryKeys.jobs });
   });
 });

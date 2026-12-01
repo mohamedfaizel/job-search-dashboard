@@ -7,11 +7,13 @@ import {
   AlertRunModel,
   AlertSetupModel,
   ChromeJobsModel,
-  ChromeReplyModel,
   WatchSuggestionModel,
 } from './alert-jobs.model';
 import { AlertJobsService } from './alert-jobs.service';
 import { AlertSetupService } from './alert-setup.service';
+import { PageCaptureInput } from './page-capture.input';
+import { PageCaptureModel } from './page-capture.model';
+import { PageCaptureService } from './page-capture.service';
 
 /** Settings › Gmail: jobs from your job alert emails. Always the logged-in user's own. */
 @Resolver()
@@ -20,6 +22,7 @@ export class AlertJobsResolver {
     private readonly alerts: AlertJobsService,
     private readonly chrome: AlertChromeService,
     private readonly setup: AlertSetupService,
+    private readonly capture: PageCaptureService,
   ) {}
 
   @Query(() => AlertJobsModel, { description: 'Jobs from job alert emails: on/off and senders' })
@@ -46,7 +49,7 @@ export class AlertJobsResolver {
     return this.alerts.runUser(user.id);
   }
 
-  @Mutation(() => Boolean, { description: 'The 8:00 reminder for jobs that need Claude in Chrome' })
+  @Mutation(() => Boolean, { description: 'The 8:00 reminder for jobs that need one click' })
   setAlertChromeReminder(
     @CurrentUser() user: SessionUser,
     @Args('on') on: boolean,
@@ -55,20 +58,21 @@ export class AlertJobsResolver {
   }
 
   @Query(() => ChromeJobsModel, {
-    description: 'Alert jobs no free source had, and the next Claude in Chrome prompt (up to 10)',
+    description: 'Alert jobs no free source had: they need one click (the first 10)',
   })
   chromeJobs(@CurrentUser() user: SessionUser): Promise<ChromeJobsModel> {
     return this.chrome.jobs(user.id);
   }
 
-  @Mutation(() => ChromeReplyModel, {
-    description: "Reads Claude in Chrome's pasted reply and completes, closes or skips the jobs",
+  @Mutation(() => PageCaptureModel, {
+    description:
+      'The "+ Job Hunter" button: the job page open in your browser. Gives a waiting email job its full ad, or adds the page as a job.',
   })
-  pasteChromeReply(
+  addJobFromPage(
     @CurrentUser() user: SessionUser,
-    @Args('reply') reply: string,
-  ): Promise<ChromeReplyModel> {
-    return this.chrome.paste(user.id, reply);
+    @Args('input') input: PageCaptureInput,
+  ): Promise<PageCaptureModel> {
+    return this.capture.capture(user.id, input);
   }
 
   @Query(() => [AlertSetupModel], {

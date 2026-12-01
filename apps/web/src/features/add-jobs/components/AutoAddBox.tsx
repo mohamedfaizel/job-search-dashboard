@@ -1,8 +1,9 @@
 import type { JobPageDraft } from '@jobsearch/data';
-import { useReadJobPage } from '@jobsearch/data';
+import { getErrorCode, useReadJobPage } from '@jobsearch/data';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { InfoTip } from '../../../components/InfoTip';
+import { JobHunterButton } from '../../../components/JobHunterButton';
 import { useErrorText } from '../../../i18n/useErrorText';
 import { inputClass } from './Field';
 
@@ -107,6 +108,7 @@ export function AutoAddBox({
           {errorText(read.error)}
         </p>
       )}
+      {getErrorCode(read.error)?.code === 'BLOCKED_SITE' && <JobHunterButton />}
     </div>
   );
 }

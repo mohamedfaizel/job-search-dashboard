@@ -469,8 +469,8 @@
       "alertsChecked": "{mails, plural, =0 {No new alert emails.} one {1 alert email:} other {# alert emails:}} {added, plural, =0 {} one {1 job added,} other {# jobs added,}} {completed} complete, {skipped} skipped by your rules.",
       "alertsLastChecked": "Last read {date}",
       "alertsReadOnly": "Read-only, like the rest: no new permission, and no email is marked, moved or deleted. The app never opens the board pages the emails link to.",
-      "chromeReminder": "Remind me at 8:00 about jobs that need Claude in Chrome",
-      "chromeReminderHint": "Jobs no free source had wait on Job posts with a Copy prompt button. The bell reminds you once a morning while some are left."
+      "chromeReminder": "Remind me at 8:00 about jobs that need one click",
+      "chromeReminderHint": "Jobs no free source had wait on Job posts with a Get it now button. The bell reminds you once a morning while some are left."
     },
     "matcher": {
       "intro": "Scores each job against your resume (ATS score) and writes a tailored version.",
@@ -2015,21 +2015,14 @@
     "infoLabel": "About this page",
     "skippedChip": "Skipped by your rules · {count}",
     "skippedHint": "Jobs from your alert emails that fail your saved searches' rules (skip words, German level). They wait under Hidden for 30 days, in case a rule was too strict.",
-    "chrome": {
-      "title": "Complete jobs with Claude in Chrome",
-      "badge": "{count, plural, one {# job needs} other {# jobs need}} Claude in Chrome",
-      "hint": "These alert jobs have only the email's link: no free source had the full ad. 1. Copy prompt. 2. Paste it into the Claude in Chrome extension and let it run. 3. Copy its reply and press Paste reply. Up to 10 jobs per prompt. The app never opens these pages itself.",
-      "copy": "⧉ Copy prompt {n} of {of} · {count, plural, one {# job} other {# jobs}}",
-      "paste": "📋 Paste reply",
-      "reading": "Reading…",
-      "edit": "✎ Edit prompt",
-      "copied": "Copied. Paste it into Claude in Chrome, then copy its reply and press Paste reply.",
-      "copyBlocked": "Your browser blocked copying. Copy the prompt below by hand.",
-      "promptLabel": "Prompt for Claude in Chrome",
-      "boxLabel": "Clipboard blocked? Paste the reply by hand",
-      "readReply": "Read reply",
-      "result": "{completed} completed, {closed} closed, {blocked} need a login, {skipped} skipped by your rules.",
-      "ignored": "{count, plural, one {# line was} other {# lines were}} not for a job in this list."
+    "oneClick": {
+      "title": "Jobs that need one click",
+      "badge": "{count, plural, one {# job needs} other {# jobs need}} one click",
+      "hint": "These alert jobs have only the email's link: no free source had the full ad, and their job sites don't allow apps to read them. Press Get it now, then + Job Hunter on the ad. The app never opens these pages itself.",
+      "get": "Get it now",
+      "getTip": "Opens the ad in a new tab. Then press + Job Hunter on your bookmark bar to add the full ad.",
+      "more": "+ {count} more after these",
+      "setup": "Set up the + Job Hunter button"
     },
     "watch": {
       "title": "Suggestions",
@@ -2661,7 +2654,7 @@
     "NO_CAREER_PAGE": "We can't read this company's career page.",
     "LAST_ADMIN": "Make someone else admin first, so the app still has an admin.",
     "BAD_LINK": "This is not a link to a public web page.",
-    "BLOCKED_SITE": "This job site doesn't allow apps to read its pages. Open the ad and copy its text into the form below.",
+    "BLOCKED_SITE": "This job site doesn't allow apps to read its pages. Open the ad and press + Job Hunter in your browser.",
     "PAGE_UNREACHABLE": "The page could not be opened. Check the link, or add the job by hand.",
     "NOT_A_PAGE": "The link is not a web page (for example a PDF).",
     "NO_JOB_INFO": "This page has no built-in job info. Save your Claude or OpenAI key in Settings › API keys so the app can read it.",
@@ -2755,10 +2748,10 @@
     "openJobs": "Open Job posts",
     "chromeDone": "Claude in Chrome completed {count, plural, one {# job} other {# jobs}}",
     "chromeDoneHint": "{kept} closed · {hidden} skipped by your rules",
-    "chromeReminder": "{count, plural, one {# job needs} other {# jobs need}} Claude in Chrome",
-    "chromeReminderHint": "Copy prompt on Job posts",
+    "chromeReminder": "{count, plural, one {# job needs} other {# jobs need}} one click",
+    "chromeReminderHint": "Get it now on Job posts",
     "alertGood": "{count, plural, one {# job} other {# jobs}} at {fit}% or more",
-    "alertChrome": "{count, plural, one {# job needs} other {# jobs need}} Claude in Chrome: Copy prompt on Job posts",
+    "alertChrome": "{count, plural, one {# job needs} other {# jobs need}} one click: Get it now on Job posts",
     "alertWatch": "Watch {company}'s career page? It came up in {count} of your alerts.",
     "alertWatchLink": "Open suggestions",
     "weeklyAlerts": "Alerts: {count, plural, one {# job} other {# jobs}} from your job alert emails"
@@ -3300,5 +3293,30 @@
     "send": "Send",
     "sending": "Sending…",
     "answeredBy": "{name} replied"
+  },
+  "JobHunterButton": {
+    "name": "+ Job Hunter",
+    "drag": "Drag this button to your bookmark bar (Chrome, Edge, Firefox).",
+    "dragTip": "Drag me to your bookmark bar",
+    "step1": "Open a job ad (LinkedIn, Indeed, StepStone, XING or any other site).",
+    "step2": "Press + Job Hunter: the job and its full ad are added in one click.",
+    "safe": "It only reads the page you have open, only when you press it. It never applies or signs in for you."
+  },
+  "AddFromPage": {
+    "title": "+ Job Hunter",
+    "reading": "Adding the job…",
+    "completed": "Full ad added to {name}.",
+    "added": "Added {name} to your jobs.",
+    "already": "{name} is already on your list.",
+    "via": {
+      "JOB_INFO": "Read from the job info built into the page.",
+      "AI": "Read by your AI key.",
+      "TEXT": "The page text is saved as the ad."
+    },
+    "skipped": "One of your rules (title words or German level) moved it to Hidden.",
+    "open": "Open it",
+    "close": "Close this window",
+    "byHand": "Add it by hand instead",
+    "noPage": "This window opens from the + Job Hunter button on your bookmark bar. Set it up once:"
   }
 }

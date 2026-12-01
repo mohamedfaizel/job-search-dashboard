@@ -773,15 +773,6 @@ const handlers = [
       data: { chromeJobs: { total: chromeJobs.length, batch: chromeJobs.slice(0, 10) } },
     }),
   ),
-  api.mutation('PasteChromeReply', ({ variables }) => {
-    requests.push({ operation: 'PasteChromeReply', variables });
-    const done = chromeJobs.splice(0, 10).length;
-    return HttpResponse.json({
-      data: {
-        pasteChromeReply: { completed: done - 1, closed: 1, blocked: 0, skipped: 0, ignored: 0 },
-      },
-    });
-  }),
   api.query('WatchSuggestions', () =>
     HttpResponse.json({ data: { watchSuggestions: watchSuggestions } }),
   ),
