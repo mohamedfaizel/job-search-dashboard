@@ -34,3 +34,6 @@ apps/api/src/generated/
 .expo/
 expo-env.d.ts
 web-build/
+# Native folders made by `npx expo prebuild` (rebuilt from app.json, never committed)
+apps/mobile/android/
+apps/mobile/ios/
