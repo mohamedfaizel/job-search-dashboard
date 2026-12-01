@@ -1269,7 +1269,9 @@
       "jsearch": "JSearch",
       "byAdzuna": "Jobs von Adzuna",
       "alsoOn": "Auch auf {board} gefunden. Einmal gespeichert.",
-      "fromAlert": "Aus deiner {board}-Job-Alert-E-Mail"
+      "fromAlert": "Aus deiner {board}-Job-Alert-E-Mail",
+      "looking": "Suche volle Anzeige…",
+      "lookingTip": "Die E-Mail hatte nur Titel und Link. Die App sucht jede Stunde in freien Quellen nach der vollen Anzeige."
     },
     "queue": {
       "heading": "Bewerbungsliste ({count})",
@@ -2157,6 +2159,19 @@
       "name": "Gib der Suche einen Namen",
       "sources": "Hake mindestens einen Ort zum Suchen an"
     },
+    "auto": {
+      "title": "Automatisch aus einem Link",
+      "tip": "Füge den Link einer Stellenanzeige ein. Die App liest die Anzeige und füllt das Formular unten aus. Klappt am besten mit Karriereseiten von Firmen und der Arbeitsagentur. LinkedIn, Indeed, StepStone und XING erlauben Apps nicht, ihre Seiten zu lesen.",
+      "button": "Automatisch hinzufügen",
+      "buttonTip": "Anzeige lesen und Formular ausfüllen (und speichern, wenn „Selbst speichern“ an ist).",
+      "reading": "Seite wird gelesen…",
+      "saveSelf": "Selbst speichern",
+      "saveSelfTip": "An: Der Job wird sofort gespeichert und du hast 10 Sekunden zum Rückgängigmachen. Aus: Das Formular wird ausgefüllt und du drückst Speichern.",
+      "savedInfo": "„{title}“ gespeichert, aus den eingebauten Job-Infos der Seite.",
+      "savedAi": "„{title}“ gespeichert, gelesen mit deinem KI-Schlüssel.",
+      "undo": "Rückgängig ({seconds} s)",
+      "open": "Öffnen"
+    },
     "form": {
       "heading": "Job von Hand hinzufügen",
       "saved": "„{title}“ gespeichert. Der Job steht jetzt unter Meine Jobs.",
@@ -2645,6 +2660,14 @@
     "UNKNOWN_ALERT_SENDER": "Die Job-Alert-E-Mails dieser Jobbörse können nicht gelesen werden.",
     "NO_CAREER_PAGE": "Die Karriereseite dieser Firma können wir nicht lesen.",
     "LAST_ADMIN": "Mach zuerst jemand anderen zum Admin, damit die App noch einen Admin hat.",
+    "BAD_LINK": "Das ist kein Link zu einer öffentlichen Webseite.",
+    "BLOCKED_SITE": "Diese Jobbörse erlaubt Apps nicht, ihre Seiten zu lesen. Öffne die Anzeige und kopiere ihren Text ins Formular unten.",
+    "PAGE_UNREACHABLE": "Die Seite ließ sich nicht öffnen. Prüfe den Link oder trage den Job von Hand ein.",
+    "NOT_A_PAGE": "Der Link ist keine Webseite (zum Beispiel ein PDF).",
+    "NO_JOB_INFO": "Diese Seite hat keine eingebauten Job-Infos. Speichere deinen Claude- oder OpenAI-Schlüssel unter Einstellungen › API-Schlüssel, damit die App sie lesen kann.",
+    "NO_JOB_FOUND": "Auf dieser Seite wurde keine Stellenanzeige gefunden.",
+    "TOO_MANY_PAGES": "Zu viele Links in dieser Stunde. Versuch es später noch einmal.",
+    "NOT_ADDED_BY_HAND": "Nur Jobs, die du selbst hinzugefügt hast, lassen sich rückgängig machen.",
     "NO_SAVED_SEARCH": "Speichere zuerst eine Suche, dann können ihre Läufe die Karriereseite lesen.",
     "KIT_PARTS_EMPTY": "Wähle mindestens einen Teil, den Claude schreibt: Lebenslauf, Anschreiben oder Formularantworten.",
     "PUSH_TOKEN_INVALID": "Das Handy hat einen unbekannten Push-Token gesendet. Aktualisiere die Handy-App.",

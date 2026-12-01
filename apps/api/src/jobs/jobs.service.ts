@@ -444,6 +444,25 @@ export class JobsService implements OnApplicationBootstrap {
     return withStatus(job);
   }
 
+  /**
+   * Undo of "Save by itself": takes a hand-added job off your list. When no one else has it on
+   * theirs, the job itself goes too (with your status and notes for it).
+   */
+  async undoAdd(userId: number, jobId: string): Promise<boolean> {
+    const job = await this.findOne(userId, jobId);
+    if (job.source !== JobSource.MANUAL) {
+      throw apiError(
+        BadRequestException,
+        'NOT_ADDED_BY_HAND',
+        'Only jobs you added can be undone.',
+      );
+    }
+    await this.prisma.userJob.deleteMany({ where: { userId, jobId } });
+    const others = await this.prisma.userJob.count({ where: { jobId } });
+    if (others === 0) await this.prisma.job.delete({ where: { id: jobId } });
+    return true;
+  }
+
   /** Hides a job from one user's table. Hiding it again does nothing. */
   async hide(userId: number, jobId: string): Promise<boolean> {
     await this.findOne(userId, jobId);

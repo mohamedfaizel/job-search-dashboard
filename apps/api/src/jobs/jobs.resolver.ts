@@ -1,4 +1,14 @@
-import { Args, GraphQLISODateTime, ID, Int, Mutation, Query, Resolver } from '@nestjs/graphql';
+import {
+  Args,
+  GraphQLISODateTime,
+  ID,
+  Int,
+  Mutation,
+  Parent,
+  Query,
+  ResolveField,
+  Resolver,
+} from '@nestjs/graphql';
 import type { SessionUser } from '../auth/auth.decorators';
 import { CurrentUser } from '../auth/auth.decorators';
 import { CreateJobInput } from './dto/create-job.input';
@@ -13,6 +23,13 @@ import { JobTrustModel } from './models/trust.model';
 @Resolver(() => Job)
 export class JobsResolver {
   constructor(private readonly jobs: JobsService) {}
+
+  @ResolveField(() => Boolean, {
+    description: 'True when the full ad text is saved. Cheap: tables leave the text itself out.',
+  })
+  hasAd(@Parent() job: Job): boolean {
+    return Boolean(job.description?.trim());
+  }
 
   @Query(() => JobPage, { description: 'Jobs for the dashboard table: filter, sort and paginate' })
   jobsPage(@CurrentUser() user: SessionUser, @Args() args: JobsArgs): Promise<JobPage> {
@@ -39,6 +56,17 @@ export class JobsResolver {
     @Args('id', { type: () => ID }) id: string,
   ): Promise<boolean> {
     return this.jobs.hide(user.id, id);
+  }
+
+  @Mutation(() => Boolean, {
+    description:
+      'Undo a job you just added by hand or from a link: it leaves your list, and is deleted when nobody else has it.',
+  })
+  undoAddJob(
+    @CurrentUser() user: SessionUser,
+    @Args('id', { type: () => ID }) id: string,
+  ): Promise<boolean> {
+    return this.jobs.undoAdd(user.id, id);
   }
 
   @Mutation(() => Boolean, { description: 'Show a hidden job in your table again' })

@@ -129,10 +129,12 @@ function ProviderCell({
   provider,
   source,
   alsoOn,
+  hasAd,
 }: {
   provider: string | null;
   source: JobSource;
   alsoOn: string[];
+  hasAd: boolean | undefined;
 }) {
   const t = useTranslations('Jobs.row');
   const main =
@@ -173,6 +175,14 @@ function ProviderCell({
           + {capitalize(board)}
         </span>
       ))}
+      {source === 'EMAIL_ALERT' && hasAd === false && (
+        <span
+          title={t('lookingTip')}
+          className="ml-1 rounded-full bg-brand-50 px-1.5 py-0.5 text-[11px] text-slate-800 ring-1 ring-brand-400"
+        >
+          {t('looking')}
+        </span>
+      )}
     </span>
   );
 }
@@ -709,6 +719,7 @@ export const columns = helper.columns([
         provider={info.getValue()}
         source={info.row.original.source}
         alsoOn={info.row.original.alsoOn}
+        hasAd={info.row.original.hasAd}
       />
     ),
   }),

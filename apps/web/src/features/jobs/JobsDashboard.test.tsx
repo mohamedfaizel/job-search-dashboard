@@ -352,6 +352,30 @@ describe('JobsDashboard', () => {
     expect(screen.getByText('+ Greenhouse')).toBeInTheDocument();
   });
 
+  it('marks email jobs that still wait for their full ad', async () => {
+    server.use(
+      api.query('JobsPage', () =>
+        HttpResponse.json({
+          data: {
+            jobsPage: {
+              items: [makeJob({ source: 'EMAIL_ALERT', provider: 'linkedin', hasAd: false })],
+              total: 1,
+              page: 1,
+              pageSize: 25,
+            },
+          },
+        }),
+      ),
+    );
+    localStorage.setItem('jobsearch.dashboard.columns', JSON.stringify({ provider: true }));
+    renderDashboard();
+
+    expect(await screen.findByText('Looking for full ad…')).toHaveAttribute(
+      'title',
+      expect.stringContaining('looks for the full ad'),
+    );
+  });
+
   it('shows the Apply kit score next to Fit, for jobs with a saved Claude reply', async () => {
     server.use(
       api.query('JobsPage', () =>

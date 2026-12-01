@@ -1269,7 +1269,9 @@
       "jsearch": "JSearch",
       "byAdzuna": "Jobs by Adzuna",
       "alsoOn": "Also found on {board}. Saved once.",
-      "fromAlert": "From your {board} job alert email"
+      "fromAlert": "From your {board} job alert email",
+      "looking": "Looking for full ad…",
+      "lookingTip": "The email had only the title and link. The app looks for the full ad in free sources every hour."
     },
     "queue": {
       "heading": "Apply queue ({count})",
@@ -2157,6 +2159,19 @@
       "name": "Give the search a name",
       "sources": "Tick at least one place to look"
     },
+    "auto": {
+      "title": "Auto-add from a link",
+      "tip": "Paste the link of one job ad. The app reads the ad and fills in the form below. Works best with company career pages and the Arbeitsagentur. LinkedIn, Indeed, StepStone and XING don't allow apps to read their pages.",
+      "button": "Auto-add",
+      "buttonTip": "Read the ad and fill in the form (and save it, when Save by itself is on).",
+      "reading": "Reading the page…",
+      "saveSelf": "Save by itself",
+      "saveSelfTip": "On: the job is saved straight away and you get 10 seconds to undo. Off: the form is filled in and you press Save.",
+      "savedInfo": "Saved “{title}”, read from the job info built into the page.",
+      "savedAi": "Saved “{title}”, read by your AI key.",
+      "undo": "Undo ({seconds}s)",
+      "open": "Open"
+    },
     "form": {
       "heading": "Add a job by hand",
       "saved": "Saved “{title}”. It’s now in My Jobs.",
@@ -2645,6 +2660,14 @@
     "UNKNOWN_ALERT_SENDER": "That job board's alert emails can't be read.",
     "NO_CAREER_PAGE": "We can't read this company's career page.",
     "LAST_ADMIN": "Make someone else admin first, so the app still has an admin.",
+    "BAD_LINK": "This is not a link to a public web page.",
+    "BLOCKED_SITE": "This job site doesn't allow apps to read its pages. Open the ad and copy its text into the form below.",
+    "PAGE_UNREACHABLE": "The page could not be opened. Check the link, or add the job by hand.",
+    "NOT_A_PAGE": "The link is not a web page (for example a PDF).",
+    "NO_JOB_INFO": "This page has no built-in job info. Save your Claude or OpenAI key in Settings › API keys so the app can read it.",
+    "NO_JOB_FOUND": "No job ad found on this page.",
+    "TOO_MANY_PAGES": "Too many links this hour. Try again later.",
+    "NOT_ADDED_BY_HAND": "Only jobs you added yourself can be undone.",
     "NO_SAVED_SEARCH": "Save a search first, then its runs can read the career page.",
     "KIT_PARTS_EMPTY": "Pick at least one part for Claude to write: resume, cover letter or form answers.",
     "PUSH_TOKEN_INVALID": "The phone sent a push token the app does not know. Update the phone app.",

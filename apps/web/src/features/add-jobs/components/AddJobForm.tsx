@@ -1,9 +1,15 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import type { CreateJobInput } from '@jobsearch/data';
-import { APPLICATION_STATUSES, getErrorCode, useCreateJob, WORKPLACES } from '@jobsearch/data';
+import type { CreateJobInput, JobPageDraft } from '@jobsearch/data';
+import {
+  APPLICATION_STATUSES,
+  getErrorCode,
+  useCreateJob,
+  useUndoAddJob,
+  WORKPLACES,
+} from '@jobsearch/data';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { AutoHide } from '../../../components/AutoHide';
 import { jobLink } from '../../../components/NotificationBell';
@@ -12,7 +18,33 @@ import { useJobFormat } from '../../jobs/useJobFormat';
 import { countriesIn } from '../countries';
 import type { JobFormValues } from '../schema';
 import { emptyJobForm, jobFormSchema, SENIORITIES, toCreateJobInput } from '../schema';
+import { AutoAddBox } from './AutoAddBox';
 import { Field, inputClass } from './Field';
+
+/** Seconds the Undo of an auto-added job stays. */
+const UNDO_SECONDS = 10;
+
+/** The form values a page gave, cut to the form's limits. */
+function valuesFrom(draft: JobPageDraft): JobFormValues {
+  return {
+    ...emptyJobForm,
+    title: draft.title.slice(0, 300),
+    companyName: draft.companyName.slice(0, 200),
+    url: draft.url,
+    city: (draft.city ?? '').slice(0, 100),
+    countryCode: draft.countryCode ?? '',
+    workplace: draft.workplace ?? '',
+    description: (draft.description ?? '').slice(0, 50_000),
+  };
+}
+
+/** A job "Save by itself" just added: Undo stays for a few seconds. */
+interface Undoable {
+  id: string;
+  title: string;
+  via: JobPageDraft['via'];
+  left: number;
+}
 
 /** Add a job by hand: React Hook Form manages the inputs, Zod validates them. */
 export function AddJobForm() {
@@ -22,7 +54,12 @@ export function AddJobForm() {
   const f = useJobFormat();
   const schema = useMemo(() => jobFormSchema((key, values) => t(`errors.${key}`, values)), [t]);
   const createJob = useCreateJob();
+  const undoAdd = useUndoAddJob();
   const [savedTitle, setSavedTitle] = useState<string | null>(null);
+  // Fields the last link filled in: shown in gold until you save or clear.
+  const [filled, setFilled] = useState<Set<keyof JobFormValues>>(new Set());
+  // Set while a page's job is being saved by itself, so the note can offer Undo.
+  const [undoable, setUndoable] = useState<Undoable | null>(null);
   const {
     register,
     handleSubmit,
@@ -33,19 +70,54 @@ export function AddJobForm() {
     defaultValues: emptyJobForm,
   });
 
+  // Counts the Undo down; at 0 the job stays for good.
+  useEffect(() => {
+    if (!undoable) return;
+    const timer = setTimeout(() => {
+      setUndoable((u) => (u && u.left > 1 ? { ...u, left: u.left - 1 } : null));
+    }, 1000);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [undoable]);
+
   // The job you tried to add when the API said it is already on your list.
   const [pending, setPending] = useState<CreateJobInput | null>(null);
-  const save = async (input: CreateJobInput) => {
+  /** Saves a job; `via` is set when a link's job saves by itself, so the note offers Undo. */
+  const save = async (input: CreateJobInput, via?: JobPageDraft['via']) => {
     setSavedTitle(null);
     setPending(input);
+    setUndoable(null);
     const job = await createJob.mutateAsync(input).catch(() => null);
     if (job) {
       setPending(null);
-      setSavedTitle(f.jobName(job));
+      setFilled(new Set());
+      if (via) {
+        setUndoable({ id: job.id, title: f.jobName(job), via, left: UNDO_SECONDS });
+      } else setSavedTitle(f.jobName(job));
       reset(emptyJobForm);
     }
   };
   const onSubmit = handleSubmit((values) => save(toCreateJobInput(values)));
+
+  // A job read from a link: fill the form, then save it when "Save by itself" is on.
+  const fromPage = async (draft: JobPageDraft, saveSelf: boolean) => {
+    const values = valuesFrom(draft);
+    reset(values);
+    setSavedTitle(null);
+    setUndoable(null);
+    setFilled(
+      new Set(
+        (Object.keys(values) as (keyof JobFormValues)[]).filter(
+          (key) => values[key] !== '' && values[key] !== emptyJobForm[key],
+        ),
+      ),
+    );
+    if (!saveSelf) return;
+    await handleSubmit((checked) => save(toCreateJobInput(checked), draft.via))();
+  };
+  const gold = (name: keyof JobFormValues) =>
+    filled.has(name) ? `${inputClass} border-brand-400 bg-brand-50` : inputClass;
   const known = getErrorCode(createJob.error);
   const duplicate = createJob.isError && known?.code === 'JOB_ALREADY_LISTED' ? known.params : null;
 
@@ -68,6 +140,35 @@ export function AddJobForm() {
       <h2 id="add-job-heading" className="text-lg font-semibold text-slate-900">
         {t('form.heading')}
       </h2>
+
+      <AutoAddBox onDraft={fromPage} />
+
+      {undoable && (
+        <p role="status" className="rounded-md bg-emerald-50 p-3 text-sm text-emerald-800">
+          {t(undoable.via === 'AI' ? 'auto.savedAi' : 'auto.savedInfo', { title: undoable.title })}{' '}
+          <button
+            type="button"
+            disabled={undoAdd.isPending}
+            onClick={() => {
+              const id = undoable.id;
+              setUndoable(null);
+              void undoAdd.mutateAsync(id).catch(() => null);
+            }}
+            className="font-semibold underline"
+          >
+            {t('auto.undo', { seconds: undoable.left })}
+          </button>
+          {' · '}
+          <Link href={jobLink(undoable.id)} className="font-semibold underline">
+            {t('auto.open')}
+          </Link>
+        </p>
+      )}
+      {undoAdd.isError && (
+        <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-800">
+          {errorText(undoAdd.error)}
+        </p>
+      )}
 
       {savedTitle && (
         <AutoHide key={createJob.submittedAt}>
@@ -117,7 +218,7 @@ export function AddJobForm() {
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <Field label={t('form.title')} htmlFor="title" error={errors.title?.message} required>
-          <input {...register('title')} {...a11y('title')} className={inputClass} />
+          <input {...register('title')} {...a11y('title')} className={gold('title')} />
         </Field>
         <Field
           label={t('form.company')}
@@ -125,7 +226,11 @@ export function AddJobForm() {
           error={errors.companyName?.message}
           required
         >
-          <input {...register('companyName')} {...a11y('companyName')} className={inputClass} />
+          <input
+            {...register('companyName')}
+            {...a11y('companyName')}
+            className={gold('companyName')}
+          />
         </Field>
         <Field
           label={t('form.url')}
@@ -138,14 +243,18 @@ export function AddJobForm() {
             placeholder="https://"
             {...register('url')}
             {...a11y('url')}
-            className={inputClass}
+            className={gold('url')}
           />
         </Field>
         <Field label={t('form.city')} htmlFor="city" error={errors.city?.message}>
-          <input {...register('city')} {...a11y('city')} className={inputClass} />
+          <input {...register('city')} {...a11y('city')} className={gold('city')} />
         </Field>
         <Field label={t('form.country')} htmlFor="countryCode" error={errors.countryCode?.message}>
-          <select {...register('countryCode')} {...a11y('countryCode')} className={inputClass}>
+          <select
+            {...register('countryCode')}
+            {...a11y('countryCode')}
+            className={gold('countryCode')}
+          >
             <option value="">{t('notSpecified')}</option>
             {countriesIn(locale).map(([code, name]) => (
               <option key={code} value={code}>
@@ -155,7 +264,7 @@ export function AddJobForm() {
           </select>
         </Field>
         <Field label={t('form.workplace')} htmlFor="workplace">
-          <select {...register('workplace')} {...a11y('workplace')} className={inputClass}>
+          <select {...register('workplace')} {...a11y('workplace')} className={gold('workplace')}>
             <option value="">{t('notSpecified')}</option>
             {WORKPLACES.map((w) => (
               <option key={w} value={w}>
@@ -240,7 +349,7 @@ export function AddJobForm() {
             rows={6}
             {...register('description')}
             {...a11y('description')}
-            className={inputClass}
+            className={gold('description')}
           />
         </Field>
       </div>
@@ -257,6 +366,7 @@ export function AddJobForm() {
           type="button"
           onClick={() => {
             reset(emptyJobForm);
+            setFilled(new Set());
           }}
           className="rounded-md px-4 py-2 text-sm text-slate-600 hover:bg-slate-100"
         >

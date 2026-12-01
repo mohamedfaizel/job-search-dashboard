@@ -88,6 +88,8 @@ export {
   useWatchSuggestions,
   watchSuggestionsKey,
 } from './api/alertJobs';
+export type { JobPageDraft } from './api/jobPage';
+export { useReadJobPage, useUndoAddJob } from './api/jobPage';
 export {
   apiKeysKey,
   useDeleteApiKey,
