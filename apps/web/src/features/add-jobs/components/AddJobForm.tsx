@@ -19,6 +19,7 @@ import { useJobFormat } from '../../jobs/useJobFormat';
 import { countriesIn } from '../countries';
 import type { JobFormValues } from '../schema';
 import { emptyJobForm, jobFormSchema, SENIORITIES, toCreateJobInput } from '../schema';
+import { AiProblemNote } from './AiProblemNote';
 import { AutoAddBox } from './AutoAddBox';
 import { Field, inputClass } from './Field';
 
@@ -38,6 +39,13 @@ function valuesFrom(draft: JobPageDraft): JobFormValues {
     description: (draft.description ?? '').slice(0, 50_000),
   };
 }
+
+/** The note after "Save by itself", by how the page was read. */
+const SAVED_TEXT = {
+  JOB_INFO: 'auto.savedInfo',
+  AI: 'auto.savedAi',
+  PAGE: 'auto.savedPage',
+} as const;
 
 /** A job "Save by itself" just added: Undo stays for a few seconds. */
 interface Undoable {
@@ -63,6 +71,10 @@ export function AddJobForm({ forJobId = null }: { forJobId?: string | null } = {
   const [savedTitle, setSavedTitle] = useState<string | null>(null);
   // Fields the last link filled in: shown in gold until you save or clear.
   const [filled, setFilled] = useState<Set<keyof JobFormValues>>(new Set());
+  // Required boxes the free reading left empty: red dashed until you save or clear.
+  const [missing, setMissing] = useState<Set<keyof JobFormValues>>(new Set());
+  // Why your AI key failed, when the free reading took over.
+  const [aiProblem, setAiProblem] = useState<string | null>(null);
   // Set while a page's job is being saved by itself, so the note can offer Undo.
   const [undoable, setUndoable] = useState<Undoable | null>(null);
   const {
@@ -97,6 +109,7 @@ export function AddJobForm({ forJobId = null }: { forJobId?: string | null } = {
     if (job) {
       setPending(null);
       setFilled(new Set());
+      setMissing(new Set());
       if (via) {
         setUndoable({ id: job.id, title: f.jobName(job), via, left: UNDO_SECONDS });
       } else setSavedTitle(f.jobName(job));
@@ -132,6 +145,9 @@ export function AddJobForm({ forJobId = null }: { forJobId?: string | null } = {
     reset(values);
     setSavedTitle(null);
     setUndoable(null);
+    setAiProblem(draft.aiProblem ?? null);
+    const empty = (['title', 'companyName'] as const).filter((key) => values[key].trim() === '');
+    setMissing(new Set(empty));
     setFilled(
       new Set(
         (Object.keys(values) as (keyof JobFormValues)[]).filter(
@@ -139,11 +155,16 @@ export function AddJobForm({ forJobId = null }: { forJobId?: string | null } = {
         ),
       ),
     );
-    if (!saveSelf) return;
+    // Saves by itself only when the page gave both title and company.
+    if (!saveSelf || empty.length > 0) return;
     await handleSubmit((checked) => save(toCreateJobInput(checked), draft.via))();
   };
   const gold = (name: keyof JobFormValues) =>
-    filled.has(name) ? `${inputClass} border-brand-400 bg-brand-50` : inputClass;
+    missing.has(name)
+      ? `${inputClass} border-2 border-dashed border-red-500`
+      : filled.has(name)
+        ? `${inputClass} border-brand-400 bg-brand-50`
+        : inputClass;
   const known = getErrorCode(createJob.error);
   const duplicate = createJob.isError && known?.code === 'JOB_ALREADY_LISTED' ? known.params : null;
 
@@ -180,9 +201,16 @@ export function AddJobForm({ forJobId = null }: { forJobId?: string | null } = {
         </p>
       )}
 
+      {aiProblem && <AiProblemNote reason={aiProblem} />}
+      {missing.size > 0 && (
+        <p role="status" className="rounded-md bg-amber-50 p-2.5 text-sm text-amber-900">
+          {t(missing.has('title') ? 'auto.missingTitle' : 'auto.missingCompany')}
+        </p>
+      )}
+
       {undoable && (
         <p role="status" className="rounded-md bg-emerald-50 p-3 text-sm text-emerald-800">
-          {t(undoable.via === 'AI' ? 'auto.savedAi' : 'auto.savedInfo', { title: undoable.title })}{' '}
+          {t(SAVED_TEXT[undoable.via], { title: undoable.title })}{' '}
           <button
             type="button"
             disabled={undoAdd.isPending}
@@ -404,6 +432,8 @@ export function AddJobForm({ forJobId = null }: { forJobId?: string | null } = {
           onClick={() => {
             reset(emptyJobForm);
             setFilled(new Set());
+            setMissing(new Set());
+            setAiProblem(null);
           }}
           className="rounded-md px-4 py-2 text-sm text-slate-600 hover:bg-slate-100"
         >

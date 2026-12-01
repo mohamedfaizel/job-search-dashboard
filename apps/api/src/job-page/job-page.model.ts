@@ -24,6 +24,15 @@ export class JobPageDraftModel {
   @Field(() => String, { nullable: true })
   description!: string | null;
 
-  @Field({ description: 'JOB_INFO: built into the page (no AI cost). AI: read by your AI key.' })
+  @Field({
+    description:
+      'JOB_INFO: built into the page (no AI cost). AI: read by your AI key. PAGE: read from the page itself, without AI (title or company may be empty).',
+  })
   via!: string;
+
+  @Field(() => String, {
+    nullable: true,
+    description: 'Why your AI key failed, when the free reading took over',
+  })
+  aiProblem?: string | null;
 }

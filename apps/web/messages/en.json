@@ -2166,7 +2166,12 @@
       "savedInfo": "Saved “{title}”, read from the job info built into the page.",
       "savedAi": "Saved “{title}”, read by your AI key.",
       "undo": "Undo ({seconds}s)",
-      "open": "Open"
+      "open": "Open",
+      "savedPage": "Saved “{title}”, read from the page itself (free, no AI).",
+      "aiFailed": "Your AI key didn’t work, so the app read the page without AI.",
+      "checkKey": "Check key in Settings",
+      "missingTitle": "Almost there: the job title wasn’t found on this page. Type it in the red box and press Save.",
+      "missingCompany": "Almost there: the company wasn’t found on this page. Type it in the red box and press Save."
     },
     "form": {
       "heading": "Add a job by hand",
@@ -3315,13 +3320,27 @@
     "via": {
       "JOB_INFO": "Read from the job info built into the page.",
       "AI": "Read by your AI key.",
-      "TEXT": "The page text is saved as the ad."
+      "TEXT": "The page text is saved as the ad.",
+      "PAGE": "Read from the page itself (free, no AI)."
     },
     "skipped": "One of your rules (title words or German level) moved it to Hidden.",
     "open": "Open it",
     "close": "Close this window",
     "byHand": "Add it by hand instead",
-    "noPage": "This window opens from the + Job Hunter button on your bookmark bar. Set it up once:"
+    "noPage": "This window opens from the + Job Hunter button on your bookmark bar. Set it up once:",
+    "undo": "Undo",
+    "undone": "{name} is off your list again.",
+    "check": {
+      "almost": {
+        "title": "Almost there: the job title wasn’t found on this page. Type it in and press Save.",
+        "company": "Almost there: the company wasn’t found on this page. Type it in and press Save."
+      },
+      "typeCompany": "Type the company",
+      "save": "Save job",
+      "goldHint": "Gold = filled for you",
+      "saved": "Saved “{title}”.",
+      "open": "Open it"
+    }
   },
   "ChromePrompt": {
     "button": "Copy prompt for Claude in Chrome",

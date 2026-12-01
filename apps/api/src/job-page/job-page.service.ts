@@ -4,12 +4,21 @@ import { ApiKeysService } from '../api-keys/api-keys.service';
 import { apiError } from '../common/api-error';
 import { PrismaService } from '../prisma/prisma.service';
 import type { JobDraft } from './job-posting';
-import { draftFromAnswer, extractPrompt, jobFromJsonLd, pageText } from './job-posting';
+import {
+  draftFromAnswer,
+  extractPrompt,
+  jobFromHtml,
+  jobFromJsonLd,
+  pageText,
+} from './job-posting';
 import { fetchPage, PageError } from './safe-fetch';
 
 export interface ReadPage {
   draft: JobDraft;
-  via: 'JOB_INFO' | 'AI';
+  /** PAGE: the free reading, without AI. Its title or company may be empty. */
+  via: 'JOB_INFO' | 'AI' | 'PAGE';
+  /** Why your AI key failed, when the free reading took over. */
+  aiProblem?: string | null;
 }
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -50,25 +59,38 @@ export class JobPageService {
     }
     const built = jobFromJsonLd(page.html, page.url);
     if (built) return { draft: built, via: 'JOB_INFO' };
-    return { draft: await this.withAi(userId, page.url, pageText(page.html)), via: 'AI' };
-  }
-
-  /** True when this user has saved a key for their AI (Claude, OpenAI or Gemini). */
-  async hasAiKey(userId: number): Promise<boolean> {
-    const user = await this.prisma.user.findUniqueOrThrow({
-      where: { id: userId },
-      select: { aiProvider: true },
-    });
-    return (await this.apiKeys.aiKey(userId, AI_PROVIDERS[user.aiProvider].kind)) !== null;
+    return this.aiElseFree(userId, page.url, pageText(page.html), () =>
+      jobFromHtml(page.html, page.url),
+    );
   }
 
   /**
    * The "+ Job Hunter" button: the page text your browser sent. Same AI step as a link, no
    * fetching. Counts toward the same hourly limit.
    */
-  fromText(userId: number, url: string, text: string): Promise<JobDraft> {
+  fromText(userId: number, url: string, text: string, free: () => JobDraft): Promise<ReadPage> {
     this.countRead(userId);
-    return this.withAi(userId, url, text.slice(0, 12_000));
+    return this.aiElseFree(userId, url, text.slice(0, 12_000), free);
+  }
+
+  /**
+   * Your AI key reads the page. Without a key, or when the key fails (refused, daily limit, no
+   * answer), the free reading takes over and says why.
+   */
+  private async aiElseFree(
+    userId: number,
+    url: string,
+    text: string,
+    free: () => JobDraft,
+  ): Promise<ReadPage> {
+    const ai = await this.aiOf(userId);
+    if (!ai) return { draft: free(), via: 'PAGE', aiProblem: null };
+    try {
+      return { draft: await this.withAi(ai, url, text), via: 'AI' };
+    } catch (error) {
+      if (!(error instanceof AiCallError)) throw error;
+      return { draft: free(), via: 'PAGE', aiProblem: error.message };
+    }
   }
 
   private countRead(userId: number, now = Date.now()): void {
@@ -80,38 +102,32 @@ export class JobPageService {
     this.recent.set(userId, times);
   }
 
-  private async withAi(userId: number, url: string, text: string): Promise<JobDraft> {
+  /** The user's AI and their saved key for it, or null without a key. */
+  private async aiOf(userId: number) {
     const user = await this.prisma.user.findUniqueOrThrow({
       where: { id: userId },
       select: { aiProvider: true },
     });
-    const provider = AI_PROVIDERS[user.aiProvider];
-    const saved = await this.apiKeys.aiKey(userId, provider.kind);
-    if (!saved) {
-      throw apiError(
-        BadRequestException,
-        'NO_JOB_INFO',
-        'This page has no built-in job info. Save your AI key in Settings so the app can read it.',
-      );
-    }
+    const saved = await this.apiKeys.aiKey(userId, AI_PROVIDERS[user.aiProvider].kind);
+    return saved ? { provider: user.aiProvider, key: saved.key, model: saved.model } : null;
+  }
+
+  private async withAi(
+    ai: NonNullable<Awaited<ReturnType<JobPageService['aiOf']>>>,
+    url: string,
+    text: string,
+  ): Promise<JobDraft> {
     if (text.length < 200) {
       throw apiError(BadRequestException, 'NO_JOB_FOUND', 'No job ad found on this page.');
     }
-    let answer: string;
-    try {
-      answer = await completeWithKey(
-        user.aiProvider,
-        saved.key,
-        saved.model ?? provider.defaultModel,
-        extractPrompt(url, text),
-        { maxTokens: 4096 },
-      );
-    } catch (error) {
-      if (!(error instanceof AiCallError)) throw error;
-      throw apiError(BadRequestException, 'AI_CALL_FAILED', error.message, {
-        reason: error.message,
-      });
-    }
+    // An AiCallError goes up to aiElseFree, which falls back to the free reading.
+    const answer = await completeWithKey(
+      ai.provider,
+      ai.key,
+      ai.model ?? AI_PROVIDERS[ai.provider].defaultModel,
+      extractPrompt(url, text),
+      { maxTokens: 4096 },
+    );
     const draft = draftFromAnswer(answer, url);
     if (!draft)
       throw apiError(BadRequestException, 'NO_JOB_FOUND', 'No job ad found on this page.');

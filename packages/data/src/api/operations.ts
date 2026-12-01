@@ -2022,6 +2022,17 @@ export const ADD_JOB_FROM_PAGE = /* GraphQL */ `
       outcome
       via
       skipped
+      aiProblem
+      draft {
+        title
+        companyName
+        url
+        city
+        countryCode
+        workplace
+        description
+        via
+      }
     }
   }
 `;
