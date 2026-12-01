@@ -921,7 +921,7 @@ describe('JobsDashboard', () => {
     expect(screen.queryByRole('button', { name: /Skipped by your rules/ })).not.toBeInTheDocument();
   });
 
-  it('hands link-only alert jobs to Claude in Chrome with two buttons', async () => {
+  it('lists link-only alert jobs with a "Get it now" link each', async () => {
     for (let i = 0; i < 12; i++) {
       chromeJobs.push({
         ref: `js-${i}`,
@@ -933,36 +933,23 @@ describe('JobsDashboard', () => {
     }
     const user = userEvent.setup();
     renderDashboard();
-    const panel = await screen.findByRole('region', {
-      name: 'Complete jobs with Claude in Chrome',
-    });
-    expect(within(panel).getByText('12 jobs need Claude in Chrome')).toBeVisible();
-    // The prompt stays hidden until you ask to edit it.
-    expect(within(panel).queryByRole('textbox')).not.toBeInTheDocument();
+    const panel = await screen.findByRole('region', { name: 'Jobs that need one click' });
+    expect(within(panel).getByText('12 jobs need one click')).toBeVisible();
+    const links = within(panel).getAllByRole('link', { name: /^Get it now/ });
+    expect(links).toHaveLength(10);
+    expect(links[0]).toHaveAttribute('href', 'https://click.stepstone.de/0');
+    expect(links[0]).toHaveAttribute('target', '_blank');
+    expect(within(panel).getByText('+ 2 more after these')).toBeVisible();
 
-    await user.click(within(panel).getByRole('button', { name: '⧉ Copy prompt 1 of 2 · 10 jobs' }));
-    const prompt = await navigator.clipboard.readText();
-    expect(prompt).toContain('js-0  https://click.stepstone.de/0');
-    expect(prompt).toContain('js-9  https://click.stepstone.de/9');
-    expect(prompt).not.toContain('js-10');
-    expect(prompt).toContain("Don't apply, sign in");
-
-    await navigator.clipboard.writeText('===START===\n{"ref":"js-0","status":"closed"}\n===END===');
-    await user.click(within(panel).getByRole('button', { name: '📋 Paste reply' }));
-    expect(await within(panel).findByText(/9 completed, 1 closed/)).toBeVisible();
-    expect(requests).toContainEqual({
-      operation: 'PasteChromeReply',
-      variables: { reply: '===START===\n{"ref":"js-0","status":"closed"}\n===END===' },
+    // Pressing it remembers the job, so the + Job Hunter window fills this one.
+    links[0]!.addEventListener('click', (event) => {
+      event.preventDefault();
     });
-    expect(
-      await within(panel).findByRole('button', { name: '⧉ Copy prompt 2 of 2 · 2 jobs' }),
-    ).toBeVisible();
-
-    await user.click(within(panel).getByRole('button', { name: '✎ Edit prompt' }));
-    const box = within(panel).getByRole<HTMLTextAreaElement>('textbox', {
-      name: 'Prompt for Claude in Chrome',
+    await user.click(links[0]!);
+    expect(JSON.parse(localStorage.getItem('jobsearch.getItNow') ?? '{}')).toMatchObject({
+      jobId: 'job-0',
     });
-    expect(box.value).toContain('js-10');
+    expect(within(panel).queryByRole('button', { name: /Copy prompt/ })).not.toBeInTheDocument();
   });
 
   it('suggests watching a company that came up in 3 alerts', async () => {

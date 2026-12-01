@@ -1562,12 +1562,26 @@ export interface ChromeJobs {
 }
 
 /** What a pasted Claude in Chrome reply did. */
-export interface ChromeReply {
-  completed: number;
-  closed: number;
-  blocked: number;
-  skipped: number;
-  ignored: number;
+/** What the "+ Job Hunter" button sends: the job page open in your browser. */
+export interface PageCapture {
+  url: string;
+  title: string;
+  text: string;
+  jsonLd: string[];
+  /** The email job whose "Get it now" you pressed just before. */
+  forJobId?: string;
+}
+
+/** What the "+ Job Hunter" button did with the page. */
+export interface PageCaptureResult {
+  jobId: string;
+  title: string;
+  company: string;
+  /** COMPLETED: an email job got its full ad. ADDED: a new job. ALREADY: on your list. */
+  outcome: 'COMPLETED' | 'ADDED' | 'ALREADY';
+  /** JOB_INFO: built into the page. AI: your AI key. TEXT: the page text as it is. */
+  via: 'JOB_INFO' | 'AI' | 'TEXT';
+  skipped: boolean;
 }
 
 /** The 8:00 alert summary, beyond its counts. */

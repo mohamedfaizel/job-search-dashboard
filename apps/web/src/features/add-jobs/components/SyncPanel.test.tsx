@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { HttpResponse } from 'msw';
 import { renderWithData } from '../test/render';
@@ -65,7 +65,10 @@ describe('SyncPanel', () => {
 
     expect(await screen.findByText('key saved')).toBeInTheDocument();
     expect(source('JSearch')).toBeEnabled();
-    expect(source('JSearch')).toBeChecked();
+    // The tick lands after the saved key is read back, which can come a moment after the note.
+    await waitFor(() => {
+      expect(source('JSearch')).toBeChecked();
+    });
     expect(groupNames('With your key')).toEqual(['JobsPipe', 'JSearch']);
     expect(requests.map((r) => r.operation)).toEqual(['SaveApiKey']);
     expect(requests[0]?.variables).toMatchObject({

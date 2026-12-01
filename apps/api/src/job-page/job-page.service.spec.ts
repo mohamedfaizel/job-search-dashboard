@@ -78,6 +78,19 @@ describe('JobPageService', () => {
     expect(await code(service.read(1, 'https://x.example/1'))).toBe('NO_JOB_INFO');
   });
 
+  it('reads text the + Job Hunter button sent, and knows when you have a key', async () => {
+    ai.answer = '{"title":"BI Developer","company":"Acme","description":"Build reports."}';
+    await expect(service.hasAiKey(1)).resolves.toBe(true);
+    await expect(
+      service.fromText(1, 'https://www.linkedin.com/jobs/view/1', 'Build reports. '.repeat(30)),
+    ).resolves.toMatchObject({
+      title: 'BI Developer',
+      url: 'https://www.linkedin.com/jobs/view/1',
+    });
+    key = null;
+    await expect(service.hasAiKey(1)).resolves.toBe(false);
+  });
+
   it('stops after 40 links an hour for one user', async () => {
     for (let i = 0; i < 40; i++) await code(service.read(7, 'https://x.example/missing'));
     expect(await code(service.read(7, 'https://x.example/missing'))).toBe('TOO_MANY_PAGES');

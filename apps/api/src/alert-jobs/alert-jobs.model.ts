@@ -20,7 +20,7 @@ export class AlertJobsModel {
   @Field({ description: 'Settings › Gmail: add the jobs in job alert emails to Job posts' })
   on!: boolean;
 
-  @Field({ description: 'At 8:00 the bell says how many jobs need Claude in Chrome' })
+  @Field({ description: 'At 8:00 the bell says how many jobs need one click' })
   chromeReminder!: boolean;
 
   @Field(() => [AlertSenderModel])
@@ -71,29 +71,11 @@ export class ChromeJobModel {
 
 @ObjectType()
 export class ChromeJobsModel {
-  @Field(() => Int, { description: 'Link-only alert jobs that still need Claude in Chrome' })
+  @Field(() => Int, { description: 'Link-only alert jobs that still need one click' })
   total!: number;
 
-  @Field(() => [ChromeJobModel], { description: 'The next prompt: up to 10 of them' })
+  @Field(() => [ChromeJobModel], { description: 'The first 10 of them, oldest first' })
   batch!: ChromeJobModel[];
-}
-
-@ObjectType()
-export class ChromeReplyModel {
-  @Field(() => Int, { description: 'Jobs given their full ad' })
-  completed!: number;
-
-  @Field(() => Int, { description: 'Jobs the page said are closed (moved to Expired)' })
-  closed!: number;
-
-  @Field(() => Int, { description: 'Pages that asked for a login or a captcha' })
-  blocked!: number;
-
-  @Field(() => Int, { description: 'Completed jobs your rules skipped' })
-  skipped!: number;
-
-  @Field(() => Int, { description: 'Lines for no job of yours, or that could not be read' })
-  ignored!: number;
 }
 
 @ObjectType()

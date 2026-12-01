@@ -2013,14 +2013,15 @@ export const CHROME_JOBS = /* GraphQL */ `
   }
 `;
 
-export const PASTE_CHROME_REPLY = /* GraphQL */ `
-  mutation PasteChromeReply($reply: String!) {
-    pasteChromeReply(reply: $reply) {
-      completed
-      closed
-      blocked
+export const ADD_JOB_FROM_PAGE = /* GraphQL */ `
+  mutation AddJobFromPage($input: PageCaptureInput!) {
+    addJobFromPage(input: $input) {
+      jobId
+      title
+      company
+      outcome
+      via
       skipped
-      ignored
     }
   }
 `;

@@ -3,12 +3,12 @@ import { graphqlClient } from './client';
 import { queryKeys } from './hooks';
 import { notificationsKey } from './notifications';
 import {
+  ADD_JOB_FROM_PAGE,
   ALERT_JOBS,
   ALERT_SETUP,
   CHECK_ALERT_EMAILS,
   CHROME_JOBS,
   DISMISS_WATCH_SUGGESTION,
-  PASTE_CHROME_REPLY,
   SET_ALERT_CHROME_REMINDER,
   SET_ALERT_JOBS,
   SET_ALERT_SENDER,
@@ -20,7 +20,8 @@ import type {
   AlertRun,
   AlertSetup,
   ChromeJobs,
-  ChromeReply,
+  PageCapture,
+  PageCaptureResult,
   WatchSuggestion,
 } from './types';
 
@@ -98,21 +99,23 @@ export function useChromeJobs() {
   });
 }
 
-/** Sends the reply you copied from Claude in Chrome; the jobs are completed, closed or skipped. */
-export function usePasteChromeReply() {
+/**
+ * The "+ Job Hunter" button: sends the job page open in your browser. A waiting email job gets
+ * its full ad, or the page is added as a new job.
+ */
+export function useAddJobFromPage() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (reply: string) =>
+    mutationFn: async (input: PageCapture) =>
       (
-        await graphqlClient.request<{ pasteChromeReply: ChromeReply }>(PASTE_CHROME_REPLY, {
-          reply,
+        await graphqlClient.request<{ addJobFromPage: PageCaptureResult }>(ADD_JOB_FROM_PAGE, {
+          input,
         })
-      ).pasteChromeReply,
+      ).addJobFromPage,
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: chromeJobsKey });
       await queryClient.invalidateQueries({ queryKey: alertJobsKey });
       await queryClient.invalidateQueries({ queryKey: queryKeys.jobs });
-      await queryClient.invalidateQueries({ queryKey: notificationsKey });
     },
   });
 }

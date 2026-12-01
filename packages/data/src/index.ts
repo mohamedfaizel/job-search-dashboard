@@ -73,6 +73,7 @@ export {
 } from './api/gmail';
 export {
   alertJobsKey,
+  useAddJobFromPage,
   alertSetupKey,
   chromeJobsKey,
   useAlertJobs,
@@ -80,7 +81,6 @@ export {
   useCheckAlertEmails,
   useChromeJobs,
   useDismissWatchSuggestion,
-  usePasteChromeReply,
   useSetAlertChromeReminder,
   useSetAlertJobs,
   useSetAlertSender,
