@@ -13,7 +13,8 @@ export const MAX_BLOCK = 40_000;
 /** The bookmark's code for this app's address, e.g. "https://jobs.example.com". */
 export function bookmarkletFor(origin: string): string {
   const code = `(function(){var d=document,j=[].slice.call(d.querySelectorAll('script[type="application/ld+json"]'),0,${MAX_BLOCKS}).map(function(s){return (s.textContent||'').slice(0,${MAX_BLOCK})});var p={u:location.href,t:d.title,x:(d.body?d.body.innerText:'').slice(0,${MAX_TEXT}),j:j};window.open(${JSON.stringify(`${origin}/add-from-page#`)}+encodeURIComponent(JSON.stringify(p)),'_blank')})()`;
-  return `javascript:${code}`;
+  // A bookmarklet is a javascript: link by design: fixed code, it only opens this app.
+  return `javascript:${code}`; // NOSONAR
 }
 
 /** What the bookmark sent, read back from the "#" part. Null when it is missing or broken. */
