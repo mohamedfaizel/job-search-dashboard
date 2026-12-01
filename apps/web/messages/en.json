@@ -309,7 +309,8 @@
     "tabs": {
       "keys": "API keys",
       "gmail": "Gmail & Calendar",
-      "notifications": "Notifications"
+      "notifications": "Notifications",
+      "account": "Account"
     },
     "keys": {
       "heading": "API keys",
@@ -543,6 +544,39 @@
         "denied": "You did not allow access, so nothing was connected.",
         "error": "Connecting Google Calendar did not work. Please try again.",
         "not-configured": "Google is not set up on this server yet."
+      }
+    },
+    "account": {
+      "download": {
+        "title": "Download my data",
+        "intro": "One file, my-data.json, with everything the app keeps about you. Ready in a few seconds.",
+        "inside": "Inside: your profile, jobs on your list, tracker and notes, saved searches, stories, saved answers, apply kits, messages and bell notes.",
+        "notInside": "Not inside: your uploaded files (only their names), API keys and Google sign-ins. For a key the file only says \"saved\", never the key.",
+        "button": "Download my-data.json",
+        "tooltip": "Saves my-data.json to your computer",
+        "working": "Getting your data…"
+      },
+      "delete": {
+        "title": "Delete my account",
+        "intro": "Deletes your account and all its data for good. This can't be undone. Download your data first if you want to keep it.",
+        "button": "Delete my account…",
+        "tooltip": "Asks for your email and password first",
+        "lastAdmin": "Make someone else admin first: the app needs at least one admin."
+      },
+      "dialog": {
+        "title": "Delete your account for good?",
+        "what": {
+          "data": "Your profile, resumes, jobs list, tracker, kits and messages are deleted.",
+          "google": "Gmail and Google Calendar access is cancelled at Google.",
+          "pool": "A token lent from the Key pool goes back to the pool.",
+          "logout": "You are logged out on every device."
+        },
+        "email": "Type your email",
+        "password": "Your password",
+        "cancel": "Cancel",
+        "go": "Delete for good",
+        "goTooltip": "Deletes your account at once. There is no undo.",
+        "deleting": "Deleting…"
       }
     }
   },
@@ -2610,6 +2644,7 @@
     "KITS_QUEUE_EMPTY": "Nothing to write: your Apply queue is empty. Add jobs to it on My Jobs first.",
     "UNKNOWN_ALERT_SENDER": "That job board's alert emails can't be read.",
     "NO_CAREER_PAGE": "We can't read this company's career page.",
+    "LAST_ADMIN": "Make someone else admin first, so the app still has an admin.",
     "NO_SAVED_SEARCH": "Save a search first, then its runs can read the career page.",
     "KIT_PARTS_EMPTY": "Pick at least one part for Claude to write: resume, cover letter or form answers.",
     "PUSH_TOKEN_INVALID": "The phone sent a push token the app does not know. Update the phone app.",
@@ -3121,7 +3156,8 @@
     "about": {
       "metaTitle": "About us",
       "title": "One person's job search, now shared with everyone",
-      "messageButton": "Message {name}"
+      "messageButton": "Message {name}",
+      "deleted": "✓ Your account and all its data were deleted."
     },
     "legal": {
       "linksLabel": "Legal",

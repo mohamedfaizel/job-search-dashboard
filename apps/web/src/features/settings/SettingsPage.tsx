@@ -4,13 +4,14 @@ import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import type { TabItem } from '../profile/components/TabList';
 import { TabList } from '../profile/components/TabList';
+import { AccountSettings } from './components/AccountSettings';
 import { ApiKeys } from './components/ApiKeys';
 import { GmailAccounts } from './components/GmailAccounts';
 import { GoogleCalendarCard } from './components/GoogleCalendarCard';
 import { NotificationSettings } from './components/NotificationSettings';
 
-export type SettingsTab = 'keys' | 'gmail' | 'notifications';
-const TAB_IDS: SettingsTab[] = ['keys', 'gmail', 'notifications'];
+export type SettingsTab = 'keys' | 'gmail' | 'notifications' | 'account';
+const TAB_IDS: SettingsTab[] = ['keys', 'gmail', 'notifications', 'account'];
 
 /**
  * Settings: how the app works for you (My profile is about you and your resume). Each setting
@@ -55,6 +56,7 @@ export function SettingsPage() {
           </div>
         )}
         {tab === 'notifications' && <NotificationSettings />}
+        {tab === 'account' && <AccountSettings />}
       </div>
     </section>
   );

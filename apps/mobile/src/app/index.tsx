@@ -2,6 +2,7 @@ import { useMe } from '@jobsearch/data';
 import { Redirect, Stack } from 'expo-router';
 import { ActivityIndicator, View } from 'react-native';
 import { useTranslations } from 'use-intl';
+import { AccountButton } from '../components/AccountButton';
 import { BellButton } from '../components/BellButton';
 import { HelpButton } from '../components/HelpButton';
 import { JobList } from '../components/JobList';
@@ -30,6 +31,7 @@ export default function JobsScreen() {
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
               <BellButton />
               <HelpButton />
+              <AccountButton />
               <LogOutButton />
             </View>
           ),

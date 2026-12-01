@@ -38,6 +38,14 @@ describe('LoginForm', () => {
     });
   });
 
+  it('says the account was deleted when Account sent you here', async () => {
+    fakeApi({ Me: () => ({ data: { me: null } }) });
+    await renderApp(<LoginForm deleted />);
+    expect(
+      await screen.findByText('✓ Your account and all its data were deleted.'),
+    ).toBeOnTheScreen();
+  });
+
   it('waits for both fields before it lets you log in', async () => {
     fakeApi({ Me: () => ({ data: { me: null } }) });
     await renderApp(<LoginForm />);

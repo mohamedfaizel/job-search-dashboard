@@ -9,7 +9,7 @@ import { colors } from '../lib/theme';
 import { isNetworkError, useErrorText } from '../lib/useErrorText';
 
 /** Email and password, the same account as on the website. */
-export function LoginForm() {
+export function LoginForm({ deleted = false }: { deleted?: boolean }) {
   const t = useTranslations('Auth');
   const tApp = useTranslations('App');
   const errorText = useErrorText();
@@ -44,6 +44,11 @@ export function LoginForm() {
           {t('heading', { app: tApp('name') })}
         </Text>
         <Text style={styles.intro}>{t('intro')}</Text>
+        {deleted && (
+          <Text accessibilityRole="alert" style={styles.deleted}>
+            {t('deleted')}
+          </Text>
+        )}
 
         <Text style={styles.label}>{t('email')}</Text>
         <TextInput
@@ -126,6 +131,14 @@ const styles = StyleSheet.create({
   offlineTitle: { color: colors.redText, fontSize: 14, fontWeight: '700' },
   offlineBody: { color: colors.redText, fontSize: 14 },
   error: { color: colors.redText, fontSize: 14, marginTop: 8 },
+  deleted: {
+    color: colors.green,
+    backgroundColor: colors.greenBg,
+    borderRadius: 8,
+    padding: 10,
+    fontSize: 14,
+    fontWeight: '600',
+  },
   button: {
     backgroundColor: colors.gold,
     borderRadius: 8,
