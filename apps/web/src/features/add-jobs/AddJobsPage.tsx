@@ -2,7 +2,6 @@
 
 import type { SavedSearch } from '@jobsearch/data';
 import { useMe } from '@jobsearch/data';
-import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useErrorText } from '../../i18n/useErrorText';
@@ -16,7 +15,7 @@ type TabId = 'import' | 'manual';
 
 /**
  * Add jobs: imports (with your saved searches beside the form) and adding a job by hand. Anyone
- * can add jobs; JobHunter imports use the token in your own Settings.
+ * can add jobs. Keys for the sources that need one are added right in the Job Market list.
  */
 export function AddJobsPage() {
   const errorText = useErrorText();
@@ -46,12 +45,6 @@ function AddJobs() {
         <h1 id="add-jobs-title" className="text-xl font-semibold text-slate-900">
           {t('title')}
         </h1>
-        <p className="text-xs text-slate-600">
-          {t('tokenHint')}{' '}
-          <Link href="/settings" className="text-brand-700 underline">
-            {t('openSettings')}
-          </Link>
-        </p>
       </div>
       <Tabs
         label={t('tabsLabel')}

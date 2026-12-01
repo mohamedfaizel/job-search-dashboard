@@ -10,7 +10,7 @@ import {
   useTestApiKey,
 } from '@jobsearch/data';
 import { useTranslations } from 'next-intl';
-import type { ReactNode } from 'react';
+import type { KeyboardEvent, ReactNode } from 'react';
 import { useId, useState } from 'react';
 import { InfoTip } from '../../../components/InfoTip';
 import { useErrorText } from '../../../i18n/useErrorText';
@@ -66,7 +66,15 @@ export function ApiKeys() {
  * Your JobHunter token, or one lent from the Key pool. Also step 1 of the first-login setup,
  * which has its own "Get your token here" link (`link` false leaves this card's out).
  */
-export function JobHunterKeys({ saved, link = true }: { saved: ApiKey | null; link?: boolean }) {
+export function JobHunterKeys({
+  saved,
+  link = true,
+  nested = false,
+}: {
+  saved: ApiKey | null;
+  link?: boolean;
+  nested?: boolean;
+}) {
   const t = useTranslations('Settings.keys');
   return (
     <JobHunterKey
@@ -80,6 +88,7 @@ export function JobHunterKeys({ saved, link = true }: { saved: ApiKey | null; li
           paste={t('paste')}
           confirmDelete={t('confirmDelete')}
           saved={saved}
+          nested={nested}
           {...(link
             ? { link: { href: 'https://jobspipe.dev', label: t('jobhunter.getToken') } }
             : {})}
@@ -96,7 +105,7 @@ const JSEARCH_SIGNUP = 'https://app.openwebninja.com/api/jsearch';
  * Your JSearch key, with this month's requests and your plan's limit. The app counts each
  * request itself (JSearch doesn't say how many are left) and warns you at 90%.
  */
-export function JSearchKey({ saved }: { saved: ApiKey | null }) {
+export function JSearchKey({ saved, nested = false }: { saved: ApiKey | null; nested?: boolean }) {
   const t = useTranslations('Settings.keys');
   return (
     <KeyCard
@@ -107,6 +116,7 @@ export function JSearchKey({ saved }: { saved: ApiKey | null }) {
       paste={t('jsearch.paste')}
       confirmDelete={t('jsearch.confirmDelete')}
       saved={saved}
+      nested={nested}
       link={{ href: JSEARCH_SIGNUP, label: t('jsearch.getKey') }}
     >
       {saved && <JSearchUsage saved={saved} />}
@@ -118,7 +128,7 @@ export function JSearchKey({ saved }: { saved: ApiKey | null }) {
 const ADZUNA_SIGNUP = 'https://developer.adzuna.com/signup';
 
 /** Your Adzuna App ID and key: two boxes, saved together as "appId:key". */
-export function AdzunaKey({ saved }: { saved: ApiKey | null }) {
+export function AdzunaKey({ saved, nested = false }: { saved: ApiKey | null; nested?: boolean }) {
   const t = useTranslations('Settings.keys.adzuna');
   return (
     <KeyCard
@@ -130,6 +140,7 @@ export function AdzunaKey({ saved }: { saved: ApiKey | null }) {
       second={t('key')}
       confirmDelete={t('confirmDelete')}
       saved={saved}
+      nested={nested}
       link={{ href: ADZUNA_SIGNUP, label: t('getKey') }}
     />
   );
@@ -293,6 +304,47 @@ interface CardProps {
   second?: string;
   /** More for this key under the box, e.g. JSearch's monthly count. */
   children?: ReactNode;
+  /**
+   * Shown inside another form (Job Market's "Add key"): the box is a group, not a <form>, so it
+   * can't submit the outer form; Enter and Save still save the key.
+   */
+  nested?: boolean;
+}
+
+/**
+ * The key box: a <form> on its own, or a group inside another form (its inputs then save the
+ * key on Enter, instead of sending the outer form).
+ */
+function KeyForm({
+  nested,
+  label,
+  onSave,
+  children,
+}: {
+  nested: boolean;
+  label: string;
+  onSave: () => void;
+  children: ReactNode;
+}) {
+  const className = 'flex flex-wrap items-center gap-2';
+  if (!nested) {
+    return (
+      <form
+        className={className}
+        onSubmit={(event) => {
+          event.preventDefault();
+          onSave();
+        }}
+      >
+        {children}
+      </form>
+    );
+  }
+  return (
+    <div role="group" aria-label={label} className={className}>
+      {children}
+    </div>
+  );
 }
 
 /** One key: a Saved badge with Test, Replace and Delete when saved, a password box when not. */
@@ -308,6 +360,7 @@ export function KeyCard({
   link,
   second,
   children,
+  nested = false,
 }: CardProps) {
   const errorText = useErrorText();
   const t = useTranslations('Settings.keys');
@@ -325,6 +378,26 @@ export function KeyCard({
   const [model, setModel] = useState(saved?.model ?? '');
   const [confirming, setConfirming] = useState(false);
   const showForm = !saved || editing;
+  const submit = () => {
+    save.mutate(
+      { kind, value: full, model: models ? model.trim() || null : null },
+      {
+        onSuccess: () => {
+          setValue('');
+          setSecondValue('');
+          setEditing(false);
+        },
+      },
+    );
+  };
+  // Inside another form, Enter in a box saves the key and never sends that form.
+  const enterSaves = nested
+    ? (event: KeyboardEvent<HTMLInputElement>) => {
+        if (event.key !== 'Enter') return;
+        event.preventDefault();
+        if (!save.isPending && !empty) submit();
+      }
+    : undefined;
 
   return (
     <div className="space-y-3 rounded-md border border-slate-200 p-4">
@@ -417,22 +490,7 @@ export function KeyCard({
       )}
 
       {showForm && (
-        <form
-          className="flex flex-wrap items-center gap-2"
-          onSubmit={(event) => {
-            event.preventDefault();
-            save.mutate(
-              { kind, value: full, model: models ? model.trim() || null : null },
-              {
-                onSuccess: () => {
-                  setValue('');
-                  setSecondValue('');
-                  setEditing(false);
-                },
-              },
-            );
-          }}
-        >
+        <KeyForm nested={nested} label={name} onSave={submit}>
           <label htmlFor={inputId} className="sr-only">
             {second === undefined ? name : paste}
           </label>
@@ -446,6 +504,7 @@ export function KeyCard({
             onChange={(event) => {
               setValue(event.target.value);
             }}
+            onKeyDown={enterSaves}
             className="min-w-0 flex-1 rounded-md border border-slate-300 px-3 py-1.5 font-mono text-sm"
           />
           {second !== undefined && (
@@ -463,12 +522,14 @@ export function KeyCard({
                 onChange={(event) => {
                   setSecondValue(event.target.value);
                 }}
+                onKeyDown={enterSaves}
                 className="min-w-0 flex-1 rounded-md border border-slate-300 px-3 py-1.5 font-mono text-sm"
               />
             </>
           )}
           <button
-            type="submit"
+            type={nested ? 'button' : 'submit'}
+            onClick={nested ? submit : undefined}
             disabled={save.isPending || empty}
             className="rounded-md bg-slate-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-60"
           >
@@ -490,7 +551,7 @@ export function KeyCard({
             </button>
           )}
           {models && <ModelBox id={modelId} models={models} value={model} onChange={setModel} />}
-        </form>
+        </KeyForm>
       )}
       {models && saved && !editing && (
         <SavedModel kind={kind} saved={saved} models={models} id={modelId} />

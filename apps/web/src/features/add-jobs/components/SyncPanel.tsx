@@ -1,14 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { ApiKey, SavedSearch } from '@jobsearch/data';
-import {
-  EMPLOYMENT_TYPES,
-  IMPORT_SOURCES,
-  useMyApiKeys,
-  useMyProfile,
-  useSaveSearch,
-  useSyncJobs,
-} from '@jobsearch/data';
-import Link from 'next/link';
+import { EMPLOYMENT_TYPES, useMyProfile, useSaveSearch, useSyncJobs } from '@jobsearch/data';
 import { useTranslations } from 'next-intl';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
@@ -21,6 +13,7 @@ import type { SyncFormValues } from '../schema';
 import {
   defaultSyncForm,
   oneCountry,
+  orderSources,
   pickedSources,
   savedSearchToForm,
   syncFormSchema,
@@ -29,8 +22,9 @@ import {
 } from '../schema';
 import { useWarningText } from '../useWarningText';
 import { CountrySelect } from './CountrySelect';
-import { ExtraSources, SourceCounts } from './ExtraSources';
 import { ChipCheckbox, Field, GROUP_LABEL, inputClass } from './Field';
+import { SourceCounts } from './SourceCounts';
+import { SourcePicker, useSourceStatus } from './SourcePicker';
 import { TitleIdeas } from './TitleIdeas';
 
 /** The ad languages you can filter by, named in your language. */
@@ -84,29 +78,28 @@ export function SyncPanel({ loaded = null }: Props) {
     defaultValues: loaded ? savedSearchToForm(loaded) : defaultSyncForm,
   });
 
-  const source = useWatch({ control, name: 'source' });
-  // No JobHunter token yet: start on the Arbeitsagentur instead, once, and say why.
-  const keys = useMyApiKeys();
-  const noToken = keys.isSuccess && !keys.data.some((key) => key.kind === 'JOBHUNTER');
-  const pickedNoCredits = useRef(false);
+  // Every ticked source; the first is the run's main source.
+  const sources = useWatch({ control, name: 'sources' });
+  const picked = orderSources(sources);
+  const source = picked[0] ?? 'JOBHUNTER';
+  // A source with no key can't be ticked: once your keys are known, untick those, and start on
+  // the Arbeitsagentur when nothing is left (say, no JobsPipe token yet).
+  const sourceStatus = useSourceStatus();
+  const keys = sourceStatus.keys;
+  const checkedKeys = useRef(false);
   useEffect(() => {
-    if (!noToken || loaded || pickedNoCredits.current) return;
-    pickedNoCredits.current = true;
-    setValue('source', 'ARBEITSAGENTUR');
-  }, [noToken, loaded, setValue]);
-  // "Also look in": more sources one run reads. The fields shown are those any of them uses.
-  const extraSources = useWatch({ control, name: 'extraSources' });
-  const picked = pickedSources({ source, extraSources });
+    if (!sourceStatus.ready || checkedKeys.current) return;
+    checkedKeys.current = true;
+    const usable = sources.filter((s) => sourceStatus.status(s) !== 'off');
+    if (usable.length === sources.length) return;
+    setValue('sources', usable.length ? usable : ['ARBEITSAGENTUR']);
+  }, [sourceStatus, sources, setValue]);
   // Only JobHunter costs credits, and only it reads skills, languages and salary.
   const noCredits = !picked.includes('JOBHUNTER');
   const boards = picked.includes('COMPANY_BOARDS');
   // JSearch: your own key, one page of up to 10 jobs (1 request) a search, and one country.
   const jsearch = source === 'JSEARCH';
-  const jsearchKey = keys.data?.find((key) => key.kind === 'JSEARCH') ?? null;
-  const noJSearchKey = picked.includes('JSEARCH') && keys.isSuccess && !jsearchKey;
-  // Adzuna: your own App ID and key, one country.
-  const noAdzunaKey =
-    picked.includes('ADZUNA') && keys.isSuccess && !keys.data.some((k) => k.kind === 'ADZUNA');
+  const jsearchKey = keys.find((key) => key.kind === 'JSEARCH') ?? null;
   // Sources that read everything in one go have no page size or page count to set.
   const pagedRun = picked.includes('JOBHUNTER') || picked.includes('ARBEITSAGENTUR');
   const boardsText = useWatch({ control, name: 'boards' });
@@ -229,68 +222,18 @@ export function SyncPanel({ loaded = null }: Props) {
               </button>
             )}
           </div>
-          <div className="grid grid-cols-2 gap-2 lg:grid-cols-3">
-            {IMPORT_SOURCES.map((value) => (
-              <label
-                key={value}
-                className="flex min-w-0 cursor-pointer items-center gap-2 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm has-[:checked]:border-brand-400 has-[:checked]:bg-brand-50 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-brand-500"
-              >
-                <input
-                  type="radio"
-                  value={value}
-                  {...register('source', {
-                    onChange: () => {
-                      setValue('extraSources', []);
-                    },
-                  })}
-                  className="size-3.5 border-slate-300 text-slate-900"
-                />
-                <span className="leading-tight">
-                  <span className="block font-semibold text-slate-900">
-                    {t(`sync.sources.${value}.name`)}
-                  </span>
-                  <span className="block text-[11px] text-slate-600">
-                    {t(`sync.sources.${value}.hint`)}
-                  </span>
-                </span>
-              </label>
-            ))}
-          </div>
           <Controller
             control={control}
-            name="extraSources"
+            name="sources"
             render={({ field }) => (
-              <ExtraSources source={source} value={field.value} onChange={field.onChange} />
+              <SourcePicker
+                value={field.value}
+                onChange={field.onChange}
+                error={errors.sources?.message}
+              />
             )}
           />
         </fieldset>
-
-        {noToken && (
-          <p className="text-xs text-slate-600">
-            {t(source === 'JOBHUNTER' ? 'sync.noToken.picked' : 'sync.noToken.other')}{' '}
-            <Link href="/settings" className="font-medium underline">
-              {t('sync.noToken.link')}
-            </Link>
-          </p>
-        )}
-
-        {noJSearchKey && (
-          <p role="status" className="rounded-md bg-brand-50 p-2 text-xs text-slate-800">
-            {t('sync.noJSearch.text')}{' '}
-            <Link href="/settings" className="font-medium underline">
-              {t('sync.noJSearch.link')}
-            </Link>
-          </p>
-        )}
-
-        {noAdzunaKey && (
-          <p role="status" className="rounded-md bg-brand-50 p-2 text-xs text-slate-800">
-            {t('sync.noAdzuna.text')}{' '}
-            <Link href="/settings" className="font-medium underline">
-              {t('sync.noAdzuna.link')}
-            </Link>
-          </p>
-        )}
 
         {boards && (
           <div className="space-y-2">

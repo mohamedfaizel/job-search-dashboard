@@ -2120,7 +2120,8 @@
       "titles": "Gib mindestens einen Jobtitel ein",
       "countryCodes": "Nutze Codes aus 2 Buchstaben, z. B. US, DE",
       "minSalary": "Gib Euro pro Jahr ein, z. B. 60000, oder lass es leer",
-      "name": "Gib der Suche einen Namen"
+      "name": "Gib der Suche einen Namen",
+      "sources": "Hake mindestens einen Ort zum Suchen an"
     },
     "form": {
       "heading": "Job von Hand hinzufügen",
@@ -2266,34 +2267,45 @@
       "continueFree": "Import fortsetzen",
       "locationsPlaceholder": "z. B. Berlin, Bayern",
       "excludePlaceholder": "z. B. Werkstudent, Praktikum",
-      "noToken": {
-        "other": "Du hast noch keinen JobsPipe-Token, darum startet es mit der Arbeitsagentur (ohne Credits).",
-        "picked": "JobsPipe braucht zuerst deinen eigenen Token.",
-        "link": "In Einstellungen › API-Schlüssel hinzufügen"
-      },
       "filters": "Filter",
       "headingJSearch": "Aus JSearch importieren",
       "introJSearch": "Findet Jobs über Google for Jobs: LinkedIn, Indeed, StepStone, Glassdoor und Firmenseiten. Nutzt deinen eigenen JSearch-Schlüssel. Jede Suche holt bis zu 10 Jobs für 1 Anfrage; „Import fortsetzen“ holt die nächsten 10.",
       "countryJSearchHint": "JSearch und Adzuna suchen in einem Land: dem ersten, das du wählst. Deutschland, wenn du keins wählst.",
-      "noJSearch": {
-        "text": "Noch kein JSearch-Schlüssel. Füge deinen Schlüssel in den Einstellungen ein, dann kannst du mit JSearch suchen.",
-        "link": "Zu den Einstellungen"
-      },
       "jsCost": "Diese Suche nutzt 1 Anfrage (bis zu 10 Jobs). Danach bleiben {left, number} von {limit, number}.",
       "jsAlmost": "Fast aufgebraucht: {used, number} von {limit, number}. Noch {left, number} Anfragen diesen Monat.",
       "jsUsedUp": "Dein JSearch-Monatslimit ist aufgebraucht. JSearch-Suchen warten bis zum nächsten Monat. Andere Quellen gehen weiter.",
       "jsUsed": "1 Anfrage genutzt · {left, number} von {limit, number} übrig.",
       "continueJSearch": "Import fortsetzen (1 Anfrage)",
       "continueJSearchTip": "Holt die nächsten 10 Jobs genau dieser Suche. Jeder Klick nutzt 1 Anfrage.",
-      "alsoLookIn": "Auch suchen in",
-      "alsoLookInHint": "Hake weitere Quellen an, dann läuft diese eine Suche nacheinander in jeder davon. Ein Job, der auf zwei Börsen steht, wird einmal gespeichert und zeigt beide Namen. Fällt eine Quelle aus, laufen die anderen trotzdem.",
-      "alsoLookInCredits": "JobsPipe verbraucht Credits. Die anderen keine oder deinen eigenen Schlüssel.",
       "sourceCount": "{fetched} gefunden, {created} neu",
       "sourceSkipped": "übersprungen: {reason}",
       "merged": "{count, plural, one {# Doppelter} other {# Doppelte}} zusammengeführt: derselbe Job war schon von einer anderen Börse in deiner Liste.",
-      "noAdzuna": {
-        "text": "Noch kein Adzuna-Schlüssel. Füge App ID und Schlüssel in den Einstellungen hinzu, dann kannst du mit Adzuna suchen.",
-        "link": "Zu den Einstellungen"
+      "groups": {
+        "noKey": {
+          "name": "Kein Schlüssel nötig",
+          "tip": "Funktionieren für alle, ohne Einrichtung."
+        },
+        "withKey": {
+          "name": "Mit deinem Schlüssel",
+          "tip": "Nutzen den Schlüssel, den du einmal gespeichert hast, hier oder in den Einstellungen."
+        },
+        "needsKey": {
+          "name": "Schlüssel hinzufügen",
+          "tip": "Ausgegraut, bis du einen Schlüssel hinzufügst. Klick auf Schlüssel hinzufügen: Du bleibst auf dieser Seite."
+        }
+      },
+      "moreAboutGroup": "Mehr zu {group}",
+      "noKeyTip": "Kein Schlüssel nötig.",
+      "ownKeyTip": "Nutzt deinen gespeicherten Schlüssel.",
+      "sharedKeyTip": "Nutzt einen Schlüssel aus dem Schlüssel-Pool.",
+      "needsKeyTip": "Braucht deinen {name}-Schlüssel. Klick auf Schlüssel hinzufügen.",
+      "keySaved": "Schlüssel gespeichert",
+      "sharedKey": "geteilter Schlüssel",
+      "addKey": {
+        "button": "Schlüssel hinzufügen",
+        "label": "Deinen {name}-Schlüssel hinzufügen",
+        "close": "Schließen",
+        "note": "Einmal gespeichert, gilt er hier, in gespeicherten Suchen und in den Einstellungen."
       }
     },
     "saved": {
@@ -2471,7 +2483,6 @@
       "continueFailed": "Konnte nicht weitermachen: {error}",
       "continueJSearch": "Holt die nächsten 10 Jobs dieser Suche. Nutzt 1 JSearch-Anfrage."
     },
-    "tokenHint": "Importe von JobsPipe nutzen den Token aus deinen Einstellungen, also deine eigenen Credits.",
     "openSettings": "Einstellungen öffnen",
     "picker": {
       "open": "Aus {count} Firmen wählen",

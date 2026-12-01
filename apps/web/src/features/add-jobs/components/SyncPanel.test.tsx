@@ -2,33 +2,89 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { HttpResponse } from 'msw';
 import { renderWithData } from '../test/render';
-import { api, apiKeys, requests, SAVED, server } from '../test/server';
+import { api, apiKeys, poolKey, requests, SAVED, server } from '../test/server';
 import { SyncPanel } from './SyncPanel';
 
+/** A source's checkbox, by the start of its name. */
+const source = (name: string) => screen.getByRole('checkbox', { name: new RegExp(`^${name}`) });
+
+/** The source names in one group, in order. */
+const groupNames = (group: string) =>
+  within(screen.getByRole('group', { name: group }))
+    .getAllByRole('checkbox')
+    .map((box) => box.closest('div')?.querySelector('label')?.firstChild?.textContent);
+
 describe('SyncPanel', () => {
-  it('starts on the Arbeitsagentur when you have no JobsPipe token yet, and says why', async () => {
+  it('lists the sources as checkboxes: no key needed, with your key, then greyed out', async () => {
+    renderWithData(<SyncPanel />);
+    await screen.findByRole('group', { name: 'Add a key to use' });
+
+    expect(groupNames('No key needed')).toEqual([
+      'Arbeitsagentur',
+      'Company career pages',
+      'Arbeitnow',
+    ]);
+    expect(groupNames('With your key')).toEqual(['JobsPipe']);
+    expect(groupNames('Add a key to use')).toEqual(['JSearch', 'Adzuna']);
+    // No key: shown, but can't be ticked. The old notices and Settings links are gone.
+    expect(source('JSearch')).toBeDisabled();
+    expect(source('Adzuna')).toBeDisabled();
+    expect(source('JobsPipe')).toBeChecked();
+    expect(screen.queryByRole('link', { name: /Settings/ })).not.toBeInTheDocument();
+    expect(screen.queryByText(/No JSearch key yet/)).not.toBeInTheDocument();
+  });
+
+  it('starts on the Arbeitsagentur when you have no JobsPipe token yet', async () => {
     server.use(api.query('MyApiKeys', () => HttpResponse.json({ data: { myApiKeys: [] } })));
     renderWithData(<SyncPanel />);
 
     await vi.waitFor(() => {
-      expect(screen.getByRole('radio', { name: /Arbeitsagentur/ })).toBeChecked();
+      expect(source('Arbeitsagentur')).toBeChecked();
     });
-    expect(screen.getByText(/no JobsPipe token yet/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Settings › API keys/ })).toHaveAttribute(
-      'href',
-      '/settings',
-    );
+    expect(source('JobsPipe')).toBeDisabled();
+    expect(source('JobsPipe')).not.toBeChecked();
+  });
 
-    // Picking JobsPipe anyway says it needs the token first.
-    await userEvent.click(screen.getByRole('radio', { name: /^JobsPipe/ }));
-    expect(screen.getByText('JobsPipe needs your own token first.')).toBeInTheDocument();
+  it('keeps JobsPipe on with a key lent from the Key pool', async () => {
+    server.use(api.query('MyApiKeys', () => HttpResponse.json({ data: { myApiKeys: [] } })));
+    poolKey.current = { ...poolKey.current, state: 'APPROVED' };
+    renderWithData(<SyncPanel />);
+
+    expect(await screen.findByText('shared key')).toBeInTheDocument();
+    expect(source('JobsPipe')).toBeEnabled();
+    expect(source('JobsPipe')).toBeChecked();
+  });
+
+  it('adds a missing key right on the card, then ticks that source', async () => {
+    renderWithData(<SyncPanel />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Add your JSearch key' }));
+
+    const box = screen.getByRole('group', { name: /^JSearch/ });
+    // Enter saves the key, and never sends the import form.
+    await userEvent.type(within(box).getByPlaceholderText(/paste/i), 'js-key-123{Enter}');
+
+    expect(await screen.findByText('key saved')).toBeInTheDocument();
+    expect(source('JSearch')).toBeEnabled();
+    expect(source('JSearch')).toBeChecked();
+    expect(groupNames('With your key')).toEqual(['JobsPipe', 'JSearch']);
+    expect(requests.map((r) => r.operation)).toEqual(['SaveApiKey']);
+    expect(requests[0]?.variables).toMatchObject({
+      input: { kind: 'JSEARCH', value: 'js-key-123' },
+    });
+  });
+
+  it('needs at least one source', async () => {
+    renderWithData(<SyncPanel />);
+    await userEvent.click(source('JobsPipe'));
+    await userEvent.click(screen.getByRole('button', { name: 'Import' }));
+    expect(await screen.findByText('Tick at least one place to look')).toBeInTheDocument();
+    expect(requests).toHaveLength(0);
   });
 
   it('starts on JobsPipe when your token is saved', async () => {
     renderWithData(<SyncPanel />);
     await screen.findByRole('button', { name: 'Fill from my profile' });
-    expect(screen.getByRole('radio', { name: /^JobsPipe/ })).toBeChecked();
-    expect(screen.queryByText(/no JobsPipe token yet/)).not.toBeInTheDocument();
+    expect(source('JobsPipe')).toBeChecked();
   });
 
   it('fills the search from the profile, keeping fields the profile leaves empty', async () => {
@@ -232,10 +288,11 @@ describe('SyncPanel', () => {
 
   it('imports from the free German board, hiding filters it ignores', async () => {
     renderWithData(<SyncPanel />);
-    expect(screen.getByRole('radio', { name: /JobsPipe/ })).toBeChecked();
+    expect(source('JobsPipe')).toBeChecked();
     await userEvent.type(screen.getByLabelText(/^cities or regions/i), 'Berlin');
 
-    await userEvent.click(screen.getByRole('radio', { name: /Arbeitsagentur/ }));
+    await userEvent.click(source('Arbeitsagentur'));
+    await userEvent.click(source('JobsPipe'));
 
     expect(screen.getByRole('heading', { name: 'Import from Arbeitsagentur' })).toBeInTheDocument();
     expect(screen.queryByLabelText(/^skills/i)).not.toBeInTheDocument();
@@ -264,11 +321,15 @@ describe('SyncPanel', () => {
 
   it('opens a saved free search on the free board', () => {
     renderWithData(<SyncPanel loaded={{ ...SAVED, source: 'ARBEITSAGENTUR' }} />);
-    expect(screen.getByRole('radio', { name: /Arbeitsagentur/ })).toBeChecked();
+    expect(source('Arbeitsagentur')).toBeChecked();
+    expect(source('JobsPipe')).not.toBeChecked();
   });
 
   describe('company career pages', () => {
-    const pick = () => userEvent.click(screen.getByRole('radio', { name: /Company career pages/ }));
+    const pick = async () => {
+      await userEvent.click(source('Company career pages'));
+      await userEvent.click(source('JobsPipe'));
+    };
 
     it('asks for the companies, hides what does not apply and sends them', async () => {
       renderWithData(<SyncPanel />);
@@ -379,7 +440,7 @@ describe('SyncPanel', () => {
       renderWithData(
         <SyncPanel loaded={{ ...SAVED, source: 'COMPANY_BOARDS', boards: ['lever:netflix'] }} />,
       );
-      expect(screen.getByRole('radio', { name: /Company career pages/ })).toBeChecked();
+      expect(source('Company career pages')).toBeChecked();
       expect(screen.getByRole('textbox', { name: /^company career pages/i })).toHaveValue(
         'lever:netflix',
       );
@@ -423,17 +484,12 @@ describe('SyncPanel', () => {
     );
     renderWithData(<SyncPanel />);
 
-    // The sources in their order: JobsPipe third, then JSearch, Adzuna and Arbeitnow.
-    const radios = await screen.findAllByRole('radio');
-    expect(radios.map((radio) => radio.closest('label')?.textContent)).toEqual([
-      expect.stringMatching(/^Arbeitsagentur/),
-      expect.stringMatching(/^Company career pages/),
-      expect.stringMatching(/^JobsPipe/),
-      expect.stringMatching(/^JSearch/),
-      expect.stringMatching(/^Adzuna/),
-      expect.stringMatching(/^Arbeitnow/),
-    ]);
-    await userEvent.click(screen.getByRole('radio', { name: /^JSearch/ }));
+    // With your key, JSearch sits beside JobsPipe.
+    await vi.waitFor(() => {
+      expect(source('JSearch')).toBeEnabled();
+    });
+    await userEvent.click(source('JSearch'));
+    await userEvent.click(source('JobsPipe'));
 
     expect(screen.getByRole('heading', { name: 'Import from JSearch' })).toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: 'Countries' })).toBeInTheDocument();
@@ -471,7 +527,14 @@ describe('SyncPanel', () => {
     });
   });
 
-  it('runs one search in more places with "Also look in", and shows what each found', async () => {
+  it('runs one search in several ticked places, and shows what each found', async () => {
+    apiKeys.push({
+      kind: 'ADZUNA',
+      last4: 'adzn',
+      model: null,
+      credits: null,
+      updatedAt: '2026-11-29T12:00:00.000Z',
+    });
     const sent: Record<string, unknown>[] = [];
     server.use(
       api.mutation('SyncJobs', ({ variables }) => {
@@ -508,42 +571,23 @@ describe('SyncPanel', () => {
       }),
     );
     renderWithData(<SyncPanel />);
-    await userEvent.click(await screen.findByRole('radio', { name: /^Arbeitsagentur/ }));
-    const also = screen.getByRole('group', { name: 'Also look in' });
-    // The source picked above is not offered again.
-    expect(within(also).queryByRole('checkbox', { name: 'Arbeitsagentur' })).toBeNull();
-    await userEvent.click(within(also).getByRole('checkbox', { name: 'Arbeitnow' }));
-    await userEvent.click(within(also).getByRole('checkbox', { name: 'Adzuna' }));
-    expect(await screen.findByText(/No Adzuna key yet/)).toBeInTheDocument();
+    await vi.waitFor(() => {
+      expect(source('Adzuna')).toBeEnabled();
+    });
+    await userEvent.click(source('JobsPipe'));
+    await userEvent.click(source('Arbeitsagentur'));
+    await userEvent.click(source('Arbeitnow'));
+    await userEvent.click(source('Adzuna'));
     await userEvent.click(screen.getByRole('button', { name: 'Import' }));
 
     expect(await screen.findByText(/3 doubles merged/)).toBeInTheDocument();
     const counts = screen.getAllByRole('listitem').map((item) => item.textContent);
     expect(counts).toContain('Arbeitsagentur: 12 found, 7 new');
-    expect(counts).toContainEqual(
-      expect.stringMatching(/^Adzuna: skipped: Add your Adzuna App ID/),
-    );
+    expect(counts).toContainEqual(expect.stringMatching(/^Adzuna: skipped: /));
+    // A source with a key leads; the others follow in a fixed order.
     expect(sent[0]).toMatchObject({
-      input: { source: 'ARBEITSAGENTUR', extraSources: ['ARBEITNOW', 'ADZUNA'] },
+      input: { source: 'ADZUNA', extraSources: ['ARBEITSAGENTUR', 'ARBEITNOW'] },
     });
-
-    // Picking another main source starts the extra list again.
-    await userEvent.click(screen.getByRole('radio', { name: /^Arbeitnow/ }));
-    expect(
-      within(screen.getByRole('group', { name: 'Also look in' })).getByRole('checkbox', {
-        name: 'Adzuna',
-      }),
-    ).not.toBeChecked();
-  });
-
-  it('says when JSearch has no key yet', async () => {
-    renderWithData(<SyncPanel />);
-    await userEvent.click(await screen.findByRole('radio', { name: /^JSearch/ }));
-    expect(await screen.findByText(/No JSearch key yet/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Go to Settings' })).toHaveAttribute(
-      'href',
-      '/settings',
-    );
   });
 
   it('warns when the JSearch limit is used up', async () => {
@@ -558,7 +602,10 @@ describe('SyncPanel', () => {
       limitReached: true,
     });
     renderWithData(<SyncPanel />);
-    await userEvent.click(await screen.findByRole('radio', { name: /^JSearch/ }));
+    await vi.waitFor(() => {
+      expect(source('JSearch')).toBeEnabled();
+    });
+    await userEvent.click(source('JSearch'));
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Your JSearch monthly limit is used up.',
     );

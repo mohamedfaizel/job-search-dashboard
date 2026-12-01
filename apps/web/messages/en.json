@@ -2120,7 +2120,8 @@
       "titles": "Enter at least one job title",
       "countryCodes": "Use 2-letter codes, like US, DE",
       "minSalary": "Enter euros a year, like 60000, or leave it empty",
-      "name": "Give the search a name"
+      "name": "Give the search a name",
+      "sources": "Tick at least one place to look"
     },
     "form": {
       "heading": "Add a job by hand",
@@ -2266,34 +2267,45 @@
       "continueFree": "Continue import",
       "locationsPlaceholder": "e.g. Berlin, Bavaria",
       "excludePlaceholder": "e.g. Werkstudent, Praktikum",
-      "noToken": {
-        "other": "You have no JobsPipe token yet, so this starts on the Arbeitsagentur (no credits needed).",
-        "picked": "JobsPipe needs your own token first.",
-        "link": "Add it in Settings › API keys"
-      },
       "filters": "Filters",
       "headingJSearch": "Import from JSearch",
       "introJSearch": "Finds jobs through Google for Jobs: LinkedIn, Indeed, StepStone, Glassdoor and company sites. Uses your own JSearch key. Each search gets up to 10 jobs for 1 request; Continue import gets the next 10.",
       "countryJSearchHint": "JSearch and Adzuna search one country: the first one you pick. Germany when you pick none.",
-      "noJSearch": {
-        "text": "No JSearch key yet. Add your key in Settings, then you can search with JSearch.",
-        "link": "Go to Settings"
-      },
       "jsCost": "This search uses 1 request (up to 10 jobs). You will have {left, number} of {limit, number} left.",
       "jsAlmost": "Almost used up: {used, number} of {limit, number}. {left, number} requests left this month.",
       "jsUsedUp": "Your JSearch monthly limit is used up. JSearch searches wait until next month. Other sources still work.",
       "jsUsed": "1 request used · {left, number} of {limit, number} left.",
       "continueJSearch": "Continue import (1 request)",
       "continueJSearchTip": "Gets the next 10 jobs of this same search. Each click uses 1 request.",
-      "alsoLookIn": "Also look in",
-      "alsoLookInHint": "Tick more places and this one search runs in each of them, one after the other. A job found on two boards is saved once and shows both names. If one place fails, the others still run.",
-      "alsoLookInCredits": "JobsPipe uses credits. The others use none, or your own key.",
       "sourceCount": "{fetched} found, {created} new",
       "sourceSkipped": "skipped: {reason}",
       "merged": "{count, plural, one {# double} other {# doubles}} merged: the same job was already in your list from another board.",
-      "noAdzuna": {
-        "text": "No Adzuna key yet. Add your App ID and key in Settings, then you can search with Adzuna.",
-        "link": "Go to Settings"
+      "groups": {
+        "noKey": {
+          "name": "No key needed",
+          "tip": "These work for everyone, with nothing to set up."
+        },
+        "withKey": {
+          "name": "With your key",
+          "tip": "These use the key you saved once, here or in Settings."
+        },
+        "needsKey": {
+          "name": "Add a key to use",
+          "tip": "Greyed out until you add a key. Click Add key: you never leave this page."
+        }
+      },
+      "moreAboutGroup": "More about {group}",
+      "noKeyTip": "No key needed.",
+      "ownKeyTip": "Uses your saved key.",
+      "sharedKeyTip": "Uses a key lent to you from the Key pool.",
+      "needsKeyTip": "Needs your {name} key. Click Add key.",
+      "keySaved": "key saved",
+      "sharedKey": "shared key",
+      "addKey": {
+        "button": "Add key",
+        "label": "Add your {name} key",
+        "close": "Close",
+        "note": "Saved once, it works here, in Saved searches and in Settings."
       }
     },
     "saved": {
@@ -2471,7 +2483,6 @@
       "continueFailed": "Could not continue: {error}",
       "continueJSearch": "Get the next 10 jobs of this same search. Uses 1 JSearch request."
     },
-    "tokenHint": "Imports from JobsPipe use the token in your Settings, so you spend your own credits.",
     "openSettings": "Open Settings",
     "picker": {
       "open": "Pick from {count} companies",
