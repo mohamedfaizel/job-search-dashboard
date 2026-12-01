@@ -111,6 +111,7 @@ export const API_ERROR_CODES = [
   'UNKNOWN_ALERT_SENDER',
   'NO_CAREER_PAGE',
   'NO_SAVED_SEARCH',
+  'LAST_ADMIN',
 ] as const;
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];

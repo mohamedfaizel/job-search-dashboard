@@ -12,7 +12,8 @@
     "logOut": "Abmelden",
     "offlineTitle": "Gerade keine Verbindung",
     "offlineBody": "Prüfe dein Internet und versuche es in einer Minute erneut.",
-    "tryAgain": "Erneut versuchen"
+    "tryAgain": "Erneut versuchen",
+    "deleted": "✓ Dein Konto und alle Daten wurden gelöscht."
   },
   "Jobs": {
     "title": "Stellen",
@@ -108,6 +109,38 @@
     "NETWORK": "Gerade keine Verbindung. Prüfe dein Internet und versuche es in einer Minute erneut.",
     "WRONG_LOGIN": "E-Mail oder Passwort falsch.",
     "TOO_MANY_TRIES": "Zu viele Versuche. Bitte warte {minutes} Minuten und versuche es erneut.",
-    "unknown": "Etwas ist schiefgelaufen: {message}"
+    "unknown": "Etwas ist schiefgelaufen: {message}",
+    "LAST_ADMIN": "Mach zuerst jemand anderen zum Admin, damit die App noch einen Admin hat."
+  },
+  "Account": {
+    "title": "Konto",
+    "download": {
+      "title": "Meine Daten herunterladen",
+      "intro": "Eine Datei, my-data.json, mit allem, was die App über dich speichert. Nicht enthalten: deine hochgeladenen Dateien (nur ihre Namen), API-Schlüssel und Google-Anmeldungen.",
+      "button": "my-data.json herunterladen",
+      "hint": "Öffnet das Teilen-Menü, um die Datei zu speichern oder zu senden",
+      "working": "Daten werden geholt…",
+      "shareFailed": "Die Datei konnte nicht geteilt werden. Versuch es noch einmal."
+    },
+    "delete": {
+      "title": "Mein Konto löschen",
+      "intro": "Löscht dein Konto und alle Daten endgültig. Das kann nicht rückgängig gemacht werden. Lade vorher deine Daten herunter, wenn du sie behalten willst.",
+      "button": "Mein Konto löschen…",
+      "lastAdmin": "Mach zuerst jemand anderen zum Admin: Die App braucht mindestens einen Admin."
+    },
+    "dialog": {
+      "title": "Konto endgültig löschen?",
+      "what": {
+        "data": "Profil, Lebensläufe, Jobliste, Tracker, Kits und Nachrichten werden gelöscht.",
+        "google": "Der Zugriff auf Gmail und Google Kalender wird bei Google beendet.",
+        "pool": "Ein geliehener Token aus dem Key-Pool geht zurück in den Pool.",
+        "logout": "Du wirst auf allen Geräten abgemeldet."
+      },
+      "email": "Gib deine E-Mail ein",
+      "password": "Dein Passwort",
+      "cancel": "Abbrechen",
+      "go": "Endgültig löschen",
+      "deleting": "Wird gelöscht…"
+    }
   }
 }

@@ -2058,3 +2058,21 @@ export const DISMISS_WATCH_SUGGESTION = /* GraphQL */ `
     dismissWatchSuggestion(companyId: $companyId)
   }
 `;
+
+export const MY_DATA = /* GraphQL */ `
+  query MyData {
+    myData
+  }
+`;
+
+export const AM_LAST_ADMIN = /* GraphQL */ `
+  query AmLastAdmin {
+    amLastAdmin
+  }
+`;
+
+export const DELETE_MY_ACCOUNT = /* GraphQL */ `
+  mutation DeleteMyAccount($input: DeleteMyAccountInput!) {
+    deleteMyAccount(input: $input)
+  }
+`;

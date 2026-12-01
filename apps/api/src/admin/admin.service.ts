@@ -1,12 +1,8 @@
-import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { AccountEraser } from '../account/account-eraser';
 import { apiError } from '../common/api-error';
-import { getErrorMessage } from '../common/errors';
 import type { Role } from '../generated/prisma/client';
-import { GmailClient } from '../gmail/gmail.client';
-import { decryptToken, tokenKey } from '../gmail/token-crypto';
 import { PrismaService } from '../prisma/prisma.service';
-import { ResumeMatcherClient } from '../resume-matcher/resume-matcher.client';
 import type { AdminUserModel } from './admin.model';
 
 const USER_FIELDS = {
@@ -28,13 +24,9 @@ const USER_FIELDS = {
  */
 @Injectable()
 export class AdminService {
-  private readonly logger = new Logger(AdminService.name);
-
   constructor(
     private readonly prisma: PrismaService,
-    private readonly config: ConfigService,
-    private readonly google: GmailClient,
-    private readonly resumeMatcher: ResumeMatcherClient,
+    private readonly eraser: AccountEraser,
   ) {}
 
   async users(): Promise<AdminUserModel[]> {
@@ -96,60 +88,8 @@ export class AdminService {
         'Type the email of the account you delete',
       );
     }
-    const outside = await this.copiesOutside(userId);
-    await this.prisma.user.delete({ where: { id: userId } });
-    await this.forgetOutside(outside);
+    await this.eraser.erase(userId);
     return userId;
-  }
-
-  /**
-   * What the account left outside our database: Google sign-ins (Gmail, Calendar) and its
-   * resumes inside Resume-Matcher. Read before the delete, which takes the rows with it.
-   */
-  private async copiesOutside(userId: number) {
-    const [gmail, calendar, master, tailored] = await Promise.all([
-      this.prisma.gmailAccount.findMany({ where: { userId }, select: { refreshToken: true } }),
-      this.prisma.googleCalendar.findUnique({ where: { userId }, select: { refreshToken: true } }),
-      this.prisma.matcherResume.findUnique({ where: { userId }, select: { rmResumeId: true } }),
-      this.prisma.tailoredResume.findMany({
-        where: { userId, rmResumeId: { not: null } },
-        select: { rmResumeId: true },
-      }),
-    ]);
-    return {
-      googleTokens: [...gmail, ...(calendar ? [calendar] : [])].map((row) => row.refreshToken),
-      rmResumes: [master?.rmResumeId, ...tailored.map((row) => row.rmResumeId)].filter(
-        (id): id is string => Boolean(id),
-      ),
-    };
-  }
-
-  /**
-   * Cancels the Google access at Google and deletes the Resume-Matcher copies. Best effort:
-   * the account is already gone, so a service that is down only gets a line in the log.
-   */
-  private async forgetOutside({
-    googleTokens,
-    rmResumes,
-  }: Awaited<ReturnType<AdminService['copiesOutside']>>): Promise<void> {
-    const key = tokenKey(this.config);
-    const tasks = [
-      ...googleTokens.map((stored) => async () => {
-        if (stored) await this.google.revoke(decryptToken(stored, key));
-      }),
-      ...(this.resumeMatcher.isConfigured
-        ? rmResumes.map((id) => () => this.resumeMatcher.deleteResume(id))
-        : []),
-    ];
-    const results = await Promise.allSettled(tasks.map((task) => task()));
-    const failed = results.filter((result) => result.status === 'rejected');
-    if (failed.length > 0) {
-      this.logger.warn(
-        `Deleted account: ${String(failed.length)} outside copies left (${getErrorMessage(
-          (failed[0] as PromiseRejectedResult).reason,
-        )})`,
-      );
-    }
   }
 
   private async target(adminId: number, userId: number) {

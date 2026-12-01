@@ -12,7 +12,8 @@
     "logOut": "Log out",
     "offlineTitle": "Can’t connect right now",
     "offlineBody": "Check your internet and try again in a minute.",
-    "tryAgain": "Try again"
+    "tryAgain": "Try again",
+    "deleted": "✓ Your account and all its data were deleted."
   },
   "Jobs": {
     "title": "Jobs",
@@ -108,6 +109,38 @@
     "NETWORK": "Can’t connect right now. Check your internet and try again in a minute.",
     "WRONG_LOGIN": "Wrong email or password.",
     "TOO_MANY_TRIES": "Too many tries. Please wait {minutes} minutes and try again.",
-    "unknown": "Something went wrong: {message}"
+    "unknown": "Something went wrong: {message}",
+    "LAST_ADMIN": "Make someone else admin first, so the app still has an admin."
+  },
+  "Account": {
+    "title": "Account",
+    "download": {
+      "title": "Download my data",
+      "intro": "One file, my-data.json, with everything the app keeps about you. Not inside: your uploaded files (only their names), API keys and Google sign-ins.",
+      "button": "Download my-data.json",
+      "hint": "Opens the share sheet to save or send the file",
+      "working": "Getting your data…",
+      "shareFailed": "The file could not be shared. Try again."
+    },
+    "delete": {
+      "title": "Delete my account",
+      "intro": "Deletes your account and all its data for good. This can't be undone. Download your data first if you want to keep it.",
+      "button": "Delete my account…",
+      "lastAdmin": "Make someone else admin first: the app needs at least one admin."
+    },
+    "dialog": {
+      "title": "Delete your account for good?",
+      "what": {
+        "data": "Your profile, resumes, jobs list, tracker, kits and messages are deleted.",
+        "google": "Gmail and Google Calendar access is cancelled at Google.",
+        "pool": "A token lent from the Key pool goes back to the pool.",
+        "logout": "You are logged out on every device."
+      },
+      "email": "Type your email",
+      "password": "Your password",
+      "cancel": "Cancel",
+      "go": "Delete for good",
+      "deleting": "Deleting…"
+    }
   }
 }

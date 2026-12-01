@@ -14,13 +14,37 @@ const H2 = 'text-3xl font-bold tracking-tight text-balance sm:text-4xl';
  * different (a slider), Resume and Tracker, privacy, a last call to action, then Impressum ·
  * Privacy policy.
  */
-export function IntroPage({ loggedIn, current }: { loggedIn: boolean; current?: 'about' }) {
+export function IntroPage({
+  loggedIn,
+  current,
+  deleted = false,
+}: {
+  loggedIn: boolean;
+  current?: 'about';
+  /** Just deleted their account (Settings › Account): says it worked. */
+  deleted?: boolean;
+}) {
   return (
     <div className="bg-white text-slate-900">
       <SiteHeader loggedIn={loggedIn} {...(current ? { current } : {})} />
       <main id="main">
+        {deleted && <DeletedNote />}
         <IntroContent loggedIn={loggedIn} />
       </main>
+    </div>
+  );
+}
+
+function DeletedNote() {
+  const t = useTranslations('Site.about');
+  return (
+    <div className={`${WRAP} mt-4`}>
+      <p
+        role="status"
+        className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-3 text-sm font-medium text-emerald-800"
+      >
+        {t('deleted')}
+      </p>
     </div>
   );
 }

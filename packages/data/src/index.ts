@@ -1,6 +1,7 @@
 export * from './api/types';
 export { API_URL, ApiError, getErrorCode, getErrorMessage, setApiUrl } from './api/client';
 export type { ErrorCode } from './api/client';
+export { MY_DATA_FILE, useAmLastAdmin, useDeleteMyAccount, useDownloadMyData } from './api/account';
 export {
   adminOverviewKey,
   adminUsersKey,

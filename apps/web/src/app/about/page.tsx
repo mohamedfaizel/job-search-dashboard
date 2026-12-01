@@ -15,9 +15,15 @@ export async function generateMetadata(): Promise<Metadata> {
  * app (the same header, with the i lit up), and logging in lands here. A visitor sees the public
  * header.
  */
-export default async function About() {
+export default async function About({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const loggedIn = (await cookies()).has(SESSION_COOKIE);
-  if (!loggedIn) return <IntroPage loggedIn={false} current="about" />;
+  // Settings › Account sends you here after deleting your account.
+  const deleted = (await searchParams)['deleted'] === '1';
+  if (!loggedIn) return <IntroPage loggedIn={false} current="about" deleted={deleted} />;
   return (
     <AppFrame>
       <IntroContent loggedIn />

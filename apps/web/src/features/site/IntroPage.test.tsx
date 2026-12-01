@@ -55,6 +55,17 @@ describe('IntroPage', () => {
     expect(screen.getByRole('link', { name: 'About us', current: 'page' })).toBeInTheDocument();
   });
 
+  it('says the account was deleted when Settings sent you here', () => {
+    render(
+      <Intl>
+        <IntroPage loggedIn={false} current="about" deleted />
+      </Intl>,
+    );
+    expect(screen.getByRole('status')).toHaveTextContent(
+      '✓ Your account and all its data were deleted.',
+    );
+  });
+
   it('inside the app, opens the message window and ends with My Jobs', () => {
     render(
       <Intl>

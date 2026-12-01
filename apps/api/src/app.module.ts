@@ -5,6 +5,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { GraphQLModule } from '@nestjs/graphql';
 import { ScheduleModule } from '@nestjs/schedule';
+import { AccountModule } from './account/account.module';
 import { AdminModule } from './admin/admin.module';
 import { AlertJobsModule } from './alert-jobs/alert-jobs.module';
 import { ApiKeysModule } from './api-keys/api-keys.module';
@@ -71,6 +72,7 @@ import { SyncModule } from './sync/sync.module';
     NotificationsModule,
     SavedAnswersModule,
     StoriesModule,
+    AccountModule,
     AdminModule,
     KeyPoolModule,
     SalaryModule,
