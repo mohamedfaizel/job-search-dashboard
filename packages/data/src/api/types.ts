@@ -1352,10 +1352,14 @@ export interface AdminUser {
   /** Has saved a JobHunter token in Settings. */
   hasJobKey: boolean;
   importsThisMonth: number;
+  /** On the People Intelligence allowlist (used while the rollout is ALLOWLIST). */
+  peopleAllowed: boolean;
 }
 
 /** Who can make a new account. */
 export type SignupMode = 'OPEN' | 'INVITE' | 'CLOSED';
+/** Who can use People Intelligence: nobody, admins, admins and ticked accounts, or everyone. */
+export type PeopleRollout = 'OFF' | 'ADMINS' | 'ALLOWLIST' | 'EVERYONE';
 
 /** Admin › Sign-up & access and Limits. */
 export interface AppSettings {
@@ -1371,6 +1375,7 @@ export interface AppSettings {
   poolKeyLimit: number;
   /** Key pool: hours a user waits after asking before the key comes by itself (0 = at once). */
   poolWaitHours: number;
+  peopleRollout: PeopleRollout;
   /** SCHEDULER_ENABLED=false in .env keeps the scheduler off whatever the switch says. */
   schedulerOffInEnv: boolean;
   stillOpenOffInEnv: boolean;
@@ -1387,6 +1392,7 @@ export type AppSettingsChange = Partial<
     | 'poolAutoApprove'
     | 'poolKeyLimit'
     | 'poolWaitHours'
+    | 'peopleRollout'
   >
 >;
 

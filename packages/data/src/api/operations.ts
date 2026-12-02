@@ -1642,6 +1642,7 @@ const ADMIN_USER_FIELDS = `
   disabled
   hasJobKey
   importsThisMonth
+  peopleAllowed
 `;
 
 export const ADMIN_USERS = /* GraphQL */ `
@@ -1668,6 +1669,14 @@ export const SET_USER_DISABLED = /* GraphQL */ `
   }
 `;
 
+export const SET_PEOPLE_ALLOWED = /* GraphQL */ `
+  mutation SetPeopleAllowed($input: SetPeopleAllowedInput!) {
+    setPeopleAllowed(input: $input) {
+      ${ADMIN_USER_FIELDS}
+    }
+  }
+`;
+
 export const DELETE_USER = /* GraphQL */ `
   mutation DeleteUser($input: DeleteUserInput!) {
     deleteUser(input: $input)
@@ -1689,6 +1698,7 @@ const APP_SETTINGS_FIELDS = `
   poolAutoApprove
   poolKeyLimit
   poolWaitHours
+  peopleRollout
   schedulerOffInEnv
   stillOpenOffInEnv
 `;

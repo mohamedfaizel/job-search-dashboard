@@ -8,6 +8,7 @@ import {
   CREATE_INVITE,
   DELETE_USER,
   INVITES,
+  SET_PEOPLE_ALLOWED,
   SET_USER_DISABLED,
   SET_USER_ROLE,
   SIGNUP_STATE,
@@ -67,6 +68,15 @@ export function useSetUserDisabled() {
   );
 }
 
+/** Puts an account on the People Intelligence allowlist, or takes it off. */
+export function useSetPeopleAllowed() {
+  return useAccountChange(
+    async (input: { userId: number; allowed: boolean }) =>
+      (await graphqlClient.request<{ setPeopleAllowed: AdminUser }>(SET_PEOPLE_ALLOWED, { input }))
+        .setPeopleAllowed,
+  );
+}
+
 /** Deletes an account and all its data. `confirmEmail` is its email, typed again. */
 export function useDeleteUser() {
   const queryClient = useQueryClient();
@@ -110,6 +120,8 @@ export function useUpdateAppSettings() {
       queryClient.setQueryData(appSettingsKey, settings);
       // Admin › Key pool shows the pool's switch and limit too.
       await queryClient.invalidateQueries({ queryKey: ['admin', 'keyPool'] });
+      // The People rollout changes your own People tab at once.
+      await queryClient.invalidateQueries({ queryKey: ['people'] });
     },
   });
 }

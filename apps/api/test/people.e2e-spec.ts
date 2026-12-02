@@ -82,6 +82,31 @@ describe('People Intelligence foundations', () => {
       await expect(people.assertEnabled(1)).rejects.toThrow();
     });
 
+    it('an admin ticks accounts for the allowlist on the Admin page', async () => {
+      const ALLOW = `mutation ($input: SetPeopleAllowedInput!) {
+        setPeopleAllowed(input: $input) { id peopleAllowed }
+      }`;
+      await t.gql(SET_ROLLOUT, { input: { peopleRollout: 'ALLOWLIST' } });
+      expect((await t.asUser<{ peopleEnabled: boolean }>(ENABLED)).data?.peopleEnabled).toBe(false);
+
+      const res = await t.gql<{ setPeopleAllowed: { id: number; peopleAllowed: boolean } }>(ALLOW, {
+        input: { userId: 2, allowed: true },
+      });
+      expect(res.data?.setPeopleAllowed).toEqual({ id: 2, peopleAllowed: true });
+      expect((await t.asUser<{ peopleEnabled: boolean }>(ENABLED)).data?.peopleEnabled).toBe(true);
+      const list = await t.gql<{ adminUsers: { id: number; peopleAllowed: boolean }[] }>(
+        `query { adminUsers { id peopleAllowed } }`,
+      );
+      expect(list.data?.adminUsers.find((u) => u.id === 2)?.peopleAllowed).toBe(true);
+
+      // Not for normal users, and not on your own account.
+      expect(
+        (await t.asUser(ALLOW, { input: { userId: 2, allowed: false } })).errors,
+      ).toBeDefined();
+      const self = await t.gql(ALLOW, { input: { userId: 1, allowed: false } });
+      expect(self.errors?.[0]?.extensions?.['apiCode']).toBe('NOT_ON_YOURSELF');
+    });
+
     it('only admins change the rollout', async () => {
       const res = await t.asUser(SET_ROLLOUT, { input: { peopleRollout: 'EVERYONE' } });
       expect(res.errors).toBeDefined();
