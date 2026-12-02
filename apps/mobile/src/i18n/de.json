@@ -122,7 +122,8 @@
     "PEOPLE_DISABLED": "Personen-Suche ist für dein Konto noch nicht eingeschaltet.",
     "CONTACT_NOT_FOUND": "Diese Person gehört nicht zu diesem Job.",
     "CONTACT_NAME_INVALID": "Gib Vor- und Nachnamen ein.",
-    "CONTACT_SUPPRESSED": "Diese Person möchte nicht kontaktiert werden. Entferne sie zuerst aus deiner Sperrliste."
+    "CONTACT_SUPPRESSED": "Diese Person möchte nicht kontaktiert werden. Entferne sie zuerst aus deiner Sperrliste.",
+    "WEBSITE_INVALID": "Gib die Website der Firma ein, zum Beispiel acme.de."
   },
   "Account": {
     "title": "Konto",

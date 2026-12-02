@@ -1387,3 +1387,19 @@ model CompanyWebsite {
 
   @@id([userId, companyId])
 }
+
+/// What People Intelligence learned about one website, shared by all users. It never holds
+/// people: only what robots.txt allows us to read and where the Impressum, team and career
+/// pages are, so the next search on this site doesn't read the home page and robots.txt again.
+/// Read again after 7 days.
+model CompanySite {
+  /// The site's host without "www.", e.g. "acme.example".
+  host      String   @id
+  /// True when robots.txt was read (or the site has none). False: we read nothing there.
+  robotsOk  Boolean
+  /// The robots.txt rules that apply to us: { allow: string[], disallow: string[] }.
+  robots    Json     @default("{}")
+  /// Links found on the home page, by kind: { IMPRESSUM: [...], TEAM: [...], CAREER: [...] }.
+  pages     Json     @default("{}")
+  checkedAt DateTime @default(now())
+}

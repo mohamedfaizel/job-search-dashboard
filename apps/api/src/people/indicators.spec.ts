@@ -49,3 +49,12 @@ describe('indicators', () => {
     expect(freshness(new Date('2026-01-01T00:00:00Z'), now).level).toBe('OLD');
   });
 });
+
+describe('roleKindFromTitle for company leaders', () => {
+  it('does not take the CEO or Geschäftsführer as the hiring manager', () => {
+    expect(roleKindFromTitle('CEO & Founder')).toBe('OTHER');
+    expect(roleKindFromTitle('Geschäftsführerin')).toBe('OTHER');
+    expect(roleKindFromTitle('Chief Technology Officer')).toBe('HIRING_LEAD');
+    expect(roleKindFromTitle('CTO')).toBe('HIRING_LEAD');
+  });
+});

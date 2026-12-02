@@ -2,11 +2,15 @@ import type { OnModuleInit } from '@nestjs/common';
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { apiError } from '../common/api-error';
 import type { BackgroundJob, Prisma } from '../generated/prisma/client';
+import { checkLink, PageError } from '../job-page/safe-fetch';
 import { listedFor } from '../jobs/listed-for';
 import { JobRunnerService } from '../outbox/job-runner.service';
 import { OutboxService } from '../outbox/outbox.service';
 import type { JobResult } from '../outbox/outbox.types';
 import { PrismaService } from '../prisma/prisma.service';
+import { siteOrigin } from './company-pages';
+import type { SearchedPage } from './company-site.service';
+import { CompanySiteService } from './company-site.service';
 import type { FoundContact } from './contact-store.service';
 import { ContactStore } from './contact-store.service';
 import {
@@ -28,18 +32,12 @@ import { FreshnessLevel, IndicatorLevel } from './people.model';
 import { PeopleService } from './people.service';
 import { quoteFound } from './quote';
 import { ACTIVE_APPLICATION, keptUntil } from './retention';
+import { SiteReader } from './site-reader.service';
 
 export const PEOPLE_SEARCH_JOB = 'people-search';
 
 const STOPPED_MESSAGE = 'The search stopped before it finished. Search again.';
 const LEVEL_ORDER: Record<IndicatorLevel, number> = { HIGH: 2, MEDIUM: 1, LOW: 0 };
-
-/** One page or source the search read, for the "where we looked" line. */
-interface SearchedPage {
-  source: string;
-  url: string;
-  found: number;
-}
 
 const CONTACT_INCLUDE = {
   contact: {
@@ -66,11 +64,13 @@ export class PeopleSearchService implements OnModuleInit {
     private readonly store: ContactStore,
     private readonly outbox: OutboxService,
     private readonly runner: JobRunnerService,
+    private readonly sites: CompanySiteService,
+    private readonly reader: SiteReader,
   ) {}
 
   onModuleInit(): void {
     this.runner.register(PEOPLE_SEARCH_JOB, {
-      run: (job) => this.run(job),
+      run: (job, ctx) => this.run(job, ctx.stillOwned),
       onDead: (job) => this.markFailed(job, STOPPED_MESSAGE),
     });
   }
@@ -105,7 +105,7 @@ export class PeopleSearchService implements OnModuleInit {
    * Runs one search. Safe to run twice: saving the same person or proof again finds what is
    * there (see ContactStore).
    */
-  private async run(job: BackgroundJob): Promise<JobResult | undefined> {
+  private async run(job: BackgroundJob, stillOwned: () => boolean): Promise<JobResult | undefined> {
     const userId = job.userId ?? 0;
     const { jobId } = job.payload as { jobId: string };
     if (!(await this.people.enabledFor(userId))) {
@@ -118,7 +118,7 @@ export class PeopleSearchService implements OnModuleInit {
         url: true,
         description: true,
         companyId: true,
-        company: { select: { name: true } },
+        company: { select: { name: true, domain: true } },
       },
     });
     if (!ad) {
@@ -132,7 +132,7 @@ export class PeopleSearchService implements OnModuleInit {
 
     const source = adLines(ad.description ?? '').join('\n');
     const url = ad.url ?? '';
-    let saved = 0;
+    const fromAd: number[] = [];
     for (const person of contactsFromAd(ad.description, ad.company.name)) {
       const id = await this.store.save(userId, jobId, ad.companyId, {
         ...person,
@@ -143,20 +143,99 @@ export class PeopleSearchService implements OnModuleInit {
         quoteMatched: quoteFound(person.quote, source),
         emailState: 'PUBLISHED',
       });
-      if (id !== null) saved++;
+      if (id !== null) fromAd.push(id);
     }
 
-    const pages: SearchedPage[] = [{ source: 'JOB_AD', url, found: saved }];
+    const website = await this.websiteFor(userId, ad.companyId, ad.company.domain);
+    const site = await this.sites.search({
+      userId,
+      jobId,
+      companyId: ad.companyId,
+      companyName: ad.company.name,
+      website: website?.url ?? '',
+      stillOwned,
+    });
+    await this.checkMailServers(userId, [...fromAd, ...site.contactIds]);
+
+    const pages: SearchedPage[] = [{ source: 'JOB_AD', url, found: fromAd.length }, ...site.pages];
+    const failed = pages.some((page) => page.skipped === 'UNREACHABLE');
     await this.prisma.peopleSearch.updateMany({
       where: { userId, jobId },
       data: {
-        status: 'DONE',
-        error: null,
+        status: failed ? 'PARTIAL' : 'DONE',
+        error: failed ? 'Some company pages could not be read.' : null,
         pages: pages as unknown as Prisma.InputJsonValue,
         finishedAt: new Date(),
       },
     });
     return undefined;
+  }
+
+  /**
+   * Looks up whether each email's domain has a mail server, once per domain. It says the domain
+   * takes email, never that the mailbox exists. A failed lookup saves nothing.
+   */
+  private async checkMailServers(userId: number, contactIds: number[]): Promise<void> {
+    if (contactIds.length === 0) return;
+    const contacts = await this.prisma.contact.findMany({
+      where: { userId, id: { in: contactIds }, email: { not: null } },
+      select: { id: true, email: true },
+    });
+    const byDomain = new Map<string, boolean | null>();
+    for (const contact of contacts) {
+      const domain = contact.email?.split('@')[1] ?? '';
+      if (!domain) continue;
+      if (!byDomain.has(domain)) byDomain.set(domain, await this.reader.mx(domain));
+      const found = byDomain.get(domain);
+      if (found === null || found === undefined) continue;
+      await this.store.addEmailCheck(contact.id, found ? 'MX_FOUND' : 'MX_MISSING', `mx:${domain}`);
+    }
+  }
+
+  /** The website to read: the one you typed for this company, else the one we know. */
+  private async websiteFor(
+    userId: number,
+    companyId: number,
+    domain: string | null,
+  ): Promise<{ url: string; yours: boolean } | null> {
+    const yours = await this.prisma.companyWebsite.findUnique({
+      where: { userId_companyId: { userId, companyId } },
+      select: { url: true },
+    });
+    if (yours) return { url: yours.url, yours: true };
+    const known = domain ? siteOrigin(domain) : null;
+    return known ? { url: known, yours: false } : null;
+  }
+
+  /**
+   * Saves the company's website for you only (when the job gives none, or a wrong one). The
+   * shared company is never changed. An empty value removes yours.
+   */
+  async setWebsite(userId: number, jobId: string, website: string): Promise<JobPeopleModel> {
+    await this.people.assertEnabled(userId);
+    const { companyId } = await this.listedJob(userId, jobId);
+    if (website.trim() === '') {
+      await this.prisma.companyWebsite.deleteMany({ where: { userId, companyId } });
+      return this.forJob(userId, jobId);
+    }
+    const origin = siteOrigin(website);
+    try {
+      if (!origin) throw new PageError('BAD_LINK');
+      checkLink(origin);
+    } catch (error) {
+      if (!(error instanceof PageError)) throw error;
+      throw apiError(
+        BadRequestException,
+        'WEBSITE_INVALID',
+        'Enter the company website, e.g. acme.de',
+      );
+    }
+    await this.prisma.companyWebsite.upsert({
+      where: { userId_companyId: { userId, companyId } },
+      create: { userId, companyId, url: origin },
+      update: { url: origin },
+    });
+    return this.forJob(userId, jobId);
   }
 
   private async markFailed(job: BackgroundJob, error: string): Promise<void> {
@@ -174,15 +253,31 @@ export class PeopleSearchService implements OnModuleInit {
     const [search, links] = await Promise.all([
       this.prisma.peopleSearch.findUnique({
         where: { userId_jobId: { userId, jobId } },
-        select: { status: true, error: true, finishedAt: true },
+        select: { status: true, error: true, finishedAt: true, pages: true },
       }),
       this.prisma.contactJob.findMany({
         where: { userId, jobId },
         include: CONTACT_INCLUDE,
       }),
     ]);
-    const contacts = await this.toModels(userId, links, now);
-    return { jobId, search, contacts: contacts.sort(byBestFirst) };
+    const [contacts, job] = await Promise.all([
+      this.toModels(userId, links, now),
+      this.prisma.job.findUniqueOrThrow({
+        where: { id: jobId },
+        select: { companyId: true, company: { select: { domain: true } } },
+      }),
+    ]);
+    const website = await this.websiteFor(userId, job.companyId, job.company.domain);
+    return {
+      jobId,
+      website: website?.url ?? null,
+      websiteIsYours: website?.yours ?? false,
+      search: search && {
+        ...search,
+        pages: Array.isArray(search.pages) ? (search.pages as unknown as SearchedPage[]) : [],
+      },
+      contacts: contacts.sort(byBestFirst),
+    };
   }
 
   /** Keep, Not relevant, or back to New, for this person on this job. */

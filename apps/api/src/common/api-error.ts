@@ -124,6 +124,7 @@ export const API_ERROR_CODES = [
   'CONTACT_NOT_FOUND',
   'CONTACT_NAME_INVALID',
   'CONTACT_SUPPRESSED',
+  'WEBSITE_INVALID',
 ] as const;
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];

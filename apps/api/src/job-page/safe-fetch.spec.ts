@@ -69,6 +69,22 @@ describe('fetchPage', () => {
     });
   });
 
+  it('reads robots.txt as text when asked, and tells the status of an error', async () => {
+    const mock = pool();
+    const site = mock.get('https://acme.example');
+    site
+      .intercept({ path: '/robots.txt' })
+      .reply(200, 'User-agent: *', { headers: { 'content-type': 'text/plain' } });
+    site.intercept({ path: '/gone' }).reply(404, 'nope');
+    await expect(
+      fetchPage('https://acme.example/robots.txt', mock, { text: true }),
+    ).resolves.toMatchObject({ html: 'User-agent: *' });
+    await expect(fetchPage('https://acme.example/gone', mock)).rejects.toMatchObject({
+      problem: 'PAGE_UNREACHABLE',
+      status: 404,
+    });
+  });
+
   it('stops at redirects to blocked boards, errors and files that are not pages', async () => {
     const mock = pool();
     const site = mock.get('https://jobs.example.com');

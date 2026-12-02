@@ -1,0 +1,68 @@
+import { promises as dns } from 'node:dns';
+import { Injectable } from '@nestjs/common';
+import { fetchPage, PageError } from '../job-page/safe-fetch';
+import type { RobotsRules } from './robots';
+import { ALLOW_ALL, parseRobots, ROBOTS_AGENT } from './robots';
+
+const MX_TIMEOUT_MS = 5000;
+
+/**
+ * Everything People Intelligence reads from the internet goes through here: company pages and
+ * robots.txt (through safe-fetch, so private networks stay blocked) and the mail-server (MX)
+ * lookup. Tests replace these methods instead of opening the web.
+ */
+@Injectable()
+export class SiteReader {
+  /** Says who we are, so a site's robots.txt rules for us apply and its owner can find us. */
+  readonly userAgent = `Mozilla/5.0 (compatible; ${ROBOTS_AGENT}/1.0; people search for one job seeker)`;
+
+  /** One HTML page of a company site. Throws PageError when it can't be read. */
+  async page(url: string): Promise<{ html: string; url: string }> {
+    return fetchPage(url, undefined, { userAgent: this.userAgent });
+  }
+
+  /**
+   * The site's robots.txt rules for us. No robots.txt (404, 410, or a page instead of a text
+   * file) means nothing is blocked. Null when it could not be read at all: then we read nothing.
+   */
+  async robots(origin: string): Promise<RobotsRules | null> {
+    try {
+      const { html } = await fetchPage(`${origin}/robots.txt`, undefined, {
+        text: true,
+        userAgent: this.userAgent,
+      });
+      return parseRobots(html);
+    } catch (error) {
+      if (!(error instanceof PageError)) throw error;
+      if (error.problem === 'NOT_A_PAGE') return ALLOW_ALL;
+      if (error.status !== undefined && error.status >= 400 && error.status < 500) return ALLOW_ALL;
+      return null;
+    }
+  }
+
+  /**
+   * Whether the domain has a mail server (MX record). True does NOT mean the mailbox exists.
+   * Null when the lookup failed for another reason (try again later).
+   */
+  async mx(domain: string): Promise<boolean | null> {
+    try {
+      const records = await Promise.race([
+        dns.resolveMx(domain),
+        new Promise<never>((_, reject) =>
+          setTimeout(() => {
+            reject(new Error('MX lookup timed out'));
+          }, MX_TIMEOUT_MS).unref(),
+        ),
+      ]);
+      return records.length > 0;
+    } catch (error) {
+      const code = (error as { code?: string }).code;
+      return code === 'ENOTFOUND' || code === 'ENODATA' ? false : null;
+    }
+  }
+
+  /** Waits between two requests to the same site (at most 1 per second). */
+  pause(ms: number): Promise<void> {
+    return new Promise((resolve) => setTimeout(resolve, ms));
+  }
+}

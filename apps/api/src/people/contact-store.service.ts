@@ -206,4 +206,14 @@ export class ContactStore {
       });
     }
   }
+
+  /** Records one check of a contact's email (the mail-server lookup), once per state and source. */
+  async addEmailCheck(contactId: number, state: EmailState, url: string): Promise<void> {
+    const now = new Date();
+    await this.prisma.contactEmailCheck.upsert({
+      where: { contactId_state_url: { contactId, state, url } },
+      create: { contactId, state, url, checkedAt: now },
+      update: { checkedAt: now },
+    });
+  }
 }

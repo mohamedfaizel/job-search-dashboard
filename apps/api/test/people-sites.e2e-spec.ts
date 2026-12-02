@@ -1,0 +1,268 @@
+import type { MockInstance } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { PageError } from '../src/job-page/safe-fetch';
+import { JobRunnerService } from '../src/outbox/job-runner.service';
+import { parseRobots } from '../src/people/robots';
+import { SiteReader } from '../src/people/site-reader.service';
+import type { TestApp } from './helpers';
+import { createTestApp, resetDatabase, seedTestUsers } from './helpers';
+
+const FIND = `mutation ($jobId: ID!) { findPeople(jobId: $jobId) { jobId } }`;
+const PEOPLE = `query ($jobId: ID!) { jobPeople(jobId: $jobId) {
+  website websiteIsYours
+  search { status error pages { source url found skipped } }
+  contacts { name title email roleKind roleRelevance evidenceConfidence
+    evidence { source url } emailChecks { state url } } } }`;
+const SET_SITE = `mutation ($jobId: ID!, $website: String!) {
+  setCompanyWebsite(jobId: $jobId, website: $website) { website websiteIsYours } }`;
+
+interface People {
+  jobPeople: {
+    website: string | null;
+    websiteIsYours: boolean;
+    search: {
+      status: string;
+      error: string | null;
+      pages: { source: string; url: string; found: number; skipped: string | null }[];
+    } | null;
+    contacts: {
+      name: string;
+      title: string | null;
+      email: string | null;
+      roleKind: string;
+      roleRelevance: string;
+      evidenceConfidence: string;
+      evidence: { source: string; url: string }[];
+      emailChecks: { state: string; url: string }[];
+    }[];
+  };
+}
+
+type Code = { errors?: { extensions?: Record<string, unknown> }[] };
+const codeOf = (res: Code) => res.errors?.[0]?.extensions?.['apiCode'];
+
+const HOME = `<a href="/impressum">Impressum</a><a href="/team">Team</a><a href="/karriere">Karriere</a>`;
+const SITE: Record<string, string> = {
+  'https://acme.de/': HOME,
+  'https://acme.de/impressum': '<p>Geschäftsführer: Max Muster</p>',
+  'https://acme.de/team':
+    '<h3>Anna Schmidt</h3><p>Head of Engineering</p><p>anna.schmidt@acme.de</p>',
+  'https://acme.de/karriere': '<p>Dein Kontakt: Tom Weber, Senior Recruiter</p>',
+};
+
+describe('People Intelligence › company pages', () => {
+  let t: TestApp;
+  let reader: SiteReader;
+  let pages: Record<string, string>;
+  let robots: string | null;
+  let fetched: string[];
+  let pauses: number;
+  let companyId: number;
+  let robotsSpy: MockInstance<SiteReader['robots']>;
+
+  beforeAll(async () => {
+    t = await createTestApp();
+    reader = t.app.get(SiteReader);
+    // The web is replaced by the tables above: no test opens a real site.
+    robotsSpy = vi
+      .spyOn(reader, 'robots')
+      .mockImplementation(() => Promise.resolve(robots === null ? null : parseRobots(robots)));
+    vi.spyOn(reader, 'page').mockImplementation((url: string) => {
+      fetched.push(url);
+      const html = pages[url];
+      if (html === undefined) return Promise.reject(new PageError('PAGE_UNREACHABLE', 404));
+      return Promise.resolve({ html, url });
+    });
+    vi.spyOn(reader, 'mx').mockImplementation((domain: string) =>
+      Promise.resolve(domain === 'acme.de'),
+    );
+    vi.spyOn(reader, 'pause').mockImplementation(() => {
+      pauses++;
+      return Promise.resolve();
+    });
+  });
+  afterAll(async () => {
+    vi.restoreAllMocks();
+    await t.app.close();
+  });
+  beforeEach(async () => {
+    await resetDatabase(t.prisma);
+    await seedTestUsers(t.prisma);
+    companyId = (await t.prisma.company.create({ data: { name: 'Acme GmbH' } })).id;
+    pages = { ...SITE };
+    robots = '';
+    fetched = [];
+    pauses = 0;
+  });
+
+  const job = async (description: string | null = null, userId = 1, n = 1) => {
+    const row = await t.prisma.job.create({
+      data: {
+        source: 'MANUAL',
+        title: `Developer ${n}`,
+        companyId,
+        url: `https://jobs.example/${n}`,
+        postedAt: new Date(),
+        description,
+      },
+    });
+    await t.prisma.userJob.create({ data: { userId, jobId: row.id } });
+    return row.id;
+  };
+
+  const search = async (jobId: string) => {
+    expect((await t.gql(FIND, { jobId })).errors).toBeUndefined();
+    await t.app.get(JobRunnerService).drain();
+    return (await t.gql<People>(PEOPLE, { jobId })).data!.jobPeople;
+  };
+
+  it('reads the website you typed: Impressum, team and career pages, ranked by role', async () => {
+    const jobId = await job('Kontakt: Lena Weber, Recruiterin');
+    const set = await t.gql<{ setCompanyWebsite: { website: string } }>(SET_SITE, {
+      jobId,
+      website: 'acme.de/some/page',
+    });
+    expect(set.data?.setCompanyWebsite).toEqual({
+      website: 'https://acme.de',
+      websiteIsYours: true,
+    });
+
+    const people = await search(jobId);
+
+    expect(people.contacts.map((c) => [c.name, c.roleKind, c.roleRelevance])).toEqual([
+      ['Lena Weber', 'JOB_AD', 'HIGH'],
+      ['Anna Schmidt', 'HIRING_LEAD', 'HIGH'],
+      ['Tom Weber', 'RECRUITER', 'MEDIUM'],
+      ['Max Muster', 'LEGAL', 'LOW'],
+    ]);
+    const anna = people.contacts[1];
+    expect(anna).toMatchObject({
+      title: 'Head of Engineering',
+      email: 'anna.schmidt@acme.de',
+      evidence: [{ source: 'TEAM_PAGE', url: 'https://acme.de/team' }],
+    });
+    expect(anna?.emailChecks.map((c) => c.state).sort()).toEqual(['MX_FOUND', 'PUBLISHED']);
+    expect(people.search?.status).toBe('DONE');
+    expect(people.search?.pages.map((p) => [p.source, p.found])).toEqual([
+      ['JOB_AD', 1],
+      ['HOME', 0],
+      ['IMPRESSUM', 1],
+      ['TEAM_PAGE', 1],
+      ['CAREER_PAGE', 1],
+    ]);
+    expect(pauses).toBe(3);
+
+    // The shared rows hold no people: the company is unchanged, the site row has links only.
+    expect(await t.prisma.company.findUnique({ where: { id: companyId } })).toMatchObject({
+      domain: null,
+    });
+    const site = JSON.stringify(await t.prisma.companySite.findMany());
+    expect(site).toContain('https://acme.de/team');
+    expect(site).not.toContain('Schmidt');
+  });
+
+  it('obeys robots.txt, page by page and for the whole site', async () => {
+    await t.prisma.company.update({ where: { id: companyId }, data: { domain: 'acme.de' } });
+    robots = 'User-agent: *\nDisallow: /team\n';
+    const people = await search(await job());
+
+    expect(people).toMatchObject({ website: 'https://acme.de', websiteIsYours: false });
+    expect(fetched).not.toContain('https://acme.de/team');
+    expect(people.search?.pages).toContainEqual({
+      source: 'TEAM_PAGE',
+      url: 'https://acme.de/team',
+      found: 0,
+      skipped: 'ROBOTS',
+    });
+
+    await t.prisma.companySite.deleteMany();
+    robots = 'User-agent: JobSearchHunter\nDisallow: /\n';
+    fetched = [];
+    await search(await job(null, 1, 2));
+    expect(fetched).toEqual([]);
+  });
+
+  it('reads nothing when robots.txt cannot be read, and says so', async () => {
+    await t.prisma.company.update({ where: { id: companyId }, data: { domain: 'acme.de' } });
+    robots = null;
+    const people = await search(await job());
+
+    expect(fetched).toEqual([]);
+    expect(people.search).toMatchObject({ status: 'PARTIAL' });
+    expect(people.contacts).toEqual([]);
+  });
+
+  it('reads at most 6 pages, and remembers the site for the next search', async () => {
+    await t.prisma.company.update({ where: { id: companyId }, data: { domain: 'acme.de' } });
+    pages['https://acme.de/'] = [
+      '/impressum',
+      '/team',
+      '/about',
+      '/management',
+      '/karriere',
+      '/jobs',
+      '/careers',
+    ]
+      .map((path) => `<a href="${path}">x</a>`)
+      .join('');
+    await search(await job());
+    expect(fetched.length).toBe(6);
+
+    fetched = [];
+    const robotsCalls = robotsSpy.mock.calls.length;
+    await search(await job(null, 1, 2));
+    expect(robotsSpy.mock.calls.length).toBe(robotsCalls);
+    expect(fetched).not.toContain('https://acme.de/');
+  });
+
+  it('says when a linked page is not there, without failing the search', async () => {
+    await t.prisma.company.update({ where: { id: companyId }, data: { domain: 'acme.de' } });
+    delete pages['https://acme.de/karriere'];
+    const people = await search(await job());
+    expect(people.search?.status).toBe('DONE');
+    expect(people.search?.pages).toContainEqual(
+      expect.objectContaining({ source: 'CAREER_PAGE', skipped: 'NOT_FOUND' }),
+    );
+  });
+
+  it('merges the ad contact and the team page on the same email: two sources, high evidence', async () => {
+    await t.prisma.company.update({ where: { id: companyId }, data: { domain: 'acme.de' } });
+    const people = await search(await job('Ansprechpartnerin: Anna Schmidt\nanna.schmidt@acme.de'));
+    const anna = people.contacts.filter((c) => c.name === 'Anna Schmidt');
+    expect(anna).toHaveLength(1);
+    expect(anna[0]).toMatchObject({ roleKind: 'JOB_AD', evidenceConfidence: 'HIGH' });
+    expect(anna[0]?.evidence.map((e) => e.source).sort()).toEqual(['JOB_AD', 'TEAM_PAGE']);
+  });
+
+  it('checks the website, keeps it per user, and removes it when emptied', async () => {
+    const jobId = await job();
+    expect(codeOf(await t.gql(SET_SITE, { jobId, website: 'http://localhost' }))).toBe(
+      'WEBSITE_INVALID',
+    );
+    expect(codeOf(await t.gql(SET_SITE, { jobId, website: 'not a site' }))).toBe('WEBSITE_INVALID');
+    await t.gql(
+      `mutation { updateAppSettings(input: { peopleRollout: EVERYONE }) { peopleRollout } }`,
+    );
+    expect(codeOf(await t.asUser(SET_SITE, { jobId, website: 'acme.de' }))).toBe('JOB_NOT_FOUND');
+
+    await t.gql(SET_SITE, { jobId, website: 'acme.de' });
+    const cleared = await t.gql<{ setCompanyWebsite: { website: string | null } }>(SET_SITE, {
+      jobId,
+      website: '',
+    });
+    expect(cleared.data?.setCompanyWebsite.website).toBeNull();
+    expect(await t.prisma.companyWebsite.count()).toBe(0);
+  });
+
+  it('says when there is no website to read', async () => {
+    const people = await search(await job());
+    expect(people.website).toBeNull();
+    expect(people.search?.pages).toContainEqual({
+      source: 'WEBSITE',
+      url: '',
+      found: 0,
+      skipped: 'NO_WEBSITE',
+    });
+    expect(fetched).toEqual([]);
+  });
+});

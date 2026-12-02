@@ -35,21 +35,20 @@ export function roleRelevance(kind: ContactRoleKind): Level {
 /** What a job title says about the person's role, for people the user adds or a page lists. */
 export function roleKindFromTitle(title: string | null | undefined): ContactRoleKind {
   const t = title ?? '';
-  if (/recruit|talent acquisition|talent partner/iu.test(t)) return 'RECRUITER';
-  if (
-    /\bhr\b|human resources|personal(?!entwickler)|people (?:&|and) culture|people partner/iu.test(
-      t,
-    )
-  )
-    return 'HR';
-  if (
-    /head|lead|leiter|leitung|chief|\bc[tp]o\b|director|direktor|vp\b|vice president|engineering manager|team ?manager/iu.test(
-      t,
-    )
-  )
-    return 'HIRING_LEAD';
-  return 'OTHER';
+  if (RECRUITER_WORDS.test(t)) return 'RECRUITER';
+  if (HR_WORDS.test(t)) return 'HR';
+  // The person who runs the whole company is not this job's hiring manager.
+  if (TOP_WORDS.test(t)) return 'OTHER';
+  return LEAD_WORDS.test(t) ? 'HIRING_LEAD' : 'OTHER';
 }
+
+const RECRUITER_WORDS = /recruit|talent acquisition|talent partner/iu;
+const HR_WORDS =
+  /\bhr\b|human resources|personal(?!entwickler)|people (?:&|and) culture|people partner/iu;
+const TOP_WORDS =
+  /geschäftsführ|geschaeftsfuehr|\bceo\b|chief executive|founder|gründer|inhaber|owner|vorstand|managing director/iu;
+const LEAD_WORDS =
+  /head|lead|leiter|leitung|chief (?:technology|technical|product|data|information)|\bc[tpdi]o\b|director|direktor|\bvp\b|vice president|engineering manager|team ?manager/iu;
 
 interface EvidenceLike {
   source: ContactSource;
