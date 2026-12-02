@@ -6,6 +6,7 @@ import { ApplicationStatus, SuggestionState } from '../generated/prisma/enums';
 import { FitService } from '../insights/fit.service';
 import { isFollowUpDue } from '../jobs/follow-up';
 import { NotificationsService, TOP_JOBS } from '../notifications/notifications.service';
+import { CronLockService } from '../prisma/cron-lock.service';
 import { PrismaService } from '../prisma/prisma.service';
 import type { BriefingCounts } from './briefing';
 import { briefingText, hasNews, isBriefingDue } from './briefing';
@@ -22,10 +23,9 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 @Injectable()
 export class BriefingService {
   private readonly logger = new Logger(BriefingService.name);
-  private running = false;
-
   constructor(
     private readonly prisma: PrismaService,
+    private readonly locks: CronLockService,
     private readonly fits: FitService,
     private readonly notifications: NotificationsService,
     private readonly push: PushService,
@@ -34,13 +34,8 @@ export class BriefingService {
 
   @Cron(CronExpression.EVERY_MINUTE)
   async tick(): Promise<void> {
-    if (this.running || this.config.get<string>('SCHEDULER_ENABLED') === 'false') return;
-    this.running = true;
-    try {
-      await this.sendDue(new Date());
-    } finally {
-      this.running = false;
-    }
+    if (this.config.get<string>('SCHEDULER_ENABLED') === 'false') return;
+    await this.locks.runExclusive('briefing', () => this.sendDue(new Date()));
   }
 
   /** Sends every briefing due at `now`. Returns how many went out. */
@@ -52,12 +47,13 @@ export class BriefingService {
     let sent = 0;
     for (const p of profiles) {
       if (!isBriefingDue(p.briefingAt, p.briefingSentAt, now)) continue;
-      // Booked first, so a failure can't send it twice.
-      await this.prisma.profile.update({
-        where: { userId: p.userId },
+      // Booked first, so a failure can't send it twice. Only if nobody booked it since we read
+      // it: another process that got there first sends it, this one skips it.
+      const { count } = await this.prisma.profile.updateMany({
+        where: { userId: p.userId, briefingSentAt: p.briefingSentAt },
         data: { briefingSentAt: now },
-        select: { userId: true },
       });
+      if (count === 0) continue;
       try {
         if (await this.send(p.userId, p.matchFitMin, p.briefingSentAt, now)) sent += 1;
       } catch (error) {

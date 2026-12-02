@@ -1,6 +1,6 @@
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SchedulerService } from '../src/saved-searches/scheduler.service';
 import { loadSearchResponse } from './fixtures/load';
 import type { TestApp } from './helpers';
@@ -117,6 +117,38 @@ describe('scheduled imports', () => {
     const after = await t.prisma.savedSearch.findUniqueOrThrow({ where: { id: search.id } });
     expect(after.nextRunAt!.getTime()).toBeGreaterThan(Date.now());
     expect(after.scheduleNote).toMatch(/^Ran at .+: 3 new, 0 already saved\.$/);
+  });
+
+  it('runs a due search once when two schedulers (two processes) run at the same time', async () => {
+    const search = await dueSearch();
+
+    const ran = await Promise.all([scheduler.runDue(new Date()), scheduler.runDue(new Date())]);
+
+    expect(ran[0] + ran[1]).toBe(1);
+    expect(await t.prisma.syncRun.count({ where: { savedSearchId: search.id } })).toBe(1);
+  });
+
+  it('does not run a search whose schedule was changed after it was read', async () => {
+    const search = await dueSearch();
+    const later = new Date(Date.now() + 3_600_000);
+    // Someone books it (or changes it) between the read and the booking.
+    const real = t.prisma.savedSearch.findMany.bind(t.prisma.savedSearch);
+    const readThenBook = async (args: unknown) => {
+      const rows = await real(args as never);
+      await t.prisma.savedSearch.update({ where: { id: search.id }, data: { nextRunAt: later } });
+      return rows;
+    };
+    const spy = vi
+      .spyOn(t.prisma.savedSearch, 'findMany')
+      .mockImplementationOnce(readThenBook as never);
+    try {
+      expect(await scheduler.runDue(new Date())).toBe(0);
+    } finally {
+      spy.mockRestore();
+    }
+    expect(await t.prisma.syncRun.count()).toBe(0);
+    const after = await t.prisma.savedSearch.findUniqueOrThrow({ where: { id: search.id } });
+    expect(after.nextRunAt).toEqual(later);
   });
 
   it('skips a run that could go over the daily credit cap', async () => {

@@ -3,6 +3,7 @@ import { Cron, CronExpression } from '@nestjs/schedule';
 import { getErrorMessage } from '../common/errors';
 import type { Prisma } from '../generated/prisma/client';
 import { FitService } from '../insights/fit.service';
+import { CronLockService } from '../prisma/cron-lock.service';
 import { PrismaService } from '../prisma/prisma.service';
 import type {
   AlertSummaryModel,
@@ -110,6 +111,7 @@ export class NotificationsService {
 
   constructor(
     private readonly prisma: PrismaService,
+    private readonly locks: CronLockService,
     private readonly fits: FitService,
   ) {}
 
@@ -244,7 +246,7 @@ export class NotificationsService {
   @Cron(CronExpression.EVERY_10_MINUTES)
   async remindInterviews(): Promise<void> {
     if (process.env['SCHEDULER_ENABLED'] === 'false') return;
-    await this.interviewReminders();
+    await this.locks.runExclusive('interview-reminders', () => this.interviewReminders());
   }
 
   /** Adds one notification to a user's bell list (the Key pool uses it too). */

@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { Cron } from '@nestjs/schedule';
 import { apiError } from '../common/api-error';
 import { ApplicationStatus, PostingCheck } from '../generated/prisma/enums';
+import { CronLockService } from '../prisma/cron-lock.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SettingsService } from '../settings/settings.service';
 import type { Verdict } from './judge';
@@ -32,10 +33,10 @@ const wait = (ms: number) =>
 @Injectable()
 export class LivenessService {
   private readonly logger = new Logger(LivenessService.name);
-  private running = false;
 
   constructor(
     private readonly prisma: PrismaService,
+    private readonly locks: CronLockService,
     private readonly fetcher: PageFetcher,
     private readonly config: ConfigService,
     private readonly settings: SettingsService,
@@ -117,16 +118,13 @@ export class LivenessService {
   // Every night at 03:00 server time, when nobody is waiting for it.
   @Cron('0 3 * * *')
   async nightly(): Promise<void> {
-    if (this.running || !(await this.settings.stillOpenOn())) return;
-    this.running = true;
-    try {
+    if (!(await this.settings.stillOpenOn())) return;
+    await this.locks.runExclusive('still-open-check', async () => {
       const counts = await this.checkDue(new Date());
       this.logger.log(
         `Still-open check: ${counts.checked} jobs, ${counts.closed} expired, ${counts.unknown} unclear`,
       );
-    } finally {
-      this.running = false;
-    }
+    });
   }
 
   /**

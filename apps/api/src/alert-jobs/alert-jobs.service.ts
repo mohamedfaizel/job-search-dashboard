@@ -11,6 +11,7 @@ import { decryptToken, tokenKey } from '../gmail/token-crypto';
 import { germanRequirement } from '../insights/german';
 import type { MappedJob } from '../jobhunter/jobhunter.mapper';
 import { JobsService } from '../jobs/jobs.service';
+import { CronLockService } from '../prisma/cron-lock.service';
 import { PrismaService } from '../prisma/prisma.service';
 import type { FoundAd } from './alert-complete.service';
 import { AlertCompleteService, CompleteRun } from './alert-complete.service';
@@ -138,10 +139,10 @@ function toMapped(
 @Injectable()
 export class AlertJobsService {
   private readonly logger = new Logger(AlertJobsService.name);
-  private running = false;
 
   constructor(
     private readonly prisma: PrismaService,
+    private readonly locks: CronLockService,
     private readonly client: GmailClient,
     private readonly jobs: JobsService,
     private readonly complete: AlertCompleteService,
@@ -232,9 +233,7 @@ export class AlertJobsService {
   async runEveryone(): Promise<void> {
     if (this.config.get<string>('GMAIL_SYNC_ENABLED') === 'false' || !this.client.configured)
       return;
-    if (this.running) return;
-    this.running = true;
-    try {
+    await this.locks.runExclusive('alert-emails', async () => {
       const profiles = await this.prisma.profile.findMany({
         where: { alertJobs: true, user: { gmailAccounts: { some: {} } } },
         select: { userId: true },
@@ -245,9 +244,7 @@ export class AlertJobsService {
           this.logger.warn(`Alert emails of user ${userId} failed: ${String(error)}`);
         });
       }
-    } finally {
-      this.running = false;
-    }
+    });
   }
 
   /**
