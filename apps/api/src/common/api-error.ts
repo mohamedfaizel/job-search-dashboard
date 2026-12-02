@@ -120,6 +120,7 @@ export const API_ERROR_CODES = [
   'NO_JOB_FOUND',
   'TOO_MANY_PAGES',
   'NOT_ADDED_BY_HAND',
+  'PEOPLE_DISABLED',
 ] as const;
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];

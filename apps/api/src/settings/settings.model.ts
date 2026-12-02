@@ -1,8 +1,9 @@
 import { Field, InputType, Int, ObjectType, registerEnumType } from '@nestjs/graphql';
 import { IsBoolean, IsIn, IsInt, IsOptional, Max, Min } from 'class-validator';
-import { SignupMode } from '../generated/prisma/client';
+import { PeopleRollout, SignupMode } from '../generated/prisma/client';
 
 registerEnumType(SignupMode, { name: 'SignupMode' });
+registerEnumType(PeopleRollout, { name: 'PeopleRollout' });
 
 export enum InviteStateModel {
   ACTIVE = 'ACTIVE',
@@ -39,6 +40,11 @@ export class AppSettingsModel {
     description: 'Key pool: hours a user waits before the key is given (0 = at once)',
   })
   poolWaitHours!: number;
+
+  @Field(() => PeopleRollout, {
+    description: 'Who can use People Intelligence: OFF, ADMINS, ALLOWLIST or EVERYONE',
+  })
+  peopleRollout!: PeopleRollout;
 
   @Field({ description: 'SCHEDULER_ENABLED=false in .env keeps the scheduler off anyway' })
   schedulerOffInEnv!: boolean;
@@ -97,6 +103,11 @@ export class UpdateAppSettingsInput {
   @Min(0)
   @Max(168)
   poolWaitHours?: number;
+
+  @Field(() => PeopleRollout, { nullable: true })
+  @IsOptional()
+  @IsIn(Object.values(PeopleRollout))
+  peopleRollout?: PeopleRollout;
 }
 
 @ObjectType('Invite')

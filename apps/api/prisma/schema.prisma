@@ -189,6 +189,13 @@ model User {
   pushTokens        PushToken[]
   googleCalendar    GoogleCalendar?
   sessions          Session[]
+  /// People Intelligence: an admin let this account try it while the rollout is "Allowlist".
+  peopleAllowed     Boolean               @default(false)
+  contacts          Contact[]
+  contactJobs       ContactJob[]
+  suppressions      ContactSuppression[]
+  peopleSearches    PeopleSearch[]
+  companyWebsites   CompanyWebsite[]
 }
 
 /// One login on one device. The session cookie names its row: logging out deletes the row, so a
@@ -490,8 +497,8 @@ model TailoredResume {
 }
 
 model Company {
-  id             Int       @id @default(autoincrement())
-  name           String    @unique
+  id             Int              @id @default(autoincrement())
+  name           String           @unique
   domain         String?
   logoUrl        String?
   /// The company's own career page found for it, "ats:slug" (e.g. "greenhouse:acme"), or ""
@@ -499,8 +506,12 @@ model Company {
   board          String?
   boardCheckedAt DateTime?
   jobs           Job[]
-  createdAt      DateTime  @default(now())
-  updatedAt      DateTime  @updatedAt
+  /// People found at this company, each kept by one user. The company row itself holds no people.
+  contacts       Contact[]
+  /// Websites users typed for this company, each for themselves only.
+  websites       CompanyWebsite[]
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
 }
 
 model Job {
@@ -562,6 +573,9 @@ model Job {
   applyQueue        ApplyQueueItem[]
   fits              JobFit[]
   jobLanguages      JobLanguages[]
+  contactLinks      ContactJob[]
+  contactEvidence   ContactEvidence[]
+  peopleSearches    PeopleSearch[]
 
   @@index([postedAt])
   @@index([companyId])
@@ -1012,23 +1026,25 @@ enum SignupMode {
 /// The server's settings that admins change in the app. One row (id 1), made the first time it
 /// is read, with its starting values from .env (ALLOW_SIGNUP, DAILY_CREDIT_CAP).
 model AppSetting {
-  id               Int        @id @default(1)
-  signupMode       SignupMode @default(OPEN)
+  id               Int           @id @default(1)
+  signupMode       SignupMode    @default(OPEN)
   /// Per user and day: saved searches that run on their own stop before going over it.
-  dailyCreditCap   Int        @default(100)
+  dailyCreditCap   Int           @default(100)
   /// The most saved searches one user can keep.
-  maxSavedSearches Int        @default(10)
+  maxSavedSearches Int           @default(10)
   /// Off pauses every saved search's schedule (SCHEDULER_ENABLED=false in .env wins).
-  schedulerOn      Boolean    @default(true)
+  schedulerOn      Boolean       @default(true)
   /// Off stops the nightly "still open?" check (STILL_OPEN_CHECK_ENABLED=false in .env wins).
-  stillOpenOn      Boolean    @default(true)
+  stillOpenOn      Boolean       @default(true)
   /// Key pool: a user's first token request gets a free key at once, without an admin.
-  poolAutoApprove  Boolean    @default(true)
+  poolAutoApprove  Boolean       @default(true)
   /// Key pool: how many credits each user may spend with a lent key.
-  poolKeyLimit     Int        @default(500)
+  poolKeyLimit     Int           @default(500)
   /// Key pool: hours a user waits after asking before the server gives the key (0 = at once).
-  poolWaitHours    Int        @default(24)
-  updatedAt        DateTime   @updatedAt
+  poolWaitHours    Int           @default(24)
+  /// Who can use People Intelligence (finding hiring managers and recruiters).
+  peopleRollout    PeopleRollout @default(ADMINS)
+  updatedAt        DateTime      @updatedAt
 }
 
 /// A sign-up link an admin made: /signup?invite=<token>. Works in every mode except CLOSED.
@@ -1172,4 +1188,202 @@ model BackgroundJob {
   @@index([status, runAt])
   @@index([status, lockedUntil])
   @@index([kind, userId, createdAt])
+}
+
+/// Who can use People Intelligence. It starts with admins only, then everyone after the owner says so.
+enum PeopleRollout {
+  OFF
+  ADMINS
+  /// Admins and the accounts an admin ticked (User.peopleAllowed).
+  ALLOWLIST
+  EVERYONE
+}
+
+/// Where a contact's role puts them for one job. Role relevance is worked out from this; it is
+/// never mixed with evidence confidence or freshness into one number.
+enum ContactRoleKind {
+  /// Named as the contact in this job's ad.
+  JOB_AD
+  /// Leads the team that is hiring (engineering or product lead).
+  HIRING_LEAD
+  RECRUITER
+  /// General HR, role not tied to this team.
+  HR
+  /// Named in the Impressum as the company's legal representative: never ranked as a hiring manager.
+  LEGAL
+  OTHER
+}
+
+enum ContactJobState {
+  NEW
+  KEPT
+  /// "Not relevant" for this job. The contact may still matter for another job.
+  NOT_RELEVANT
+}
+
+enum ContactSource {
+  JOB_AD
+  IMPRESSUM
+  TEAM_PAGE
+  CAREER_PAGE
+  USER_ADDED
+}
+
+/// What we know about an email address, per source. MX_FOUND only means the domain takes email;
+/// it never means the mailbox exists.
+enum EmailState {
+  PUBLISHED
+  USER_ADDED
+  MX_FOUND
+  MX_MISSING
+  BOUNCED
+}
+
+enum PeopleSearchStatus {
+  QUEUED
+  RUNNING
+  DONE
+  /// Some pages could not be read (robots.txt, timeout); what was found is kept.
+  PARTIAL
+  FAILED
+}
+
+/// A person one user found (or added) as a possible hiring contact. Belongs to that user only and
+/// goes with their account. Deleted 90 days after its last activity unless a linked job has an
+/// active application (see people/retention.ts).
+model Contact {
+  id             Int                 @id @default(autoincrement())
+  user           User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId         Int
+  company        Company?            @relation(fields: [companyId], references: [id], onDelete: SetNull)
+  companyId      Int?
+  name           String
+  /// The name folded for comparing ("Dr. Jürgen Groß" -> "jurgen gross"). Two contacts with the
+  /// same key are shown as "possibly the same person", never merged by themselves.
+  nameKey        String
+  title          String?
+  /// Lower case. Only an address a page printed or the user typed, never one built from a pattern.
+  email          String?
+  /// The user's own note.
+  note           String              @default("")
+  /// When the user last said "I sent it".
+  sentAt         DateTime?
+  /// Newest evidence, edit or "I sent it": the 90-day retention clock starts here.
+  lastActivityAt DateTime            @default(now())
+  jobs           ContactJob[]
+  evidence       ContactEvidence[]
+  emailChecks    ContactEmailCheck[]
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+
+  /// Same email = same person, within one user's contacts (the only automatic merge).
+  @@unique([userId, email])
+  @@index([userId, nameKey])
+  @@index([lastActivityAt])
+}
+
+/// One contact on one job. A person can be linked to many jobs.
+model ContactJob {
+  contact   Contact         @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  contactId Int
+  job       Job             @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  jobId     String
+  /// Copied from the contact so every query can filter by the signed-in user directly.
+  user      User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    Int
+  roleKind  ContactRoleKind
+  state     ContactJobState @default(NEW)
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+
+  @@id([contactId, jobId])
+  @@index([userId, jobId])
+}
+
+/// Proof that a contact exists: where it was read, the exact words, and when (GDPR Art. 14(2)(f)).
+model ContactEvidence {
+  id           Int           @id @default(autoincrement())
+  contact      Contact       @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  contactId    Int
+  /// The job whose ad it came from, when it did.
+  job          Job?          @relation(fields: [jobId], references: [id], onDelete: SetNull)
+  jobId        String?
+  source       ContactSource
+  url          String
+  /// The exact words on the page, as read.
+  quote        String
+  /// sha256 of the quote: one row per contact, page and quote, so a second run adds nothing.
+  quoteHash    String
+  /// The quote was found again in the page text (always true for rules; checked for AI).
+  quoteMatched Boolean       @default(true)
+  /// Found by the optional AI pass rather than the rules.
+  byAi         Boolean       @default(false)
+  readAt       DateTime      @default(now())
+
+  @@unique([contactId, source, url, quoteHash])
+  @@index([contactId])
+}
+
+/// One thing known about a contact's email, kept per source so the page can say where it came from.
+model ContactEmailCheck {
+  id        Int            @id @default(autoincrement())
+  contact   Contact        @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  contactId Int
+  state     EmailState
+  source    ContactSource?
+  url       String         @default("")
+  checkedAt DateTime       @default(now())
+
+  /// One row per state and page; url "" when there is no page (MX check, bounce).
+  @@unique([contactId, state, url])
+}
+
+/// "Do not contact": stops a person being shown or drafted again for this user. Holds only a hash
+/// of what identifies them, not the address itself. Kept until the user removes it.
+model ContactSuppression {
+  id        Int      @id @default(autoincrement())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    Int
+  /// sha256 of the lower-case email, or of "name:<nameKey>|<companyId>" when there is no email.
+  keyHash   String
+  /// "OBJECTED" (they asked) or "USER" (you chose).
+  reason    String
+  createdAt DateTime @default(now())
+
+  @@unique([userId, keyHash])
+}
+
+/// The last people search for one job: what the People tab shows (loading, partial, error) and
+/// what each page gave.
+model PeopleSearch {
+  user       User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId     Int
+  job        Job                @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  jobId      String
+  status     PeopleSearchStatus @default(QUEUED)
+  /// One entry per page: { url, source, outcome: "READ" | "ROBOTS" | "TIMEOUT" | "ERROR", found }.
+  pages      Json               @default("[]")
+  error      String?
+  startedAt  DateTime?
+  finishedAt DateTime?
+  createdAt  DateTime           @default(now())
+  updatedAt  DateTime           @updatedAt
+
+  @@id([userId, jobId])
+}
+
+/// A company's website as one user typed it, for People Intelligence when the job gave none. It is
+/// that user's own: it never changes the shared Company row, so nobody can point a company at a
+/// wrong site for everyone.
+model CompanyWebsite {
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    Int
+  company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  companyId Int
+  /// The site's origin, e.g. "https://acme.example". Only https or http, checked when saved.
+  url       String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@id([userId, companyId])
 }

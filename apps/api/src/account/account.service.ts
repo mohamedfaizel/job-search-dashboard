@@ -49,6 +49,14 @@ const MY_DATA = {
     googleCalendar: { select: { email: true, connectedAt: true } },
     pushTokens: { select: { createdAt: true } },
     sessions: { select: { createdAt: true, expiresAt: true } },
+    contacts: {
+      omit: { nameKey: true },
+      include: { jobs: true, evidence: { omit: { quoteHash: true } }, emailChecks: true },
+    },
+    // Only hashes: the address itself is never stored for a "do not contact".
+    suppressions: true,
+    peopleSearches: true,
+    companyWebsites: { include: { company: { select: { name: true } } } },
   },
 } as const;
 

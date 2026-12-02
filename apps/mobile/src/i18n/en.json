@@ -118,7 +118,8 @@
     "NO_JOB_INFO": "This page has no built-in job info. Save your AI key in Settings first.",
     "NO_JOB_FOUND": "No job ad found on this page.",
     "TOO_MANY_PAGES": "Too many links this hour. Try again later.",
-    "NOT_ADDED_BY_HAND": "Only jobs you added yourself can be undone."
+    "NOT_ADDED_BY_HAND": "Only jobs you added yourself can be undone.",
+    "PEOPLE_DISABLED": "People Intelligence is not switched on for your account yet."
   },
   "Account": {
     "title": "Account",

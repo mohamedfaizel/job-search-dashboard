@@ -25,6 +25,7 @@ import { MessagesModule } from './messages/messages.module';
 import { NightlyKitsModule } from './nightly-kits/nightly-kits.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { OutboxModule } from './outbox/outbox.module';
+import { PeopleModule } from './people/people.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { ProfileModule } from './profile/profile.module';
 import { ResumeBuilderModule } from './resume-builder/resume-builder.module';
@@ -76,6 +77,7 @@ import { SyncModule } from './sync/sync.module';
     NotificationsModule,
     SavedAnswersModule,
     StoriesModule,
+    PeopleModule,
     AccountModule,
     AdminModule,
     KeyPoolModule,
