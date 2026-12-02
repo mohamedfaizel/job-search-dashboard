@@ -2671,6 +2671,7 @@
     "NO_JOB_FOUND": "No job ad found on this page.",
     "TOO_MANY_PAGES": "Too many links this hour. Try again later.",
     "NOT_ADDED_BY_HAND": "Only jobs you added yourself can be undone.",
+    "PEOPLE_DISABLED": "People Intelligence is not switched on for your account yet.",
     "NO_SAVED_SEARCH": "Save a search first, then its runs can read the career page.",
     "KIT_PARTS_EMPTY": "Pick at least one part for Claude to write: resume, cover letter or form answers.",
     "PUSH_TOKEN_INVALID": "The phone sent a push token the app does not know. Update the phone app.",

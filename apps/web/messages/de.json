@@ -2671,6 +2671,7 @@
     "NO_JOB_FOUND": "Auf dieser Seite wurde keine Stellenanzeige gefunden.",
     "TOO_MANY_PAGES": "Zu viele Links in dieser Stunde. Versuch es später noch einmal.",
     "NOT_ADDED_BY_HAND": "Nur Jobs, die du selbst hinzugefügt hast, lassen sich rückgängig machen.",
+    "PEOPLE_DISABLED": "Personen-Suche ist für dein Konto noch nicht eingeschaltet.",
     "NO_SAVED_SEARCH": "Speichere zuerst eine Suche, dann können ihre Läufe die Karriereseite lesen.",
     "KIT_PARTS_EMPTY": "Wähle mindestens einen Teil, den Claude schreibt: Lebenslauf, Anschreiben oder Formularantworten.",
     "PUSH_TOKEN_INVALID": "Das Handy hat einen unbekannten Push-Token gesendet. Aktualisiere die Handy-App.",

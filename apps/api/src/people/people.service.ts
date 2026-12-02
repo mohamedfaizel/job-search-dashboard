@@ -1,0 +1,122 @@
+import { ForbiddenException, Injectable, Logger } from '@nestjs/common';
+import { Cron, CronExpression } from '@nestjs/schedule';
+import { apiError } from '../common/api-error';
+import { CronLockService } from '../prisma/cron-lock.service';
+import { PrismaService } from '../prisma/prisma.service';
+import { SettingsService } from '../settings/settings.service';
+import { canUsePeople } from './people-access';
+import { ACTIVE_APPLICATION, retentionCutoff } from './retention';
+
+/** How many expired contacts one sweep deletes per round, so one delete never grows huge. */
+const SWEEP_BATCH = 500;
+
+/**
+ * People Intelligence: who may use it, and the daily clean-up that keeps contacts only as long
+ * as the approved retention rules allow. Finding people comes in later steps.
+ */
+@Injectable()
+export class PeopleService {
+  private readonly logger = new Logger(PeopleService.name);
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly settings: SettingsService,
+    private readonly locks: CronLockService,
+  ) {}
+
+  /** True when this account may use People Intelligence under the current rollout. */
+  async enabledFor(userId: number): Promise<boolean> {
+    const [setting, user] = await Promise.all([
+      this.settings.get(),
+      this.prisma.user.findUnique({
+        where: { id: userId },
+        select: { role: true, peopleAllowed: true },
+      }),
+    ]);
+    return user ? canUsePeople(setting.peopleRollout, user.role, user.peopleAllowed) : false;
+  }
+
+  /** Every People query and mutation calls this first: the flag is checked on the server. */
+  async assertEnabled(userId: number): Promise<void> {
+    if (!(await this.enabledFor(userId))) {
+      throw apiError(
+        ForbiddenException,
+        'PEOPLE_DISABLED',
+        'People Intelligence is not on for you',
+      );
+    }
+  }
+
+  /** Once a day, in one process only. */
+  @Cron(CronExpression.EVERY_DAY_AT_3AM)
+  async dailySweep(): Promise<void> {
+    await this.locks.runExclusive('people-retention', async () => {
+      const removed = await this.sweepExpired(new Date());
+      if (removed > 0) this.logger.log(`Deleted ${removed} contacts past their retention period`);
+    });
+  }
+
+  /**
+   * Deletes contacts whose last activity is older than 90 days, unless one of their jobs has an
+   * active application, or had one that ended less than 90 days ago (the clock starts when the
+   * application ends). Their proof, email checks and job links go with them (cascade). Old
+   * search records go too. Safe to run twice: it only deletes what is past the cutoff.
+   * Suppression records ("do not contact") are kept until the user removes them.
+   */
+  async sweepExpired(now: Date): Promise<number> {
+    const cutoff = retentionCutoff(now);
+    let removed = 0;
+    let afterId = 0;
+    for (;;) {
+      const rows = await this.prisma.contact.findMany({
+        where: { id: { gt: afterId }, lastActivityAt: { lt: cutoff } },
+        select: { id: true, userId: true, jobs: { select: { jobId: true } } },
+        orderBy: { id: 'asc' },
+        take: SWEEP_BATCH,
+      });
+      if (rows.length === 0) break;
+      afterId = rows.at(-1)?.id ?? afterId;
+      const ids = await this.notHeldByOwnApplication(rows, cutoff);
+      if (ids.length > 0) {
+        // The cutoff again: a contact touched since it was read is kept.
+        const { count } = await this.prisma.contact.deleteMany({
+          where: { id: { in: ids }, lastActivityAt: { lt: cutoff } },
+        });
+        removed += count;
+      }
+      if (rows.length < SWEEP_BATCH) break;
+    }
+    await this.prisma.peopleSearch.deleteMany({ where: { updatedAt: { lt: cutoff } } });
+    return removed;
+  }
+
+  /**
+   * The contacts not held by an application of their OWN user: one that is active, or that
+   * ended less than 90 days ago (the clock starts when it ends). Another user's application on
+   * the same job never keeps your contacts.
+   */
+  private async notHeldByOwnApplication(
+    rows: { id: number; userId: number; jobs: { jobId: string }[] }[],
+    cutoff: Date,
+  ): Promise<number[]> {
+    const ids: number[] = [];
+    for (const row of rows) {
+      const jobIds = row.jobs.map((j) => j.jobId);
+      const holding =
+        jobIds.length === 0
+          ? 0
+          : await this.prisma.application.count({
+              where: {
+                userId: row.userId,
+                jobId: { in: jobIds },
+                OR: [
+                  { status: { in: ACTIVE_APPLICATION } },
+                  { status: { not: 'NONE' }, statusChangedAt: { gte: cutoff } },
+                ],
+              },
+            });
+      if (holding === 0) ids.push(row.id);
+    }
+    return ids;
+  }
+}
