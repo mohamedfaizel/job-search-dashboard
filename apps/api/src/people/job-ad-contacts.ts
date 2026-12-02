@@ -112,7 +112,7 @@ export function contactsFromAd(description: string | null, companyName = ''): Ad
 }
 
 /** Names in one line; words that are never names (and the company's own words) are left out. */
-function namesIn(line: string, companyWords: Set<string>): { text: string; end: number }[] {
+export function namesIn(line: string, companyWords: Set<string>): { text: string; end: number }[] {
   // Blank out words that can't be names, keeping every position, so "Ihre Ansprechpartnerin
   // Anna Schmidt" only leaves "Anna Schmidt" to match.
   const masked = line.replace(/[\p{L}'’-]+/gu, (word) => {
@@ -131,7 +131,7 @@ function namesIn(line: string, companyWords: Set<string>): { text: string; end: 
 }
 
 /** "Anna Schmidt, Senior Recruiterin" or "Anna Schmidt (Head of Engineering)". */
-function titleAfter(line: string, end: number): string | null {
+export function titleAfter(line: string, end: number): string | null {
   // Read by hand, not with one big pattern, so a long line can't make it slow.
   const rest = line.slice(end).trimStart();
   const opener = rest.charAt(0);
@@ -150,7 +150,7 @@ function titleAfter(line: string, end: number): string | null {
 }
 
 /** The line under the name, when it is a role ("Senior Recruiterin"). */
-function titleLine(line: string | undefined): string | null {
+export function titleLine(line: string | undefined): string | null {
   if (!line || HAS_EMAIL.test(line) || /\d{4,}/.test(line)) return null;
   return cleanTitle(line);
 }
@@ -162,7 +162,7 @@ function cleanTitle(text: string | undefined): string | null {
 }
 
 /** An address in the window whose name part has the person's first or last name in it. */
-function emailFor(window: string[], key: string): { email: string; offset: number } | null {
+export function emailFor(window: string[], key: string): { email: string; offset: number } | null {
   const parts = key.split(' ').filter((p) => p.length >= 3);
   for (const [offset, line] of window.entries()) {
     for (const email of emailsIn(line)) {

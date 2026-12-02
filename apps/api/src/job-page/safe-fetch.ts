@@ -9,7 +9,11 @@ import { isBlockedHost } from './job-posting';
 export type PageProblem = 'BAD_LINK' | 'BLOCKED_SITE' | 'PAGE_UNREACHABLE' | 'NOT_A_PAGE';
 
 export class PageError extends Error {
-  constructor(readonly problem: PageProblem) {
+  /** `status` is the HTTP status when the site answered with an error (404, 500 ...). */
+  constructor(
+    readonly problem: PageProblem,
+    readonly status?: number,
+  ) {
     super(problem);
   }
 }
@@ -102,6 +106,13 @@ export function checkLink(raw: string): URL {
   return url;
 }
 
+export interface FetchOptions {
+  /** Read a plain-text file (robots.txt) instead of an HTML page. */
+  text?: boolean;
+  /** Who is asking, so a site's robots.txt rules for us can apply. */
+  userAgent?: string;
+}
+
 /**
  * Reads one public web page the user asked for, like a browser would, and returns its HTML and
  * final link. It follows up to five redirects (each checked again), stops at 3 MB and 10
@@ -110,6 +121,7 @@ export function checkLink(raw: string): URL {
 export async function fetchPage(
   raw: string,
   dispatcher: Dispatcher = agent,
+  options: FetchOptions = {},
 ): Promise<{ html: string; url: string }> {
   let url = checkLink(raw);
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
@@ -119,8 +131,10 @@ export async function fetchPage(
         method: 'GET',
         dispatcher,
         headers: {
-          'user-agent': 'Mozilla/5.0 (compatible; JobSearchHunter/1.0; one page on request)',
-          accept: 'text/html,application/xhtml+xml',
+          'user-agent':
+            options.userAgent ??
+            'Mozilla/5.0 (compatible; JobSearchHunter/1.0; one page on request)',
+          accept: options.text ? 'text/plain' : 'text/html,application/xhtml+xml',
           'accept-language': 'de,en;q=0.8',
         },
         bodyTimeout: TIMEOUT_MS,
@@ -138,10 +152,10 @@ export async function fetchPage(
     }
     if (res.statusCode !== 200) {
       await res.body.dump();
-      throw new PageError('PAGE_UNREACHABLE');
+      throw new PageError('PAGE_UNREACHABLE', res.statusCode);
     }
     const type = String(res.headers['content-type'] ?? '');
-    if (!type.includes('html')) {
+    if (!type.includes(options.text ? 'text/plain' : 'html')) {
       await res.body.dump();
       throw new PageError('NOT_A_PAGE');
     }

@@ -2675,6 +2675,7 @@
     "CONTACT_NOT_FOUND": "This contact is not on this job.",
     "CONTACT_NAME_INVALID": "Enter a first and last name.",
     "CONTACT_SUPPRESSED": "This person asked not to be contacted. Remove them from your blocked list first.",
+    "WEBSITE_INVALID": "Enter the company website, for example acme.de.",
     "NO_SAVED_SEARCH": "Save a search first, then its runs can read the career page.",
     "KIT_PARTS_EMPTY": "Pick at least one part for Claude to write: resume, cover letter or form answers.",
     "PUSH_TOKEN_INVALID": "The phone sent a push token the app does not know. Update the phone app.",

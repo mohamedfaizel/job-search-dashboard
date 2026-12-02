@@ -42,6 +42,17 @@ export class PeopleResolver {
     return this.search.find(user.id, jobId);
   }
 
+  @Mutation(() => JobPeopleModel, {
+    description: "Saves the company's website for you only (empty removes it); never shared",
+  })
+  setCompanyWebsite(
+    @CurrentUser() user: SessionUser,
+    @Args('jobId', { type: () => ID }) jobId: string,
+    @Args('website') website: string,
+  ): Promise<JobPeopleModel> {
+    return this.search.setWebsite(user.id, jobId, website);
+  }
+
   @Mutation(() => Boolean, { description: 'Keep, Not relevant, or New for a person on a job' })
   setContactState(
     @CurrentUser() user: SessionUser,
