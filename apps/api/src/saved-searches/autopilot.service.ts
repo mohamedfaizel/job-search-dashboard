@@ -167,11 +167,11 @@ export class AutopilotService {
       queuedIds: result.queue,
       hiddenIds: result.hide,
     });
-    // The kits take about a minute each: they are written after this returns, and the bell says
-    // when they are ready.
+    // The kits take about a minute each: they are saved as a background job and written after
+    // this returns, and the bell says when they are ready.
     const kits = search.autoKits ? result.queue : [];
     if (kits.length > 0) {
-      void this.kits.writeFor(
+      await this.kits.queue(
         userId,
         kits.map((jobId) => ({
           jobId,

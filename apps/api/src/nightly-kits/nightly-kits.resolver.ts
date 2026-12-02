@@ -103,7 +103,7 @@ export class NightlyKitsResolver {
     description:
       'Your latest apply-kits run, so your saved searches can show its progress and result',
   })
-  kitRun(@CurrentUser() user: SessionUser): KitRunModel | null {
+  kitRun(@CurrentUser() user: SessionUser): Promise<KitRunModel | null> {
     return this.service.status(user.id);
   }
 
@@ -119,9 +119,9 @@ export class NightlyKitsResolver {
     const waiting = (await this.insights.applyQueue(user.id)).filter((item) => !item.ready);
     const parts = { resume: input.resume, cover: input.cover, answers: input.answers };
     if (!parts.resume && !parts.cover && !parts.answers) parts.cover = parts.answers = true;
-    // Not awaited: writing takes about a minute a kit. Its run status is set before this returns.
+    // Saved as a background job: writing takes about a minute a kit. Its status shows at once.
     if (waiting.length > 0) {
-      void this.service.writeFor(
+      await this.service.queue(
         user.id,
         waiting.map((item) => ({
           jobId: item.jobId,
@@ -135,7 +135,7 @@ export class NightlyKitsResolver {
       );
     }
     return (
-      this.service.status(user.id) ?? {
+      (await this.service.status(user.id)) ?? {
         running: false,
         total: 0,
         done: 0,

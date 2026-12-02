@@ -1,6 +1,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { KitJob } from '../src/nightly-kits/nightly-kits.service';
 import { NightlyKitsService } from '../src/nightly-kits/nightly-kits.service';
+import { JobRunnerService } from '../src/outbox/job-runner.service';
 import type { TestApp } from './helpers';
 import { createTestApp, resetDatabase, saveAiKey, seedTestUsers } from './helpers';
 
@@ -383,6 +384,69 @@ describe('apply kits', () => {
       });
     });
     expect(await run).toEqual({ written: 2, failed: 0, belowTarget: 0 });
+  });
+
+  it('saves kits as a background job, and shows its result from the database', async () => {
+    await setUp();
+    await saveAiKey(t.gql);
+
+    await kits.queue(1, jobs());
+    await t.app.get(JobRunnerService).drain();
+
+    const job = await t.prisma.backgroundJob.findFirstOrThrow({ where: { kind: 'apply-kits' } });
+    expect(job).toMatchObject({ status: 'DONE', userId: 1, attempts: 1 });
+    expect(job.progress).toMatchObject({ running: false, written: 2, done: 2 });
+    // Another process (or this one after a restart) has nothing in memory: it reads the job.
+    (kits as unknown as { runs: Map<number, unknown> }).runs.clear();
+    expect((await t.gql<Run>(KIT_RUN)).data!.kitRun).toEqual({
+      running: false,
+      total: 2,
+      done: 2,
+      written: 2,
+      failed: 0,
+      reason: null,
+    });
+  });
+
+  it('shows kits that wait for their turn as running, before they start', async () => {
+    await t.prisma.backgroundJob.create({
+      data: {
+        kind: 'apply-kits',
+        userId: 1,
+        payload: { jobs: jobs() } as never,
+        runAt: new Date(Date.now() + 3_600_000),
+      },
+    });
+    expect((await t.gql<Run>(KIT_RUN)).data!.kitRun).toMatchObject({
+      running: true,
+      total: 2,
+      done: 0,
+    });
+  });
+
+  it('says in the bell when the process writing the kits stopped on its last try', async () => {
+    await t.prisma.backgroundJob.create({
+      data: {
+        kind: 'apply-kits',
+        userId: 1,
+        payload: { jobs: jobs() } as never,
+        status: 'RUNNING',
+        attempts: 2,
+        maxAttempts: 2,
+        lockedBy: 'a-process-that-died',
+        lockedUntil: new Date(Date.now() - 1_000),
+      },
+    });
+
+    // This sweep, or the app's own (it runs every few seconds), gives it up.
+    await t.app.get(JobRunnerService).sweep();
+
+    expect(await t.prisma.backgroundJob.findFirst()).toMatchObject({ status: 'DEAD' });
+    const bell = await t.gql<Bell>(BELL);
+    expect(bell.data!.notifications.items[0]).toMatchObject({
+      kind: 'KITS_FAILED',
+      reason: 'NONE_WRITTEN',
+    });
   });
 
   it('says why a run wrote nothing, and never fails silently', async () => {

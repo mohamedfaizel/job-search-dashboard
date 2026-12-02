@@ -24,6 +24,7 @@ import { LivenessModule } from './liveness/liveness.module';
 import { MessagesModule } from './messages/messages.module';
 import { NightlyKitsModule } from './nightly-kits/nightly-kits.module';
 import { NotificationsModule } from './notifications/notifications.module';
+import { OutboxModule } from './outbox/outbox.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { ProfileModule } from './profile/profile.module';
 import { ResumeBuilderModule } from './resume-builder/resume-builder.module';
@@ -56,6 +57,8 @@ import { SyncModule } from './sync/sync.module';
     // Runs @Cron jobs, like the saved-search scheduler.
     ScheduleModule.forRoot(),
     PrismaModule,
+    // Durable background jobs (BackgroundJob table), run by JobRunnerService.
+    OutboxModule,
     SettingsModule,
     ApiKeysModule,
     AuthModule,

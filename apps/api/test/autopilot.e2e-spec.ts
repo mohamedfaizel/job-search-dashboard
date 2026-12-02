@@ -2,6 +2,7 @@ import type { MockInstance } from 'vitest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FitService } from '../src/insights/fit.service';
 import { NightlyKitsService } from '../src/nightly-kits/nightly-kits.service';
+import { JobRunnerService } from '../src/outbox/job-runner.service';
 import { AutopilotService } from '../src/saved-searches/autopilot.service';
 import type { TestApp } from './helpers';
 import { createTestApp, resetDatabase, seedTestUsers } from './helpers';
@@ -249,6 +250,13 @@ describe('Autopilot', () => {
     await job('poor', 20);
 
     expect(await autopilot.afterRun(1, s.id, before)).toMatchObject({ queued: 1, kits: 1 });
+    // Saved as a background job first, so a restart can't lose it; the runner writes them.
+    expect(await t.prisma.backgroundJob.findFirst()).toMatchObject({
+      kind: 'apply-kits',
+      userId: 1,
+      lane: 'apply-kits:1',
+    });
+    await t.app.get(JobRunnerService).drain();
     expect(writeFor).toHaveBeenCalledWith(1, [
       {
         jobId: 'good',

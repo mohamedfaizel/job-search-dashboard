@@ -1,7 +1,10 @@
-import { Injectable, Logger, NotFoundException, OnApplicationBootstrap } from '@nestjs/common';
+import type { OnApplicationBootstrap, OnModuleInit } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { apiError } from '../common/api-error';
-import type { TailoredResume } from '../generated/prisma/client';
+import type { BackgroundJob, TailoredResume } from '../generated/prisma/client';
 import { JobMatchStatus } from '../generated/prisma/enums';
+import { JobRunnerService } from '../outbox/job-runner.service';
+import { OutboxService } from '../outbox/outbox.service';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   describeError,
@@ -10,36 +13,54 @@ import {
   ResumeMatcherHttpError,
 } from './resume-matcher.client';
 import type { TailoredResumeModel } from './resume-matcher.model';
-import type { UserAi } from './rm-ai-queue';
 import { RmAiQueue } from './rm-ai-queue';
-import type { RmJobInput } from './rm-job';
+import { orphanRows, queueRmRun, rmPayload, rmRunActive } from './rm-background';
 import { loadRmJobInput, withRmJob } from './rm-job';
 
+export const TAILOR_JOB = 'tailor';
 const INTERRUPTED_MESSAGE = 'The API restarted while your resume was being tailored. Try again.';
 
 /**
  * Has Resume-Matcher rewrite your master resume for one job, save it, and write a cover letter.
- * Like matching, it takes a minute or two, so `start` returns a PENDING row at once and the
- * work carries on in the background. The PDFs are printed by Resume-Matcher on download.
+ * Like matching, it takes a minute or two, so `start` saves a PENDING row and a background job
+ * together and returns at once; a runner does the work. The PDFs are printed by Resume-Matcher
+ * on download.
  */
 @Injectable()
-export class TailorService implements OnApplicationBootstrap {
+export class TailorService implements OnModuleInit, OnApplicationBootstrap {
   private readonly logger = new Logger(TailorService.name);
-  /** "userId:jobId" for every tailoring running in this process. */
-  private readonly running = new Set<string>();
 
   constructor(
     private readonly prisma: PrismaService,
     private readonly client: ResumeMatcherClient,
     private readonly queue: RmAiQueue,
+    private readonly outbox: OutboxService,
+    private readonly runner: JobRunnerService,
   ) {}
 
-  /** Background work dies with the process, so a PENDING row left from before can't finish. */
-  async onApplicationBootstrap(): Promise<void> {
-    await this.prisma.tailoredResume.updateMany({
-      where: { status: JobMatchStatus.PENDING },
-      data: { status: JobMatchStatus.FAILED, error: INTERRUPTED_MESSAGE, finishedAt: new Date() },
+  onModuleInit(): void {
+    this.runner.register(TAILOR_JOB, {
+      run: (job) => this.run(job),
+      onDead: (job) => this.interrupted([{ userId: job.userId ?? 0, jobId: rmPayload(job).jobId }]),
     });
+  }
+
+  /** A PENDING row whose job is gone (from before this version, or lost) can't finish. */
+  async onApplicationBootstrap(): Promise<void> {
+    const pending = await this.prisma.tailoredResume.findMany({
+      where: { status: JobMatchStatus.PENDING },
+      select: { userId: true, jobId: true },
+    });
+    await this.interrupted(await orphanRows(this.outbox, TAILOR_JOB, pending));
+  }
+
+  private async interrupted(rows: { userId: number; jobId: string }[]): Promise<void> {
+    for (const { userId, jobId } of rows) {
+      await this.prisma.tailoredResume.updateMany({
+        where: { userId, jobId, status: JobMatchStatus.PENDING },
+        data: { status: JobMatchStatus.FAILED, error: INTERRUPTED_MESSAGE, finishedAt: new Date() },
+      });
+    }
   }
 
   async get(userId: number, jobId: string): Promise<TailoredResumeModel | null> {
@@ -51,15 +72,15 @@ export class TailorService implements OnApplicationBootstrap {
   }
 
   async start(userId: number, jobId: string): Promise<TailoredResumeModel> {
-    const key = `${userId}:${jobId}`;
     // A second click while it runs just shows the one that is already going.
-    if (this.running.has(key)) {
+    if (await rmRunActive(this.outbox, TAILOR_JOB, userId, jobId)) {
       const current = await this.get(userId, jobId);
       if (current) return current;
     }
 
-    const [ai, input, previous, match] = await Promise.all([
-      this.queue.userAi(userId),
+    // Checked now so the page can say what is missing (the key first); the run reads them again.
+    await this.queue.userAi(userId);
+    const [input, previous, match] = await Promise.all([
       loadRmJobInput(this.prisma, userId, jobId),
       this.prisma.tailoredResume.findUnique({ where: { userId_jobId: { userId, jobId } } }),
       this.prisma.jobMatch.findUnique({
@@ -78,20 +99,24 @@ export class TailorService implements OnApplicationBootstrap {
       startedAt: new Date(),
       finishedAt: null,
     };
-    const row = await this.prisma.tailoredResume.upsert({
-      where: { userId_jobId: { userId, jobId } },
-      create: { userId, jobId, ...data },
-      update: data,
-    });
-
-    this.running.add(key);
-    // Not awaited on purpose: the request returns now and the page polls for the result.
-    void this.run(userId, jobId, ai, input, {
+    // The request returns now; the runner tailors and the page polls for the result. Not queued
+    // when a run started meanwhile: then the row shows that run.
+    const payload = {
+      jobId,
       // A match already sent this job to Resume-Matcher; reuse its copy.
       rmJobId: previous?.rmJobId ?? match?.rmJobId ?? null,
       oldRmResumeId: previous?.rmResumeId ?? null,
-    }).finally(() => this.running.delete(key));
-
+    };
+    await queueRmRun(this.prisma, this.outbox, TAILOR_JOB, userId, payload, (tx) =>
+      tx.tailoredResume.upsert({
+        where: { userId_jobId: { userId, jobId } },
+        create: { userId, jobId, ...data },
+        update: data,
+      }),
+    );
+    const row = await this.prisma.tailoredResume.findUniqueOrThrow({
+      where: { userId_jobId: { userId, jobId } },
+    });
     return toModel(row, input.resumeSyncedAt);
   }
 
@@ -115,16 +140,19 @@ export class TailorService implements OnApplicationBootstrap {
       : this.client.coverLetterPdf(row.rmResumeId);
   }
 
-  /** Never throws: every outcome, good or bad, ends up on the row. */
-  private async run(
-    userId: number,
-    jobId: string,
-    ai: UserAi,
-    input: RmJobInput,
-    ids: { rmJobId: string | null; oldRmResumeId: string | null },
-  ): Promise<void> {
-    const ref = { rmJobId: ids.rmJobId };
+  /**
+   * The background job. Never throws: every outcome, good or bad, ends up on the row. Safe to
+   * repeat: a second run tailors again and replaces the first copy.
+   */
+  private async run(job: BackgroundJob): Promise<void> {
+    const userId = job.userId ?? 0;
+    const { jobId, rmJobId, oldRmResumeId } = rmPayload(job);
+    const ref = { rmJobId: rmJobId ?? null };
     try {
+      const [ai, input] = await Promise.all([
+        this.queue.userAi(userId),
+        loadRmJobInput(this.prisma, userId, jobId),
+      ]);
       // Both AI steps in one turn, so the cover letter is written with the same key.
       const { tailored, coverLetter } = await this.queue.run(ai, async () => {
         const tailored = await withRmJob(this.client, input, ref, (id) =>
@@ -147,7 +175,7 @@ export class TailorService implements OnApplicationBootstrap {
         score: tailored.data.ats_score?.overall_score ?? null,
         coverLetter,
       });
-      if (ids.oldRmResumeId) await this.deleteOld(ids.oldRmResumeId);
+      if (oldRmResumeId) await this.deleteOld(oldRmResumeId);
     } catch (error) {
       this.logger.warn(`Tailoring ${userId}:${jobId} failed: ${describeError(error)}`);
       await this.save(userId, jobId, {
