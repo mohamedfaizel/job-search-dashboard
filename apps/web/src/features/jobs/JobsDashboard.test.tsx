@@ -1556,4 +1556,53 @@ describe('JobsDashboard', () => {
       expect(lastJobsPageVariables()).toMatchObject({ filter: { inApplyQueue: true } });
     });
   });
+
+  it('opens the People tab from the gold people count', async () => {
+    server.use(
+      api.query('PeopleEnabled', () => HttpResponse.json({ data: { peopleEnabled: true } })),
+      api.query('JobPeopleCounts', () =>
+        HttpResponse.json({ data: { jobPeopleCounts: [{ jobId: 'job-1', count: 2 }] } }),
+      ),
+      api.query('JobPeople', () =>
+        HttpResponse.json({
+          data: {
+            jobPeople: {
+              jobId: 'job-1',
+              website: null,
+              websiteIsYours: false,
+              search: null,
+              contacts: [],
+            },
+          },
+        }),
+      ),
+    );
+    const user = userEvent.setup();
+    renderDashboard();
+
+    await user.click(
+      await screen.findByRole('button', { name: '2 people found: open the People tab' }),
+    );
+    const dialog = screen.getByRole('dialog', { name: 'Senior Frontend Engineer' });
+    expect(within(dialog).getByRole('tab', { name: /People/ })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    expect(await within(dialog).findByText('No people looked up for this job yet')).toBeVisible();
+
+    // Picking another tab works as usual afterwards.
+    await user.click(within(dialog).getByRole('tab', { name: 'Job ad' }));
+    expect(within(dialog).getByRole('tab', { name: 'Job ad' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+  });
+
+  it('has no People tab while People is off', async () => {
+    const user = userEvent.setup();
+    renderDashboard();
+    await user.click(await screen.findByRole('button', { name: 'Senior Frontend Engineer' }));
+    const dialog = screen.getByRole('dialog', { name: 'Senior Frontend Engineer' });
+    expect(within(dialog).queryByRole('tab', { name: /People/ })).not.toBeInTheDocument();
+  });
 });

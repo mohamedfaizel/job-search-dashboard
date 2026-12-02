@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { OutboxModule } from '../outbox/outbox.module';
 import { CompanySiteService } from './company-site.service';
 import { ContactStore } from './contact-store.service';
+import { ContactsService } from './contacts.service';
 import { PeopleSearchService } from './people-search.service';
 import { PeopleResolver } from './people.resolver';
 import { PeopleService } from './people.service';
@@ -20,6 +21,7 @@ import { SiteReader } from './site-reader.service';
     PeopleSearchService,
     CompanySiteService,
     SiteReader,
+    ContactsService,
   ],
   exports: [PeopleService],
 })

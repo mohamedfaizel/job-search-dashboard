@@ -663,6 +663,9 @@ const handlers = [
     removedTerms.splice(0, removedTerms.length, ...others);
     return HttpResponse.json({ data: { restoreInsightTerm: insightsNow() } });
   }),
+  // People Intelligence is off unless a test turns it on (people/PeoplePanel.test.tsx).
+  api.query('PeopleEnabled', () => HttpResponse.json({ data: { peopleEnabled: false } })),
+  api.query('JobPeopleCounts', () => HttpResponse.json({ data: { jobPeopleCounts: [] } })),
   // Who is logged in, and the AI they picked in Settings (its copy-and-open buttons follow it).
   api.query('Me', () =>
     HttpResponse.json({

@@ -25,10 +25,12 @@ import {
   useJobFilterOptions,
   useHiddenJobCount,
   useJob,
+  useJobPeopleCounts,
   useJobsPage,
   useJobsVisit,
   useMe,
   useMyApplications,
+  usePeopleEnabled,
   useSetJobHidden,
   useUpdateJobStatus,
 } from '@jobsearch/data';
@@ -42,6 +44,7 @@ import { useErrorText } from '../../i18n/useErrorText';
 import { ApplyQueuePanel } from './components/ApplyQueuePanel';
 import { DEFAULT_HIDDEN_COLUMNS, MENU_COLUMNS } from './components/columns';
 import { ColumnsMenu } from './components/ColumnsMenu';
+import type { TabRequest } from './components/JobDetailsDialog';
 import { JobDetailsDialog } from './components/JobDetailsDialog';
 import { JobsTable } from './components/JobsTable';
 import { OneClickPanel } from './components/OneClickPanel';
@@ -85,6 +88,10 @@ export function JobsDashboard() {
   const columnVisibility = useColumnVisibility(DEFAULT_HIDDEN_COLUMNS);
   const isPhone = useIsPhone();
   const [openJobId, setOpenJobId] = useState<string | null>(null);
+  // The gold people count opens the job on its People tab.
+  const [tabRequest, setTabRequest] = useState<TabRequest | null>(null);
+  const peopleOn = usePeopleEnabled().data === true;
+  const peopleCounts = useJobPeopleCounts(peopleOn).data;
   // A link like /jobs?job=<id> (from a notification) opens that job, then the URL is tidied.
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -204,6 +211,10 @@ export function JobsDashboard() {
   const handleSearch = useCallback((value: string) => dispatch(setSearch(value)), [dispatch]);
   const handleOpenJob = useCallback((job: Job) => {
     setOpenJobId(job.id);
+  }, []);
+  const handleOpenPeople = useCallback((job: Job) => {
+    setOpenJobId(job.id);
+    setTabRequest((last) => ({ jobId: job.id, tab: 'people', n: (last?.n ?? 0) + 1 }));
   }, []);
   const handleSetStatus = useCallback(
     (job: Job, status: ApplicationStatus) => {
@@ -541,6 +552,8 @@ export function JobsDashboard() {
         showingHidden={showingHidden}
         newSince={newSince}
         queueNumbers={queueNumbers}
+        peopleCounts={peopleCounts}
+        openPeople={handleOpenPeople}
         isFetching={jobsQuery.isFetching && !jobsQuery.isPending}
         columnVisibility={columnVisibility.visibility}
         selected={selected}
@@ -606,6 +619,7 @@ export function JobsDashboard() {
         onApplyAnswered={(job) => {
           applying.answer(job.id);
         }}
+        tabRequest={tabRequest}
       />
     </section>
   );

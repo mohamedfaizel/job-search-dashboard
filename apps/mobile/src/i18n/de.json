@@ -123,7 +123,8 @@
     "CONTACT_NOT_FOUND": "Diese Person gehört nicht zu diesem Job.",
     "CONTACT_NAME_INVALID": "Gib Vor- und Nachnamen ein.",
     "CONTACT_SUPPRESSED": "Diese Person möchte nicht kontaktiert werden. Entferne sie zuerst aus deiner Sperrliste.",
-    "WEBSITE_INVALID": "Gib die Website der Firma ein, zum Beispiel acme.de."
+    "WEBSITE_INVALID": "Gib die Website der Firma ein, zum Beispiel acme.de.",
+    "CONTACT_MERGE_EMAILS": "Die beiden haben verschiedene E-Mail-Adressen und bleiben deshalb getrennt."
   },
   "Account": {
     "title": "Konto",

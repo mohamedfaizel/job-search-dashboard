@@ -10,6 +10,7 @@ import {
 import { useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useErrorText } from '@/i18n/useErrorText';
+import { PeopleDataCard } from './PeopleDataCard';
 
 /** Where you land after deleting your account: About us, with a note that it worked. */
 export const AFTER_DELETE = '/about?deleted=1';
@@ -71,6 +72,8 @@ export function AccountSettings({
           </p>
         )}
       </section>
+
+      <PeopleDataCard />
 
       <section
         aria-labelledby="delete-me-title"

@@ -120,6 +120,9 @@ export class JobContactModel {
   @Field(() => Int, { description: 'Your other contacts with the same name (never merged)' })
   possiblySame!: number;
 
+  @Field(() => [Int], { description: 'Their ids, for "Merge" when you know they are one person' })
+  sameNameIds!: number[];
+
   @Field(() => Date, {
     nullable: true,
     description: 'When it will be deleted; null while an application keeps it',
@@ -232,4 +235,27 @@ export class AddContactInput {
   @IsString()
   @MaxLength(400)
   note?: string;
+}
+
+/** How many people one of your jobs has, for the gold count on My Jobs. */
+@ObjectType('JobPeopleCount')
+export class JobPeopleCountModel {
+  @Field(() => ID)
+  jobId!: string;
+
+  @Field(() => Int)
+  count!: number;
+}
+
+/** Settings › Account: what People Intelligence keeps for you. */
+@ObjectType('PeopleSummary')
+export class PeopleSummaryModel {
+  @Field(() => Int)
+  contacts!: number;
+
+  @Field(() => Int)
+  jobs!: number;
+
+  @Field(() => Int, { description: 'People on your "do not contact" list (only a hash is kept)' })
+  blocked!: number;
 }

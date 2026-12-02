@@ -376,6 +376,8 @@ export const server = setupServer(
       data: { finishOnboarding: { ...ME, aiProvider: me.aiProvider, onboarded: true } },
     });
   }),
+  // People Intelligence is off unless a test turns it on.
+  api.query('PeopleEnabled', () => HttpResponse.json({ data: { peopleEnabled: false } })),
   api.query('Me', () =>
     HttpResponse.json({
       data: {

@@ -113,4 +113,42 @@ describe('Settings › Account', () => {
     });
     expect(screen.getByText(/Make someone else admin first/)).toBeVisible();
   });
+
+  it('shows the people you keep and deletes them all after asking', async () => {
+    answers();
+    let contacts = 8;
+    server.use(
+      api.query('PeopleEnabled', () => HttpResponse.json({ data: { peopleEnabled: true } })),
+      api.query('PeopleSummary', () =>
+        HttpResponse.json({ data: { peopleSummary: { contacts, jobs: 6, blocked: 1 } } }),
+      ),
+      api.mutation('DeleteAllContacts', () => {
+        requests.push({ operation: 'DeleteAllContacts', variables: {} });
+        contacts = 0;
+        return HttpResponse.json({ data: { deleteAllContacts: 8 } });
+      }),
+    );
+    const user = userEvent.setup();
+    renderWithData(<AccountSettings goAway={vi.fn()} />);
+
+    const card = await screen.findByRole('region', { name: 'People you keep' });
+    expect(card).toHaveTextContent('8 people on 6 jobs.');
+    expect(card).toHaveTextContent('1 person is on your "do not contact" list');
+
+    await user.click(within(card).getByRole('button', { name: 'Delete all people' }));
+    expect(card).toHaveTextContent('Delete all 8 people and their proof now?');
+    expect(requests.some((r) => r.operation === 'DeleteAllContacts')).toBe(false);
+    await user.click(within(card).getByRole('button', { name: 'Delete all people' }));
+
+    await waitFor(() => {
+      expect(card).toHaveTextContent('0 people on 6 jobs.');
+    });
+  });
+
+  it('shows nothing about people while People is off', async () => {
+    answers();
+    renderWithData(<AccountSettings goAway={vi.fn()} />);
+    expect(await screen.findByRole('region', { name: '⬇ Download my data' })).toBeVisible();
+    expect(screen.queryByRole('region', { name: 'People you keep' })).not.toBeInTheDocument();
+  });
 });

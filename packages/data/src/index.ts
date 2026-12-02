@@ -90,6 +90,34 @@ export {
 } from './api/alertJobs';
 export type { JobPageDraft } from './api/jobPage';
 export { useReadJobPage, useUndoAddJob } from './api/jobPage';
+export type {
+  AddContactInput,
+  ContactEvidence,
+  ContactJobState,
+  ContactRoleKind,
+  ContactSource,
+  EmailState,
+  FreshnessLevel,
+  IndicatorLevel,
+  JobContact,
+  JobPeople,
+  PeopleSearchStatus,
+  SearchedPage,
+} from './api/people';
+export {
+  peopleKeys,
+  useAddContact,
+  useDeleteAllContacts,
+  useFindPeople,
+  useJobPeople,
+  useJobPeopleCounts,
+  useMergeContacts,
+  usePeopleEnabled,
+  usePeopleSummary,
+  useRemoveContact,
+  useSetCompanyWebsite,
+  useSetContactState,
+} from './api/people';
 export {
   apiKeysKey,
   useDeleteApiKey,
