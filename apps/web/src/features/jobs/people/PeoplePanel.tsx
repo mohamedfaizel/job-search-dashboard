@@ -3,8 +3,8 @@ import { useFindPeople, useJobPeople, useSetCompanyWebsite } from '@jobsearch/da
 import { useTranslations } from 'next-intl';
 import type { ReactNode, SubmitEvent } from 'react';
 import { useState } from 'react';
-import { Hint } from '@/components/Hint';
-import { useErrorText } from '@/i18n/useErrorText';
+import { Hint } from '../../../components/Hint';
+import { useErrorText } from '../../../i18n/useErrorText';
 import { AddContactForm } from './AddContactForm';
 import { ContactCard } from './ContactCard';
 import { IndicatorLegend } from './Indicators';

@@ -2,7 +2,7 @@ import { useAddContact } from '@jobsearch/data';
 import { useTranslations } from 'next-intl';
 import type { SubmitEvent } from 'react';
 import { useState } from 'react';
-import { useErrorText } from '@/i18n/useErrorText';
+import { useErrorText } from '../../../i18n/useErrorText';
 
 const INPUT =
   'h-9 w-full rounded-lg border border-slate-300 px-2.5 text-sm focus:border-slate-900 focus:outline-none';

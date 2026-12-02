@@ -1,8 +1,8 @@
 import { useDeleteAllContacts, usePeopleEnabled, usePeopleSummary } from '@jobsearch/data';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
-import { TipButton } from '@/components/TipButton';
-import { useErrorText } from '@/i18n/useErrorText';
+import { TipButton } from '../../../components/TipButton';
+import { useErrorText } from '../../../i18n/useErrorText';
 
 /**
  * Settings › Account: what People Intelligence keeps for you, and "Delete all". Shown only

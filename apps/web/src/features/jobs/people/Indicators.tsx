@@ -1,6 +1,6 @@
 import type { FreshnessLevel, IndicatorLevel, JobContact } from '@jobsearch/data';
 import { useTranslations } from 'next-intl';
-import { Hint } from '@/components/Hint';
+import { Hint } from '../../../components/Hint';
 
 const FILLED: Record<IndicatorLevel, number> = { HIGH: 3, MEDIUM: 2, LOW: 1 };
 
