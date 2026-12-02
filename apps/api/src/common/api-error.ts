@@ -125,6 +125,7 @@ export const API_ERROR_CODES = [
   'CONTACT_NAME_INVALID',
   'CONTACT_SUPPRESSED',
   'WEBSITE_INVALID',
+  'CONTACT_MERGE_EMAILS',
 ] as const;
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];

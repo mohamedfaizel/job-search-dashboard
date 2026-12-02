@@ -123,7 +123,8 @@
     "CONTACT_NOT_FOUND": "This contact is not on this job.",
     "CONTACT_NAME_INVALID": "Enter a first and last name.",
     "CONTACT_SUPPRESSED": "This person asked not to be contacted. Remove them from your blocked list first.",
-    "WEBSITE_INVALID": "Enter the company website, for example acme.de."
+    "WEBSITE_INVALID": "Enter the company website, for example acme.de.",
+    "CONTACT_MERGE_EMAILS": "These two have different email addresses, so they are kept apart."
   },
   "Account": {
     "title": "Account",

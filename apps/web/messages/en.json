@@ -580,6 +580,16 @@
         "go": "Delete for good",
         "goTooltip": "Deletes your account at once. There is no undo.",
         "deleting": "Deleting…"
+      },
+      "people": {
+        "title": "People you keep",
+        "summary": "{contacts, plural, one {# person} other {# people}} on {jobs, plural, one {# job} other {# jobs}}. They are in the download above.",
+        "retention": "Each person is deleted 90 days after their newest proof, except while an application is active.",
+        "blocked": "{count, plural, =0 {Nobody is on your \"do not contact\" list.} one {# person is on your \"do not contact\" list (only a scrambled code is kept).} other {# people are on your \"do not contact\" list (only a scrambled code is kept).}}",
+        "confirm": "Delete {count, plural, one {# person} other {all # people}} and their proof now? Your \"do not contact\" list stays.",
+        "deleteAll": "Delete all people",
+        "deleteAllTip": "Deletes every person and their proof now. Your \"do not contact\" list stays.",
+        "cancel": "Cancel"
       }
     }
   },
@@ -1229,6 +1239,7 @@
       "newHint": "Imported since your last visit",
       "queue": "Queue #{n}",
       "queueHint": "Number {n} in your Apply queue",
+      "peopleHint": "{count, plural, one {# person found: open the People tab} other {# people found: open the People tab}}",
       "salaryEstimated": "Estimated by JobsPipe",
       "salaryStated": "Stated in the posting",
       "estimated": "est.",
@@ -1371,10 +1382,12 @@
         "interview": "Interview",
         "salary": "Salary",
         "messages": "Messages",
+        "people": "People",
         "ad": "Job ad",
         "match": "AI score"
       },
       "tabsLabel": "Job details sections",
+      "peopleCount": "{count, plural, one {# person found} other {# people found}}",
       "fitPill": "{score}% fit",
       "posted": "Posted {date}",
       "estimated": "{salary} (est.)",
@@ -2036,6 +2049,152 @@
       "watch": "Watch {company}'s career page",
       "dismiss": "No thanks, {company}",
       "watched": "Added {company} to “{search}”. Its next run reads the career page."
+    },
+    "people": {
+      "heading": "People for this job",
+      "find": "Find people",
+      "findAgain": "Look again",
+      "findTip": "Reads the job ad, then the company's Impressum, team and career pages. At most 6 pages, 1 per second, and only where robots.txt allows.",
+      "noKey": "No AI key needed",
+      "addPerson": "Add a person myself",
+      "addTip": "Add someone you found yourself, with the link where you found them",
+      "loading": "Loading people…",
+      "searching": "Looking for people…",
+      "neverTitle": "No people looked up for this job yet",
+      "neverText": "Find the recruiter or hiring manager named in the ad or on the company's own pages.",
+      "failedTitle": "The search did not finish.",
+      "failedText": "Nothing new was saved. Try again later, check the company website, or add a person yourself.",
+      "partialTitle": "Found what we could, but not every page could be read.",
+      "emptyTitle": "No named people found",
+      "emptyText": "The ad and the company pages don't name anyone. You can add a person you found yourself.",
+      "best": "Best to contact",
+      "others": "Others",
+      "legal": "Legal contacts (Impressum)",
+      "legalHint": "Not ranked as hiring managers. Shown for completeness.",
+      "hidden": "Not relevant",
+      "hiddenHint": "You hid them for this job.",
+      "whereWeLooked": "Where we looked",
+      "legendToggle": "What the signs mean",
+      "neverSends": "The app never sends anything. You decide who to contact, and how.",
+      "foundOnPage": "{count, plural, =0 {nobody found} one {# person} other {# people}}",
+      "page": {
+        "JOB_AD": "Job ad",
+        "HOME": "Home page",
+        "ROBOTS": "robots.txt",
+        "WEBSITE": "Company website",
+        "IMPRESSUM": "Impressum",
+        "TEAM_PAGE": "Team page",
+        "CAREER_PAGE": "Career page"
+      },
+      "skipped": {
+        "ROBOTS": "skipped: robots.txt asks apps not to read it",
+        "UNREACHABLE": "did not answer",
+        "NOT_FOUND": "page does not exist",
+        "NO_WEBSITE": "we don't know the company website yet"
+      },
+      "website": {
+        "label": "Company website:",
+        "none": "not known",
+        "typedByYou": "typed by you",
+        "change": "Change",
+        "add": "Add",
+        "editTip": "The website the search reads. What you type is saved for you only.",
+        "save": "Save",
+        "cancel": "Cancel",
+        "yoursOnly": "Saved for you only. Leave it empty to remove it."
+      },
+      "add": {
+        "heading": "Add a person you found",
+        "name": "Name",
+        "title": "Role (optional)",
+        "email": "Email (optional, only if it is written on the page)",
+        "url": "Link where you found them",
+        "note": "What the page says (optional)",
+        "noGuessing": "Only add what the page really says. Never guess an email address.",
+        "save": "Add person",
+        "cancel": "Cancel"
+      },
+      "noEmail": "No email published",
+      "email": {
+        "PUBLISHED": "Printed on the page",
+        "USER_ADDED": "You added it",
+        "MX_FOUND": "The domain takes email. The mailbox itself is not checked.",
+        "MX_MISSING": "The domain has no mail server",
+        "BOUNCED": "Came back (bounced)"
+      },
+      "emailShort": {
+        "PUBLISHED": "on the page",
+        "USER_ADDED": "added by you",
+        "MX_FOUND": "domain takes mail",
+        "MX_MISSING": "no mail server",
+        "BOUNCED": "bounced"
+      },
+      "source": {
+        "JOB_AD": "Job ad",
+        "IMPRESSUM": "Impressum",
+        "TEAM_PAGE": "Team page",
+        "CAREER_PAGE": "Career page",
+        "USER_ADDED": "Added by you"
+      },
+      "byAi": "AI helped",
+      "readOn": "read {date}",
+      "quoteOk": "Exact quote found on the page",
+      "quoteMissing": "These words could not be found on the page again",
+      "new": "New",
+      "kept": "Kept",
+      "notRelevant": "Not relevant",
+      "keepTip": "Keep: add to my contacts for this job",
+      "notRelevantTip": "Not relevant: hide for this job",
+      "backToNewTip": "Undo: back to New",
+      "possiblySame": "Possibly the same person",
+      "possiblySameText": "Same name at the same company. We never merge by name alone. You decide.",
+      "merge": "Merge",
+      "mergeTip": "They are one person: move all proof and jobs to this card",
+      "keepSeparate": "Keep separate",
+      "keepSeparateTip": "They are two people: stop asking",
+      "evidenceCount": "{count, plural, one {# proof} other {# proofs}}",
+      "otherJobs": "{count, plural, one {Also linked to # other job of yours} other {Also linked to # other jobs of yours}}",
+      "keptUntil": "Kept until {date} (90 days after the newest proof).",
+      "keptWhileApplying": "Kept while your application is active, then 90 more days.",
+      "inExport": "In your My data export. Deleted with your account.",
+      "blockConfirm": "Delete this person and never show them again?",
+      "deleteConfirm": "Delete this person and their proof now?",
+      "block": "Do not contact",
+      "blockTip": "Deletes them and keeps only a scrambled code, so no later search shows them again",
+      "delete": "Delete now",
+      "deleteTip": "Deletes this person and their proof. A new search may find them again.",
+      "cancel": "Cancel",
+      "indicators": {
+        "days": "{count, plural, =0 {today} one {# day} other {# days}}",
+        "role": {
+          "HIGH": "close to this job",
+          "MEDIUM": "somewhat related",
+          "LOW": "not in the hiring team"
+        },
+        "evidence": {
+          "HIGH": "several sources, quotes match",
+          "MEDIUM": "one source, quote matches",
+          "LOW": "weak: quote or role not confirmed"
+        },
+        "fresh": {
+          "FRESH": "newest proof {count, plural, =0 {from today} one {# day old} other {# days old}}",
+          "AGING": "newest proof {count, plural, one {# day old} other {# days old}}, getting old",
+          "OLD": "newest proof {count, plural, one {# day old} other {# days old}}, may be out of date"
+        },
+        "roleName": "Role relevance",
+        "roleShort": "Role",
+        "evidenceName": "Evidence confidence",
+        "evidenceShort": "{count, plural, one {# source} other {# sources}}",
+        "freshName": "Evidence freshness"
+      },
+      "legend": {
+        "role": "Role relevance",
+        "roleText": "How close their role is to this job: named in the ad first, then the team's leaders, then recruiters, then general HR.",
+        "evidence": "Evidence confidence",
+        "evidenceText": "How sure we are the person and their role are real: independent sources, and whether the exact quote is on the page.",
+        "fresh": "Freshness",
+        "freshText": "Age of the newest proof. Old proof is shown as old, never hidden. The three signs are never added up."
+      }
     }
   },
   "Tracker": {
@@ -2676,6 +2835,7 @@
     "CONTACT_NAME_INVALID": "Enter a first and last name.",
     "CONTACT_SUPPRESSED": "This person asked not to be contacted. Remove them from your blocked list first.",
     "WEBSITE_INVALID": "Enter the company website, for example acme.de.",
+    "CONTACT_MERGE_EMAILS": "These two have different email addresses, so they are kept apart.",
     "NO_SAVED_SEARCH": "Save a search first, then its runs can read the career page.",
     "KIT_PARTS_EMPTY": "Pick at least one part for Claude to write: resume, cover letter or form answers.",
     "PUSH_TOKEN_INVALID": "The phone sent a push token the app does not know. Update the phone app.",

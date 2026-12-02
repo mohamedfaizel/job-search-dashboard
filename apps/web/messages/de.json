@@ -580,6 +580,16 @@
         "go": "Endgültig löschen",
         "goTooltip": "Löscht dein Konto sofort. Es gibt kein Zurück.",
         "deleting": "Wird gelöscht…"
+      },
+      "people": {
+        "title": "Deine gespeicherten Personen",
+        "summary": "{contacts, plural, one {# Person} other {# Personen}} für {jobs, plural, one {# Job} other {# Jobs}}. Sie sind im Download oben enthalten.",
+        "retention": "Jede Person wird 90 Tage nach dem neuesten Nachweis gelöscht, außer während einer laufenden Bewerbung.",
+        "blocked": "{count, plural, =0 {Niemand steht auf deiner Liste „Nicht kontaktieren“.} one {# Person steht auf deiner Liste „Nicht kontaktieren“ (nur ein verschlüsselter Code wird gespeichert).} other {# Personen stehen auf deiner Liste „Nicht kontaktieren“ (nur ein verschlüsselter Code wird gespeichert).}}",
+        "confirm": "{count, plural, one {# Person} other {Alle # Personen}} und ihre Nachweise jetzt löschen? Deine Liste „Nicht kontaktieren“ bleibt.",
+        "deleteAll": "Alle Personen löschen",
+        "deleteAllTip": "Löscht jetzt alle Personen und ihre Nachweise. Deine Liste „Nicht kontaktieren“ bleibt.",
+        "cancel": "Abbrechen"
       }
     }
   },
@@ -1229,6 +1239,7 @@
       "newHint": "Seit deinem letzten Besuch importiert",
       "queue": "Liste #{n}",
       "queueHint": "Nummer {n} in deiner Bewerbungsliste",
+      "peopleHint": "{count, plural, one {# Person gefunden: Tab Personen öffnen} other {# Personen gefunden: Tab Personen öffnen}}",
       "salaryEstimated": "Von JobsPipe geschätzt",
       "salaryStated": "Steht in der Anzeige",
       "estimated": "geschätzt",
@@ -1371,10 +1382,12 @@
         "interview": "Interview",
         "salary": "Gehalt",
         "messages": "Nachrichten",
+        "people": "Personen",
         "ad": "Anzeige",
         "match": "KI-Score"
       },
       "tabsLabel": "Bereiche der Jobdetails",
+      "peopleCount": "{count, plural, one {# Person gefunden} other {# Personen gefunden}}",
       "fitPill": "{score} % Fit",
       "posted": "Veröffentlicht am {date}",
       "estimated": "{salary} (geschätzt)",
@@ -2036,6 +2049,152 @@
       "watch": "Karriereseite von {company} beobachten",
       "dismiss": "Nein danke, {company}",
       "watched": "{company} zu „{search}“ hinzugefügt. Der nächste Lauf liest die Karriereseite."
+    },
+    "people": {
+      "heading": "Personen für diesen Job",
+      "find": "Personen finden",
+      "findAgain": "Neu suchen",
+      "findTip": "Liest die Anzeige, dann Impressum, Team- und Karriere-Seiten der Firma. Höchstens 6 Seiten, 1 pro Sekunde, nur wo robots.txt es erlaubt.",
+      "noKey": "Kein KI-Schlüssel nötig",
+      "addPerson": "Selbst eine Person hinzufügen",
+      "addTip": "Füge jemanden hinzu, den du selbst gefunden hast, mit dem Link zur Fundstelle",
+      "loading": "Personen werden geladen…",
+      "searching": "Suche Personen…",
+      "neverTitle": "Für diesen Job noch keine Personen gesucht",
+      "neverText": "Finde die Recruiterin oder Teamleitung, die in der Anzeige oder auf den Firmenseiten steht.",
+      "failedTitle": "Die Suche wurde nicht fertig.",
+      "failedText": "Nichts Neues wurde gespeichert. Versuche es später nochmal, prüfe die Firmen-Website oder füge selbst eine Person hinzu.",
+      "partialTitle": "Gefunden, was ging, aber nicht jede Seite ließ sich lesen.",
+      "emptyTitle": "Keine Personen mit Namen gefunden",
+      "emptyText": "Anzeige und Firmenseiten nennen niemanden. Du kannst selbst eine Person hinzufügen.",
+      "best": "Am besten ansprechen",
+      "others": "Weitere",
+      "legal": "Rechtliche Kontakte (Impressum)",
+      "legalHint": "Nicht als einstellende Personen gewertet. Nur der Vollständigkeit halber.",
+      "hidden": "Nicht relevant",
+      "hiddenHint": "Von dir für diesen Job ausgeblendet.",
+      "whereWeLooked": "Wo wir gesucht haben",
+      "legendToggle": "Was die Zeichen bedeuten",
+      "neverSends": "Die App sendet nie etwas. Du entscheidest, wen du wie ansprichst.",
+      "foundOnPage": "{count, plural, =0 {niemand gefunden} one {# Person} other {# Personen}}",
+      "page": {
+        "JOB_AD": "Anzeige",
+        "HOME": "Startseite",
+        "ROBOTS": "robots.txt",
+        "WEBSITE": "Firmen-Website",
+        "IMPRESSUM": "Impressum",
+        "TEAM_PAGE": "Team-Seite",
+        "CAREER_PAGE": "Karriere-Seite"
+      },
+      "skipped": {
+        "ROBOTS": "übersprungen: robots.txt bittet Apps, sie nicht zu lesen",
+        "UNREACHABLE": "hat nicht geantwortet",
+        "NOT_FOUND": "Seite gibt es nicht",
+        "NO_WEBSITE": "die Firmen-Website ist noch nicht bekannt"
+      },
+      "website": {
+        "label": "Firmen-Website:",
+        "none": "nicht bekannt",
+        "typedByYou": "von dir eingegeben",
+        "change": "Ändern",
+        "add": "Hinzufügen",
+        "editTip": "Die Website, die die Suche liest. Was du eingibst, gilt nur für dich.",
+        "save": "Speichern",
+        "cancel": "Abbrechen",
+        "yoursOnly": "Nur für dich gespeichert. Leer lassen zum Entfernen."
+      },
+      "add": {
+        "heading": "Eine gefundene Person hinzufügen",
+        "name": "Name",
+        "title": "Rolle (optional)",
+        "email": "E-Mail (optional, nur wenn sie auf der Seite steht)",
+        "url": "Link zur Fundstelle",
+        "note": "Was auf der Seite steht (optional)",
+        "noGuessing": "Füge nur hinzu, was wirklich auf der Seite steht. Rate nie eine E-Mail-Adresse.",
+        "save": "Person hinzufügen",
+        "cancel": "Abbrechen"
+      },
+      "noEmail": "Keine E-Mail veröffentlicht",
+      "email": {
+        "PUBLISHED": "Steht auf der Seite",
+        "USER_ADDED": "Von dir hinzugefügt",
+        "MX_FOUND": "Die Domain empfängt E-Mails. Das Postfach selbst ist nicht geprüft.",
+        "MX_MISSING": "Die Domain hat keinen Mailserver",
+        "BOUNCED": "Kam zurück (unzustellbar)"
+      },
+      "emailShort": {
+        "PUBLISHED": "auf der Seite",
+        "USER_ADDED": "von dir",
+        "MX_FOUND": "Domain empfängt Mails",
+        "MX_MISSING": "kein Mailserver",
+        "BOUNCED": "unzustellbar"
+      },
+      "source": {
+        "JOB_AD": "Anzeige",
+        "IMPRESSUM": "Impressum",
+        "TEAM_PAGE": "Team-Seite",
+        "CAREER_PAGE": "Karriere-Seite",
+        "USER_ADDED": "Von dir"
+      },
+      "byAi": "KI half",
+      "readOn": "gelesen am {date}",
+      "quoteOk": "Genaues Zitat auf der Seite gefunden",
+      "quoteMissing": "Diese Worte wurden auf der Seite nicht wiedergefunden",
+      "new": "Neu",
+      "kept": "Behalten",
+      "notRelevant": "Nicht relevant",
+      "keepTip": "Behalten: zu meinen Kontakten für diesen Job",
+      "notRelevantTip": "Nicht relevant: für diesen Job ausblenden",
+      "backToNewTip": "Rückgängig: wieder Neu",
+      "possiblySame": "Vielleicht dieselbe Person",
+      "possiblySameText": "Gleicher Name in derselben Firma. Wir führen nie nur nach Namen zusammen. Du entscheidest.",
+      "merge": "Zusammenführen",
+      "mergeTip": "Eine Person: alle Nachweise und Jobs auf diese Karte übernehmen",
+      "keepSeparate": "Getrennt lassen",
+      "keepSeparateTip": "Zwei Personen: nicht mehr fragen",
+      "evidenceCount": "{count, plural, one {# Nachweis} other {# Nachweise}}",
+      "otherJobs": "{count, plural, one {Auch mit # anderen Job von dir verknüpft} other {Auch mit # anderen Jobs von dir verknüpft}}",
+      "keptUntil": "Gespeichert bis {date} (90 Tage nach dem neuesten Nachweis).",
+      "keptWhileApplying": "Gespeichert, solange deine Bewerbung läuft, danach 90 Tage.",
+      "inExport": "In deinem Datenexport. Wird mit deinem Konto gelöscht.",
+      "blockConfirm": "Diese Person löschen und nie wieder zeigen?",
+      "deleteConfirm": "Diese Person und ihre Nachweise jetzt löschen?",
+      "block": "Nicht kontaktieren",
+      "blockTip": "Löscht die Person und behält nur einen verschlüsselten Code, damit keine spätere Suche sie wieder zeigt",
+      "delete": "Jetzt löschen",
+      "deleteTip": "Löscht diese Person und ihre Nachweise. Eine neue Suche kann sie wieder finden.",
+      "cancel": "Abbrechen",
+      "indicators": {
+        "days": "{count, plural, =0 {heute} one {# Tag} other {# Tage}}",
+        "role": {
+          "HIGH": "nah an diesem Job",
+          "MEDIUM": "teilweise passend",
+          "LOW": "nicht im einstellenden Team"
+        },
+        "evidence": {
+          "HIGH": "mehrere Quellen, Zitate stimmen",
+          "MEDIUM": "eine Quelle, Zitat stimmt",
+          "LOW": "schwach: Zitat oder Rolle nicht bestätigt"
+        },
+        "fresh": {
+          "FRESH": "neuester Nachweis {count, plural, =0 {von heute} one {# Tag alt} other {# Tage alt}}",
+          "AGING": "neuester Nachweis {count, plural, one {# Tag alt} other {# Tage alt}}, wird alt",
+          "OLD": "neuester Nachweis {count, plural, one {# Tag alt} other {# Tage alt}}, vielleicht veraltet"
+        },
+        "roleName": "Rollen-Relevanz",
+        "roleShort": "Rolle",
+        "evidenceName": "Nachweis-Sicherheit",
+        "evidenceShort": "{count, plural, one {# Quelle} other {# Quellen}}",
+        "freshName": "Aktualität"
+      },
+      "legend": {
+        "role": "Rollen-Relevanz",
+        "roleText": "Wie nah die Rolle an diesem Job ist: zuerst in der Anzeige genannt, dann Teamleitung, dann Recruiting, dann allgemeine Personalabteilung.",
+        "evidence": "Nachweis-Sicherheit",
+        "evidenceText": "Wie sicher Person und Rolle echt sind: unabhängige Quellen, und ob das genaue Zitat auf der Seite steht.",
+        "fresh": "Aktualität",
+        "freshText": "Alter des neuesten Nachweises. Alte Nachweise werden als alt gezeigt, nie versteckt. Die drei Zeichen werden nie zusammengerechnet."
+      }
     }
   },
   "Tracker": {
@@ -2676,6 +2835,7 @@
     "CONTACT_NAME_INVALID": "Gib Vor- und Nachnamen ein.",
     "CONTACT_SUPPRESSED": "Diese Person möchte nicht kontaktiert werden. Entferne sie zuerst aus deiner Sperrliste.",
     "WEBSITE_INVALID": "Gib die Website der Firma ein, zum Beispiel acme.de.",
+    "CONTACT_MERGE_EMAILS": "Die beiden haben verschiedene E-Mail-Adressen und bleiben deshalb getrennt.",
     "NO_SAVED_SEARCH": "Speichere zuerst eine Suche, dann können ihre Läufe die Karriereseite lesen.",
     "KIT_PARTS_EMPTY": "Wähle mindestens einen Teil, den Claude schreibt: Lebenslauf, Anschreiben oder Formularantworten.",
     "PUSH_TOKEN_INVALID": "Das Handy hat einen unbekannten Push-Token gesendet. Aktualisiere die Handy-App.",

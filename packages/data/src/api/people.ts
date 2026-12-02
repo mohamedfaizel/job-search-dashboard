@@ -1,0 +1,309 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { graphqlClient } from './client';
+
+/** People Intelligence: the people behind a job (People tab), admins first. */
+
+export type ContactRoleKind = 'JOB_AD' | 'HIRING_LEAD' | 'RECRUITER' | 'HR' | 'LEGAL' | 'OTHER';
+export type ContactJobState = 'NEW' | 'KEPT' | 'NOT_RELEVANT';
+export type ContactSource = 'JOB_AD' | 'IMPRESSUM' | 'TEAM_PAGE' | 'CAREER_PAGE' | 'USER_ADDED';
+export type EmailState = 'PUBLISHED' | 'USER_ADDED' | 'MX_FOUND' | 'MX_MISSING' | 'BOUNCED';
+export type PeopleSearchStatus = 'QUEUED' | 'RUNNING' | 'DONE' | 'PARTIAL' | 'FAILED';
+export type IndicatorLevel = 'HIGH' | 'MEDIUM' | 'LOW';
+export type FreshnessLevel = 'FRESH' | 'AGING' | 'OLD';
+
+export interface ContactEvidence {
+  id: number;
+  source: ContactSource;
+  url: string;
+  quote: string;
+  quoteMatched: boolean;
+  byAi: boolean;
+  readAt: string;
+}
+
+export interface JobContact {
+  id: number;
+  name: string;
+  title: string | null;
+  email: string | null;
+  roleKind: ContactRoleKind;
+  state: ContactJobState;
+  roleRelevance: IndicatorLevel;
+  evidenceConfidence: IndicatorLevel;
+  freshness: FreshnessLevel;
+  freshnessDays: number;
+  evidence: ContactEvidence[];
+  emailChecks: { state: EmailState; url: string; checkedAt: string }[];
+  otherJobs: number;
+  possiblySame: number;
+  sameNameIds: number[];
+  keptUntil: string | null;
+}
+
+export interface SearchedPage {
+  source: string;
+  url: string;
+  found: number;
+  skipped: string | null;
+}
+
+export interface JobPeople {
+  jobId: string;
+  website: string | null;
+  websiteIsYours: boolean;
+  search: {
+    status: PeopleSearchStatus;
+    error: string | null;
+    finishedAt: string | null;
+    pages: SearchedPage[];
+  } | null;
+  contacts: JobContact[];
+}
+
+export interface AddContactInput {
+  jobId: string;
+  name: string;
+  title?: string | undefined;
+  email?: string | undefined;
+  url: string;
+  note?: string | undefined;
+}
+
+const JOB_PEOPLE_FIELDS = /* GraphQL */ `
+  jobId
+  website
+  websiteIsYours
+  search { status error finishedAt pages { source url found skipped } }
+  contacts {
+    id name title email roleKind state roleRelevance evidenceConfidence freshness freshnessDays
+    otherJobs possiblySame sameNameIds keptUntil
+    evidence { id source url quote quoteMatched byAi readAt }
+    emailChecks { state url checkedAt }
+  }
+`;
+
+export const PEOPLE_ENABLED = /* GraphQL */ `
+  query PeopleEnabled {
+    peopleEnabled
+  }
+`;
+export const JOB_PEOPLE = /* GraphQL */ `
+  query JobPeople($jobId: ID!) { jobPeople(jobId: $jobId) { ${JOB_PEOPLE_FIELDS} } }
+`;
+export const FIND_PEOPLE = /* GraphQL */ `
+  mutation FindPeople($jobId: ID!) { findPeople(jobId: $jobId) { ${JOB_PEOPLE_FIELDS} } }
+`;
+export const SET_COMPANY_WEBSITE = /* GraphQL */ `
+  mutation SetCompanyWebsite($jobId: ID!, $website: String!) {
+    setCompanyWebsite(jobId: $jobId, website: $website) { ${JOB_PEOPLE_FIELDS} }
+  }
+`;
+export const SET_CONTACT_STATE = /* GraphQL */ `
+  mutation SetContactState($input: SetContactStateInput!) {
+    setContactState(input: $input)
+  }
+`;
+export const ADD_CONTACT = /* GraphQL */ `
+  mutation AddContact($input: AddContactInput!) {
+    addContact(input: $input) {
+      id
+    }
+  }
+`;
+export const DELETE_CONTACT = /* GraphQL */ `
+  mutation DeleteContact($contactId: Int!) {
+    deleteContact(contactId: $contactId)
+  }
+`;
+export const BLOCK_CONTACT = /* GraphQL */ `
+  mutation BlockContact($contactId: Int!) {
+    blockContact(contactId: $contactId)
+  }
+`;
+export const MERGE_CONTACTS = /* GraphQL */ `
+  mutation MergeContacts($keepId: Int!, $mergeId: Int!) {
+    mergeContacts(keepId: $keepId, mergeId: $mergeId)
+  }
+`;
+export const JOB_PEOPLE_COUNTS = /* GraphQL */ `
+  query JobPeopleCounts {
+    jobPeopleCounts {
+      jobId
+      count
+    }
+  }
+`;
+export const PEOPLE_SUMMARY = /* GraphQL */ `
+  query PeopleSummary {
+    peopleSummary {
+      contacts
+      jobs
+      blocked
+    }
+  }
+`;
+export const DELETE_ALL_CONTACTS = /* GraphQL */ `
+  mutation DeleteAllContacts {
+    deleteAllContacts
+  }
+`;
+
+export const peopleKeys = {
+  all: ['people'] as const,
+  enabled: ['people', 'enabled'] as const,
+  job: (jobId: string) => ['people', 'job', jobId] as const,
+  counts: ['people', 'counts'] as const,
+  summary: ['people', 'summary'] as const,
+};
+
+/** While a search runs, the People tab asks again this often. */
+export const PEOPLE_POLL_MS = 2000;
+
+/** True when People Intelligence is on for you (admins first). */
+export function usePeopleEnabled() {
+  return useQuery({
+    queryKey: peopleKeys.enabled,
+    queryFn: async () =>
+      (await graphqlClient.request<{ peopleEnabled: boolean }>(PEOPLE_ENABLED)).peopleEnabled,
+    staleTime: 5 * 60_000,
+  });
+}
+
+function searching(people: JobPeople | undefined): boolean {
+  const status = people?.search?.status;
+  return status === 'QUEUED' || status === 'RUNNING';
+}
+
+/** The People tab of one job; asked again every 2 seconds while a search runs. */
+export function useJobPeople(jobId: string, enabled = true) {
+  return useQuery({
+    queryKey: peopleKeys.job(jobId),
+    queryFn: async () =>
+      (await graphqlClient.request<{ jobPeople: JobPeople }>(JOB_PEOPLE, { jobId })).jobPeople,
+    enabled,
+    refetchInterval: (query) => (searching(query.state.data) ? PEOPLE_POLL_MS : false),
+  });
+}
+
+/** Saves the answer of a mutation that returns the whole People tab. */
+function useTabMutation<V>(jobId: string, run: (vars: V) => Promise<JobPeople>) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: run,
+    onSuccess: (people) => {
+      queryClient.setQueryData(peopleKeys.job(jobId), people);
+    },
+  });
+}
+
+/** "Find people": starts the search in the background. */
+export function useFindPeople(jobId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async () =>
+      (await graphqlClient.request<{ findPeople: JobPeople }>(FIND_PEOPLE, { jobId })).findPeople,
+    onSuccess: (people) => {
+      queryClient.setQueryData(peopleKeys.job(jobId), people);
+    },
+  });
+}
+
+/** Saves the company website for you only; an empty value removes it. */
+export function useSetCompanyWebsite(jobId: string) {
+  return useTabMutation<string>(jobId, async (website) => {
+    const res = await graphqlClient.request<{ setCompanyWebsite: JobPeople }>(SET_COMPANY_WEBSITE, {
+      jobId,
+      website,
+    });
+    return res.setCompanyWebsite;
+  });
+}
+
+/** After a change to people: this job's tab, the counts on My Jobs and the summary. */
+function usePeopleChanged() {
+  const queryClient = useQueryClient();
+  return () =>
+    queryClient.invalidateQueries({
+      predicate: (q) => q.queryKey[0] === 'people' && q.queryKey[1] !== 'enabled',
+    });
+}
+
+/** Keep, Not relevant, or back to New for one person on this job. */
+export function useSetContactState(jobId: string) {
+  const changed = usePeopleChanged();
+  return useMutation({
+    mutationFn: async (input: { contactId: number; state: ContactJobState }) =>
+      graphqlClient.request<unknown>(SET_CONTACT_STATE, { input: { ...input, jobId } }),
+    onSuccess: changed,
+  });
+}
+
+/** Adds a person you found yourself, with the link. */
+export function useAddContact() {
+  const changed = usePeopleChanged();
+  return useMutation({
+    mutationFn: async (input: AddContactInput) =>
+      (await graphqlClient.request<{ addContact: { id: number } }>(ADD_CONTACT, { input }))
+        .addContact,
+    onSuccess: changed,
+  });
+}
+
+/** Delete one person, or "do not contact" (deleted and never shown again). */
+export function useRemoveContact() {
+  const changed = usePeopleChanged();
+  return useMutation({
+    mutationFn: async ({ contactId, block }: { contactId: number; block: boolean }) =>
+      graphqlClient.request<unknown>(block ? BLOCK_CONTACT : DELETE_CONTACT, { contactId }),
+    onSuccess: changed,
+  });
+}
+
+/** You say two people are one person. */
+export function useMergeContacts() {
+  const changed = usePeopleChanged();
+  return useMutation({
+    mutationFn: async (vars: { keepId: number; mergeId: number }) =>
+      graphqlClient.request<unknown>(MERGE_CONTACTS, vars),
+    onSuccess: changed,
+  });
+}
+
+/** People per job, for the gold count on My Jobs. Empty when People is off. */
+export function useJobPeopleCounts(enabled = true) {
+  return useQuery({
+    queryKey: peopleKeys.counts,
+    queryFn: async () => {
+      const res = await graphqlClient.request<{
+        jobPeopleCounts: { jobId: string; count: number }[];
+      }>(JOB_PEOPLE_COUNTS);
+      return new Map(res.jobPeopleCounts.map((row) => [row.jobId, row.count]));
+    },
+    enabled,
+  });
+}
+
+/** Settings › Account: how many people you keep. */
+export function usePeopleSummary(enabled = true) {
+  return useQuery({
+    queryKey: peopleKeys.summary,
+    queryFn: async () =>
+      (
+        await graphqlClient.request<{
+          peopleSummary: { contacts: number; jobs: number; blocked: number };
+        }>(PEOPLE_SUMMARY)
+      ).peopleSummary,
+    enabled,
+  });
+}
+
+/** Deletes all your people (your do-not-contact list stays). */
+export function useDeleteAllContacts() {
+  const changed = usePeopleChanged();
+  return useMutation({
+    mutationFn: async () =>
+      (await graphqlClient.request<{ deleteAllContacts: number }>(DELETE_ALL_CONTACTS))
+        .deleteAllContacts,
+    onSuccess: changed,
+  });
+}

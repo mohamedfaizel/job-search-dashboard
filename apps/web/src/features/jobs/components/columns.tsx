@@ -34,6 +34,10 @@ export interface RowActions {
   newSince?: string | null;
   /** Each queued job's number in your Apply queue, for its "Queue #2" badge. */
   queueNumbers?: ReadonlyMap<string, number> | undefined;
+  /** People found per job (gold count); empty or missing while People is off. */
+  peopleCounts?: ReadonlyMap<string, number> | undefined;
+  /** Opens the job on its People tab. */
+  openPeople?: ((job: Job) => void) | undefined;
 }
 
 /** The ticked rows, for actions on several jobs at once. */
@@ -247,10 +251,11 @@ function isNew(job: Job, newSince: string | null | undefined): boolean {
 
 /** Title (opens the popup) with the company under it: one cell instead of two columns. */
 export function JobCell({ job }: { job: Job }) {
-  const { openJob, newSince, queueNumbers } = useRowActions();
+  const { openJob, newSince, queueNumbers, peopleCounts, openPeople } = useRowActions();
   const t = useTranslations('Jobs.row');
   const fresh = isNew(job, newSince);
   const queued = queueNumbers?.get(job.id);
+  const people = peopleCounts?.get(job.id) ?? 0;
   return (
     <div className="flex min-w-0 items-center gap-3">
       <CompanyLogo job={job} />
@@ -280,6 +285,23 @@ export function JobCell({ job }: { job: Job }) {
             <Badge tone="purple" title={t('queueHint', { n: queued })}>
               {t('queue', { n: queued })}
             </Badge>
+          )}
+          {people > 0 && openPeople && (
+            <button
+              type="button"
+              onClick={() => {
+                openPeople(job);
+              }}
+              title={t('peopleHint', { count: people })}
+              aria-label={t('peopleHint', { count: people })}
+              className="inline-flex shrink-0 items-center gap-0.5 rounded bg-amber-300 px-1.5 py-0.5 text-xs font-bold text-slate-900 ring-1 ring-amber-400 ring-inset hover:bg-amber-400"
+            >
+              <svg aria-hidden viewBox="0 0 16 16" className="h-3 w-3 fill-current">
+                <circle cx="8" cy="5" r="3" />
+                <path d="M2.5 14c.4-3 2.6-4.5 5.5-4.5s5.1 1.5 5.5 4.5z" />
+              </svg>
+              {people}
+            </button>
           )}
           <span className="truncate" title={job.company.name}>
             {job.company.name}

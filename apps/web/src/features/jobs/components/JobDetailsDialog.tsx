@@ -4,7 +4,9 @@ import {
   useChangeApplyQueue,
   useJobAd,
   useJobInsights,
+  useJobPeopleCounts,
   useLastPdfCheck,
+  usePeopleEnabled,
 } from '@jobsearch/data';
 import { useTranslations } from 'next-intl';
 import type { CSSProperties, KeyboardEvent, ReactNode } from 'react';
@@ -13,6 +15,7 @@ import { useAiState } from '../../../lib/ai-status';
 import { useDismiss } from '../../../lib/use-dismiss';
 import { capitalize } from '../format';
 import { MessagesPanel } from '../messages/MessagesPanel';
+import { PeoplePanel } from '../people/PeoplePanel';
 import { SalaryPanel } from '../salary/SalaryPanel';
 import { useIsPhone } from '../useIsPhone';
 import { useJobFormat } from '../useJobFormat';
@@ -43,13 +46,33 @@ interface Props {
   asking?: ReadonlySet<string>;
   onApplyStarted?: (job: Job) => void;
   onApplyAnswered?: (job: Job) => void;
+  /** Opens this job on one tab (the gold people count on My Jobs opens People). */
+  tabRequest?: TabRequest | null;
+}
+
+/** "Open job X on tab Y". `n` changes with every click, so the same request works twice. */
+export interface TabRequest {
+  jobId: string;
+  tab: Tab;
+  n: number;
 }
 
 const NOBODY: ReadonlySet<string> = new Set();
 const noop = () => undefined;
 
-const TABS = ['fit', 'apply', 'interview', 'salary', 'messages', 'ad', 'match'] as const;
-type Tab = (typeof TABS)[number];
+const ALL_TABS = [
+  'fit',
+  'apply',
+  'interview',
+  'salary',
+  'messages',
+  'people',
+  'ad',
+  'match',
+] as const;
+export type Tab = (typeof ALL_TABS)[number];
+/** People shows only while People Intelligence is on for you (admins first). */
+const NO_PEOPLE = ALL_TABS.filter((id) => id !== 'people');
 
 const ICON_BUTTON =
   'h-11 w-11 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 hover:text-slate-900 sm:h-9 sm:w-9';
@@ -133,16 +156,25 @@ function JobDetails({
   asking,
   onApplyStarted,
   onApplyAnswered,
-}: Omit<Required<Props>, 'job' | 'asking' | 'onToggleHidden' | 'onOpen'> & {
+  tabRequest,
+}: Omit<Required<Props>, 'job' | 'asking' | 'onToggleHidden' | 'onOpen' | 'tabRequest'> & {
   job: Job;
   asking: boolean;
   onToggleHidden: Props['onToggleHidden'];
   maximized: boolean;
   onToggleMaximized: () => void;
   onMinimize: () => void;
+  tabRequest: TabRequest | null;
 }) {
   const t = useTranslations('Jobs.popup');
-  const [tab, setTab] = useState<Tab>('fit');
+  // The tab you picked, and the newest "open on tab" request you had seen then. A newer
+  // request for this job (the gold people count) wins until you pick a tab again.
+  const requestN = tabRequest?.jobId === job.id ? tabRequest.n : 0;
+  const [choice, setChoice] = useState<{ tab: Tab; n: number }>({ tab: 'fit', n: 0 });
+  const tab = tabRequest && requestN > choice.n ? tabRequest.tab : choice.tab;
+  const setTab = (next: Tab) => {
+    setChoice({ tab: next, n: requestN });
+  };
   const applySteps = useApplyStep(job.id);
   const tabRefs = useRef<Partial<Record<Tab, HTMLButtonElement | null>>>({});
   const saved = job.applicationStatus !== 'NONE';
@@ -162,6 +194,9 @@ function JobDetails({
     setMoreOpen(false);
   }, []);
   useDismiss(moreOpen, footer, closeMore);
+  const peopleOn = usePeopleEnabled().data === true;
+  const peopleCount = useJobPeopleCounts(peopleOn).data?.get(job.id) ?? 0;
+  const tabs: readonly Tab[] = peopleOn ? ALL_TABS : NO_PEOPLE;
   const extras = !isPhone || moreOpen;
   // Table rows come without the ad text, so the popup loads it.
   const ad = useJobAd(job.id, job.description);
@@ -175,8 +210,8 @@ function JobDetails({
     const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
     if (!step) return;
     e.preventDefault();
-    const index = TABS.indexOf(tab);
-    const next = TABS[(index + step + TABS.length) % TABS.length] ?? 'fit';
+    const index = tabs.indexOf(tab);
+    const next = tabs[(index + step + tabs.length) % tabs.length] ?? 'fit';
     setTab(next);
     tabRefs.current[next]?.focus();
   };
@@ -315,7 +350,7 @@ function JobDetails({
           aria-label={t('tabsLabel')}
           className="-mx-4 flex gap-4 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:gap-6 sm:px-0"
         >
-          {TABS.map((id) => (
+          {tabs.map((id) => (
             <button
               key={id}
               ref={(el) => {
@@ -349,6 +384,14 @@ function JobDetails({
               {id === 'match' && (
                 <span className="ml-1 align-middle max-sm:hidden">
                   <AiStateTag />
+                </span>
+              )}
+              {id === 'people' && peopleCount > 0 && (
+                <span
+                  title={t('peopleCount', { count: peopleCount })}
+                  className="ml-1 rounded-full bg-amber-300 px-1.5 text-[11px] font-bold text-slate-900"
+                >
+                  {peopleCount}
                 </span>
               )}
               {id === 'apply' && pdfProblem && (
@@ -389,6 +432,11 @@ function JobDetails({
           <TabPanel id="messages" active={tab}>
             <MessagesPanel job={job} active={tab === 'messages'} />
           </TabPanel>
+          {peopleOn && (
+            <TabPanel id="people" active={tab}>
+              <PeoplePanel jobId={job.id} active={tab === 'people'} />
+            </TabPanel>
+          )}
           <TabPanel id="ad" active={tab}>
             {isPhone && (
               <div className="mb-3">
@@ -579,6 +627,7 @@ export function JobDetailsDialog({
   asking = NOBODY,
   onApplyStarted = noop,
   onApplyAnswered = noop,
+  tabRequest = null,
 }: Props) {
   // Stays as you left it for the next job you open.
   const [maximized, setMaximized] = useState(false);
@@ -642,6 +691,7 @@ export function JobDetailsDialog({
             asking={asking.has(w.id)}
             onApplyStarted={onApplyStarted}
             onApplyAnswered={onApplyAnswered}
+            tabRequest={tabRequest}
           />
         );
       })}
@@ -664,6 +714,7 @@ function JobWindow({
   asking,
   onApplyStarted,
   onApplyAnswered,
+  tabRequest,
 }: {
   job: Job;
   slot: number | null;
@@ -678,6 +729,7 @@ function JobWindow({
   asking: boolean;
   onApplyStarted: (job: Job) => void;
   onApplyAnswered: (job: Job) => void;
+  tabRequest: TabRequest | null;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const minimized = slot !== null;
@@ -737,6 +789,7 @@ function JobWindow({
           asking={asking}
           onApplyStarted={onApplyStarted}
           onApplyAnswered={onApplyAnswered}
+          tabRequest={tabRequest}
         />
       </div>
     </dialog>

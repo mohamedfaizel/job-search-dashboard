@@ -87,6 +87,8 @@ export function JobsTable({
   showingHidden = false,
   newSince = null,
   queueNumbers,
+  peopleCounts,
+  openPeople,
   isFetching = false,
   columnVisibility = NO_HIDDEN_COLUMNS,
   selected = NO_SELECTION,
@@ -112,6 +114,8 @@ export function JobsTable({
       showingHidden,
       newSince,
       queueNumbers,
+      peopleCounts,
+      openPeople,
       selected,
       allSelected,
       toggleSelected: (job: Job) => {
@@ -131,6 +135,8 @@ export function JobsTable({
     showingHidden,
     newSince,
     queueNumbers,
+    peopleCounts,
+    openPeople,
     selected,
     onSelectionChange,
   ]);

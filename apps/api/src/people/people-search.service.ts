@@ -353,17 +353,20 @@ export class PeopleSearchService implements OnModuleInit {
     const keys = [...new Set(links.map((l) => l.contact.nameKey))];
     const jobIds = [...new Set(links.flatMap((l) => l.contact.jobs.map((j) => j.jobId)))];
     const [sameNames, active] = await Promise.all([
-      this.prisma.contact.groupBy({
-        by: ['nameKey'],
+      this.prisma.contact.findMany({
         where: { userId, nameKey: { in: keys } },
-        _count: { _all: true },
+        select: { id: true, nameKey: true },
+        orderBy: { id: 'asc' },
       }),
       this.prisma.application.findMany({
         where: { userId, jobId: { in: jobIds }, status: { in: ACTIVE_APPLICATION } },
         select: { jobId: true },
       }),
     ]);
-    const namesCount = new Map(sameNames.map((row) => [row.nameKey, row._count._all]));
+    const idsByName = new Map<string, number[]>();
+    for (const row of sameNames) {
+      idsByName.set(row.nameKey, [...(idsByName.get(row.nameKey) ?? []), row.id]);
+    }
     const activeJobs = new Set(active.map((a) => a.jobId));
 
     return links.map(({ contact, roleKind, state }) => {
@@ -384,7 +387,9 @@ export class PeopleSearchService implements OnModuleInit {
         evidence: contact.evidence,
         emailChecks: contact.emailChecks,
         otherJobs: Math.max(0, contact.jobs.length - 1),
-        possiblySame: Math.max(0, (namesCount.get(contact.nameKey) ?? 1) - 1),
+        sameNameIds: (idsByName.get(contact.nameKey) ?? []).filter((id) => id !== contact.id),
+        possiblySame: (idsByName.get(contact.nameKey) ?? []).filter((id) => id !== contact.id)
+          .length,
         keptUntil: keptUntil(contact.lastActivityAt, held),
       };
     });

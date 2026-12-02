@@ -1,0 +1,359 @@
+import type { JobContact, JobPeople, SearchedPage } from '@jobsearch/data';
+import { useFindPeople, useJobPeople, useSetCompanyWebsite } from '@jobsearch/data';
+import { useTranslations } from 'next-intl';
+import type { ReactNode, SubmitEvent } from 'react';
+import { useState } from 'react';
+import { Hint } from '../../../components/Hint';
+import { useErrorText } from '../../../i18n/useErrorText';
+import { AddContactForm } from './AddContactForm';
+import { ContactCard } from './ContactCard';
+import { IndicatorLegend } from './Indicators';
+
+const BUTTON =
+  'inline-flex h-8 items-center gap-1.5 rounded-md border border-slate-300 bg-white px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50';
+const PRIMARY =
+  'inline-flex h-9 items-center gap-1.5 rounded-lg bg-slate-900 px-3 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-50';
+
+function isSearching(people: JobPeople): boolean {
+  const status = people.search?.status;
+  return status === 'QUEUED' || status === 'RUNNING';
+}
+
+/** Best (role fits this job), Others, Not relevant, and Legal (Impressum) folded away. */
+function groups(contacts: JobContact[]) {
+  const legal = contacts.filter((c) => c.roleKind === 'LEGAL' && c.state !== 'NOT_RELEVANT');
+  const hidden = contacts.filter((c) => c.state === 'NOT_RELEVANT');
+  const main = contacts.filter((c) => c.roleKind !== 'LEGAL' && c.state !== 'NOT_RELEVANT');
+  return {
+    best: main.filter((c) => c.roleRelevance === 'HIGH'),
+    others: main.filter((c) => c.roleRelevance !== 'HIGH'),
+    legal,
+    hidden,
+  };
+}
+
+/** "Where we looked": every page the search read or skipped, and why. */
+function PagesList({ pages }: { pages: SearchedPage[] }) {
+  const t = useTranslations('Jobs.people');
+  if (!pages.length) return null;
+  return (
+    <ul className="space-y-1 text-xs">
+      {pages.map((page, i) => (
+        <li key={`${page.source}-${i}`} className="flex flex-wrap items-center gap-x-2">
+          <span aria-hidden className={page.skipped ? 'text-amber-600' : 'text-emerald-700'}>
+            {page.skipped ? '–' : '✓'}
+          </span>
+          <span className="font-medium text-slate-800">
+            {t.has(`page.${page.source}`) ? t(`page.${page.source}`) : page.source}
+          </span>
+          <span className="text-slate-500">
+            ·{' '}
+            {page.skipped
+              ? t.has(`skipped.${page.skipped}`)
+                ? t(`skipped.${page.skipped}`)
+                : page.skipped
+              : t('foundOnPage', { count: page.found })}
+          </span>
+          {page.url && <span className="max-w-full truncate text-slate-400">{page.url}</span>}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** The company website the search reads. You can type one; it is saved for you only. */
+function WebsiteRow({ people }: { people: JobPeople }) {
+  const t = useTranslations('Jobs.people.website');
+  const errorText = useErrorText();
+  const save = useSetCompanyWebsite(people.jobId);
+  const [editing, setEditing] = useState(false);
+  const [value, setValue] = useState(people.website ?? '');
+  const submit = (e: SubmitEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    save.mutate(value.trim(), {
+      onSuccess: () => {
+        setEditing(false);
+      },
+    });
+  };
+  if (editing) {
+    return (
+      <form onSubmit={submit} className="flex flex-wrap items-center gap-2 text-xs">
+        <label className="flex min-w-0 flex-1 items-center gap-2">
+          <span className="text-slate-600">{t('label')}</span>
+          <input
+            value={value}
+            onChange={(e) => {
+              setValue(e.target.value);
+            }}
+            placeholder="example.com"
+            maxLength={200}
+            className="h-8 min-w-0 flex-1 rounded-md border border-slate-300 px-2 text-sm"
+          />
+        </label>
+        <button type="submit" className={BUTTON} disabled={save.isPending}>
+          {t('save')}
+        </button>
+        <button
+          type="button"
+          className={BUTTON}
+          onClick={() => {
+            setEditing(false);
+          }}
+        >
+          {t('cancel')}
+        </button>
+        <span className="w-full text-slate-500">{t('yoursOnly')}</span>
+        {save.error && (
+          <span role="alert" className="w-full text-red-700">
+            {errorText(save.error)}
+          </span>
+        )}
+      </form>
+    );
+  }
+  return (
+    <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
+      <span>{t('label')}</span>
+      <span className="font-medium text-slate-900">{people.website ?? t('none')}</span>
+      {people.websiteIsYours && <span className="text-slate-500">({t('typedByYou')})</span>}
+      <Hint tip={t('editTip')}>
+        <button
+          type="button"
+          className="underline hover:text-slate-900"
+          onClick={() => {
+            setValue(people.website ?? '');
+            setEditing(true);
+          }}
+        >
+          {people.website ? t('change') : t('add')}
+        </button>
+      </Hint>
+    </div>
+  );
+}
+
+function Box({ tone, children }: { tone: 'info' | 'warn' | 'error'; children: ReactNode }) {
+  const tones = {
+    info: 'border-slate-200 bg-slate-50 text-slate-700',
+    warn: 'border-amber-300 bg-amber-50 text-amber-900',
+    error: 'border-red-200 bg-red-50 text-red-900',
+  };
+  return <div className={`space-y-2 rounded-xl border p-3 text-sm ${tones[tone]}`}>{children}</div>;
+}
+
+function Section({
+  title,
+  contacts,
+  card,
+}: {
+  title: string;
+  contacts: JobContact[];
+  card: (c: JobContact) => ReactNode;
+}) {
+  if (!contacts.length) return null;
+  return (
+    <section className="space-y-2">
+      <h3 className="text-xs font-semibold tracking-wide text-slate-500 uppercase">
+        {title} · {contacts.length}
+      </h3>
+      {contacts.map(card)}
+    </section>
+  );
+}
+
+/** A folded group (Legal, Not relevant) with a short hint next to its title. */
+function Fold({
+  title,
+  hint,
+  contacts,
+  card,
+}: {
+  title: string;
+  hint: string;
+  contacts: JobContact[];
+  card: (c: JobContact) => ReactNode;
+}) {
+  if (!contacts.length) return null;
+  return (
+    <details className="rounded-xl border border-slate-200 p-3">
+      <summary className="cursor-pointer text-sm text-slate-700">
+        <strong>
+          {title} · {contacts.length}
+        </strong>{' '}
+        <span className="text-xs text-slate-500">{hint}</span>
+      </summary>
+      <div className="mt-2 space-y-2">{contacts.map(card)}</div>
+    </details>
+  );
+}
+
+/**
+ * The People tab of a job: who is named in the ad and on the company's own pages, with proof.
+ * Nothing is sent from here; you decide who to keep.
+ */
+export function PeoplePanel({ jobId, active }: { jobId: string; active: boolean }) {
+  const t = useTranslations('Jobs.people');
+  const errorText = useErrorText();
+  // Loaded the first time you open the tab, then kept.
+  const [opened, setOpened] = useState(active);
+  if (active && !opened) setOpened(true);
+  const query = useJobPeople(jobId, opened);
+  const find = useFindPeople(jobId);
+  const [adding, setAdding] = useState(false);
+  const [legend, setLegend] = useState(false);
+  const [separate, setSeparate] = useState<ReadonlySet<number>>(new Set());
+
+  if (query.isPending) {
+    return <p className="text-sm text-slate-500">{t('loading')}</p>;
+  }
+  if (query.isError) {
+    return (
+      <p role="alert" className="text-sm text-red-700">
+        {errorText(query.error)}
+      </p>
+    );
+  }
+  const people = query.data;
+  const searching = isSearching(people) || find.isPending;
+  const status = people.search?.status;
+  const { best, others, legal, hidden } = groups(people.contacts);
+  const keepSeparate = (contact: JobContact) => {
+    setSeparate(new Set([...separate, contact.id, ...contact.sameNameIds]));
+  };
+  const card = (contact: JobContact) => (
+    <ContactCard
+      key={contact.id}
+      contact={contact}
+      jobId={jobId}
+      separate={separate}
+      onKeepSeparate={keepSeparate}
+    />
+  );
+  const findButton = (
+    <Hint tip={t('findTip')}>
+      <button
+        type="button"
+        className={PRIMARY}
+        disabled={searching}
+        onClick={() => {
+          find.mutate();
+        }}
+      >
+        {people.search ? t('findAgain') : t('find')}
+      </button>
+    </Hint>
+  );
+  const addButton = (
+    <button
+      type="button"
+      className={BUTTON}
+      title={t('addTip')}
+      onClick={() => {
+        setAdding(true);
+      }}
+    >
+      + {t('addPerson')}
+    </button>
+  );
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <h3 className="text-base font-semibold text-slate-900">{t('heading')}</h3>
+        <span className="flex-1" />
+        {people.search && findButton}
+        {!adding && addButton}
+      </div>
+      <WebsiteRow key={people.website ?? ''} people={people} />
+      {adding && (
+        <AddContactForm
+          jobId={jobId}
+          onDone={() => {
+            setAdding(false);
+          }}
+        />
+      )}
+      {find.error && (
+        <p role="alert" className="text-sm text-red-700">
+          {errorText(find.error)}
+        </p>
+      )}
+
+      {!people.search && people.contacts.length === 0 && (
+        <Box tone="info">
+          <p className="font-semibold text-slate-900">{t('neverTitle')}</p>
+          <p>{t('neverText')}</p>
+          <div className="flex flex-wrap items-center gap-3">
+            {findButton}
+            <span className="text-xs text-slate-500">{t('noKey')}</span>
+          </div>
+        </Box>
+      )}
+      {searching && (
+        <Box tone="info">
+          <p role="status" className="flex items-center gap-2 font-semibold text-slate-900">
+            <span
+              aria-hidden
+              className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-slate-300 border-t-slate-900"
+            />
+            {t('searching')}
+          </p>
+          <PagesList pages={people.search?.pages ?? []} />
+        </Box>
+      )}
+      {status === 'FAILED' && (
+        <Box tone="error">
+          <p className="font-semibold">{t('failedTitle')}</p>
+          <p>{t('failedText')}</p>
+          <PagesList pages={people.search?.pages ?? []} />
+        </Box>
+      )}
+      {status === 'PARTIAL' && (
+        <Box tone="warn">
+          <p className="font-semibold">{t('partialTitle')}</p>
+          <PagesList pages={people.search?.pages ?? []} />
+        </Box>
+      )}
+      {status === 'DONE' && people.contacts.length === 0 && (
+        <Box tone="info">
+          <p className="font-semibold text-slate-900">{t('emptyTitle')}</p>
+          <p>{t('emptyText')}</p>
+        </Box>
+      )}
+
+      <Section title={t('best')} contacts={best} card={card} />
+      <Section title={t('others')} contacts={others} card={card} />
+      <Fold title={t('legal')} hint={t('legalHint')} contacts={legal} card={card} />
+      <Fold title={t('hidden')} hint={t('hiddenHint')} contacts={hidden} card={card} />
+
+      {status === 'DONE' && people.search && people.search.pages.length > 0 && (
+        <details className="text-xs text-slate-600">
+          <summary className="cursor-pointer">{t('whereWeLooked')}</summary>
+          <div className="mt-2">
+            <PagesList pages={people.search.pages} />
+          </div>
+        </details>
+      )}
+
+      <div>
+        <button
+          type="button"
+          className="text-xs text-slate-600 underline hover:text-slate-900"
+          aria-expanded={legend}
+          onClick={() => {
+            setLegend(!legend);
+          }}
+        >
+          {t('legendToggle')}
+        </button>
+        {legend && (
+          <div className="mt-2">
+            <IndicatorLegend />
+          </div>
+        )}
+      </div>
+      <p className="text-xs text-slate-500">{t('neverSends')}</p>
+    </div>
+  );
+}
