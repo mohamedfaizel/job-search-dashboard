@@ -1,0 +1,178 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, renderHook, waitFor } from '@testing-library/react';
+import type { ReactNode } from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { graphqlClient } from './client';
+import type { JobPeople } from './people';
+import {
+  BLOCK_CONTACT,
+  DELETE_CONTACT,
+  peopleKeys,
+  useAddContact,
+  useDeleteAllContacts,
+  useFindPeople,
+  useJobPeople,
+  useJobPeopleCounts,
+  useMergeContacts,
+  usePeopleEnabled,
+  usePeopleSummary,
+  useRemoveContact,
+  useSetCompanyWebsite,
+  useSetContactState,
+} from './people';
+
+const tab: JobPeople = {
+  jobId: 'job-1',
+  website: 'https://acme.example',
+  websiteIsYours: false,
+  search: { status: 'DONE', error: null, finishedAt: null, pages: [] },
+  contacts: [],
+};
+
+function setup() {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+  );
+  return { queryClient, wrapper };
+}
+
+/** Puts a query in the cache for each People key, so we can see which ones a change marks old. */
+function seed(queryClient: QueryClient) {
+  queryClient.setQueryData(peopleKeys.enabled, true);
+  queryClient.setQueryData(peopleKeys.job('job-1'), tab);
+  queryClient.setQueryData(peopleKeys.counts, new Map());
+  queryClient.setQueryData(peopleKeys.summary, { contacts: 0, jobs: 0, blocked: 0 });
+}
+
+const stale = (queryClient: QueryClient, key: readonly unknown[]) =>
+  queryClient.getQueryState(key)?.isInvalidated;
+
+describe('People hooks', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('reads the switch, the tab, the counts and the summary', async () => {
+    vi.spyOn(graphqlClient, 'request').mockResolvedValue({
+      peopleEnabled: true,
+      jobPeople: tab,
+      jobPeopleCounts: [{ jobId: 'job-1', count: 3 }],
+      peopleSummary: { contacts: 3, jobs: 1, blocked: 0 },
+    });
+    const { wrapper } = setup();
+    const enabled = renderHook(() => usePeopleEnabled(), { wrapper });
+    const people = renderHook(() => useJobPeople('job-1'), { wrapper });
+    const counts = renderHook(() => useJobPeopleCounts(), { wrapper });
+    const summary = renderHook(() => usePeopleSummary(), { wrapper });
+
+    await waitFor(() => {
+      expect(enabled.result.current.data).toBe(true);
+    });
+    await waitFor(() => {
+      expect(people.result.current.data).toEqual(tab);
+    });
+    await waitFor(() => {
+      expect(counts.result.current.data?.get('job-1')).toBe(3);
+    });
+    await waitFor(() => {
+      expect(summary.result.current.data).toEqual({ contacts: 3, jobs: 1, blocked: 0 });
+    });
+  });
+
+  it('asks again while a search runs, and stops when it is done', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const running = { ...tab, search: { ...tab.search, status: 'RUNNING' } } as JobPeople;
+    const request = vi
+      .spyOn(graphqlClient, 'request')
+      .mockResolvedValueOnce({ jobPeople: running })
+      .mockResolvedValue({ jobPeople: tab });
+    const { wrapper } = setup();
+    const { result } = renderHook(() => useJobPeople('job-1'), { wrapper });
+
+    await waitFor(() => {
+      expect(result.current.data?.search?.status).toBe('RUNNING');
+    });
+    await act(() => vi.advanceTimersByTimeAsync(2100));
+    await waitFor(() => {
+      expect(result.current.data?.search?.status).toBe('DONE');
+    });
+    const calls = request.mock.calls.length;
+    await act(() => vi.advanceTimersByTimeAsync(5000));
+    expect(request.mock.calls.length).toBe(calls);
+    vi.useRealTimers();
+  });
+
+  it('does not load the tab until it is opened', () => {
+    const request = vi.spyOn(graphqlClient, 'request');
+    const { wrapper } = setup();
+    renderHook(() => useJobPeople('job-1', false), { wrapper });
+    expect(request).not.toHaveBeenCalled();
+  });
+
+  it('stores the tab that "Find people" and the website answer', async () => {
+    const found = { ...tab, website: 'https://found.example' };
+    const typed = { ...tab, website: 'https://mine.example', websiteIsYours: true };
+    const request = vi
+      .spyOn(graphqlClient, 'request')
+      .mockResolvedValueOnce({ findPeople: found })
+      .mockResolvedValueOnce({ setCompanyWebsite: typed });
+    const { queryClient, wrapper } = setup();
+
+    const find = renderHook(() => useFindPeople('job-1'), { wrapper });
+    await act(() => find.result.current.mutateAsync());
+    expect(queryClient.getQueryData(peopleKeys.job('job-1'))).toEqual(found);
+
+    const site = renderHook(() => useSetCompanyWebsite('job-1'), { wrapper });
+    await act(() => site.result.current.mutateAsync('mine.example'));
+    expect(queryClient.getQueryData(peopleKeys.job('job-1'))).toEqual(typed);
+    expect(request).toHaveBeenLastCalledWith(expect.any(String), {
+      jobId: 'job-1',
+      website: 'mine.example',
+    });
+  });
+
+  it('marks people data old after each change, but not the on/off switch', async () => {
+    const request = vi.spyOn(graphqlClient, 'request').mockResolvedValue({
+      setContactState: true,
+      addContact: { id: 9 },
+      mergeContacts: true,
+      deleteAllContacts: 2,
+    });
+    const { queryClient, wrapper } = setup();
+
+    const state = renderHook(() => useSetContactState('job-1'), { wrapper }).result;
+    const add = renderHook(() => useAddContact(), { wrapper }).result;
+    const merge = renderHook(() => useMergeContacts(), { wrapper }).result;
+    const clear = renderHook(() => useDeleteAllContacts(), { wrapper }).result;
+    const changes: (() => Promise<unknown>)[] = [
+      () => state.current.mutateAsync({ contactId: 1, state: 'KEPT' }),
+      () => add.current.mutateAsync({ jobId: 'job-1', name: 'Clara', url: 'https://x' }),
+      () => merge.current.mutateAsync({ keepId: 1, mergeId: 2 }),
+      () => clear.current.mutateAsync(),
+    ];
+
+    for (const run of changes) {
+      seed(queryClient);
+      await act(run);
+      expect(stale(queryClient, peopleKeys.job('job-1'))).toBe(true);
+      expect(stale(queryClient, peopleKeys.counts)).toBe(true);
+      expect(stale(queryClient, peopleKeys.summary)).toBe(true);
+      expect(stale(queryClient, peopleKeys.enabled)).toBe(false);
+    }
+    expect(request).toHaveBeenCalledWith(expect.any(String), {
+      input: { contactId: 1, state: 'KEPT', jobId: 'job-1' },
+    });
+  });
+
+  it('deletes, or blocks so the person is never shown again', async () => {
+    const request = vi.spyOn(graphqlClient, 'request').mockResolvedValue({});
+    const { wrapper } = setup();
+    const { result } = renderHook(() => useRemoveContact(), { wrapper });
+
+    await act(() => result.current.mutateAsync({ contactId: 4, block: false }));
+    expect(request).toHaveBeenLastCalledWith(DELETE_CONTACT, { contactId: 4 });
+    await act(() => result.current.mutateAsync({ contactId: 5, block: true }));
+    expect(request).toHaveBeenLastCalledWith(BLOCK_CONTACT, { contactId: 5 });
+  });
+});
