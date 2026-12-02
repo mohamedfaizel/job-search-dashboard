@@ -2,9 +2,9 @@ import type { JobContact } from '@jobsearch/data';
 import { useImproveOutreachDraft, useMarkOutreachSent, useOutreachDraft } from '@jobsearch/data';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useState } from 'react';
-import { InfoTip } from '@/components/InfoTip';
-import { TipButton } from '@/components/TipButton';
-import { useErrorText } from '@/i18n/useErrorText';
+import { InfoTip } from '../../../components/InfoTip';
+import { TipButton } from '../../../components/TipButton';
+import { useErrorText } from '../../../i18n/useErrorText';
 import { CopyButton } from '../components/CopyButton';
 
 const BUTTON =
