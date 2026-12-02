@@ -37,6 +37,7 @@ function contact(overrides: Partial<JobContact> = {}): JobContact {
     possiblySame: 0,
     sameNameIds: [],
     keptUntil: '2027-03-01T10:00:00.000Z',
+    sentAt: null,
     ...overrides,
   };
 }
@@ -77,6 +78,33 @@ function answers(start: JobPeople, afterFind?: JobPeople) {
     ok('DeleteContact', { deleteContact: true }),
     ok('BlockContact', { blockContact: true }),
     ok('MergeContacts', { mergeContacts: true }),
+    api.query('OutreachDraft', ({ variables }) => {
+      const input = variables['input'] as { language?: string };
+      const de = input.language === 'de';
+      return HttpResponse.json({
+        data: {
+          outreachDraft: {
+            to: 'anna@acme.example',
+            subject: de ? 'Data Analyst bei Acme' : 'Data Analyst at Acme',
+            body: de ? 'Guten Tag Anna Schmidt,' : 'Hello Anna Schmidt,',
+            sourceLine: 'Where I found your details: the team page.',
+            language: de ? 'de' : 'en',
+            facts: ['Name: Ada'],
+            sentAt: null,
+            emailBounced: false,
+          },
+        },
+      });
+    }),
+    ok('ImproveOutreachDraft', {
+      improveOutreachDraft: {
+        subject: 'Better subject',
+        body: 'Hello Anna, better.',
+        sourceLine: 'Where I found your details: the team page.',
+        removed: ['I grew sales by 40%.'],
+      },
+    }),
+    ok('MarkOutreachSent', { markOutreachSent: NOW }),
     api.query('JobPeopleCounts', () => HttpResponse.json({ data: { jobPeopleCounts: [] } })),
     api.query('PeopleSummary', () =>
       HttpResponse.json({ data: { peopleSummary: { contacts: 0, jobs: 0, blocked: 0 } } }),
@@ -293,5 +321,61 @@ describe('PeoplePanel', () => {
     renderPanel('de');
     expect(await screen.findByRole('button', { name: 'Personen finden' })).toBeVisible();
     expect(screen.getByText('Kein KI-Schlüssel nötig')).toBeVisible();
+  });
+
+  it('drafts a message to a kept person, and never sends it', async () => {
+    answers(tab({ contacts: [contact({ state: 'KEPT' })] }));
+    const user = userEvent.setup();
+    renderPanel();
+
+    const anna = await screen.findByRole('article', { name: 'Anna Schmidt' });
+    await user.click(within(anna).getByRole('button', { name: /Draft message/ }));
+
+    expect(await screen.findByRole('heading', { name: 'Message to Anna Schmidt' })).toBeVisible();
+    expect(screen.getByLabelText('Subject')).toHaveValue('Data Analyst at Acme');
+    expect(screen.getByLabelText('Message')).toHaveValue('Hello Anna Schmidt,');
+    expect(screen.getByText('Where I found your details: the team page.')).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Open in my mail app' })).toHaveAttribute(
+      'href',
+      `mailto:anna@acme.example?subject=Data%20Analyst%20at%20Acme&body=${encodeURIComponent(
+        'Hello Anna Schmidt,\n\n--\nWhere I found your details: the team page.',
+      )}`,
+    );
+    expect(
+      screen.getByText('The app never sends anything. You copy it or open your own mail app.'),
+    ).toBeVisible();
+
+    await user.click(screen.getByRole('button', { name: 'Improve with my AI key' }));
+    expect(await screen.findByText('I grew sales by 40%.')).toBeVisible();
+    expect(screen.getByLabelText('Subject')).toHaveValue('Better subject');
+
+    await user.click(
+      screen.getByRole('button', { name: "I sent it: note today's date (the app sends nothing)" }),
+    );
+    expect(await screen.findByText(/You sent it on Dec 1, 2026/)).toBeVisible();
+    expect(sent('MarkOutreachSent')[0]?.variables).toEqual({
+      input: { jobId: 'job-1', contactId: 1 },
+      sent: true,
+    });
+
+    await user.click(screen.getByRole('button', { name: /Back to people/ }));
+    expect(await screen.findByRole('article', { name: 'Anna Schmidt' })).toBeVisible();
+  });
+
+  it('switches the draft to German', async () => {
+    answers(tab({ contacts: [contact({ state: 'KEPT' })] }));
+    const user = userEvent.setup();
+    renderPanel();
+    const anna = await screen.findByRole('article', { name: 'Anna Schmidt' });
+    await user.click(within(anna).getByRole('button', { name: /Draft message/ }));
+    await user.selectOptions(await screen.findByLabelText('Language'), 'de');
+    expect(await screen.findByDisplayValue('Guten Tag Anna Schmidt,')).toBeVisible();
+  });
+
+  it('shows who you already wrote to', async () => {
+    answers(tab({ contacts: [contact({ state: 'KEPT', sentAt: NOW })] }));
+    renderPanel();
+    const anna = await screen.findByRole('article', { name: 'Anna Schmidt' });
+    expect(within(anna).getByText('Sent')).toBeVisible();
   });
 });

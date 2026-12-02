@@ -2,12 +2,16 @@ import { Args, ID, Int, Mutation, Query, Resolver } from '@nestjs/graphql';
 import type { SessionUser } from '../auth/auth.decorators';
 import { CurrentUser } from '../auth/auth.decorators';
 import { ContactsService } from './contacts.service';
+import { OutreachService } from './outreach.service';
 import { PeopleSearchService } from './people-search.service';
 import {
   AddContactInput,
+  ImprovedDraftModel,
   JobContactModel,
   JobPeopleCountModel,
   JobPeopleModel,
+  OutreachDraftInput,
+  OutreachDraftModel,
   PeopleSummaryModel,
   SetContactStateInput,
 } from './people.model';
@@ -19,7 +23,40 @@ export class PeopleResolver {
     private readonly people: PeopleService,
     private readonly search: PeopleSearchService,
     private readonly contacts: ContactsService,
+    private readonly outreach: OutreachService,
   ) {}
+
+  @Query(() => OutreachDraftModel, {
+    description: 'A message draft to a person, from your profile and Story Bank only. Never sent.',
+  })
+  outreachDraft(
+    @CurrentUser() user: SessionUser,
+    @Args('input') input: OutreachDraftInput,
+  ): Promise<OutreachDraftModel> {
+    return this.outreach.draft(user.id, input);
+  }
+
+  @Mutation(() => ImprovedDraftModel, {
+    description: 'Improves the draft with your own AI key; unknown claims are dropped',
+  })
+  improveOutreachDraft(
+    @CurrentUser() user: SessionUser,
+    @Args('input') input: OutreachDraftInput,
+  ): Promise<ImprovedDraftModel> {
+    return this.outreach.improve(user.id, input);
+  }
+
+  @Mutation(() => Date, {
+    nullable: true,
+    description: '"I sent it" (sent: false undoes it); returns the date. Nothing is sent.',
+  })
+  markOutreachSent(
+    @CurrentUser() user: SessionUser,
+    @Args('input') input: OutreachDraftInput,
+    @Args('sent') sent: boolean,
+  ): Promise<Date | null> {
+    return this.outreach.markSent(user.id, input, sent);
+  }
 
   @Query(() => [JobPeopleCountModel], {
     description: 'People per job for the gold count on My Jobs; empty when People is off',

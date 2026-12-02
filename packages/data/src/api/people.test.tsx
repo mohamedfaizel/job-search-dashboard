@@ -11,9 +11,12 @@ import {
   useAddContact,
   useDeleteAllContacts,
   useFindPeople,
+  useImproveOutreachDraft,
   useJobPeople,
   useJobPeopleCounts,
+  useMarkOutreachSent,
   useMergeContacts,
+  useOutreachDraft,
   usePeopleEnabled,
   usePeopleSummary,
   useRemoveContact,
@@ -174,5 +177,29 @@ describe('People hooks', () => {
     expect(request).toHaveBeenLastCalledWith(DELETE_CONTACT, { contactId: 4 });
     await act(() => result.current.mutateAsync({ contactId: 5, block: true }));
     expect(request).toHaveBeenLastCalledWith(BLOCK_CONTACT, { contactId: 5 });
+  });
+
+  it('reads a draft, improves it, and notes "I sent it"', async () => {
+    const input = { jobId: 'job-1', contactId: 1 };
+    const draft = { subject: 'Hello', body: 'Hi', sourceLine: 'Found on', removed: [] };
+    const request = vi.spyOn(graphqlClient, 'request').mockResolvedValue({
+      outreachDraft: { ...draft, to: null, language: 'en', facts: [], sentAt: null },
+      improveOutreachDraft: draft,
+      markOutreachSent: '2026-12-02T10:00:00.000Z',
+    });
+    const { queryClient, wrapper } = setup();
+    const read = renderHook(() => useOutreachDraft(input), { wrapper });
+    await waitFor(() => {
+      expect(read.result.current.data?.subject).toBe('Hello');
+    });
+
+    const improve = renderHook(() => useImproveOutreachDraft(), { wrapper }).result;
+    await expect(act(() => improve.current.mutateAsync(input))).resolves.toEqual(draft);
+
+    const sent = renderHook(() => useMarkOutreachSent(), { wrapper }).result;
+    seed(queryClient);
+    await act(() => sent.current.mutateAsync({ input, sent: true }));
+    expect(request).toHaveBeenCalledWith(expect.any(String), { input, sent: true });
+    expect(stale(queryClient, peopleKeys.job('job-1'))).toBe(true);
   });
 });
