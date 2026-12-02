@@ -10,9 +10,10 @@ import { KeyPoolPanel } from './components/KeyPoolPanel';
 import { LimitsPanel } from './components/LimitsPanel';
 import { MessagesPanel } from './components/MessagesPanel';
 import { OverviewPanel } from './components/OverviewPanel';
+import { PeopleRolloutPanel } from './components/PeopleRolloutPanel';
 import { UsersPanel } from './components/UsersPanel';
 
-const TABS = ['overview', 'users', 'messages', 'access', 'limits', 'keys'] as const;
+const TABS = ['overview', 'users', 'messages', 'access', 'people', 'limits', 'keys'] as const;
 type Tab = (typeof TABS)[number];
 
 /**
@@ -100,6 +101,7 @@ export function AdminPage() {
             {tab === 'users' && <UsersPanel meId={me.id} />}
             {tab === 'messages' && <MessagesPanel />}
             {tab === 'access' && <AccessPanel />}
+            {tab === 'people' && <PeopleRolloutPanel meId={me.id} />}
             {tab === 'limits' && <LimitsPanel />}
             {tab === 'keys' && <KeyPoolPanel />}
           </div>

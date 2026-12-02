@@ -14,6 +14,7 @@ export {
   useCreateInvite,
   useDeleteUser,
   useInvites,
+  useSetPeopleAllowed,
   useSetUserDisabled,
   useSetUserRole,
   useSignupState,

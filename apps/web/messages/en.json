@@ -3085,6 +3085,7 @@
       "overview": "Overview",
       "users": "Users",
       "access": "Sign-up & access",
+      "people": "People",
       "limits": "Limits",
       "keys": "Key pool",
       "messages": "Messages",
@@ -3268,6 +3269,34 @@
       "send": "Send",
       "sending": "Sending…",
       "bellNote": "They get a note in their bell. Other admins see your answer too."
+    },
+    "people": {
+      "loading": "Loading…",
+      "heading": "Who can use People Intelligence?",
+      "intro": "Finding recruiters and hiring managers for a job. Start with admins, then a few chosen accounts, then everyone once you are happy with it.",
+      "step": {
+        "OFF": "Off",
+        "ADMINS": "Admins only",
+        "ALLOWLIST": "Admins and chosen accounts",
+        "EVERYONE": "Everyone"
+      },
+      "stepHint": {
+        "OFF": "Nobody sees the People tab. Saved people stay until their 90 days end.",
+        "ADMINS": "For testing. Admins see a People tab on each job.",
+        "ALLOWLIST": "Admins and the accounts ticked below.",
+        "EVERYONE": "Every account sees the People tab."
+      },
+      "saves": "Each change saves on its own and works at once.",
+      "saved": "Saved.",
+      "allowlistHeading": "Chosen accounts",
+      "allowlistActive": "These ticked accounts can use People now.",
+      "allowlistInactive": "Used only when \"Admins and chosen accounts\" is picked above.",
+      "noUsers": "No other accounts yet.",
+      "allowed": "Allowed",
+      "notAllowed": "Not allowed",
+      "allowTip": "Allow People for {name}",
+      "removeTip": "Take People away from {name}",
+      "privacy": "You only choose who may use it. You never see anyone's people or messages."
     }
   },
   "Site": {

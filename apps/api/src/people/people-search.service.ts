@@ -49,6 +49,9 @@ const CONTACT_INCLUDE = {
   },
 } satisfies Prisma.ContactJobInclude;
 
+/** Longest company website we accept, like the link of a person you add. */
+const MAX_WEBSITE_LENGTH = 2000;
+
 type LinkRow = Prisma.ContactJobGetPayload<{ include: typeof CONTACT_INCLUDE }>;
 
 /**
@@ -218,7 +221,8 @@ export class PeopleSearchService implements OnModuleInit {
       await this.prisma.companyWebsite.deleteMany({ where: { userId, companyId } });
       return this.forJob(userId, jobId);
     }
-    const origin = siteOrigin(website);
+    // A real address is short; a huge string is never parsed.
+    const origin = website.length > MAX_WEBSITE_LENGTH ? null : siteOrigin(website);
     try {
       if (!origin) throw new PageError('BAD_LINK');
       checkLink(origin);

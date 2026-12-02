@@ -20,6 +20,7 @@ function account(over: Partial<AdminUser>): AdminUser {
     disabled: false,
     hasJobKey: true,
     importsThisMonth: 4,
+    peopleAllowed: false,
     ...over,
   };
 }

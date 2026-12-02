@@ -34,6 +34,11 @@ export class AdminUserModel {
 
   @Field(() => Int, { description: 'Imports run this calendar month, by hand or scheduled' })
   importsThisMonth!: number;
+
+  @Field({
+    description: 'On the People Intelligence allowlist (used while the rollout is ALLOWLIST)',
+  })
+  peopleAllowed!: boolean;
 }
 
 @InputType()
@@ -55,6 +60,16 @@ export class SetUserDisabledInput {
 
   @Field()
   disabled!: boolean;
+}
+
+@InputType()
+export class SetPeopleAllowedInput {
+  @Field(() => Int)
+  @IsInt()
+  userId!: number;
+
+  @Field()
+  allowed!: boolean;
 }
 
 @InputType()
