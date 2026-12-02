@@ -1,0 +1,308 @@
+import type { OnModuleInit } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { apiError } from '../common/api-error';
+import type { BackgroundJob, Prisma } from '../generated/prisma/client';
+import { listedFor } from '../jobs/listed-for';
+import { JobRunnerService } from '../outbox/job-runner.service';
+import { OutboxService } from '../outbox/outbox.service';
+import type { JobResult } from '../outbox/outbox.types';
+import { PrismaService } from '../prisma/prisma.service';
+import type { FoundContact } from './contact-store.service';
+import { ContactStore } from './contact-store.service';
+import {
+  evidenceConfidence,
+  freshness,
+  roleKindFromTitle,
+  roleRank,
+  roleRelevance,
+} from './indicators';
+import { adLines, contactsFromAd } from './job-ad-contacts';
+import { nameKey } from './name-key';
+import type {
+  AddContactInput,
+  JobContactModel,
+  JobPeopleModel,
+  SetContactStateInput,
+} from './people.model';
+import { FreshnessLevel, IndicatorLevel } from './people.model';
+import { PeopleService } from './people.service';
+import { quoteFound } from './quote';
+import { ACTIVE_APPLICATION, keptUntil } from './retention';
+
+export const PEOPLE_SEARCH_JOB = 'people-search';
+
+const STOPPED_MESSAGE = 'The search stopped before it finished. Search again.';
+const LEVEL_ORDER: Record<IndicatorLevel, number> = { HIGH: 2, MEDIUM: 1, LOW: 0 };
+
+/** One page or source the search read, for the "where we looked" line. */
+interface SearchedPage {
+  source: string;
+  url: string;
+  found: number;
+}
+
+const CONTACT_INCLUDE = {
+  contact: {
+    include: {
+      evidence: { orderBy: { readAt: 'desc' } },
+      emailChecks: { orderBy: { checkedAt: 'desc' } },
+      jobs: { select: { jobId: true } },
+    },
+  },
+} satisfies Prisma.ContactJobInclude;
+
+type LinkRow = Prisma.ContactJobGetPayload<{ include: typeof CONTACT_INCLUDE }>;
+
+/**
+ * Finding people for one job (the People tab). "Find people" saves a background job; the
+ * runner reads the sources and saves what it finds, and the page polls `jobPeople`. This step
+ * reads the job ad itself; company pages come next.
+ */
+@Injectable()
+export class PeopleSearchService implements OnModuleInit {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly people: PeopleService,
+    private readonly store: ContactStore,
+    private readonly outbox: OutboxService,
+    private readonly runner: JobRunnerService,
+  ) {}
+
+  onModuleInit(): void {
+    this.runner.register(PEOPLE_SEARCH_JOB, {
+      run: (job) => this.run(job),
+      onDead: (job) => this.markFailed(job, STOPPED_MESSAGE),
+    });
+  }
+
+  /** Starts a search for this job. Asking again while one runs does nothing new. */
+  async find(userId: number, jobId: string): Promise<JobPeopleModel> {
+    await this.people.assertEnabled(userId);
+    await this.listedJob(userId, jobId);
+    await this.prisma.$transaction(async (tx) => {
+      await tx.peopleSearch.upsert({
+        where: { userId_jobId: { userId, jobId } },
+        create: { userId, jobId },
+        update: { status: 'QUEUED', error: null, finishedAt: null },
+      });
+      await this.outbox.enqueue(
+        {
+          kind: PEOPLE_SEARCH_JOB,
+          userId,
+          payload: { jobId },
+          dedupeKey: `${PEOPLE_SEARCH_JOB}:${userId}:${jobId}`,
+          // One search per user at a time: polite to the sites, and no races on one contact.
+          lane: `people:${userId}`,
+        },
+        tx,
+      );
+    });
+    this.outbox.nudge();
+    return this.forJob(userId, jobId);
+  }
+
+  /**
+   * Runs one search. Safe to run twice: saving the same person or proof again finds what is
+   * there (see ContactStore).
+   */
+  private async run(job: BackgroundJob): Promise<JobResult | undefined> {
+    const userId = job.userId ?? 0;
+    const { jobId } = job.payload as { jobId: string };
+    if (!(await this.people.enabledFor(userId))) {
+      await this.markFailed(job, 'People Intelligence is switched off for your account.');
+      return { status: 'failed', error: 'People Intelligence is off for this user' };
+    }
+    const ad = await this.prisma.job.findFirst({
+      where: { id: jobId, ...listedFor(userId) },
+      select: {
+        url: true,
+        description: true,
+        companyId: true,
+        company: { select: { name: true } },
+      },
+    });
+    if (!ad) {
+      await this.markFailed(job, 'This job is no longer on your list.');
+      return { status: 'failed', error: 'Job not listed for this user' };
+    }
+    await this.prisma.peopleSearch.updateMany({
+      where: { userId, jobId },
+      data: { status: 'RUNNING', startedAt: new Date() },
+    });
+
+    const source = adLines(ad.description ?? '').join('\n');
+    const url = ad.url ?? '';
+    let saved = 0;
+    for (const person of contactsFromAd(ad.description, ad.company.name)) {
+      const id = await this.store.save(userId, jobId, ad.companyId, {
+        ...person,
+        roleKind: 'JOB_AD',
+        source: 'JOB_AD',
+        url,
+        // Rules copy the ad's own lines, so this holds; it is checked anyway, as for AI.
+        quoteMatched: quoteFound(person.quote, source),
+        emailState: 'PUBLISHED',
+      });
+      if (id !== null) saved++;
+    }
+
+    const pages: SearchedPage[] = [{ source: 'JOB_AD', url, found: saved }];
+    await this.prisma.peopleSearch.updateMany({
+      where: { userId, jobId },
+      data: {
+        status: 'DONE',
+        error: null,
+        pages: pages as unknown as Prisma.InputJsonValue,
+        finishedAt: new Date(),
+      },
+    });
+    return undefined;
+  }
+
+  private async markFailed(job: BackgroundJob, error: string): Promise<void> {
+    const { jobId } = job.payload as { jobId: string };
+    await this.prisma.peopleSearch.updateMany({
+      where: { userId: job.userId ?? 0, jobId, status: { in: ['QUEUED', 'RUNNING'] } },
+      data: { status: 'FAILED', error, finishedAt: new Date() },
+    });
+  }
+
+  /** The People tab: the search state and the people for this job, best first. */
+  async forJob(userId: number, jobId: string, now = new Date()): Promise<JobPeopleModel> {
+    await this.people.assertEnabled(userId);
+    await this.listedJob(userId, jobId);
+    const [search, links] = await Promise.all([
+      this.prisma.peopleSearch.findUnique({
+        where: { userId_jobId: { userId, jobId } },
+        select: { status: true, error: true, finishedAt: true },
+      }),
+      this.prisma.contactJob.findMany({
+        where: { userId, jobId },
+        include: CONTACT_INCLUDE,
+      }),
+    ]);
+    const contacts = await this.toModels(userId, links, now);
+    return { jobId, search, contacts: contacts.sort(byBestFirst) };
+  }
+
+  /** Keep, Not relevant, or back to New, for this person on this job. */
+  async setState(userId: number, input: SetContactStateInput): Promise<boolean> {
+    await this.people.assertEnabled(userId);
+    const { count } = await this.prisma.contactJob.updateMany({
+      where: { userId, contactId: input.contactId, jobId: input.jobId },
+      data: { state: input.state },
+    });
+    if (count === 0) {
+      throw apiError(NotFoundException, 'CONTACT_NOT_FOUND', 'This contact is not on this job');
+    }
+    if (input.state === 'KEPT') {
+      // Keeping someone is activity: the 90 days start again.
+      await this.prisma.contact.updateMany({
+        where: { id: input.contactId, userId },
+        data: { lastActivityAt: new Date() },
+      });
+    }
+    return true;
+  }
+
+  /** A person you found yourself. Saved with your link as the proof, and kept. */
+  async add(userId: number, input: AddContactInput): Promise<JobContactModel> {
+    await this.people.assertEnabled(userId);
+    const job = await this.listedJob(userId, input.jobId);
+    const name = input.name.trim().replace(/\s+/g, ' ');
+    const key = nameKey(name);
+    if (key.split(' ').length < 2) {
+      throw apiError(BadRequestException, 'CONTACT_NAME_INVALID', 'Enter a first and last name');
+    }
+    const found: FoundContact = {
+      name,
+      nameKey: key,
+      title: input.title?.trim() || null,
+      email: input.email?.trim().toLowerCase() || null,
+      roleKind: roleKindFromTitle(input.title),
+      source: 'USER_ADDED',
+      url: input.url.trim(),
+      quote: input.note?.trim() || name,
+      // We did not read the page, so the words are not checked.
+      quoteMatched: false,
+      emailState: 'USER_ADDED',
+    };
+    const id = await this.store.save(userId, input.jobId, job.companyId, found);
+    if (id === null) {
+      throw apiError(
+        BadRequestException,
+        'CONTACT_SUPPRESSED',
+        'This person asked not to be contacted. Remove them from your blocked list first.',
+      );
+    }
+    const people = await this.forJob(userId, input.jobId);
+    const added = people.contacts.find((c) => c.id === id);
+    if (!added) throw new Error(`Contact ${id} was saved but is not on job ${input.jobId}`);
+    return added;
+  }
+
+  /** A job on your own list; anyone else's job is "not found", like a wrong id. */
+  private async listedJob(userId: number, jobId: string) {
+    const job = await this.prisma.job.findFirst({
+      where: { id: jobId, ...listedFor(userId) },
+      select: { companyId: true },
+    });
+    if (!job) {
+      throw apiError(NotFoundException, 'JOB_NOT_FOUND', `Job ${jobId} not found`, { id: jobId });
+    }
+    return job;
+  }
+
+  private async toModels(userId: number, links: LinkRow[], now: Date): Promise<JobContactModel[]> {
+    if (links.length === 0) return [];
+    const keys = [...new Set(links.map((l) => l.contact.nameKey))];
+    const jobIds = [...new Set(links.flatMap((l) => l.contact.jobs.map((j) => j.jobId)))];
+    const [sameNames, active] = await Promise.all([
+      this.prisma.contact.groupBy({
+        by: ['nameKey'],
+        where: { userId, nameKey: { in: keys } },
+        _count: { _all: true },
+      }),
+      this.prisma.application.findMany({
+        where: { userId, jobId: { in: jobIds }, status: { in: ACTIVE_APPLICATION } },
+        select: { jobId: true },
+      }),
+    ]);
+    const namesCount = new Map(sameNames.map((row) => [row.nameKey, row._count._all]));
+    const activeJobs = new Set(active.map((a) => a.jobId));
+
+    return links.map(({ contact, roleKind, state }) => {
+      const newest = contact.evidence[0]?.readAt ?? contact.lastActivityAt;
+      const fresh = freshness(newest, now);
+      const held = contact.jobs.some((j) => activeJobs.has(j.jobId));
+      return {
+        id: contact.id,
+        name: contact.name,
+        title: contact.title,
+        email: contact.email,
+        roleKind,
+        state,
+        roleRelevance: IndicatorLevel[roleRelevance(roleKind)],
+        evidenceConfidence: IndicatorLevel[evidenceConfidence(contact.evidence)],
+        freshness: FreshnessLevel[fresh.level],
+        freshnessDays: fresh.days,
+        evidence: contact.evidence,
+        emailChecks: contact.emailChecks,
+        otherJobs: Math.max(0, contact.jobs.length - 1),
+        possiblySame: Math.max(0, (namesCount.get(contact.nameKey) ?? 1) - 1),
+        keptUntil: keptUntil(contact.lastActivityAt, held),
+      };
+    });
+  }
+}
+
+/** Not relevant last; then role relevance, then evidence, then the newest proof. */
+function byBestFirst(a: JobContactModel, b: JobContactModel): number {
+  const hidden = Number(a.state === 'NOT_RELEVANT') - Number(b.state === 'NOT_RELEVANT');
+  if (hidden !== 0) return hidden;
+  const role = roleRank(b.roleKind) - roleRank(a.roleKind);
+  if (role !== 0) return role;
+  const evidence = LEVEL_ORDER[b.evidenceConfidence] - LEVEL_ORDER[a.evidenceConfidence];
+  if (evidence !== 0) return evidence;
+  return a.freshnessDays - b.freshnessDays;
+}

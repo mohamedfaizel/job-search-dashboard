@@ -121,6 +121,9 @@ export const API_ERROR_CODES = [
   'TOO_MANY_PAGES',
   'NOT_ADDED_BY_HAND',
   'PEOPLE_DISABLED',
+  'CONTACT_NOT_FOUND',
+  'CONTACT_NAME_INVALID',
+  'CONTACT_SUPPRESSED',
 ] as const;
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];

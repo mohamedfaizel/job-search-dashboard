@@ -119,7 +119,10 @@
     "NO_JOB_FOUND": "Auf dieser Seite wurde keine Stellenanzeige gefunden.",
     "TOO_MANY_PAGES": "Zu viele Links in dieser Stunde. Versuch es später noch einmal.",
     "NOT_ADDED_BY_HAND": "Nur Jobs, die du selbst hinzugefügt hast, lassen sich rückgängig machen.",
-    "PEOPLE_DISABLED": "Personen-Suche ist für dein Konto noch nicht eingeschaltet."
+    "PEOPLE_DISABLED": "Personen-Suche ist für dein Konto noch nicht eingeschaltet.",
+    "CONTACT_NOT_FOUND": "Diese Person gehört nicht zu diesem Job.",
+    "CONTACT_NAME_INVALID": "Gib Vor- und Nachnamen ein.",
+    "CONTACT_SUPPRESSED": "Diese Person möchte nicht kontaktiert werden. Entferne sie zuerst aus deiner Sperrliste."
   },
   "Account": {
     "title": "Konto",

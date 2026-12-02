@@ -1,16 +1,60 @@
-import { Query, Resolver } from '@nestjs/graphql';
+import { Args, ID, Mutation, Query, Resolver } from '@nestjs/graphql';
 import type { SessionUser } from '../auth/auth.decorators';
 import { CurrentUser } from '../auth/auth.decorators';
+import { PeopleSearchService } from './people-search.service';
+import {
+  AddContactInput,
+  JobContactModel,
+  JobPeopleModel,
+  SetContactStateInput,
+} from './people.model';
 import { PeopleService } from './people.service';
 
 @Resolver()
 export class PeopleResolver {
-  constructor(private readonly people: PeopleService) {}
+  constructor(
+    private readonly people: PeopleService,
+    private readonly search: PeopleSearchService,
+  ) {}
 
   @Query(() => Boolean, {
     description: 'True when People Intelligence is on for you (admins first, then everyone)',
   })
   peopleEnabled(@CurrentUser() user: SessionUser): Promise<boolean> {
     return this.people.enabledFor(user.id);
+  }
+
+  @Query(() => JobPeopleModel, { description: 'The People tab of one of your jobs' })
+  jobPeople(
+    @CurrentUser() user: SessionUser,
+    @Args('jobId', { type: () => ID }) jobId: string,
+  ): Promise<JobPeopleModel> {
+    return this.search.forJob(user.id, jobId);
+  }
+
+  @Mutation(() => JobPeopleModel, {
+    description: 'Looks for the people behind this job in the background; poll jobPeople',
+  })
+  findPeople(
+    @CurrentUser() user: SessionUser,
+    @Args('jobId', { type: () => ID }) jobId: string,
+  ): Promise<JobPeopleModel> {
+    return this.search.find(user.id, jobId);
+  }
+
+  @Mutation(() => Boolean, { description: 'Keep, Not relevant, or New for a person on a job' })
+  setContactState(
+    @CurrentUser() user: SessionUser,
+    @Args('input') input: SetContactStateInput,
+  ): Promise<boolean> {
+    return this.search.setState(user.id, input);
+  }
+
+  @Mutation(() => JobContactModel, { description: 'Adds a person you found, with the link' })
+  addContact(
+    @CurrentUser() user: SessionUser,
+    @Args('input') input: AddContactInput,
+  ): Promise<JobContactModel> {
+    return this.search.add(user.id, input);
   }
 }
