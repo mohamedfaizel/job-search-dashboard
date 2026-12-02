@@ -119,8 +119,8 @@ export class LivenessService {
   @Cron('0 3 * * *')
   async nightly(): Promise<void> {
     if (!(await this.settings.stillOpenOn())) return;
-    await this.locks.runExclusive('still-open-check', async () => {
-      const counts = await this.checkDue(new Date());
+    await this.locks.runExclusive('still-open-check', async (signal) => {
+      const counts = await this.checkDue(new Date(), this.nightlyLimit, 500, signal);
       this.logger.log(
         `Still-open check: ${counts.checked} jobs, ${counts.closed} expired, ${counts.unknown} unclear`,
       );
@@ -135,6 +135,8 @@ export class LivenessService {
     now: Date,
     limit = this.nightlyLimit,
     pauseMs = 500,
+    /** Aborted when the cron lock was lost: stop after the jobs being checked now. */
+    signal?: AbortSignal,
   ): Promise<{ checked: number; closed: number; unknown: number }> {
     const base = {
       url: { not: null },
@@ -167,7 +169,7 @@ export class LivenessService {
     const ids = [...wanted, ...rest].map((job) => job.id);
 
     const counts = { checked: 0, closed: 0, unknown: 0 };
-    for (let i = 0; i < ids.length; i += PARALLEL) {
+    for (let i = 0; i < ids.length && !signal?.aborted; i += PARALLEL) {
       const verdicts = await Promise.all(
         ids.slice(i, i + PARALLEL).map((id) => this.check(id, now)),
       );

@@ -318,4 +318,80 @@ describe('matching your resume against a job', () => {
       error: expect.stringMatching(/restarted/),
     });
   });
+
+  describe('how a failed match ends', () => {
+    const bgJob = () => t.prisma.backgroundJob.findFirstOrThrow({ where: { kind: 'job-match' } });
+    const busyOnce = () => {
+      let calls = 0;
+      server.use(
+        http.post(`${RM_URL}/api/v1/resumes/improve/preview`, async ({ request }) => {
+          calls += 1;
+          rm.previews.push((await request.json()) as (typeof rm.previews)[number]);
+          if (calls === 1) return HttpResponse.json({ detail: 'busy' }, { status: 503 });
+          return HttpResponse.json({
+            request_id: 'r',
+            data: { refinement_stats: null, ats_score: ATS, warnings: [] },
+          });
+        }),
+      );
+    };
+
+    it('does not retry a failure that would fail again or pay twice', async () => {
+      await sendResume();
+      server.use(
+        http.post(`${RM_URL}/api/v1/resumes/improve/preview`, () =>
+          HttpResponse.json({ detail: 'Resume tailoring timed out after 240s.' }, { status: 504 }),
+        ),
+      );
+      await match();
+      expect(await finished()).toMatchObject({ status: 'FAILED' });
+      await t.app.get(JobRunnerService).drain();
+      expect(await bgJob()).toMatchObject({
+        status: 'DEAD',
+        attempts: 1,
+        lastError: expect.stringContaining('504') as unknown,
+      });
+    });
+
+    it('tries once more when Resume-Matcher was busy, and the row waits meanwhile', async () => {
+      await sendResume();
+      busyOnce();
+      await match();
+      await t.app.get(JobRunnerService).drain();
+      const waiting = await bgJob();
+      expect(waiting).toMatchObject({ status: 'QUEUED', attempts: 1 });
+      expect((await t.asUser<{ jobMatch: JobMatch }>(GET, { jobId })).data!.jobMatch.status).toBe(
+        'PENDING',
+      );
+
+      await t.prisma.backgroundJob.update({
+        where: { id: waiting.id },
+        data: { runAt: new Date() },
+      });
+      await t.app.get(JobRunnerService).drain();
+      expect(await finished()).toMatchObject({ status: 'READY', score: 72.5 });
+      expect(await bgJob()).toMatchObject({ status: 'DONE', attempts: 2 });
+      expect(rm.previews).toHaveLength(2);
+    });
+
+    it('saves the failure on its last try, even when it could pass later', async () => {
+      await sendResume();
+      server.use(
+        http.post(`${RM_URL}/api/v1/resumes/improve/preview`, () =>
+          HttpResponse.json({ detail: 'busy' }, { status: 503 }),
+        ),
+      );
+      await match();
+      await t.app.get(JobRunnerService).drain();
+      const waiting = await bgJob();
+      await t.prisma.backgroundJob.update({
+        where: { id: waiting.id },
+        data: { runAt: new Date() },
+      });
+      await t.app.get(JobRunnerService).drain();
+
+      expect(await finished()).toMatchObject({ status: 'FAILED', error: 'busy' });
+      expect(await bgJob()).toMatchObject({ status: 'DEAD', attempts: 2 });
+    });
+  });
 });

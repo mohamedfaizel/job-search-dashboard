@@ -1,9 +1,10 @@
 import type { ConfigService } from '@nestjs/config';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BackgroundJob } from '../src/generated/prisma/client';
 import { JobRunnerService } from '../src/outbox/job-runner.service';
 import { OutboxService } from '../src/outbox/outbox.service';
-import type { JobHandler } from '../src/outbox/outbox.types';
+import type { JobContext, JobHandler, JobResult } from '../src/outbox/outbox.types';
+import { PermanentJobError } from '../src/outbox/outbox.types';
 import type { TestApp } from './helpers';
 import { createTestApp, resetDatabase, seedTestUsers } from './helpers';
 
@@ -258,5 +259,169 @@ describe('background job outbox', () => {
     await a.drain();
     await a.sweep(new Date(Date.now() + 8 * 24 * 60 * 60 * 1000));
     expect(await t.prisma.backgroundJob.count()).toBe(0);
+  });
+
+  it('never lets an old run of a job change it after the job was claimed again', async () => {
+    // One process: the same worker id claims the job twice (its first run was too slow).
+    const a = runner(t, outbox);
+    const gates: (() => void)[] = [];
+    const contexts: JobContext[] = [];
+    a.register('slow', {
+      run: (_job, ctx) => {
+        contexts.push(ctx);
+        return new Promise<undefined>((resolve) => {
+          gates.push(() => {
+            resolve(undefined);
+          });
+        });
+      },
+    });
+    await outbox.enqueue({ kind: 'slow', userId: 1 });
+    a.nudge();
+    await vi.waitFor(() => {
+      expect(gates).toHaveLength(1);
+    });
+    const [row] = await t.prisma.backgroundJob.findMany();
+    // Its lease runs out; the sweep puts it back and the same process claims it again.
+    await t.prisma.backgroundJob.update({
+      where: { id: row!.id },
+      data: { lockedUntil: new Date(Date.now() - 1_000) },
+    });
+    expect(await a.sweep()).toBe(1);
+    a.nudge();
+    await vi.waitFor(() => {
+      expect(gates).toHaveLength(2);
+    });
+
+    // The old run can't save its checkpoint, and finishing it changes nothing.
+    expect(await contexts[0]!.checkpoint({ done: ['x'] })).toBe(false);
+    expect(contexts[0]!.stillOwned()).toBe(false);
+    gates[0]!();
+    await sleep(100);
+    expect(await job(row!.id)).toMatchObject({ status: 'RUNNING', attempts: 2, checkpoint: null });
+
+    // The new run owns it.
+    expect(await contexts[1]!.checkpoint({ done: ['y'] })).toBe(true);
+    gates[1]!();
+    await a.drain();
+    expect(await job(row!.id)).toMatchObject({ status: 'DONE', checkpoint: { done: ['y'] } });
+  });
+
+  describe('how a run ended', () => {
+    const outcomes: (JobResult | undefined | Error)[] = [];
+    function classifying() {
+      const a = runner(t, outbox);
+      a.register('outcome', {
+        run: () => {
+          const next = outcomes.shift();
+          return next instanceof Error ? Promise.reject(next) : Promise.resolve(next);
+        },
+        onDead: (row) => {
+          dead.push(row.id);
+          return Promise.resolve();
+        },
+      });
+      return a;
+    }
+    async function runOne(...results: (JobResult | undefined | Error)[]) {
+      outcomes.push(...results);
+      const a = classifying();
+      await outbox.enqueue({ kind: 'outcome', userId: 1, maxAttempts: 3 });
+      await a.drain();
+      const [row] = await t.prisma.backgroundJob.findMany();
+      return row!;
+    }
+
+    it('marks a run that succeeded DONE', async () => {
+      expect(await runOne(undefined)).toMatchObject({ status: 'DONE', lastError: null });
+    });
+
+    it('marks a partly failed run DONE with a note, and does not run it again', async () => {
+      const row = await runOne({ status: 'partial', note: '1 of 2 apply kits written' });
+      expect(row).toMatchObject({
+        status: 'DONE',
+        attempts: 1,
+        lastError: '1 of 2 apply kits written',
+      });
+    });
+
+    it('ends a failure the handler recorded at once, without retries or onDead', async () => {
+      const row = await runOne({ status: 'failed', error: 'No apply kit written: NO_KEY' });
+      expect(row).toMatchObject({
+        status: 'DEAD',
+        attempts: 1,
+        lastError: 'No apply kit written: NO_KEY',
+      });
+      expect(row.deadHandledAt).not.toBeNull();
+      expect(dead).toEqual([]);
+    });
+
+    it('ends a permanent error at once and runs onDead', async () => {
+      const row = await runOne(new PermanentJobError('the job was deleted'));
+      expect(row).toMatchObject({ status: 'DEAD', attempts: 1, lastError: 'the job was deleted' });
+      expect(dead).toEqual([row.id]);
+      expect(row.deadHandledAt).not.toBeNull();
+    });
+
+    it('tries a retryable error again later', async () => {
+      const row = await runOne(new Error('database not reachable'));
+      expect(row).toMatchObject({ status: 'QUEUED', attempts: 1 });
+      expect(row.runAt.getTime()).toBeGreaterThan(Date.now());
+      expect(dead).toEqual([]);
+    });
+  });
+
+  describe('onDead after a crash', () => {
+    /** A job given up whose onDead didn't finish: its process stopped in the middle of it. */
+    const half = (kind: string, finishedAt = new Date(Date.now() - 3 * 60 * 1000)) =>
+      t.prisma.backgroundJob.create({
+        data: { kind, userId: 1, status: 'DEAD', attempts: 3, finishedAt },
+      });
+
+    it('runs onDead again later, once, when it did not finish', async () => {
+      const [a, b] = twoWorkers();
+      const row = await half('test');
+
+      // Two processes sweep at the same time: one of them runs it.
+      await Promise.all([a.sweep(), b.sweep()]);
+      expect(dead).toEqual([row.id]);
+      expect((await job(row.id)).deadHandledAt).not.toBeNull();
+
+      await a.sweep(new Date(Date.now() + 10 * 60 * 1000));
+      expect(dead).toEqual([row.id]);
+    });
+
+    it('waits a little before running it again, so a slow onDead can finish', async () => {
+      const [a] = twoWorkers();
+      const row = await half('test', new Date());
+      await a.sweep();
+      expect(dead).toEqual([]);
+      await a.sweep(new Date(Date.now() + 3 * 60 * 1000));
+      expect(dead).toEqual([row.id]);
+    });
+
+    it('tries a failed onDead again, and leaves it to a process that has the handler', async () => {
+      const a = runner(t, outbox);
+      let fails = 1;
+      a.register('flaky', {
+        run: () => Promise.resolve(undefined),
+        onDead: (row) => {
+          if (fails-- > 0) return Promise.reject(new Error('db down'));
+          dead.push(row.id);
+          return Promise.resolve();
+        },
+      });
+      const [other] = twoWorkers();
+      const row = await half('flaky');
+
+      await other.sweep();
+      expect((await job(row.id)).deadHandledAt).toBeNull();
+      await a.sweep();
+      expect(dead).toEqual([]);
+      expect((await job(row.id)).deadHandledAt).toBeNull();
+      await a.sweep(new Date(Date.now() + 3 * 60 * 1000));
+      expect(dead).toEqual([row.id]);
+      expect((await job(row.id)).deadHandledAt).not.toBeNull();
+    });
   });
 });

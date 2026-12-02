@@ -257,16 +257,21 @@ describe('Autopilot', () => {
       lane: 'apply-kits:1',
     });
     await t.app.get(JobRunnerService).drain();
-    expect(writeFor).toHaveBeenCalledWith(1, [
-      {
-        jobId: 'good',
-        title: 'Job good',
-        company: 'Acme',
-        target: 85,
-        searchId: s.id,
-        parts: { resume: true, cover: false, answers: true },
-        masterMin: 92,
-      },
-    ]);
+    expect(writeFor).toHaveBeenCalledWith(
+      1,
+      [
+        {
+          jobId: 'good',
+          title: 'Job good',
+          company: 'Acme',
+          target: 85,
+          searchId: s.id,
+          parts: { resume: true, cover: false, answers: true },
+          masterMin: 92,
+          requestId: expect.any(String),
+        },
+      ],
+      true,
+    );
   });
 });

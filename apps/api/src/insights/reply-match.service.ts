@@ -6,6 +6,7 @@ import type { BackgroundJob } from '../generated/prisma/client';
 import { JobMatchStatus } from '../generated/prisma/enums';
 import { JobRunnerService } from '../outbox/job-runner.service';
 import { OutboxService } from '../outbox/outbox.service';
+import type { JobResult } from '../outbox/outbox.types';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   describeError,
@@ -13,7 +14,13 @@ import {
   ResumeMatcherClient,
 } from '../resume-matcher/resume-matcher.client';
 import { RmAiQueue } from '../resume-matcher/rm-ai-queue';
-import { orphanRows, queueRmRun, rmPayload, rmRunActive } from '../resume-matcher/rm-background';
+import {
+  orphanRows,
+  queueRmRun,
+  rmFailure,
+  rmPayload,
+  rmRunActive,
+} from '../resume-matcher/rm-background';
 
 export const REPLY_MATCH_JOB = 'reply-match';
 
@@ -120,10 +127,11 @@ export class ReplyMatchService implements OnModuleInit, OnApplicationBootstrap {
   }
 
   /**
-   * The background job. Never throws: every outcome, good or bad, ends up on the row. Safe to
-   * repeat: a second run scores again, and only saves while the row is still this check.
+   * The background job. Every final outcome, good or bad, ends up on the row; only a transient
+   * failure is thrown, to be tried once more (see rmFailure). Safe to repeat: a second run scores
+   * again, and only saves while the row is still this check.
    */
-  private async run(bgJob: BackgroundJob): Promise<void> {
+  private async run(bgJob: BackgroundJob): Promise<JobResult | undefined> {
     const userId = bgJob.userId ?? 0;
     const payload = rmPayload(bgJob);
     const { jobId } = payload;
@@ -161,14 +169,17 @@ export class ReplyMatchService implements OnModuleInit, OnApplicationBootstrap {
         aiMissing: ats.missing_keywords,
         aiTips: ats.recommendations,
       });
+      return undefined;
     } catch (error) {
       this.logger.warn(`Reply match ${userId}:${jobId} failed: ${describeError(error)}`);
-      await this.save(userId, jobId, startedAt, {
-        aiStatus: JobMatchStatus.FAILED,
-        aiError: describeRunError(error),
-      }).catch((e: unknown) => {
-        this.logger.warn(`Could not save reply match ${userId}:${jobId}: ${describeError(e)}`);
-      });
+      return await rmFailure(bgJob, error, () =>
+        this.save(userId, jobId, startedAt, {
+          aiStatus: JobMatchStatus.FAILED,
+          aiError: describeRunError(error),
+        }).catch((e: unknown) => {
+          this.logger.warn(`Could not save reply match ${userId}:${jobId}: ${describeError(e)}`);
+        }),
+      );
     } finally {
       if (temp.rmResumeId) {
         await this.client.deleteResume(temp.rmResumeId).catch((e: unknown) => {

@@ -187,7 +187,9 @@ export class NotificationsService {
 
   /**
    * Reminds you in the bell of each interview within the next day, once per date you set.
-   * Returns how many reminders it made.
+   * Returns how many reminders it made. The reminder and its "reminded" mark are saved together,
+   * and only while the interview is still unreminded at the time that was read: so a crash, or a
+   * second copy of this run, never adds the same reminder twice.
    */
   async interviewReminders(now = new Date()): Promise<number> {
     const due = await this.prisma.application.findMany({
@@ -210,7 +212,7 @@ export class NotificationsService {
           where: { userId_jobId: { userId: row.userId, jobId: row.jobId } },
           select: { score: true },
         });
-        await this.add(row.userId, 'INTERVIEW_SOON', {
+        const data: NotificationData = {
           searchName: '',
           count: 1,
           fitMin: 0,
@@ -223,11 +225,26 @@ export class NotificationsService {
             },
           ],
           at: row.interviewAt.toISOString(),
+        };
+        const interviewAt = row.interviewAt;
+        const reminded = await this.prisma.$transaction(async (tx) => {
+          const { count } = await tx.application.updateMany({
+            where: { userId: row.userId, jobId: row.jobId, interviewAt, interviewRemindedAt: null },
+            data: { interviewRemindedAt: now },
+          });
+          // Someone else reminded it, or the date changed, since it was read.
+          if (count === 0) return false;
+          await tx.notification.create({
+            data: {
+              userId: row.userId,
+              kind: 'INTERVIEW_SOON',
+              data: data as unknown as Prisma.InputJsonValue,
+            },
+          });
+          return true;
         });
-        await this.prisma.application.update({
-          where: { userId_jobId: { userId: row.userId, jobId: row.jobId } },
-          data: { interviewRemindedAt: now },
-        });
+        if (!reminded) continue;
+        await this.trim(row.userId);
         made += 1;
       } catch (error) {
         this.logger.warn(
@@ -249,16 +266,36 @@ export class NotificationsService {
     await this.locks.runExclusive('interview-reminders', () => this.interviewReminders());
   }
 
-  /** Adds one notification to a user's bell list (the Key pool uses it too). */
-  push(userId: number, kind: string, data: NotificationData): Promise<void> {
-    return this.add(userId, kind, data);
+  /**
+   * Adds one notification to a user's bell list (the Key pool uses it too). With a `dedupeKey`
+   * it is added only once, however often this is called (a background job run again).
+   */
+  push(userId: number, kind: string, data: NotificationData, dedupeKey?: string): Promise<void> {
+    return this.add(userId, kind, data, dedupeKey);
   }
 
-  private async add(userId: number, kind: string, data: NotificationData): Promise<void> {
-    await this.prisma.notification.create({
-      data: { userId, kind, data: data as unknown as Prisma.InputJsonValue },
+  private async add(
+    userId: number,
+    kind: string,
+    data: NotificationData,
+    dedupeKey?: string,
+  ): Promise<void> {
+    const { count } = await this.prisma.notification.createMany({
+      data: [
+        {
+          userId,
+          kind,
+          data: data as unknown as Prisma.InputJsonValue,
+          dedupeKey: dedupeKey ?? null,
+        },
+      ],
+      skipDuplicates: true,
     });
-    // Keep the list short: drop what falls off the end of the bell list.
+    if (count > 0) await this.trim(userId);
+  }
+
+  /** Keeps the list short: drops what falls off the end of the bell list. */
+  private async trim(userId: number): Promise<void> {
     const old = await this.prisma.notification.findMany({
       where: { userId },
       orderBy: { createdAt: 'desc' },
