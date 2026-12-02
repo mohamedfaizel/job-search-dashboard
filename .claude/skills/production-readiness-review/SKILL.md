@@ -27,8 +27,11 @@ Go through every point and report **pass** or **fix** with the file and line.
 
 ## Cost
 
-- Paid calls use the user's own key, are off by default, have a daily cap, and a retry never
-  pays twice.
+- Paid calls use the user's own key, are off by default, and have a daily cap.
+- Duplicate spending is kept small: a checkpoint after each paid call, and the provider's
+  idempotency key where it supports one. Checkpoints alone are not a guarantee: a crash after
+  the provider charged but before the checkpoint is saved can repeat the call. The PR says
+  whether that window remains for each provider.
 - The feature works without an AI key.
 
 ## Privacy

@@ -25,8 +25,11 @@ Answer each with **pass**, **change** (say what) or **question** (for the owner)
    handler registered with `JobRunnerService.register`. No in-memory queues, Maps or `running`
    flags. Crons that must run once use `CronLockService`.
 3. **At least once.** Every handler is safe to run twice: unique indexes, upserts, or
-   `checkpoint`. Paid calls are checkpointed so a retry never pays twice. Never claim
-   at-most-once delivery.
+   `checkpoint`. Never claim at-most-once delivery. For paid calls, a checkpoint after each call
+   reduces duplicate spending but cannot remove it: if the worker crashes after the provider
+   charged and before the checkpoint is saved, the retry calls again. Send the provider's
+   idempotency key where it supports one (for example derived from the job id and step), and
+   otherwise accept and document that a small duplicate-charge window remains.
 4. **Failures.** Known failures (missing key, refused key, plan used up) return a `JobResult`
    (`failed` or `partial`) or throw `PermanentJobError`. `onDead` is safe to repeat.
 5. **Secrets.** Payloads hold ids only. Keys are read from `ApiKey` when the handler runs. Nothing
