@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import type { OnModuleInit } from '@nestjs/common';
 import { Injectable, Logger } from '@nestjs/common';
 import {
@@ -19,7 +20,7 @@ import { ALL_KIT_PARTS, type KitParts } from '../insights/prompt';
 import { NotificationsService, TOP_JOBS } from '../notifications/notifications.service';
 import { JobRunnerService } from '../outbox/job-runner.service';
 import { OutboxService } from '../outbox/outbox.service';
-import type { JobContext } from '../outbox/outbox.types';
+import type { JobContext, JobResult } from '../outbox/outbox.types';
 import { PrismaService } from '../prisma/prisma.service';
 import { buildImprovePrompt, honestMissing, MAX_IMPROVE_ROUNDS } from './improve';
 
@@ -70,6 +71,26 @@ export interface KitJob {
    * isn't a reply yet). Without it, a job with a kit is skipped.
    */
   overwrite?: boolean;
+  /**
+   * Set when it is queued: one per request, so asking again for a job (a new "Write all")
+   * writes it again, while a retry of the same request skips it once written.
+   */
+  requestId?: string;
+}
+
+/**
+ * Saved on the background job after each kit, and kept across its attempts: the kits this job
+ * has written (by requestId), and the one it was writing, with when it started. A retry after a
+ * crash skips both (the second only if its kit was saved after it started), so it never pays the
+ * AI twice for a kit it already wrote.
+ */
+interface KitCheckpoint {
+  done: string[];
+  current: { id: string; at: string } | null;
+}
+
+function kitKey(job: KitJob): string {
+  return job.requestId ?? job.jobId;
 }
 
 /** A job's kit prompt, worked out before the run so jobs that share its first part go together. */
@@ -137,6 +158,8 @@ export class NightlyKitsService implements OnModuleInit {
   private readonly pending = new Map<number, KitJob[]>();
   /** Each user's latest run since the server started. */
   private readonly runs = new Map<number, KitRunStatus>();
+  /** What the background job of each user's run has written so far (see KitCheckpoint). */
+  private readonly checkpoints = new Map<number, KitCheckpoint>();
 
   constructor(
     private readonly prisma: PrismaService,
@@ -151,7 +174,8 @@ export class NightlyKitsService implements OnModuleInit {
     this.runner.register(APPLY_KITS_JOB, {
       run: (job, ctx) => this.runJob(job, ctx),
       // Its process stopped twice while writing: say so in the bell instead of trying again.
-      onDead: (job) => this.failed(job.userId ?? 0, 'NONE_WRITTEN'),
+      // Once per job, even when onDead runs again after a crash.
+      onDead: (job) => this.failed(job.userId ?? 0, 'NONE_WRITTEN', 0, `kits-dead:${job.id}`),
     });
   }
 
@@ -162,38 +186,109 @@ export class NightlyKitsService implements OnModuleInit {
    */
   async queue(userId: number, jobs: KitJob[]): Promise<void> {
     if (jobs.length === 0) return;
+    const asked = jobs.map((job) => ({ ...job, requestId: randomUUID() }));
     await this.outbox.enqueueOrMerge(
       { kind: APPLY_KITS_JOB, userId, lane: `${APPLY_KITS_JOB}:${userId}`, maxAttempts: 2 },
       (waiting) => {
         const before = (waiting as { jobs?: KitJob[] } | null)?.jobs ?? [];
-        const added = jobs.filter((job) => !before.some((b) => b.jobId === job.jobId));
-        return { jobs: [...before, ...added] } as unknown as Prisma.InputJsonValue;
+        // A job asked for again is written with the newest request (and its settings).
+        const kept = before.filter((b) => !asked.some((job) => job.jobId === b.jobId));
+        return { jobs: [...kept, ...asked] } as unknown as Prisma.InputJsonValue;
       },
     );
   }
 
   /**
-   * The background job. Safe to repeat: writeFor skips jobs that already have a kit (unless the
-   * Apply queue asked to overwrite them, which writes them again).
+   * The background job. Safe to repeat: writeFor skips jobs that already have a kit, and a retry
+   * also skips the kits this job wrote before it stopped, even those the Apply queue asked to
+   * overwrite (see KitCheckpoint). A failure the user can't fix by waiting (no key, a refused key,
+   * no resume, no kit written) ends the job at once; an unexpected error is tried again.
    */
-  private async runJob(job: BackgroundJob, ctx: JobContext): Promise<void> {
+  private async runJob(job: BackgroundJob, ctx: JobContext): Promise<JobResult | undefined> {
     const userId = job.userId ?? 0;
     const { jobs } = job.payload as unknown as { jobs: KitJob[] };
+    const saved = (job.checkpoint as unknown as KitCheckpoint | null) ?? {
+      done: [],
+      current: null,
+    };
+    const skip = await this.alreadyWritten(userId, jobs, saved);
     this.jobs.set(userId, ctx);
+    this.checkpoints.set(userId, { done: [...saved.done], current: null });
     try {
-      await this.writeFor(userId, jobs);
+      const result = await this.writeFor(
+        userId,
+        jobs.filter((kit) => !skip.has(kitKey(kit))),
+        true,
+      );
+      return this.outcome(userId, result);
     } finally {
       await this.saving.get(userId);
       this.jobs.delete(userId);
+      this.checkpoints.delete(userId);
     }
+  }
+
+  /**
+   * The kits an earlier attempt of this job wrote: the finished ones, and the one it was writing
+   * when it stopped if its kit was saved after that started.
+   */
+  private async alreadyWritten(
+    userId: number,
+    jobs: KitJob[],
+    saved: KitCheckpoint,
+  ): Promise<Set<string>> {
+    const skip = new Set(saved.done);
+    const current = saved.current;
+    const job = current && jobs.find((kit) => kitKey(kit) === current.id);
+    if (current && job) {
+      const kit = await this.prisma.jobResume.findUnique({
+        where: { userId_jobId: { userId, jobId: job.jobId } },
+        select: { updatedAt: true },
+      });
+      if (kit && kit.updatedAt >= new Date(current.at)) skip.add(current.id);
+    }
+    return skip;
+  }
+
+  /**
+   * Saves on the background job that this kit is being written (`written` false) or is written.
+   * Returns false when another process took the job over: this run stops then.
+   */
+  private async mark(userId: number, job: KitJob, written: boolean): Promise<boolean> {
+    const ctx = this.jobs.get(userId);
+    const checkpoint = this.checkpoints.get(userId);
+    if (!ctx || !checkpoint) return true;
+    if (written) {
+      checkpoint.done.push(kitKey(job));
+      checkpoint.current = null;
+    } else {
+      checkpoint.current = { id: kitKey(job), at: new Date().toISOString() };
+    }
+    return ctx.checkpoint(checkpoint as unknown as Prisma.InputJsonValue);
+  }
+
+  /** How the job ended, from what the run wrote and why it stopped (the bell already says it). */
+  private outcome(userId: number, result: KitRunResult | null): JobResult | undefined {
+    const reason = this.runs.get(userId)?.reason ?? null;
+    if (!result || result.written === 0) {
+      return reason ? { status: 'failed', error: `No apply kit written: ${reason}` } : undefined;
+    }
+    if (result.failed === 0 && !reason) return undefined;
+    const tried = result.written + result.failed;
+    const why = reason ? ` (${reason})` : '';
+    return {
+      status: 'partial',
+      note: `${String(result.written)} of ${String(tried)} apply kits written${why}`,
+    };
   }
 
   /**
    * Writes the kits of these jobs (the ones without a kit yet) and tells the user in the bell.
    * When a run is already going for this user, the jobs join it and this returns null at once.
-   * Never throws.
+   * Never throws, unless `rethrow`: the background job passes an unexpected error on, so the
+   * runner tries again (the bell then says it failed only when it gives up).
    */
-  async writeFor(userId: number, jobs: KitJob[]): Promise<KitRunResult | null> {
+  async writeFor(userId: number, jobs: KitJob[], rethrow = false): Promise<KitRunResult | null> {
     const waiting = this.pending.get(userId) ?? [];
     for (const job of jobs) {
       if (!waiting.some((w) => w.jobId === job.jobId)) waiting.push(job);
@@ -221,6 +316,7 @@ export class NightlyKitsService implements OnModuleInit {
     } catch (error) {
       this.logger.warn(`Apply kits for user ${String(userId)} failed: ${getErrorMessage(error)}`);
       this.pending.delete(userId);
+      if (rethrow) throw error;
       // Never silent: the bell and the saved search say it did not work.
       this.track(userId, { reason: 'NONE_WRITTEN' });
       await this.failed(userId, 'NONE_WRITTEN').catch(() => undefined);
@@ -343,6 +439,8 @@ export class NightlyKitsService implements OnModuleInit {
     for (const item of prepared) {
       const { job } = item;
       const goal: Goal = { ...facts, target: job.target };
+      // Another process took this job over (this one was too slow): it writes the rest.
+      if (!(await this.mark(userId, job, false))) break;
       this.track(userId, { jobId: job.jobId });
       try {
         const cache = key.provider === AiProvider.ANTHROPIC && (shared.get(item.fixed) ?? 0) > 1;
@@ -379,6 +477,7 @@ export class NightlyKitsService implements OnModuleInit {
           `Kit for ${String(userId)}:${job.jobId} failed: ${getErrorMessage(error)}`,
         );
       }
+      if (written.at(-1) === job && !(await this.mark(userId, job, true))) break;
     }
 
     this.track(userId, {
@@ -584,14 +683,17 @@ export class NightlyKitsService implements OnModuleInit {
     };
   }
 
-  private async failed(userId: number, reason: string, failed = 0): Promise<void> {
-    await this.notifications.push(userId, KITS_FAILED, {
-      searchName: '',
-      count: 0,
-      fitMin: 0,
-      jobs: [],
-      failed,
-      reason,
-    });
+  private async failed(
+    userId: number,
+    reason: string,
+    failed = 0,
+    dedupeKey?: string,
+  ): Promise<void> {
+    await this.notifications.push(
+      userId,
+      KITS_FAILED,
+      { searchName: '', count: 0, fitMin: 0, jobs: [], failed, reason },
+      dedupeKey,
+    );
   }
 }

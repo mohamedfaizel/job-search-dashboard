@@ -8,7 +8,8 @@ import { BackgroundJobStatus } from '../generated/prisma/enums';
 import { PrismaService } from '../prisma/prisma.service';
 import { errorText, retryDelayMs } from './backoff';
 import { OutboxService } from './outbox.service';
-import type { JobContext, JobHandler } from './outbox.types';
+import type { JobContext, JobHandler, JobResult } from './outbox.types';
+import { PermanentJobError } from './outbox.types';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** Finished jobs are kept this long (to show the last run), given-up ones a bit longer. */
@@ -19,6 +20,8 @@ const SWEEP_EVERY_MS = 15_000;
 /** How long closing the app waits for running jobs before it lets them go. */
 const STOP_WAIT_MS = 30_000;
 const LEASE_LOST = 'The process running it stopped (its lease ran out).';
+/** An onDead that has not finished after this long (its process stopped) is run again. */
+const DEAD_RETRY_MS = 2 * 60 * 1000;
 /** What a job no longer holds once it stops running. */
 const released = { lockedBy: null, lockedUntil: null, runningLane: null } as const;
 
@@ -185,11 +188,25 @@ export class JobRunnerService implements OnApplicationBootstrap, OnModuleDestroy
     return null;
   }
 
+  /**
+   * Who may change a claimed job: this claim only. `attempts` goes up with every claim, so an
+   * old run of this same process (whose lease ran out before the job was claimed again) can't
+   * change the new claim either.
+   */
+  private owner(job: BackgroundJob): Prisma.BackgroundJobWhereInput {
+    return {
+      id: job.id,
+      lockedBy: this.workerId,
+      status: BackgroundJobStatus.RUNNING,
+      attempts: job.attempts,
+    };
+  }
+
   /** Runs one claimed job to its end: DONE, queued again for a retry, or DEAD. */
   private async execute(job: BackgroundJob): Promise<void> {
     const handler = this.handlers.get(job.kind);
     if (!handler) return;
-    const owner = { id: job.id, lockedBy: this.workerId, status: BackgroundJobStatus.RUNNING };
+    const owner = this.owner(job);
     const state = { owned: true };
     const renew = setInterval(() => {
       void this.prisma.backgroundJob
@@ -211,20 +228,20 @@ export class JobRunnerService implements OnApplicationBootstrap, OnModuleDestroy
         if (!state.owned) return;
         await this.prisma.backgroundJob.updateMany({ where: owner, data: { progress } });
       },
+      checkpoint: async (checkpoint: Prisma.InputJsonValue) => {
+        if (!state.owned) return false;
+        const { count } = await this.prisma.backgroundJob.updateMany({
+          where: owner,
+          data: { checkpoint },
+        });
+        if (count === 0) state.owned = false;
+        return count > 0;
+      },
     };
     try {
-      await handler.run(job, ctx);
+      const result = await handler.run(job, ctx);
       clearInterval(renew);
-      await this.prisma.backgroundJob.updateMany({
-        where: owner,
-        data: {
-          status: BackgroundJobStatus.DONE,
-          finishedAt: new Date(),
-          lastError: null,
-          dedupeKey: null,
-          ...released,
-        },
-      });
+      await this.finish(job, result);
     } catch (error) {
       clearInterval(renew);
       this.logger.warn(`Job ${job.id} (${job.kind}) failed: ${errorText(error)}`);
@@ -234,10 +251,31 @@ export class JobRunnerService implements OnApplicationBootstrap, OnModuleDestroy
     }
   }
 
+  /**
+   * Saves how a run that returned ended: DONE (with a note when part of it failed), or DEAD at
+   * once when the handler says trying again won't help. Its onDead doesn't run then: the handler
+   * already showed the failure.
+   */
+  private async finish(job: BackgroundJob, result: JobResult | undefined): Promise<void> {
+    const now = new Date();
+    const failed = result?.status === 'failed';
+    await this.prisma.backgroundJob.updateMany({
+      where: this.owner(job),
+      data: {
+        status: failed ? BackgroundJobStatus.DEAD : BackgroundJobStatus.DONE,
+        finishedAt: now,
+        lastError: result ? errorText(failed ? result.error : result.note) : null,
+        dedupeKey: null,
+        ...released,
+        ...(failed ? { deadHandledAt: now } : {}),
+      },
+    });
+  }
+
   private async failed(job: BackgroundJob, handler: JobHandler, error: unknown): Promise<void> {
     const now = new Date();
-    const owner = { id: job.id, lockedBy: this.workerId, status: BackgroundJobStatus.RUNNING };
-    const dead = job.attempts >= job.maxAttempts;
+    const owner = this.owner(job);
+    const dead = job.attempts >= job.maxAttempts || error instanceof PermanentJobError;
     const { count } = await this.prisma.backgroundJob.updateMany({
       where: owner,
       data: dead
@@ -258,10 +296,40 @@ export class JobRunnerService implements OnApplicationBootstrap, OnModuleDestroy
     if (dead && count > 0) await this.giveUp(job, handler);
   }
 
+  /**
+   * Runs the handler's onDead, then marks it done. When this process stops (or onDead fails)
+   * before that, the sweep runs it again later: so onDead runs at least once.
+   */
   private async giveUp(job: BackgroundJob, handler: JobHandler | undefined): Promise<void> {
-    await handler?.onDead?.(job).catch((error: unknown) => {
+    if (!handler) return;
+    try {
+      await handler.onDead?.(job);
+      await this.prisma.backgroundJob.updateMany({
+        where: { id: job.id, status: BackgroundJobStatus.DEAD, deadHandledAt: null },
+        data: { deadHandledAt: new Date() },
+      });
+    } catch (error) {
       this.logger.warn(`onDead of job ${job.id} (${job.kind}) failed: ${errorText(error)}`);
-    });
+    }
+  }
+
+  /**
+   * DEAD jobs whose onDead didn't finish (its process stopped in the middle) and that this
+   * process can handle. Each is taken by one process: taking it moves finishedAt to now, so
+   * another sweep waits DEAD_RETRY_MS again before it tries.
+   */
+  private async unfinishedDead(now: Date): Promise<BackgroundJob[]> {
+    const kinds = [...this.handlers.keys()];
+    if (kinds.length === 0) return [];
+    return this.prisma.$queryRaw<BackgroundJob[]>`
+      UPDATE "BackgroundJob" SET "finishedAt" = ${now}, "updatedAt" = ${now}
+      WHERE id IN (
+        SELECT id FROM "BackgroundJob"
+        WHERE status = 'DEAD' AND "deadHandledAt" IS NULL AND kind = ANY(${kinds})
+          AND "finishedAt" < ${new Date(now.getTime() - DEAD_RETRY_MS)}
+        FOR UPDATE SKIP LOCKED
+      )
+      RETURNING *`;
   }
 
   /**
@@ -284,6 +352,9 @@ export class JobRunnerService implements OnApplicationBootstrap, OnModuleDestroy
     for (const job of expired) {
       if (job.status === BackgroundJobStatus.DEAD)
         await this.giveUp(job, this.handlers.get(job.kind));
+    }
+    for (const job of await this.unfinishedDead(now)) {
+      await this.giveUp(job, this.handlers.get(job.kind));
     }
     await this.prisma.backgroundJob.deleteMany({
       where: {
@@ -311,7 +382,12 @@ export class JobRunnerService implements OnApplicationBootstrap, OnModuleDestroy
         if (!job) break;
         this.start(job);
       }
-      if (this.inFlight.size === 0) return;
+      if (this.inFlight.size === 0) {
+        // A poll may be claiming a job right now (its claim hides the job from ours).
+        if (!this.polling) return;
+        await new Promise((resolve) => setTimeout(resolve, 10));
+        continue;
+      }
       await Promise.race([...this.inFlight]);
     }
     throw new Error('Background jobs did not finish in time');

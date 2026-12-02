@@ -50,6 +50,8 @@ describe('apply kits', () => {
   let t: TestApp;
   let kits: NightlyKitsService;
   let status = 200;
+  /** Status codes the fake AI answers with, one per call, before `status`. */
+  const statuses: number[] = [];
   const asked: string[] = [];
   /** Replies the fake AI gives, in order; REPLY when it runs out. */
   const replies: string[] = [];
@@ -66,6 +68,7 @@ describe('apply kits', () => {
   });
   beforeEach(async () => {
     status = 200;
+    statuses.length = 0;
     asked.length = 0;
     replies.length = 0;
     usage.length = 0;
@@ -78,13 +81,14 @@ describe('apply kits', () => {
         return Promise.resolve(Response.json({ data: [{ id: 'claude-sonnet-5-5' }] }));
       }
       asked.push(typeof init?.body === 'string' ? init.body : '');
+      const code = statuses.shift() ?? status;
       return Promise.resolve(
-        status === 200
+        code === 200
           ? Response.json({
               content: [{ type: 'text', text: replies.shift() ?? REPLY }],
               usage: usage.shift() ?? USAGE,
             })
-          : new Response(null, { status }),
+          : new Response(null, { status: code }),
       );
     });
   });
@@ -539,6 +543,164 @@ describe('apply kits', () => {
         });
       });
       expect(asked).toHaveLength(0);
+    });
+  });
+
+  describe('after a crash', () => {
+    type Mark = (userId: number, job: KitJob, written: boolean) => Promise<boolean>;
+    const runner = () => t.app.get(JobRunnerService);
+    const bgJob = () => t.prisma.backgroundJob.findFirstOrThrow({ where: { kind: 'apply-kits' } });
+    /** "Write all": both jobs already have a kit, and are written again. */
+    const writeAll = async () => {
+      await setUp();
+      await saveAiKey(t.gql);
+      for (const jobId of ['a', 'b']) {
+        await t.prisma.jobResume.create({
+          data: { userId: 1, jobId, text: 'Old resume', updatedAt: new Date(Date.now() - 60_000) },
+        });
+      }
+      return jobs().map((job) => ({ ...job, overwrite: true }));
+    };
+    /**
+     * Stops "the process" the n-th time the run records a kit as started (`written` false) or
+     * written: the error ends the attempt like a crash would, and the runner tries again.
+     */
+    function crashAt(n: number, written: boolean) {
+      const target = kits as unknown as { mark: Mark };
+      const real = target.mark.bind(kits);
+      let seen = 0;
+      return vi.spyOn(target, 'mark').mockImplementation(async (userId, job, done) => {
+        if (done === written) seen += 1;
+        if (seen === n && done === written) {
+          seen += 1;
+          // Crashing after the record was saved: the retry sees it.
+          if (!written) await real(userId, job, done);
+          throw new Error('the process stopped');
+        }
+        return real(userId, job, done);
+      });
+    }
+    /** The retry waits a little (backoff): run it now. */
+    const retryNow = async () => {
+      const row = await bgJob();
+      expect(row).toMatchObject({ status: 'QUEUED', attempts: 1 });
+      await t.prisma.backgroundJob.update({ where: { id: row.id }, data: { runAt: new Date() } });
+      await runner().drain();
+      return bgJob();
+    };
+    const kitText = async (jobId: string) =>
+      (
+        await t.prisma.jobResume.findUniqueOrThrow({
+          where: { userId_jobId: { userId: 1, jobId } },
+        })
+      ).text;
+
+    it('does not write a kit again that was written before the crash', async () => {
+      const wanted = await writeAll();
+      crashAt(2, false); // before the second kit starts
+      await kits.queue(1, wanted);
+      await runner().drain();
+      expect(asked).toHaveLength(1);
+
+      expect(await retryNow()).toMatchObject({ status: 'DONE', attempts: 2 });
+      // One AI call per kit, over both attempts.
+      expect(asked).toHaveLength(2);
+      expect(await kitText('a')).toContain('Data Engineer');
+      expect(await kitText('b')).toContain('Data Engineer');
+    });
+
+    it('does not write it again when the crash came after saving it, before marking it done', async () => {
+      const wanted = await writeAll();
+      crashAt(1, true); // the first kit is saved, its "done" mark is not
+      await kits.queue(1, wanted);
+      await runner().drain();
+      expect(asked).toHaveLength(1);
+
+      expect(await retryNow()).toMatchObject({ status: 'DONE', attempts: 2 });
+      expect(asked).toHaveLength(2);
+    });
+
+    it('writes a kit again when the crash came before it was saved', async () => {
+      const wanted = await writeAll();
+      crashAt(1, false); // marked as started, then the process stopped before the AI answered
+      await kits.queue(1, wanted);
+      await runner().drain();
+      expect(asked).toHaveLength(0);
+      expect((await bgJob()).checkpoint).toMatchObject({
+        done: [],
+        current: { id: expect.any(String) },
+      });
+
+      expect(await retryNow()).toMatchObject({ status: 'DONE', attempts: 2 });
+      expect(asked).toHaveLength(2);
+      expect(await kitText('a')).not.toBe('Old resume');
+    });
+
+    it('still writes again what you ask for again', async () => {
+      const wanted = await writeAll();
+      const crash = crashAt(2, false);
+      await kits.queue(1, wanted);
+      await runner().drain();
+      expect(asked).toHaveLength(1);
+      // You press "Write all" again while the retry waits: kit a is written again too.
+      await kits.queue(1, wanted.slice(0, 1));
+      expect(await retryNow()).toMatchObject({ status: 'DONE', attempts: 2 });
+      expect(asked).toHaveLength(3);
+
+      // And once more, after it finished: a new job writes both again.
+      crash.mockRestore();
+      await kits.queue(1, wanted);
+      await runner().drain();
+      expect(asked).toHaveLength(5);
+    });
+  });
+
+  describe('how a background run ends', () => {
+    const runner = () => t.app.get(JobRunnerService);
+    const bgJob = () => t.prisma.backgroundJob.findFirstOrThrow({ where: { kind: 'apply-kits' } });
+    const failedNotes = async () =>
+      (await t.gql<Bell>(BELL)).data!.notifications.items.filter((n) => n.kind === 'KITS_FAILED');
+
+    it('ends at once, without retries, when your key is refused', async () => {
+      await setUp();
+      await saveAiKey(t.gql);
+      status = 401;
+      await kits.queue(1, jobs());
+      await runner().drain();
+
+      expect(await bgJob()).toMatchObject({
+        status: 'DEAD',
+        attempts: 1,
+        lastError: 'No apply kit written: KEY_REFUSED',
+      });
+      expect(asked).toHaveLength(1);
+      expect(await failedNotes()).toHaveLength(1);
+    });
+
+    it('ends DONE with a note when some kits failed', async () => {
+      await setUp();
+      await saveAiKey(t.gql);
+      statuses.push(200, 500);
+      await kits.queue(1, jobs());
+      await runner().drain();
+
+      expect(await bgJob()).toMatchObject({
+        status: 'DONE',
+        attempts: 1,
+        lastError: '1 of 2 apply kits written',
+      });
+    });
+
+    it('says once in the bell that kits failed, even when onDead runs twice', async () => {
+      const row = await t.prisma.backgroundJob.create({
+        data: { kind: 'apply-kits', userId: 1, status: 'DEAD', attempts: 2, maxAttempts: 2 },
+      });
+      const handlers = (
+        runner() as unknown as { handlers: Map<string, { onDead: (j: unknown) => Promise<void> }> }
+      ).handlers;
+      await handlers.get('apply-kits')!.onDead(row);
+      await handlers.get('apply-kits')!.onDead(row);
+      expect(await failedNotes()).toHaveLength(1);
     });
   });
 });

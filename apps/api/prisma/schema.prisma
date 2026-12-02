@@ -968,6 +968,9 @@ model Notification {
   data      Json      @default("{}")
   /// When you opened the bell list after it came. Null = unread.
   readAt    DateTime?
+  /// Set when the same notification could be made twice (a background job run again after a
+  /// crash): the second one is not added.
+  dedupeKey String?   @unique
   createdAt DateTime  @default(now())
 
   @@index([userId, createdAt])
@@ -1132,33 +1135,39 @@ enum BackgroundJobStatus {
 /// row whose lease ran out is queued again or given up. Work can run more than once (at least
 /// once), so every handler must be safe to repeat. See outbox/job-runner.service.ts.
 model BackgroundJob {
-  id          Int                 @id @default(autoincrement())
+  id            Int                 @id @default(autoincrement())
   /// Which handler runs it, e.g. "apply-kits" or "job-match".
-  kind        String
-  user        User?               @relation(fields: [userId], references: [id], onDelete: Cascade)
-  userId      Int?
+  kind          String
+  user          User?               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId        Int?
   /// The handler's input. Never a secret: handlers read keys when they run.
-  payload     Json                @default("{}")
-  status      BackgroundJobStatus @default(QUEUED)
-  runAt       DateTime            @default(now())
-  attempts    Int                 @default(0)
-  maxAttempts Int                 @default(3)
+  payload       Json                @default("{}")
+  status        BackgroundJobStatus @default(QUEUED)
+  runAt         DateTime            @default(now())
+  attempts      Int                 @default(0)
+  maxAttempts   Int                 @default(3)
   /// Jobs with the same lane run one at a time, everywhere (e.g. one Resume-Matcher run).
-  lane        String?
+  lane          String?
   /// Set to `lane` while RUNNING, null otherwise. Unique: a second claim of a busy lane fails.
-  runningLane String?             @unique
+  runningLane   String?             @unique
   /// At most one QUEUED or RUNNING job per key; cleared when it ends, so it can run again later.
-  dedupeKey   String?             @unique
+  dedupeKey     String?             @unique
   /// The process holding it, and until when, while RUNNING.
-  lockedBy    String?
-  lockedUntil DateTime?
-  lastError   String?
+  lockedBy      String?
+  lockedUntil   DateTime?
+  lastError     String?
   /// How far it got, for the page that shows it (e.g. "kit 3 of 5").
-  progress    Json?
-  startedAt   DateTime?
-  finishedAt  DateTime?
-  createdAt   DateTime            @default(now())
-  updatedAt   DateTime            @updatedAt
+  progress      Json?
+  /// What is already done, kept across attempts, so a retry after a crash skips it (e.g. the
+  /// apply kits already written). Only the handler reads it.
+  checkpoint    Json?
+  startedAt     DateTime?
+  finishedAt    DateTime?
+  /// When the handler's onDead finished for a DEAD job. Null while it still has to run (a crash
+  /// in the middle of it): a later sweep runs it again, so it runs at least once.
+  deadHandledAt DateTime?
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
 
   @@index([status, runAt])
   @@index([status, lockedUntil])

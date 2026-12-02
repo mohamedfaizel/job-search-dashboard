@@ -4,11 +4,12 @@ import type { BackgroundJob, JobMatch } from '../generated/prisma/client';
 import { JobMatchStatus } from '../generated/prisma/enums';
 import { JobRunnerService } from '../outbox/job-runner.service';
 import { OutboxService } from '../outbox/outbox.service';
+import type { JobResult } from '../outbox/outbox.types';
 import { PrismaService } from '../prisma/prisma.service';
 import { describeError, describeRunError, ResumeMatcherClient } from './resume-matcher.client';
 import type { JobMatchModel } from './resume-matcher.model';
 import { RmAiQueue } from './rm-ai-queue';
-import { orphanRows, queueRmRun, rmPayload, rmRunActive } from './rm-background';
+import { orphanRows, queueRmRun, rmFailure, rmPayload, rmRunActive } from './rm-background';
 import { loadRmJobInput, withRmJob } from './rm-job';
 
 export const JOB_MATCH_JOB = 'job-match';
@@ -123,10 +124,11 @@ export class JobMatchService implements OnModuleInit, OnApplicationBootstrap {
   }
 
   /**
-   * The background job. Never throws: every outcome, good or bad, ends up on the row. Safe to
-   * repeat: a second run scores again and saves the same kind of result.
+   * The background job. Every final outcome, good or bad, ends up on the row; only a transient
+   * failure is thrown, to be tried once more (see rmFailure). Safe to repeat: a second run scores
+   * again and saves the same kind of result.
    */
-  private async run(job: BackgroundJob): Promise<void> {
+  private async run(job: BackgroundJob): Promise<JobResult | undefined> {
     const userId = job.userId ?? 0;
     const { jobId, rmJobId } = rmPayload(job);
     // Reusing Resume-Matcher's copy of the job saves extracting its keywords again.
@@ -157,16 +159,19 @@ export class JobMatchService implements OnModuleInit, OnApplicationBootstrap {
         injectableKeywords: ats.injectable_keywords,
         recommendations: ats.recommendations,
       });
+      return undefined;
     } catch (error) {
       this.logger.warn(`Match ${userId}:${jobId} failed: ${describeError(error)}`);
-      await this.save(userId, jobId, {
-        status: JobMatchStatus.FAILED,
-        rmJobId: ref.rmJobId,
-        error: describeRunError(error),
-      }).catch((e: unknown) => {
-        // The job or user was deleted meanwhile; there is nothing left to update.
-        this.logger.warn(`Could not save match ${userId}:${jobId}: ${describeError(e)}`);
-      });
+      return rmFailure(job, error, () =>
+        this.save(userId, jobId, {
+          status: JobMatchStatus.FAILED,
+          rmJobId: ref.rmJobId,
+          error: describeRunError(error),
+        }).catch((e: unknown) => {
+          // The job or user was deleted meanwhile; there is nothing left to update.
+          this.logger.warn(`Could not save match ${userId}:${jobId}: ${describeError(e)}`);
+        }),
+      );
     }
   }
 

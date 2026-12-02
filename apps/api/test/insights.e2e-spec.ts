@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import request from 'supertest';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { matchScore } from '../src/insights/score';
 import { NotificationsService } from '../src/notifications/notifications.service';
 import type { TestApp } from './helpers';
@@ -1095,6 +1095,55 @@ Why Acme: I like your product.
           })
         ).status,
       ).toBe('INTERVIEWING');
+    });
+
+    it('reminds you once when two runs overlap, and not at all for a half-saved reminder', async () => {
+      const job = await backendJob();
+      const now = new Date('2026-11-10T09:00:00.000Z');
+      await t.prisma.application.create({
+        data: {
+          userId: 2,
+          jobId: job.id,
+          status: 'INTERVIEWING',
+          interviewAt: new Date('2026-11-11T08:00:00.000Z'),
+        },
+      });
+      const notifications = t.app.get(NotificationsService);
+      const reminders = () => t.prisma.notification.count({ where: { kind: 'INTERVIEW_SOON' } });
+
+      // The process stops after the reminder is written but before it is marked: both are undone.
+      const real = t.prisma.$transaction.bind(t.prisma);
+      const crash = vi.spyOn(t.prisma, '$transaction').mockImplementationOnce(((
+        fn: (tx: unknown) => Promise<unknown>,
+      ) =>
+        real(async (tx) => {
+          const broken = new Proxy(tx, {
+            get: (target, key) =>
+              key === 'notification'
+                ? { create: () => Promise.reject(new Error('process stopped')) }
+                : (target as unknown as Record<string | symbol, unknown>)[key],
+          });
+          return fn(broken);
+        })) as never);
+      expect(await notifications.interviewReminders(now)).toBe(0);
+      crash.mockRestore();
+      expect(await reminders()).toBe(0);
+      expect(
+        (
+          await t.prisma.application.findUniqueOrThrow({
+            where: { userId_jobId: { userId: 2, jobId: job.id } },
+          })
+        ).interviewRemindedAt,
+      ).toBeNull();
+
+      // Two runs at once (two processes): one reminder.
+      const made = await Promise.all([
+        notifications.interviewReminders(now),
+        notifications.interviewReminders(now),
+      ]);
+      expect(made[0] + made[1]).toBe(1);
+      expect(await reminders()).toBe(1);
+      expect(await notifications.interviewReminders(now)).toBe(0);
     });
   });
 

@@ -1,6 +1,9 @@
+import { ServiceUnavailableException } from '@nestjs/common';
 import type { BackgroundJob, Prisma } from '../generated/prisma/client';
 import type { OutboxService } from '../outbox/outbox.service';
+import type { JobResult } from '../outbox/outbox.types';
 import type { PrismaService } from '../prisma/prisma.service';
+import { ResumeMatcherHttpError } from './resume-matcher.client';
 
 /**
  * Resume-Matcher has one AI key for everyone (see RmAiQueue), so all its runs share this lane:
@@ -84,4 +87,37 @@ export async function orphanRows<T extends { userId: number; jobId: string }>(
 ): Promise<T[]> {
   const active = await outbox.activeKeys(rows.map((r) => rmKey(kind, r.userId, r.jobId)));
   return rows.filter((r) => !active.has(rmKey(kind, r.userId, r.jobId)));
+}
+
+/** Prisma's codes for "the database can't be reached right now". */
+const DB_DOWN = new Set(['P1001', 'P1002', 'P1017', 'P2024']);
+
+/**
+ * A failure that trying again a little later can fix, and that cost no AI call: Resume-Matcher
+ * not reachable or busy (429, 503), or the database not reachable. Everything else (no key, a
+ * refused key, a missing resume, Resume-Matcher timing out or failing in the middle of its AI
+ * calls) is final: trying again would fail the same way or pay for the AI calls twice.
+ */
+export function isTransient(error: unknown): boolean {
+  if (error instanceof ResumeMatcherHttpError) {
+    return error.rmStatus === 429 || error.rmStatus === 503;
+  }
+  if (error instanceof ServiceUnavailableException) return error.message.includes('not reachable');
+  const code = (error as { code?: unknown } | null)?.code;
+  return typeof code === 'string' && DB_DOWN.has(code);
+}
+
+/**
+ * What a Resume-Matcher run does when it failed. A transient failure with an attempt left is
+ * thrown again: the row stays PENDING and the runner tries once more later. Otherwise the
+ * failure is saved on the row (what the user sees) and the job ends failed, without retries.
+ */
+export async function rmFailure(
+  job: BackgroundJob,
+  error: unknown,
+  saveFailed: () => Promise<void>,
+): Promise<JobResult> {
+  if (isTransient(error) && job.attempts < job.maxAttempts) throw error;
+  await saveFailed();
+  return { status: 'failed', error: error instanceof Error ? error.message : String(error) };
 }

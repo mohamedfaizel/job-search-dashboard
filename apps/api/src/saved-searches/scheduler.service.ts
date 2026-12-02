@@ -54,7 +54,9 @@ export class SchedulerService {
     // in another process.
     // Off in .env or on Admin › Limits: schedules wait, nothing is lost.
     if (!(await this.settings.schedulerOn())) return;
-    await this.locks.runExclusive('saved-search-scheduler', () => this.runDue(new Date()));
+    await this.locks.runExclusive('saved-search-scheduler', (signal) =>
+      this.runDue(new Date(), signal),
+    );
   }
 
   async budget(userId: number, now = new Date()): Promise<ImportBudget> {
@@ -66,8 +68,11 @@ export class SchedulerService {
     return { used: _sum.creditsCharged ?? 0, cap: dailyCreditCap };
   }
 
-  /** Runs every search that is due at `now`. Returns how many it ran. */
-  async runDue(now: Date): Promise<number> {
+  /**
+   * Runs every search that is due at `now`. Returns how many it ran. Stops before the next search
+   * when `signal` is aborted (the cron lock was lost); the rest stay due for the next tick.
+   */
+  async runDue(now: Date, signal?: AbortSignal): Promise<number> {
     const due = await this.prisma.savedSearch.findMany({
       where: { schedule: { not: 'OFF' }, nextRunAt: { lte: now } },
       orderBy: { nextRunAt: 'asc' },
@@ -75,6 +80,7 @@ export class SchedulerService {
 
     let ran = 0;
     for (const search of due) {
+      if (signal?.aborted) break;
       // Book the next time first, so a failure or a slow run can't make it fire twice. Only if
       // nobody booked it since we read it (another process, or a schedule changed meanwhile).
       const { count } = await this.prisma.savedSearch.updateMany({
