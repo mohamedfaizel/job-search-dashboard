@@ -342,7 +342,9 @@ export class NightlyKitsService implements OnModuleInit {
     if (here?.running) return here;
     const job = await this.outbox.latest(APPLY_KITS_JOB, userId);
     if (!job) return here ?? null;
-    if (job.status === BackgroundJobStatus.QUEUED) {
+    // Waiting, or just claimed (it saves its first progress a moment later): running.
+    const starting = job.status === BackgroundJobStatus.RUNNING && !job.progress;
+    if (job.status === BackgroundJobStatus.QUEUED || starting) {
       const { jobs } = job.payload as unknown as { jobs: KitJob[] };
       return { ...this.fresh(), total: jobs.length, startedAt: job.createdAt };
     }

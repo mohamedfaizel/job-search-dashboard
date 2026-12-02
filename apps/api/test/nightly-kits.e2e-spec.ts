@@ -428,6 +428,32 @@ describe('apply kits', () => {
     });
   });
 
+  it('shows kits as running right after a process claimed them, before their first progress', async () => {
+    await t.prisma.backgroundJob.create({
+      data: {
+        kind: 'apply-kits',
+        userId: 1,
+        payload: { jobs: jobs() } as never,
+        status: 'RUNNING',
+        attempts: 1,
+        lockedBy: 'another-process',
+        lockedUntil: new Date(Date.now() + 60_000),
+        runAt: new Date(Date.now() + 3_600_000),
+      },
+    });
+    // An earlier finished run in this process must not hide it.
+    (kits as unknown as { runs: Map<number, unknown> }).runs.set(1, {
+      running: false,
+      total: 2,
+      done: 2,
+    });
+    expect((await t.gql<Run>(KIT_RUN)).data!.kitRun).toMatchObject({
+      running: true,
+      total: 2,
+      done: 0,
+    });
+  });
+
   it('says in the bell when the process writing the kits stopped on its last try', async () => {
     await t.prisma.backgroundJob.create({
       data: {
