@@ -6,6 +6,19 @@ import { ALLOW_ALL, parseRobots, ROBOTS_AGENT } from './robots';
 
 const MX_TIMEOUT_MS = 5000;
 
+/** An HTML document starts like this; a robots.txt never does. */
+const HTML_START = /^\s*(?:<!doctype\s+html|<html[\s>]|<head[\s>]|<body[\s>]|<!--)/i;
+
+/**
+ * The rules in a robots.txt body. Null when the body is an HTML page, which is not a robots file
+ * (and must not count as an empty one that allows everything).
+ */
+export function robotsFromBody(body: string): RobotsRules | null {
+  const text = body.replace(/^\uFEFF/, '');
+  if (HTML_START.test(text)) return null;
+  return parseRobots(text);
+}
+
 /**
  * Everything People Intelligence reads from the internet goes through here: company pages and
  * robots.txt (through safe-fetch, so private networks stay blocked) and the mail-server (MX)
@@ -16,14 +29,25 @@ export class SiteReader {
   /** Says who we are, so a site's robots.txt rules for us apply and its owner can find us. */
   readonly userAgent = `Mozilla/5.0 (compatible; ${ROBOTS_AGENT}/1.0; people search for one job seeker)`;
 
-  /** One HTML page of a company site. Throws PageError when it can't be read. */
-  async page(url: string): Promise<{ html: string; url: string }> {
-    return fetchPage(url, undefined, { userAgent: this.userAgent });
+  /**
+   * One HTML page of a company site. Throws PageError when it can't be read. `beforeRedirect`
+   * runs before a redirect is followed, so the new address's robots.txt can be checked first.
+   */
+  async page(
+    url: string,
+    beforeRedirect?: (next: URL) => Promise<void>,
+  ): Promise<{ html: string; url: string }> {
+    return fetchPage(url, undefined, {
+      userAgent: this.userAgent,
+      ...(beforeRedirect ? { beforeRedirect } : {}),
+    });
   }
 
   /**
-   * The site's robots.txt rules for us. No robots.txt (404, 410, or a page instead of a text
-   * file) means nothing is blocked. Null when it could not be read at all: then we read nothing.
+   * The site's robots.txt rules for us. No robots.txt (404, 410) means nothing is blocked. The
+   * rules are read whatever content type the server sends (text/html, octet-stream ...). Null
+   * when it could not be read: a timeout, a server error, or an HTML page (often an error page
+   * answered with 200) instead of a robots file. Then we read nothing on that site.
    */
   async robots(origin: string): Promise<RobotsRules | null> {
     try {
@@ -31,10 +55,9 @@ export class SiteReader {
         text: true,
         userAgent: this.userAgent,
       });
-      return parseRobots(html);
+      return robotsFromBody(html);
     } catch (error) {
       if (!(error instanceof PageError)) throw error;
-      if (error.problem === 'NOT_A_PAGE') return ALLOW_ALL;
       if (error.status !== undefined && error.status >= 400 && error.status < 500) return ALLOW_ALL;
       return null;
     }

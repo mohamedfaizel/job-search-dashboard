@@ -107,7 +107,9 @@ function answers(start: JobPeople, afterFind?: JobPeople) {
     ok('MarkOutreachSent', { markOutreachSent: NOW }),
     api.query('JobPeopleCounts', () => HttpResponse.json({ data: { jobPeopleCounts: [] } })),
     api.query('PeopleSummary', () =>
-      HttpResponse.json({ data: { peopleSummary: { contacts: 0, jobs: 0, blocked: 0 } } }),
+      HttpResponse.json({
+        data: { peopleSummary: { contacts: 0, jobs: 0, blocked: 0, hasData: false } },
+      }),
     ),
   );
 }

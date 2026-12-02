@@ -5,18 +5,20 @@ import { TipButton } from '../../../components/TipButton';
 import { useErrorText } from '../../../i18n/useErrorText';
 
 /**
- * Settings › Account: what People Intelligence keeps for you, and "Delete all". Shown only
- * while People is on for you. Your "do not contact" list stays after Delete all, so those
- * people are never found again.
+ * Settings › Account: what People Intelligence keeps for you, and "Delete all". Shown while
+ * People is on for you, and also after it is switched off for as long as anything is kept, so
+ * you can always erase it. Your "do not contact" list stays after Delete all, so those people
+ * are never found again.
  */
 export function PeopleDataCard() {
   const t = useTranslations('Settings.account.people');
   const errorText = useErrorText();
   const on = usePeopleEnabled().data === true;
-  const summary = usePeopleSummary(on);
+  // Asked for everyone: the server answers even when People is off for you.
+  const summary = usePeopleSummary();
   const deleteAll = useDeleteAllContacts();
   const [asking, setAsking] = useState(false);
-  if (!on || !summary.data) return null;
+  if (!summary.data || (!on && !summary.data.hasData)) return null;
   const { contacts, jobs, blocked } = summary.data;
 
   return (

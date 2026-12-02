@@ -5,12 +5,15 @@ import { createTestApp, resetDatabase, seedTestUsers } from './helpers';
 const ADD = `mutation ($input: AddContactInput!) { addContact(input: $input) { id sameNameIds } }`;
 const COUNTS = `query { jobPeopleCounts { jobId count } }`;
 const SUMMARY = `query { peopleSummary { contacts jobs blocked } }`;
+const HAS_DATA = `query { peopleSummary { hasData } }`;
+const FIND = `mutation ($jobId: ID!) { findPeople(jobId: $jobId) { jobId } }`;
 const DELETE = `mutation ($id: Int!) { deleteContact(contactId: $id) }`;
 const BLOCK = `mutation ($id: Int!) { blockContact(contactId: $id) }`;
 const DELETE_ALL = `mutation { deleteAllContacts }`;
 const MERGE = `mutation ($keep: Int!, $merge: Int!) { mergeContacts(keepId: $keep, mergeId: $merge) }`;
 const SET_STATE = `mutation ($input: SetContactStateInput!) { setContactState(input: $input) }`;
 const ROLLOUT = `mutation { updateAppSettings(input: { peopleRollout: EVERYONE }) { peopleRollout } }`;
+const SWITCH_OFF = `mutation { updateAppSettings(input: { peopleRollout: OFF }) { peopleRollout } }`;
 
 type Code = { errors?: { extensions?: Record<string, unknown> }[] };
 const codeOf = (res: Code) => res.errors?.[0]?.extensions?.['apiCode'];
@@ -112,6 +115,39 @@ describe('People Intelligence › managing your people', () => {
     const res = await t.gql<{ deleteAllContacts: number }>(DELETE_ALL);
     expect(res.data?.deleteAllContacts).toBe(1);
     expect(await t.prisma.contactSuppression.count()).toBe(1);
+  });
+
+  it('lets you see, delete and block your people after People is switched off (H2)', async () => {
+    const jobId = await job(1);
+    const anna = await add(jobId, 'Anna Schmidt', 'anna@acme.de');
+    const tom = await add(jobId, 'Tom Weber');
+    await add(jobId, 'Lena Braun');
+    await t.prisma.companyWebsite.create({
+      data: { userId: 1, companyId, url: 'https://acme.de' },
+    });
+    expect((await t.gql(SWITCH_OFF)).errors).toBeUndefined();
+
+    // Using the feature is refused...
+    expect(codeOf(await t.gql(FIND, { jobId }))).toBe('PEOPLE_DISABLED');
+    expect(codeOf(await t.gql(MERGE, { keep: anna.id, merge: tom.id }))).toBe('PEOPLE_DISABLED');
+    // ...but every privacy action still works.
+    const summary = await t.gql<{ peopleSummary: unknown }>(SUMMARY);
+    expect(summary.data?.peopleSummary).toEqual({ contacts: 3, jobs: 1, blocked: 0 });
+    expect((await t.gql(DELETE, { id: tom.id })).errors).toBeUndefined();
+    expect((await t.gql(BLOCK, { id: anna.id })).errors).toBeUndefined();
+    const all = await t.gql<{ deleteAllContacts: number }>(DELETE_ALL);
+    expect(all.data?.deleteAllContacts).toBe(1);
+    expect(await t.prisma.contact.count({ where: { userId: 1 } })).toBe(0);
+    expect(await t.prisma.companyWebsite.count({ where: { userId: 1 } })).toBe(0);
+    // The blocked entry is still People data, so the Settings card stays.
+    const left = await t.gql<{ peopleSummary: { hasData: boolean } }>(HAS_DATA);
+    expect(left.data?.peopleSummary.hasData).toBe(true);
+  });
+
+  it('says there is no People data for a user who never used it', async () => {
+    const res = await t.asUser<{ peopleSummary: { hasData: boolean } }>(HAS_DATA);
+    expect(res.errors).toBeUndefined();
+    expect(res.data?.peopleSummary.hasData).toBe(false);
   });
 
   it('never touches another user’s people', async () => {

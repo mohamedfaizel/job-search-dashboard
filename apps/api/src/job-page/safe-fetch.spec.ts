@@ -85,6 +85,42 @@ describe('fetchPage', () => {
     });
   });
 
+  it.each(['text/plain', 'text/html', 'application/octet-stream', ''])(
+    'reads robots.txt sent as "%s" (M4)',
+    async (type) => {
+      const mock = pool();
+      mock
+        .get('https://acme.example')
+        .intercept({ path: '/robots.txt' })
+        .reply(200, 'User-agent: *\nDisallow: /x', {
+          headers: type ? { 'content-type': type } : {},
+        });
+      await expect(
+        fetchPage('https://acme.example/robots.txt', mock, { text: true }),
+      ).resolves.toMatchObject({ html: 'User-agent: *\nDisallow: /x' });
+    },
+  );
+
+  it('asks before following a redirect and reads nothing when told no (M3)', async () => {
+    const mock = pool();
+    mock
+      .get('https://acme.example')
+      .intercept({ path: '/jobs' })
+      .reply(302, '', { headers: { location: 'https://careers.other.example/acme' } });
+    // No interceptor for the other site: reaching it would fail the test with another error.
+    const seen: string[] = [];
+    const stop = new Error('robots says no');
+    await expect(
+      fetchPage('https://acme.example/jobs', mock, {
+        beforeRedirect: (next) => {
+          seen.push(next.toString());
+          return Promise.reject(stop);
+        },
+      }),
+    ).rejects.toBe(stop);
+    expect(seen).toEqual(['https://careers.other.example/acme']);
+  });
+
   it('stops at redirects to blocked boards, errors and files that are not pages', async () => {
     const mock = pool();
     const site = mock.get('https://jobs.example.com');

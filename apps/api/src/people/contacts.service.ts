@@ -9,6 +9,13 @@ import { PeopleService } from './people.service';
 
 type Tx = Prisma.TransactionClient;
 
+export interface PeopleSummary {
+  contacts: number;
+  jobs: number;
+  blocked: number;
+  hasData: boolean;
+}
+
 /**
  * Managing your saved people: counts for the job list, the summary in Settings › Account, and
  * the privacy actions (delete one, "do not contact", delete all, merge two you know are one).
@@ -35,20 +42,31 @@ export class ContactsService {
     return rows.map((row) => ({ jobId: row.jobId, count: row._count._all }));
   }
 
-  /** For Settings › Account: how many people, on how many jobs, and how many you blocked. */
-  async summary(userId: number): Promise<{ contacts: number; jobs: number; blocked: number }> {
-    await this.people.assertEnabled(userId);
-    const [contacts, jobs, blocked] = await Promise.all([
+  /**
+   * For Settings › Account: how many people, on how many jobs, and how many you blocked. It works
+   * even when People is switched off for you, so you can always see and erase what is kept.
+   */
+  async summary(userId: number): Promise<PeopleSummary> {
+    const [contacts, jobs, blocked, searches, websites] = await Promise.all([
       this.prisma.contact.count({ where: { userId } }),
       this.prisma.contactJob.groupBy({ by: ['jobId'], where: { userId } }),
       this.prisma.contactSuppression.count({ where: { userId } }),
+      this.prisma.peopleSearch.count({ where: { userId } }),
+      this.prisma.companyWebsite.count({ where: { userId } }),
     ]);
-    return { contacts, jobs: jobs.length, blocked };
+    return {
+      contacts,
+      jobs: jobs.length,
+      blocked,
+      hasData: contacts + blocked + searches + websites > 0,
+    };
   }
 
-  /** Deletes one person with all their proof. They can be found again by a new search. */
+  /**
+   * Deletes one person with all their proof. They can be found again by a new search. Like every
+   * privacy action here, it works even when People is switched off for you (right to erasure).
+   */
   async delete(userId: number, contactId: number): Promise<boolean> {
-    await this.people.assertEnabled(userId);
     const { count } = await this.prisma.contact.deleteMany({ where: { id: contactId, userId } });
     if (count === 0) throw notFound();
     return true;
@@ -59,7 +77,6 @@ export class ContactsService {
    * name at this company), so no later search saves or shows them again.
    */
   async block(userId: number, contactId: number): Promise<boolean> {
-    await this.people.assertEnabled(userId);
     const contact = await this.prisma.contact.findFirst({
       where: { id: contactId, userId },
       select: { email: true, nameKey: true, companyId: true },
@@ -81,12 +98,15 @@ export class ContactsService {
     return true;
   }
 
-  /** Deletes all your people and searches. Your "do not contact" list stays. */
+  /**
+   * Deletes all your people, searches and the company websites you typed. Your "do not contact"
+   * list stays, so those people are never found again; it is cleared on its own.
+   */
   async deleteAll(userId: number): Promise<number> {
-    await this.people.assertEnabled(userId);
     const [removed] = await this.prisma.$transaction([
       this.prisma.contact.deleteMany({ where: { userId } }),
       this.prisma.peopleSearch.deleteMany({ where: { userId } }),
+      this.prisma.companyWebsite.deleteMany({ where: { userId } }),
     ]);
     return removed.count;
   }

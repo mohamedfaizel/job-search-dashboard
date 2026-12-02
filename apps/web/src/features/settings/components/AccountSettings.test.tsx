@@ -120,7 +120,9 @@ describe('Settings › Account', () => {
     server.use(
       api.query('PeopleEnabled', () => HttpResponse.json({ data: { peopleEnabled: true } })),
       api.query('PeopleSummary', () =>
-        HttpResponse.json({ data: { peopleSummary: { contacts, jobs: 6, blocked: 1 } } }),
+        HttpResponse.json({
+          data: { peopleSummary: { contacts, jobs: 6, blocked: 1, hasData: contacts > 0 } },
+        }),
       ),
       api.mutation('DeleteAllContacts', () => {
         requests.push({ operation: 'DeleteAllContacts', variables: {} });
@@ -145,10 +147,34 @@ describe('Settings › Account', () => {
     });
   });
 
-  it('shows nothing about people while People is off', async () => {
+  it('shows nothing about people while People is off and nothing is kept', async () => {
     answers();
+    server.use(
+      api.query('PeopleEnabled', () => HttpResponse.json({ data: { peopleEnabled: false } })),
+      api.query('PeopleSummary', () =>
+        HttpResponse.json({
+          data: { peopleSummary: { contacts: 0, jobs: 0, blocked: 0, hasData: false } },
+        }),
+      ),
+    );
     renderWithData(<AccountSettings goAway={vi.fn()} />);
     expect(await screen.findByRole('region', { name: '⬇ Download my data' })).toBeVisible();
     expect(screen.queryByRole('region', { name: 'People you keep' })).not.toBeInTheDocument();
+  });
+
+  it('still lets you delete your people after People was switched off for you', async () => {
+    answers();
+    server.use(
+      api.query('PeopleEnabled', () => HttpResponse.json({ data: { peopleEnabled: false } })),
+      api.query('PeopleSummary', () =>
+        HttpResponse.json({
+          data: { peopleSummary: { contacts: 3, jobs: 2, blocked: 0, hasData: true } },
+        }),
+      ),
+    );
+    renderWithData(<AccountSettings goAway={vi.fn()} />);
+    const card = await screen.findByRole('region', { name: 'People you keep' });
+    expect(card).toHaveTextContent('3 people on 2 jobs.');
+    expect(within(card).getByRole('button', { name: 'Delete all people' })).toBeEnabled();
   });
 });
