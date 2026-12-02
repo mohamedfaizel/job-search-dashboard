@@ -5,6 +5,7 @@ import {
   jobFromHints,
   jobFromHtml,
   jobFromJsonLd,
+  looksLikePlace,
   pageText,
   readTabTitle,
   workplaceIn,
@@ -123,6 +124,11 @@ describe('free reading (no AI)', () => {
       company: 'Zalando SE',
     });
     expect(readTabTitle('Careers')).toEqual({ title: 'Careers', company: '', place: '' });
+    expect(readTabTitle('Senior AI Data Engineer - 20355 Hamburg - Indeed.com')).toEqual({
+      title: 'Senior AI Data Engineer',
+      company: '',
+      place: '20355 Hamburg',
+    });
   });
 
   it("prefers the job site's own boxes, and finds the workplace", () => {
@@ -145,6 +151,18 @@ describe('free reading (no AI)', () => {
       description: 'Your tasks: build React screens. 2 days home office.',
     });
     expect(workplaceIn('Hybrid, Berlin')).toBe('HYBRID');
+    // Indeed's "Full job description" heading and a place in the company box are skipped.
+    expect(
+      jobFromHints({
+        url: 'u',
+        title: 'Senior AI Data Engineer - 20355 Hamburg - Indeed.com',
+        heading: 'Vollständige Stellenbeschreibung',
+        company: '20355 Hamburg',
+        text: 'Ad',
+      }),
+    ).toMatchObject({ title: 'Senior AI Data Engineer', companyName: '', city: '20355 Hamburg' });
+    expect(looksLikePlace('Remote')).toBe(true);
+    expect(looksLikePlace('A&O Hostels GmbH & Co Kg')).toBe(false);
     expect(workplaceIn('Office in Berlin')).toBeNull();
   });
 
