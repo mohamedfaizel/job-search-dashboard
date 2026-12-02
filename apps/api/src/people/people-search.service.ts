@@ -369,7 +369,7 @@ export class PeopleSearchService implements OnModuleInit {
     }
     const activeJobs = new Set(active.map((a) => a.jobId));
 
-    return links.map(({ contact, roleKind, state }) => {
+    return links.map(({ contact, roleKind, state, sentAt }) => {
       const newest = contact.evidence[0]?.readAt ?? contact.lastActivityAt;
       const fresh = freshness(newest, now);
       const held = contact.jobs.some((j) => activeJobs.has(j.jobId));
@@ -391,6 +391,7 @@ export class PeopleSearchService implements OnModuleInit {
         possiblySame: (idsByName.get(contact.nameKey) ?? []).filter((id) => id !== contact.id)
           .length,
         keptUntil: keptUntil(contact.lastActivityAt, held),
+        sentAt,
       };
     });
   }

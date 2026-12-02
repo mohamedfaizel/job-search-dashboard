@@ -101,10 +101,12 @@ interface Props {
   /** Same-name pairs you said are two people, so the Merge question is not asked again. */
   separate: ReadonlySet<number>;
   onKeepSeparate: (contact: JobContact) => void;
+  /** Opens the message draft to this person (shown once you keep them). */
+  onDraft: (contact: JobContact) => void;
 }
 
 /** One person on the People tab: who, why we think so, the email, and what you can do. */
-export function ContactCard({ contact, jobId, separate, onKeepSeparate }: Props) {
+export function ContactCard({ contact, jobId, separate, onKeepSeparate, onDraft }: Props) {
   const t = useTranslations('Jobs.people');
   const format = useFormatter();
   const errorText = useErrorText();
@@ -147,6 +149,11 @@ export function ContactCard({ contact, jobId, separate, onKeepSeparate }: Props)
             {isNew && <Badge tone="orange">{t('new')}</Badge>}
             {contact.state === 'KEPT' && <Badge tone="green">{t('kept')}</Badge>}
             {contact.state === 'NOT_RELEVANT' && <Badge>{t('notRelevant')}</Badge>}
+            {contact.sentAt && (
+              <Badge tone="green" title={t('sentHint')}>
+                {t('sent')}
+              </Badge>
+            )}
           </div>
           {contact.title && <p className="text-xs text-slate-600">{contact.title}</p>}
         </div>
@@ -172,6 +179,18 @@ export function ContactCard({ contact, jobId, separate, onKeepSeparate }: Props)
             >
               ✕
             </TipButton>
+          )}
+          {contact.state === 'KEPT' && (
+            <button
+              type="button"
+              className={BUTTON}
+              title={t('draftTip')}
+              onClick={() => {
+                onDraft(contact);
+              }}
+            >
+              ✎ {t('draftButton')}
+            </button>
           )}
           {!isNew && (
             <TipButton

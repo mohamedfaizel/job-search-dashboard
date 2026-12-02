@@ -1,0 +1,210 @@
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { AI_PROVIDERS, AiCallError, completeWithKey } from '../api-keys/ai-providers';
+import { ApiKeysService } from '../api-keys/api-keys.service';
+import { apiError } from '../common/api-error';
+import { factCheck } from '../insights/fact-check';
+import { achievementLines } from '../insights/prompt';
+import { PrismaService } from '../prisma/prisma.service';
+import type { DraftLanguage, DraftTarget, MyFacts } from './outreach-draft';
+import {
+  dropUnknownClaims,
+  factsText,
+  improvePrompt,
+  readImproved,
+  templateDraft,
+} from './outreach-draft';
+import type { ImprovedDraftModel, OutreachDraftInput, OutreachDraftModel } from './people.model';
+import { PeopleService } from './people.service';
+
+/** At most this many Story Bank stories go to the AI, each cut to this many characters. */
+const MAX_STORIES = 10;
+const STORY_CHARS = 600;
+
+/**
+ * Message drafts to a person you found. The app only drafts: you copy the text or open your own
+ * mail app, then tick "I sent it". The template uses only your profile and Story Bank;
+ * "Improve with my AI key" may only use the same facts, and every sentence with a number, skill
+ * or language level the fact check cannot find in them is dropped.
+ */
+@Injectable()
+export class OutreachService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly people: PeopleService,
+    private readonly apiKeys: ApiKeysService,
+  ) {}
+
+  async draft(userId: number, input: OutreachDraftInput): Promise<OutreachDraftModel> {
+    await this.people.assertEnabled(userId);
+    const ctx = await this.context(userId, input);
+    const draft = templateDraft(ctx.me, ctx.target, ctx.language);
+    return {
+      ...draft,
+      to: ctx.email,
+      language: ctx.language,
+      facts: ctx.facts,
+      sentAt: ctx.sentAt,
+      emailBounced: ctx.bounced,
+    };
+  }
+
+  async improve(userId: number, input: OutreachDraftInput): Promise<ImprovedDraftModel> {
+    await this.people.assertEnabled(userId);
+    const ctx = await this.context(userId, input);
+    const draft = templateDraft(ctx.me, ctx.target, ctx.language);
+    const answer = await this.askOwnKey(
+      userId,
+      improvePrompt(draft, ctx.facts, ctx.target, ctx.language),
+    );
+    const improved = readImproved(answer);
+    if (!improved) {
+      throw apiError(BadRequestException, 'AI_CALL_FAILED', 'The AI answer had no email in it', {
+        reason: 'The AI answer had no email in it',
+      });
+    }
+    // The template is built only from your facts, so its words ("15 minutes") count as known.
+    const sources = [
+      ...ctx.facts,
+      draft.subject,
+      draft.body,
+      ctx.target.jobTitle,
+      ctx.target.company,
+      ctx.target.contactName,
+    ];
+    const check = (text: string) =>
+      factCheck({ resume: text, coverLetter: '', sources, jobSkills: ctx.jobSkills });
+    const body = dropUnknownClaims(improved.body, check(improved.body));
+    const subjectFindings = check(improved.subject);
+    return {
+      // A subject with an unknown claim falls back to the template's subject.
+      subject: subjectFindings.length ? draft.subject : improved.subject,
+      body: body.body,
+      sourceLine: draft.sourceLine,
+      removed: body.removed,
+    };
+  }
+
+  /** "I sent it" (or undo). Only a note of the date; a person you write to is kept. */
+  async markSent(userId: number, input: OutreachDraftInput, sent: boolean): Promise<Date | null> {
+    await this.people.assertEnabled(userId);
+    const link = await this.link(userId, input);
+    const sentAt = sent ? new Date() : null;
+    await this.prisma.contactJob.update({
+      where: { contactId_jobId: { contactId: input.contactId, jobId: input.jobId } },
+      data: { sentAt, ...(sent && link.state === 'NEW' ? { state: 'KEPT' } : {}) },
+    });
+    return sentAt;
+  }
+
+  private async link(userId: number, input: OutreachDraftInput) {
+    const link = await this.prisma.contactJob.findFirst({
+      where: { userId, contactId: input.contactId, jobId: input.jobId },
+      include: {
+        contact: {
+          include: { evidence: { orderBy: { readAt: 'desc' } }, emailChecks: true },
+        },
+        job: {
+          select: {
+            title: true,
+            language: true,
+            skills: true,
+            company: { select: { name: true } },
+          },
+        },
+      },
+    });
+    if (!link) throw apiError(NotFoundException, 'CONTACT_NOT_FOUND', 'This contact is not yours');
+    return link;
+  }
+
+  /** Everything a draft needs: the person, the job, and only your own saved facts. */
+  private async context(userId: number, input: OutreachDraftInput) {
+    const link = await this.link(userId, input);
+    const [user, profile, stories] = await Promise.all([
+      this.prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { name: true } }),
+      this.prisma.profile.findUnique({ where: { userId } }),
+      this.prisma.story.findMany({
+        where: { userId },
+        orderBy: { updatedAt: 'desc' },
+        take: MAX_STORIES,
+      }),
+    ]);
+    const { contact, job } = link;
+    const proof =
+      contact.evidence.find((e) => e.jobId === input.jobId) ?? contact.evidence.at(0) ?? null;
+    if (!proof) throw apiError(NotFoundException, 'CONTACT_NOT_FOUND', 'This contact has no proof');
+
+    const mine = new Set((profile?.skills ?? []).map((s) => s.toLowerCase()));
+    const skills = job.skills.filter((s) => mine.has(s.toLowerCase()));
+    const jobWords = new Set(job.skills.map((s) => s.toLowerCase()));
+    const story =
+      stories.find((s) => s.result && s.tags.some((tag) => jobWords.has(tag.toLowerCase()))) ??
+      stories.find((s) => s.result);
+    const achievements = achievementLines(profile?.achievements ?? '');
+    const fullName = [profile?.firstName, profile?.lastName].filter(Boolean).join(' ');
+    const me: MyFacts = {
+      name: fullName || user.name,
+      headline: profile?.headline ?? '',
+      yearsExperience: profile?.yearsExperience ?? null,
+      skills,
+      example: story?.result ?? achievements.at(0) ?? '',
+    };
+    const target: DraftTarget = {
+      jobTitle: job.title,
+      company: job.company.name,
+      contactName: contact.name,
+      source: proof.source,
+      sourceUrl: proof.url,
+      readAt: proof.readAt,
+      hasEmail: contact.email !== null,
+    };
+    const storyLines = stories.map((s) =>
+      [s.title, s.situation, s.task, s.action, s.result]
+        .filter(Boolean)
+        .join(' ')
+        .slice(0, STORY_CHARS),
+    );
+    return {
+      me,
+      target,
+      language: draftLanguage(input.language, job.language),
+      facts: factsText(me, storyLines, achievements),
+      jobSkills: job.skills,
+      email: contact.email,
+      bounced: contact.emailChecks.some((c) => c.state === 'BOUNCED'),
+      sentAt: link.sentAt,
+    };
+  }
+
+  private async askOwnKey(userId: number, prompt: string): Promise<string> {
+    const user = await this.prisma.user.findUniqueOrThrow({
+      where: { id: userId },
+      select: { aiProvider: true },
+    });
+    const provider = AI_PROVIDERS[user.aiProvider];
+    const saved = await this.apiKeys.aiKey(userId, provider.kind);
+    if (!saved) {
+      throw apiError(BadRequestException, 'AI_KEY_MISSING', 'Save your AI key in Settings first');
+    }
+    try {
+      return await completeWithKey(
+        user.aiProvider,
+        saved.key,
+        saved.model ?? provider.defaultModel,
+        prompt,
+        { maxTokens: 1024 },
+      );
+    } catch (error) {
+      if (!(error instanceof AiCallError)) throw error;
+      throw apiError(BadRequestException, 'AI_CALL_FAILED', error.message, {
+        reason: error.message,
+      });
+    }
+  }
+}
+
+/** The language you picked, else the ad's: German ads get German drafts, others English. */
+function draftLanguage(picked: string | undefined, adLanguage: string | null): DraftLanguage {
+  if (picked === 'de' || picked === 'en') return picked;
+  return adLanguage === 'de' ? 'de' : 'en';
+}

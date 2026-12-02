@@ -1293,6 +1293,9 @@ model ContactJob {
   userId    Int
   roleKind  ContactRoleKind
   state     ContactJobState @default(NEW)
+  /// When you ticked "I sent it" for a message to this person about this job. The app never
+  /// sends anything itself; this is only your note.
+  sentAt    DateTime?
   createdAt DateTime        @default(now())
   updatedAt DateTime        @updatedAt
 

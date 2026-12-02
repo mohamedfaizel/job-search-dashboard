@@ -128,6 +128,12 @@ export class JobContactModel {
     description: 'When it will be deleted; null while an application keeps it',
   })
   keptUntil!: Date | null;
+
+  @Field(() => Date, {
+    nullable: true,
+    description: 'When you ticked "I sent it" for this job; the app never sends anything',
+  })
+  sentAt!: Date | null;
 }
 
 /** One place a search looked: the job ad, the home page, an Impressum, a team or career page. */
@@ -258,4 +264,65 @@ export class PeopleSummaryModel {
 
   @Field(() => Int, { description: 'People on your "do not contact" list (only a hash is kept)' })
   blocked!: number;
+}
+
+/** Which person, for which job, and the draft's language (empty = the ad's language). */
+@InputType()
+export class OutreachDraftInput {
+  @Field(() => ID)
+  @IsString()
+  jobId!: string;
+
+  @Field(() => Int)
+  @IsInt()
+  contactId!: number;
+
+  @Field(() => String, { nullable: true, description: '"en" or "de"; empty = the ad\'s language' })
+  @IsOptional()
+  @IsIn(['en', 'de'])
+  language?: string;
+}
+
+/** A message draft. The app never sends it: you copy it or open your own mail app. */
+@ObjectType('OutreachDraft')
+export class OutreachDraftModel {
+  @Field(() => String, { nullable: true, description: 'Their published email, if any' })
+  to!: string | null;
+
+  @Field()
+  subject!: string;
+
+  @Field()
+  body!: string;
+
+  @Field({ description: 'GDPR Art. 14: where their details came from and how to object' })
+  sourceLine!: string;
+
+  @Field()
+  language!: string;
+
+  @Field(() => [String], { description: 'Your saved facts the draft may use' })
+  facts!: string[];
+
+  @Field(() => Date, { nullable: true })
+  sentAt!: Date | null;
+
+  @Field({ description: 'True when a message to this address came back' })
+  emailBounced!: boolean;
+}
+
+/** "Improve with my AI key": the AI's draft after the fact check. */
+@ObjectType('ImprovedDraft')
+export class ImprovedDraftModel {
+  @Field()
+  subject!: string;
+
+  @Field()
+  body!: string;
+
+  @Field()
+  sourceLine!: string;
+
+  @Field(() => [String], { description: 'Sentences dropped because their facts are not yours' })
+  removed!: string[];
 }

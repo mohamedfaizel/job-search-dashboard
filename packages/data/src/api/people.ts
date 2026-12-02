@@ -38,6 +38,7 @@ export interface JobContact {
   possiblySame: number;
   sameNameIds: number[];
   keptUntil: string | null;
+  sentAt: string | null;
 }
 
 export interface SearchedPage {
@@ -76,7 +77,7 @@ const JOB_PEOPLE_FIELDS = /* GraphQL */ `
   search { status error finishedAt pages { source url found skipped } }
   contacts {
     id name title email roleKind state roleRelevance evidenceConfidence freshness freshnessDays
-    otherJobs possiblySame sameNameIds keptUntil
+    otherJobs possiblySame sameNameIds keptUntil sentAt
     evidence { id source url quote quoteMatched byAi readAt }
     emailChecks { state url checkedAt }
   }
@@ -148,12 +149,69 @@ export const DELETE_ALL_CONTACTS = /* GraphQL */ `
   }
 `;
 
+export interface OutreachDraftInput {
+  jobId: string;
+  contactId: number;
+  /** "en" or "de"; empty = the ad's language. */
+  language?: string | undefined;
+}
+
+export interface OutreachDraft {
+  to: string | null;
+  subject: string;
+  body: string;
+  sourceLine: string;
+  language: string;
+  facts: string[];
+  sentAt: string | null;
+  emailBounced: boolean;
+}
+
+export interface ImprovedDraft {
+  subject: string;
+  body: string;
+  sourceLine: string;
+  removed: string[];
+}
+
+export const OUTREACH_DRAFT = /* GraphQL */ `
+  query OutreachDraft($input: OutreachDraftInput!) {
+    outreachDraft(input: $input) {
+      to
+      subject
+      body
+      sourceLine
+      language
+      facts
+      sentAt
+      emailBounced
+    }
+  }
+`;
+export const IMPROVE_OUTREACH_DRAFT = /* GraphQL */ `
+  mutation ImproveOutreachDraft($input: OutreachDraftInput!) {
+    improveOutreachDraft(input: $input) {
+      subject
+      body
+      sourceLine
+      removed
+    }
+  }
+`;
+export const MARK_OUTREACH_SENT = /* GraphQL */ `
+  mutation MarkOutreachSent($input: OutreachDraftInput!, $sent: Boolean!) {
+    markOutreachSent(input: $input, sent: $sent)
+  }
+`;
+
 export const peopleKeys = {
   all: ['people'] as const,
   enabled: ['people', 'enabled'] as const,
   job: (jobId: string) => ['people', 'job', jobId] as const,
   counts: ['people', 'counts'] as const,
   summary: ['people', 'summary'] as const,
+  draft: (input: OutreachDraftInput) =>
+    ['people', 'draft', input.jobId, input.contactId, input.language ?? ''] as const,
 };
 
 /** While a search runs, the People tab asks again this often. */
@@ -304,6 +362,40 @@ export function useDeleteAllContacts() {
     mutationFn: async () =>
       (await graphqlClient.request<{ deleteAllContacts: number }>(DELETE_ALL_CONTACTS))
         .deleteAllContacts,
+    onSuccess: changed,
+  });
+}
+
+/** The message draft to one person (template, no AI). Nothing is ever sent by the app. */
+export function useOutreachDraft(input: OutreachDraftInput) {
+  return useQuery({
+    queryKey: peopleKeys.draft(input),
+    queryFn: async () =>
+      (await graphqlClient.request<{ outreachDraft: OutreachDraft }>(OUTREACH_DRAFT, { input }))
+        .outreachDraft,
+  });
+}
+
+/** "Improve with my AI key": uses your own key; sentences with unknown facts are dropped. */
+export function useImproveOutreachDraft() {
+  return useMutation({
+    mutationFn: async (input: OutreachDraftInput) =>
+      (
+        await graphqlClient.request<{ improveOutreachDraft: ImprovedDraft }>(
+          IMPROVE_OUTREACH_DRAFT,
+          { input },
+        )
+      ).improveOutreachDraft,
+  });
+}
+
+/** "I sent it" (or undo). Only a note of the date. */
+export function useMarkOutreachSent() {
+  const changed = usePeopleChanged();
+  return useMutation({
+    mutationFn: async (vars: { input: OutreachDraftInput; sent: boolean }) =>
+      (await graphqlClient.request<{ markOutreachSent: string | null }>(MARK_OUTREACH_SENT, vars))
+        .markOutreachSent,
     onSuccess: changed,
   });
 }

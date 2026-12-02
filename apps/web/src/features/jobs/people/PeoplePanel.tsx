@@ -7,6 +7,7 @@ import { Hint } from '../../../components/Hint';
 import { useErrorText } from '../../../i18n/useErrorText';
 import { AddContactForm } from './AddContactForm';
 import { ContactCard } from './ContactCard';
+import { DraftPanel } from './DraftPanel';
 import { IndicatorLegend } from './Indicators';
 
 const BUTTON =
@@ -203,6 +204,7 @@ export function PeoplePanel({ jobId, active }: { jobId: string; active: boolean 
   const [adding, setAdding] = useState(false);
   const [legend, setLegend] = useState(false);
   const [separate, setSeparate] = useState<ReadonlySet<number>>(new Set());
+  const [drafting, setDrafting] = useState<number | null>(null);
 
   if (query.isPending) {
     return <p className="text-sm text-slate-500">{t('loading')}</p>;
@@ -228,8 +230,23 @@ export function PeoplePanel({ jobId, active }: { jobId: string; active: boolean 
       jobId={jobId}
       separate={separate}
       onKeepSeparate={keepSeparate}
+      onDraft={(c) => {
+        setDrafting(c.id);
+      }}
     />
   );
+  const draftFor = people.contacts.find((c) => c.id === drafting);
+  if (draftFor) {
+    return (
+      <DraftPanel
+        jobId={jobId}
+        contact={draftFor}
+        onBack={() => {
+          setDrafting(null);
+        }}
+      />
+    );
+  }
   const findButton = (
     <Hint tip={t('findTip')}>
       <button
