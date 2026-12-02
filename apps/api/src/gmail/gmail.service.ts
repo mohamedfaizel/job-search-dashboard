@@ -7,6 +7,7 @@ import { ApplicationStatus, SuggestionState } from '../generated/prisma/enums';
 import { JobsService } from '../jobs/jobs.service';
 import type { NotificationData } from '../notifications/notifications.service';
 import { NotificationsService } from '../notifications/notifications.service';
+import { CronLockService } from '../prisma/cron-lock.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { classifyMail, clearMailKind, suggestedStatus } from './classify';
 import { AccessRevokedError, GmailClient } from './gmail.client';
@@ -43,10 +44,10 @@ const WAITING_FOR_REPLY: ApplicationStatus[] = [
 @Injectable()
 export class GmailService {
   private readonly logger = new Logger(GmailService.name);
-  private running = false;
 
   constructor(
     private readonly prisma: PrismaService,
+    private readonly locks: CronLockService,
     private readonly client: GmailClient,
     private readonly jobs: JobsService,
     private readonly config: ConfigService,
@@ -106,21 +107,19 @@ export class GmailService {
   async syncEveryone(): Promise<void> {
     if (this.config.get<string>('GMAIL_SYNC_ENABLED') === 'false' || !this.client.configured)
       return;
-    if (this.running) return;
-    this.running = true;
     try {
-      const accounts = await this.prisma.gmailAccount.findMany();
-      const userIds = [...new Set(accounts.map((account) => account.userId))];
-      for (const userId of userIds) {
-        await this.syncAccounts(
-          userId,
-          accounts.filter((account) => account.userId === userId),
-        );
-      }
+      await this.locks.runExclusive('gmail-replies', async () => {
+        const accounts = await this.prisma.gmailAccount.findMany();
+        const userIds = [...new Set(accounts.map((account) => account.userId))];
+        for (const userId of userIds) {
+          await this.syncAccounts(
+            userId,
+            accounts.filter((account) => account.userId === userId),
+          );
+        }
+      });
     } catch (error) {
       this.logger.error(`Hourly Gmail check failed: ${String(error)}`);
-    } finally {
-      this.running = false;
     }
   }
 

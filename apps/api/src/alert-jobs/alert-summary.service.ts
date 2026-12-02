@@ -1,10 +1,12 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { Cron } from '@nestjs/schedule';
 import { getErrorMessage } from '../common/errors';
 import { Prisma } from '../generated/prisma/client';
 import { FitService } from '../insights/fit.service';
 import type { NotificationJobModel } from '../notifications/notification.model';
 import { NotificationsService, TOP_JOBS } from '../notifications/notifications.service';
+import { CronLockService } from '../prisma/cron-lock.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { AlertChromeService, CHROME_REMINDER } from './alert-chrome.service';
 import { ALERT_JOBS, readDigest } from './alert-jobs.service';
@@ -25,13 +27,21 @@ export class AlertSummaryService {
 
   constructor(
     private readonly prisma: PrismaService,
+    private readonly locks: CronLockService,
     private readonly fits: FitService,
     private readonly notifications: NotificationsService,
     private readonly chrome: AlertChromeService,
     private readonly setup: AlertSetupService,
+    private readonly config: ConfigService,
   ) {}
 
+  /** Every day at 8:00, server time. Off with SCHEDULER_ENABLED=false, like the other notes. */
   @Cron('0 8 * * *')
+  async tick(): Promise<void> {
+    if (this.config.get<string>('SCHEDULER_ENABLED') === 'false') return;
+    await this.locks.runExclusive('alert-summary', () => this.sendEveryone());
+  }
+
   async sendEveryone(): Promise<void> {
     const profiles = await this.prisma.profile.findMany({
       where: { alertJobs: true },
@@ -50,12 +60,13 @@ export class AlertSummaryService {
 
   private async send(userId: number, stored: unknown, reminder: boolean): Promise<void> {
     if (stored !== null) {
-      // Cleared first, so a failure can't send the same counts twice.
-      await this.prisma.profile.update({
-        where: { userId },
+      // Cleared first, so a failure can't send the same counts twice. Only if the counts are
+      // still the ones we read: when another process cleared them first, it sends them.
+      const { count } = await this.prisma.profile.updateMany({
+        where: { userId, alertDigest: { equals: stored as Prisma.InputJsonValue } },
         data: { alertDigest: Prisma.DbNull },
-        select: { userId: true },
       });
+      if (count === 0) return;
     }
     const digest = readDigest(stored);
     const chrome = reminder ? await this.chrome.count(userId) : 0;
