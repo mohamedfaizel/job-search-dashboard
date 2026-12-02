@@ -138,6 +138,23 @@ describe('the "+ Job Hunter" button', () => {
     expect(job.description).toContain('build React screens');
   });
 
+  it('finds the waiting email job by the page title, even when the reading goes wrong', async () => {
+    const res = await send({
+      url: 'https://de.indeed.com/viewjob?jk=9',
+      title: 'Data Engineer - 10115 Berlin - Indeed.com',
+      heading: 'Vollständige Stellenbeschreibung',
+      company: '10115 Berlin',
+      text: 'Data Engineer\nZalando SE\n10115 Berlin\nVollständige Stellenbeschreibung\nYou build our data pipelines.',
+    });
+    expect(res.errors).toBeUndefined();
+    expect(res.data!.addJobFromPage).toMatchObject({
+      jobId: waiting,
+      outcome: 'COMPLETED',
+      via: 'TEXT',
+    });
+    expect(await t.prisma.job.count()).toBe(1);
+  });
+
   it('asks you to check when the company is not on the page', async () => {
     const res = await send({ text: 'Some other page', title: 'Other', heading: 'Data Analyst' });
     expect(res.data!.addJobFromPage).toMatchObject({

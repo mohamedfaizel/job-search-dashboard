@@ -1274,7 +1274,8 @@
       "alsoOn": "Also found on {board}. Saved once.",
       "fromAlert": "From your {board} job alert email",
       "looking": "Looking for full ad…",
-      "lookingTip": "The email had only the title and link. The app looks for the full ad in free sources every hour."
+      "lookingTip": "The email had only the title and link. The app looks for the full ad in free sources every hour.",
+      "openAd": "Open the job ad"
     },
     "queue": {
       "heading": "Apply queue ({count})",

@@ -96,6 +96,10 @@ const NOISE_LINES = new Set([
 const NOISE_WORDS =
   /€|\$|£|\/year|\/jahr|per year|pro jahr|mitarbeiter|employees|feste anstellung|homeoffice|vollzeit|teilzeit|full-time|part-time|job alert|jobagent|other alerts|jobs are based on|we found|wir haben/i;
 
+/** Labelled detail lines on Indeed's job cards ("Job type: Vollzeit", "Work setting: Bar"). */
+const DETAIL_LABEL =
+  /^(?:job ?type|jobart|anstellungsart|schedule|arbeitszeit(?:en)?|work setting|arbeitsumfeld|arbeitsort|benefits?|leistungen|pay|gehalt|shift|schicht|qualifications?|qualifikationen|education|ausbildung|language|sprache|experience|erfahrung):\s/i;
+
 const MAX_LINE = 100;
 /** More lines than this before a link is a full ad text in the email, not a job card. */
 const MAX_BLOCK = 40;
@@ -110,7 +114,7 @@ const clean = (line: string) =>
 function isNoise(line: string): boolean {
   const lower = line.toLowerCase();
   if (NOISE_LINES.has(lower) || NOISE_WORDS.test(line)) return true;
-  if (line.length > MAX_LINE || line.endsWith(':')) return true;
+  if (line.length > MAX_LINE || line.endsWith(':') || DETAIL_LABEL.test(line)) return true;
   // Greetings ("Hallo Sam,"), bullets and lines of dashes.
   if (/^(?:hi|hallo|hello|hey|guten tag|liebe|lieber)\b/i.test(line) && line.endsWith(',')) {
     return true;

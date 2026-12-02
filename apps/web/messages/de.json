@@ -1274,7 +1274,8 @@
       "alsoOn": "Auch auf {board} gefunden. Einmal gespeichert.",
       "fromAlert": "Aus deiner {board}-Job-Alert-E-Mail",
       "looking": "Suche volle Anzeige…",
-      "lookingTip": "Die E-Mail hatte nur Titel und Link. Die App sucht jede Stunde in freien Quellen nach der vollen Anzeige."
+      "lookingTip": "Die E-Mail hatte nur Titel und Link. Die App sucht jede Stunde in freien Quellen nach der vollen Anzeige.",
+      "openAd": "Stellenanzeige öffnen"
     },
     "queue": {
       "heading": "Bewerbungsliste ({count})",

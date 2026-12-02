@@ -4,7 +4,7 @@ import { JobSource } from '../generated/prisma/enums';
 import { germanRequirement } from '../insights/german';
 import { JobPageService } from '../job-page/job-page.service';
 import type { JobDraft } from '../job-page/job-posting';
-import { jobFromHints, jobFromJsonLd, plainText } from '../job-page/job-posting';
+import { jobFromHints, jobFromJsonLd, plainText, readTabTitle } from '../job-page/job-posting';
 import { JobsService } from '../jobs/jobs.service';
 import { visaSponsorship } from '../jobs/visa';
 import { PrismaService } from '../prisma/prisma.service';
@@ -58,7 +58,8 @@ export class PageCaptureService {
     const built = jobFromJsonLd(blocks, input.url);
     const waiting = await this.waiting(userId);
     if (built) {
-      const target = this.pick(waiting, input, built);
+      // The built-in job info is exact: it never falls back to the page's title.
+      const target = this.pick(waiting, input, built, false);
       return target
         ? this.complete(userId, target, built, input, 'JOB_INFO')
         : this.add(userId, built, 'JOB_INFO');
@@ -123,6 +124,7 @@ export class PageCaptureService {
     waiting: Waiting[],
     input: PageCaptureInput,
     draft: JobDraft | null,
+    byName = true,
   ): Waiting | null {
     const fits = (job: Waiting) =>
       draft
@@ -131,8 +133,27 @@ export class PageCaptureService {
         : has(input.text, job.company) || has(input.title, job.company);
     const pressed = waiting.find((job) => job.id === input.forJobId);
     if (pressed && (fits(pressed) || (!draft && has(input.text, pressed.title)))) return pressed;
-    if (!draft) return null;
-    return waiting.find(fits) ?? null;
+    const byDraft = draft ? waiting.find(fits) : undefined;
+    return byDraft ?? (byName ? this.named(waiting, input) : null);
+  }
+
+  /**
+   * The email job the page names, without reading it: the tab title or heading shows the job's
+   * title and the page shows its company. Catches pages the reading got wrong.
+   */
+  private named(waiting: Waiting[], input: PageCaptureInput): Waiting | null {
+    const titles = [input.heading ?? '', readTabTitle(input.title).title].filter(Boolean);
+    const named = `${input.title}\n${input.heading ?? ''}`;
+    return (
+      waiting.find(
+        (job) =>
+          (titles.some((title) => titleMatches(job.title, job.raw.alert.truncated, title)) ||
+            has(named, job.title)) &&
+          (has(input.text, job.company) ||
+            has(named, job.company) ||
+            has(input.company ?? '', job.company)),
+      ) ?? null
+    );
   }
 
   private async complete(

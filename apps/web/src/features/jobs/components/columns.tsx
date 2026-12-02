@@ -9,6 +9,7 @@ import { APPLICATION_STATUSES, VISA_SPONSORSHIPS, WORKPLACES } from '@jobsearch/
 import { columnVisibilityFeature, createColumnHelper, tableFeatures } from '@tanstack/react-table';
 import { useTranslations } from 'next-intl';
 import { createContext, useContext } from 'react';
+import { rememberGetItNow } from '../../../lib/jobHunterButton';
 import { capitalize } from '../format';
 import type { JobFormat } from '../useJobFormat';
 import { useJobFormat } from '../useJobFormat';
@@ -130,14 +131,18 @@ function ProviderCell({
   source,
   alsoOn,
   hasAd,
+  url,
+  jobId,
 }: {
   provider: string | null;
   source: JobSource;
   alsoOn: string[];
   hasAd: boolean | undefined;
+  url: string | null | undefined;
+  jobId: string;
 }) {
   const t = useTranslations('Jobs.row');
-  const main =
+  const label =
     source === 'JSEARCH' ? (
       provider ? (
         t('viaJSearch', { provider })
@@ -161,6 +166,26 @@ function ProviderCell({
     ) : provider ? (
       capitalize(provider)
     ) : null;
+  // The source opens the job ad. For an email job still without its ad, + Job Hunter on that
+  // page then knows which job it is (as with "Get it now").
+  const main =
+    label !== null && url && source !== 'ADZUNA' ? (
+      <a
+        href={url}
+        target="_blank"
+        rel="noreferrer"
+        title={t('openAd')}
+        className="underline decoration-dotted underline-offset-2 hover:decoration-solid"
+        onClick={(event) => {
+          event.stopPropagation();
+          if (source === 'EMAIL_ALERT' && hasAd === false) rememberGetItNow(jobId);
+        }}
+      >
+        {label}
+      </a>
+    ) : (
+      label
+    );
   const others = alsoOn.filter((board) => board !== provider);
   if (main === null && !others.length) return dash;
   return (
@@ -720,6 +745,8 @@ export const columns = helper.columns([
         source={info.row.original.source}
         alsoOn={info.row.original.alsoOn}
         hasAd={info.row.original.hasAd}
+        url={info.row.original.url}
+        jobId={info.row.original.id}
       />
     ),
   }),

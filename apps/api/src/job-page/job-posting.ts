@@ -227,10 +227,31 @@ function tabParts(title: string): string[] {
   return parts.length > 1 && site ? parts.slice(0, -1) : parts;
 }
 
+/** Headings job sites put over the ad text, never the job's title. */
+const GENERIC_HEADING =
+  /^(?:vollständige stellenbeschreibung|stellenbeschreibung|jobbeschreibung|full job description|job description|job details|about the job|über den job|über die stelle|deine aufgaben|your tasks)$/i;
+
+/** A place, not a company: "20355 Hamburg", "Remote", "Berlin, Deutschland". */
+export function looksLikePlace(text: string): boolean {
+  return (
+    /^\d{4,5}(?: |$)/.test(text) ||
+    /^(?:remote|hybrid|home ?office|homeoffice)\b/i.test(text) ||
+    /, (?:deutschland|germany|österreich|austria|schweiz|switzerland)$/i.test(text)
+  );
+}
+
 interface FromTitle {
   title: string;
   company: string;
   place: string;
+}
+
+/** "Title, Company, Place", or "Title, Place" when the second part is a place (Indeed). */
+function byPosition(parts: string[]): FromTitle {
+  const [title = '', second = '', third = ''] = parts;
+  return looksLikePlace(second)
+    ? { title, company: '', place: second }
+    : { title, company: second, place: third };
 }
 
 /**
@@ -241,17 +262,14 @@ interface FromTitle {
  */
 export function readTabTitle(raw: string): FromTitle {
   const parts = tabParts(clean(raw));
-  if (parts.length >= 2)
-    return { title: parts[0] ?? '', company: parts[1] ?? '', place: parts[2] ?? '' };
+  if (parts.length >= 2) return byPosition(parts);
   const title = parts[0] ?? '';
   const hiring = /^(.+?) hiring (.+?)(?: in (.+))?$/i.exec(title);
   if (hiring) return { company: hiring[1] ?? '', title: hiring[2] ?? '', place: hiring[3] ?? '' };
   const at = /^(.+?) (?:bei|at|@) (.+?)(?: in (.+))?$/i.exec(title);
   if (at) return { title: at[1] ?? '', company: at[2] ?? '', place: at[3] ?? '' };
   const dashed = title.split(/ - /).filter((part) => !SITE_WORDS.test(part));
-  if (dashed.length >= 2) {
-    return { title: dashed[0] ?? '', company: dashed[1] ?? '', place: dashed[2] ?? '' };
-  }
+  if (dashed.length >= 2) return byPosition(dashed);
   return { title, company: '', place: '' };
 }
 
@@ -286,12 +304,15 @@ export function jobFromHints(hints: PageHints): JobDraft {
   const tab = readTabTitle(hints.title);
   const og = readTabTitle(hints.ogTitle ?? '');
   const heading = clean(hints.heading);
-  const title =
-    (heading.length > 2 && heading.length < 200 ? heading : '') || tab.title || og.title;
+  const usable = heading.length > 2 && heading.length < 200 && !GENERIC_HEADING.test(heading);
+  const title = (usable ? heading : '') || tab.title || og.title;
   const site = clean(hints.siteName);
+  // A place in the company box (some sites put it there) counts as the place.
+  const shown = clean(hints.company);
+  const shownPlace = looksLikePlace(shown) ? shown : '';
   const company =
-    clean(hints.company) || tab.company || og.company || (SITE_WORDS.test(site) ? '' : site);
-  const place = clean(hints.place) || tab.place || og.place;
+    (shownPlace ? '' : shown) || tab.company || og.company || (SITE_WORDS.test(site) ? '' : site);
+  const place = clean(hints.place) || shownPlace || tab.place || og.place;
   const description = plainText(hints.text).slice(0, 20_000);
   return {
     title: title.slice(0, 300),

@@ -358,7 +358,15 @@ describe('JobsDashboard', () => {
         HttpResponse.json({
           data: {
             jobsPage: {
-              items: [makeJob({ source: 'EMAIL_ALERT', provider: 'linkedin', hasAd: false })],
+              items: [
+                makeJob({
+                  id: 'mail-1',
+                  source: 'EMAIL_ALERT',
+                  provider: 'linkedin',
+                  hasAd: false,
+                  url: 'https://www.linkedin.com/jobs/view/1',
+                }),
+              ],
               total: 1,
               page: 1,
               pageSize: 25,
@@ -374,6 +382,17 @@ describe('JobsDashboard', () => {
       'title',
       expect.stringContaining('looks for the full ad'),
     );
+    // The source opens the ad, and + Job Hunter then knows which email job it is.
+    const source = screen.getByRole('link', { name: 'LinkedIn' });
+    expect(source).toHaveAttribute('href', 'https://www.linkedin.com/jobs/view/1');
+    expect(source).toHaveAttribute('target', '_blank');
+    source.addEventListener('click', (event) => {
+      event.preventDefault();
+    });
+    await userEvent.click(source);
+    expect(JSON.parse(localStorage.getItem('jobsearch.getItNow') ?? '{}')).toMatchObject({
+      jobId: 'mail-1',
+    });
   });
 
   it('shows the Apply kit score next to Fit, for jobs with a saved Claude reply', async () => {

@@ -140,6 +140,25 @@ describe('parseAlertMail', () => {
     ]);
   });
 
+  it("skips Indeed's labelled detail lines (job type, schedule, work setting)", () => {
+    const mail = `Barkeeper (m/w/d)
+Elbtal Hotels GmbH
+Hamburg
+Job type: Berufsausbildung, Duales Studium
+Schedule: Wochenendarbeit möglich, Schichtdienst
+Work setting: Bar
+
+View job: https://cts.indeed.com/v3/abc?jk=0011223344556688
+`;
+    expect(parseAlertMail('indeed', mail)).toEqual([
+      expect.objectContaining({
+        title: 'Barkeeper (m/w/d)',
+        company: 'Elbtal Hotels GmbH',
+        city: 'Hamburg',
+      }),
+    ]);
+  });
+
   it('reads StepStone alerts with cut titles, and skips the ad text and footer links', () => {
     const jobs = parseAlertMail('stepstone', STEPSTONE);
     expect(jobs).toEqual([
