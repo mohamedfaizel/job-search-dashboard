@@ -1,6 +1,7 @@
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { JobRunnerService } from '../src/outbox/job-runner.service';
 import { JobMatchService } from '../src/resume-matcher/job-match.service';
 import type { TestApp } from './helpers';
 import {
@@ -241,6 +242,68 @@ describe('matching your resume against a job', () => {
     await t.prisma.matcherResume.update({ where: { userId: 2 }, data: { syncedAt: new Date() } });
 
     expect(await finished()).toMatchObject({ status: 'READY', outdated: true });
+  });
+
+  it('saves one background job when you click Match twice', async () => {
+    await sendResume();
+
+    const [first, second] = await Promise.all([match(), match()]);
+
+    expect([first, second]).toEqual([
+      expect.objectContaining({ status: 'PENDING' }),
+      expect.objectContaining({ status: 'PENDING' }),
+    ]);
+    expect(await finished()).toMatchObject({ status: 'READY' });
+    expect(await t.prisma.backgroundJob.count({ where: { kind: 'job-match' } })).toBe(1);
+    expect(rm.previews).toHaveLength(1);
+  });
+
+  it('keeps a match its saved job will still finish when the API restarts', async () => {
+    await t.prisma.jobMatch.create({
+      data: { userId: 2, jobId, status: 'PENDING', startedAt: new Date() },
+    });
+    // Waiting for its turn (in an hour, so this test's runner leaves it alone).
+    await t.prisma.backgroundJob.create({
+      data: {
+        kind: 'job-match',
+        userId: 2,
+        payload: { jobId },
+        dedupeKey: `job-match:2:${jobId}`,
+        runAt: new Date(Date.now() + 3_600_000),
+      },
+    });
+
+    await t.app.get(JobMatchService).onApplicationBootstrap();
+
+    expect(
+      await t.prisma.jobMatch.findUniqueOrThrow({ where: { userId_jobId: { userId: 2, jobId } } }),
+    ).toMatchObject({ status: 'PENDING' });
+  });
+
+  it('fails the match when its process stopped on the last try', async () => {
+    await t.prisma.jobMatch.create({
+      data: { userId: 2, jobId, status: 'PENDING', startedAt: new Date() },
+    });
+    await t.prisma.backgroundJob.create({
+      data: {
+        kind: 'job-match',
+        userId: 2,
+        payload: { jobId },
+        dedupeKey: `job-match:2:${jobId}`,
+        status: 'RUNNING',
+        attempts: 2,
+        maxAttempts: 2,
+        lockedBy: 'a-process-that-died',
+        lockedUntil: new Date(Date.now() - 1_000),
+      },
+    });
+
+    await t.app.get(JobRunnerService).sweep();
+
+    expect(await finished()).toMatchObject({
+      status: 'FAILED',
+      error: expect.stringMatching(/restarted/),
+    });
   });
 
   it('fails matches left running when the API restarts', async () => {

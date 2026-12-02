@@ -1,3 +1,4 @@
+import type { OnModuleInit } from '@nestjs/common';
 import { Injectable, Logger } from '@nestjs/common';
 import {
   type CallCost as KitCost,
@@ -11,14 +12,20 @@ import type { AiUsage } from '../api-keys/ai-providers';
 import { AI_PROVIDERS, AiCallError, completeWithUsage } from '../api-keys/ai-providers';
 import { ApiKeysService } from '../api-keys/api-keys.service';
 import { getErrorMessage } from '../common/errors';
-import { AiProvider } from '../generated/prisma/enums';
+import type { BackgroundJob, Prisma } from '../generated/prisma/client';
+import { AiProvider, BackgroundJobStatus } from '../generated/prisma/enums';
 import { InsightsService } from '../insights/insights.service';
 import { ALL_KIT_PARTS, type KitParts } from '../insights/prompt';
 import { NotificationsService, TOP_JOBS } from '../notifications/notifications.service';
+import { JobRunnerService } from '../outbox/job-runner.service';
+import { OutboxService } from '../outbox/outbox.service';
+import type { JobContext } from '../outbox/outbox.types';
 import { PrismaService } from '../prisma/prisma.service';
 import { buildImprovePrompt, honestMissing, MAX_IMPROVE_ROUNDS } from './improve';
 
 export const KITS_READY = 'KITS_READY';
+/** The background job that writes one user's kits (see queue). */
+export const APPLY_KITS_JOB = 'apply-kits';
 export const KITS_FAILED = 'KITS_FAILED';
 
 /** A whole kit (resume, cover letter, form answers, check) is long: room for all of it. */
@@ -118,8 +125,12 @@ export interface KitRunStatus {
  * job's Apply tab, so the German level cap and the usual checks apply. It never applies anywhere.
  */
 @Injectable()
-export class NightlyKitsService {
+export class NightlyKitsService implements OnModuleInit {
   private readonly logger = new Logger(NightlyKitsService.name);
+  /** The background job of each user's run in this process, to save its progress on. */
+  private readonly jobs = new Map<number, JobContext>();
+  /** Progress writes of each user, one after the other so the last one wins. */
+  private readonly saving = new Map<number, Promise<void>>();
   /** Users whose kits are being written now, so two runs never overlap. */
   private readonly running = new Set<number>();
   /** Jobs handed over while a run was going: that run writes them next. */
@@ -132,7 +143,50 @@ export class NightlyKitsService {
     private readonly insights: InsightsService,
     private readonly apiKeys: ApiKeysService,
     private readonly notifications: NotificationsService,
+    private readonly outbox: OutboxService,
+    private readonly runner: JobRunnerService,
   ) {}
+
+  onModuleInit(): void {
+    this.runner.register(APPLY_KITS_JOB, {
+      run: (job, ctx) => this.runJob(job, ctx),
+      // Its process stopped twice while writing: say so in the bell instead of trying again.
+      onDead: (job) => this.failed(job.userId ?? 0, 'NONE_WRITTEN'),
+    });
+  }
+
+  /**
+   * Saves these jobs for writing in the background (the outbox), so a restart can't lose them.
+   * Jobs handed over while this user's kits wait join the waiting job; while they are being
+   * written they wait for the next one. One user's kits are written one run at a time.
+   */
+  async queue(userId: number, jobs: KitJob[]): Promise<void> {
+    if (jobs.length === 0) return;
+    await this.outbox.enqueueOrMerge(
+      { kind: APPLY_KITS_JOB, userId, lane: `${APPLY_KITS_JOB}:${userId}`, maxAttempts: 2 },
+      (waiting) => {
+        const before = (waiting as { jobs?: KitJob[] } | null)?.jobs ?? [];
+        const added = jobs.filter((job) => !before.some((b) => b.jobId === job.jobId));
+        return { jobs: [...before, ...added] } as unknown as Prisma.InputJsonValue;
+      },
+    );
+  }
+
+  /**
+   * The background job. Safe to repeat: writeFor skips jobs that already have a kit (unless the
+   * Apply queue asked to overwrite them, which writes them again).
+   */
+  private async runJob(job: BackgroundJob, ctx: JobContext): Promise<void> {
+    const userId = job.userId ?? 0;
+    const { jobs } = job.payload as unknown as { jobs: KitJob[] };
+    this.jobs.set(userId, ctx);
+    try {
+      await this.writeFor(userId, jobs);
+    } finally {
+      await this.saving.get(userId);
+      this.jobs.delete(userId);
+    }
+  }
 
   /**
    * Writes the kits of these jobs (the ones without a kit yet) and tells the user in the bell.
@@ -183,9 +237,28 @@ export class NightlyKitsService {
     return jobs;
   }
 
-  /** Your latest run (this one or the last finished), or null when there was none. */
-  status(userId: number): KitRunStatus | null {
-    return this.runs.get(userId) ?? null;
+  /**
+   * Your latest run (running, waiting, or the last finished), or null when there was none. Read
+   * from the database, so it is right whichever process writes the kits.
+   */
+  async status(userId: number): Promise<KitRunStatus | null> {
+    const here = this.runs.get(userId);
+    if (here?.running) return here;
+    const job = await this.outbox.latest(APPLY_KITS_JOB, userId);
+    if (!job) return here ?? null;
+    if (job.status === BackgroundJobStatus.QUEUED) {
+      const { jobs } = job.payload as unknown as { jobs: KitJob[] };
+      return { ...this.fresh(), total: jobs.length, startedAt: job.createdAt };
+    }
+    if (job.progress) {
+      const saved = job.progress as unknown as KitRunStatus & { startedAt: string };
+      return {
+        ...saved,
+        startedAt: new Date(saved.startedAt),
+        running: job.status === BackgroundJobStatus.RUNNING,
+      };
+    }
+    return here ?? null;
   }
 
   private fresh(): KitRunStatus {
@@ -208,7 +281,20 @@ export class NightlyKitsService {
 
   private track(userId: number, change: Partial<KitRunStatus>): void {
     const now = this.runs.get(userId) ?? this.fresh();
-    this.runs.set(userId, { ...now, ...change });
+    const next = { ...now, ...change };
+    this.runs.set(userId, next);
+    // Saved on the background job too, so any process (and the page after a restart) sees it.
+    const ctx = this.jobs.get(userId);
+    if (!ctx) return;
+    const previous = this.saving.get(userId) ?? Promise.resolve();
+    this.saving.set(
+      userId,
+      previous
+        .then(() => ctx.progress(next as unknown as Prisma.InputJsonValue))
+        .catch((error: unknown) => {
+          this.logger.warn(`Could not save kit progress: ${getErrorMessage(error)}`);
+        }),
+    );
   }
 
   /** Writes one batch of kits and tells the user in the bell. Null when there was nothing to do. */

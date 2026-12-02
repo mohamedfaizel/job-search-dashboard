@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ApiKeysModule } from '../api-keys/api-keys.module';
+import { OutboxModule } from '../outbox/outbox.module';
 import { JobMatchService } from './job-match.service';
 import { ResumeMatcherClient } from './resume-matcher.client';
 import { ResumeMatcherResolver } from './resume-matcher.resolver';
@@ -10,7 +11,7 @@ import { TailorController } from './tailor.controller';
 import { TailorService } from './tailor.service';
 
 @Module({
-  imports: [ApiKeysModule],
+  imports: [ApiKeysModule, OutboxModule],
   controllers: [TailorController],
   providers: [
     ResumeMatcherClient,

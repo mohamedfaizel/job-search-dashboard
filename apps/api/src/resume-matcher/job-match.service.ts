@@ -1,14 +1,17 @@
-import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
-import type { JobMatch } from '../generated/prisma/client';
+import type { OnApplicationBootstrap, OnModuleInit } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
+import type { BackgroundJob, JobMatch } from '../generated/prisma/client';
 import { JobMatchStatus } from '../generated/prisma/enums';
+import { JobRunnerService } from '../outbox/job-runner.service';
+import { OutboxService } from '../outbox/outbox.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { describeError, describeRunError, ResumeMatcherClient } from './resume-matcher.client';
 import type { JobMatchModel } from './resume-matcher.model';
-import type { UserAi } from './rm-ai-queue';
 import { RmAiQueue } from './rm-ai-queue';
-import type { RmJobInput } from './rm-job';
+import { orphanRows, queueRmRun, rmPayload, rmRunActive } from './rm-background';
 import { loadRmJobInput, withRmJob } from './rm-job';
 
+export const JOB_MATCH_JOB = 'job-match';
 const INTERRUPTED_MESSAGE = 'The API restarted while this match was running. Match again.';
 const NO_SCORE_MESSAGE = "Resume-Matcher tailored your resume but couldn't score it. Match again.";
 
@@ -30,27 +33,44 @@ const EMPTY_RESULT = {
 /**
  * Scores your master resume against one job with Resume-Matcher. That takes a minute or two
  * (several AI calls), longer than a browser should wait on one request, so `start` saves a
- * PENDING row and returns at once; the work carries on in the background and the page polls
- * `get` until the row is READY or FAILED.
+ * PENDING row and a background job (the outbox) together and returns at once; a runner does the
+ * work and the page polls `get` until the row is READY or FAILED. A restart doesn't lose it.
  */
 @Injectable()
-export class JobMatchService implements OnApplicationBootstrap {
+export class JobMatchService implements OnModuleInit, OnApplicationBootstrap {
   private readonly logger = new Logger(JobMatchService.name);
-  /** "userId:jobId" for every match running in this process. */
-  private readonly running = new Set<string>();
 
   constructor(
     private readonly prisma: PrismaService,
     private readonly client: ResumeMatcherClient,
     private readonly queue: RmAiQueue,
+    private readonly outbox: OutboxService,
+    private readonly runner: JobRunnerService,
   ) {}
 
-  /** Background work dies with the process, so a PENDING row left from before can't finish. */
-  async onApplicationBootstrap(): Promise<void> {
-    await this.prisma.jobMatch.updateMany({
-      where: { status: JobMatchStatus.PENDING },
-      data: { status: JobMatchStatus.FAILED, error: INTERRUPTED_MESSAGE, finishedAt: new Date() },
+  onModuleInit(): void {
+    this.runner.register(JOB_MATCH_JOB, {
+      run: (job) => this.run(job),
+      onDead: (job) => this.interrupted([{ userId: job.userId ?? 0, jobId: rmPayload(job).jobId }]),
     });
+  }
+
+  /** A PENDING row whose job is gone (from before this version, or lost) can't finish. */
+  async onApplicationBootstrap(): Promise<void> {
+    const pending = await this.prisma.jobMatch.findMany({
+      where: { status: JobMatchStatus.PENDING },
+      select: { userId: true, jobId: true },
+    });
+    await this.interrupted(await orphanRows(this.outbox, JOB_MATCH_JOB, pending));
+  }
+
+  private async interrupted(rows: { userId: number; jobId: string }[]): Promise<void> {
+    for (const { userId, jobId } of rows) {
+      await this.prisma.jobMatch.updateMany({
+        where: { userId, jobId, status: JobMatchStatus.PENDING },
+        data: { status: JobMatchStatus.FAILED, error: INTERRUPTED_MESSAGE, finishedAt: new Date() },
+      });
+    }
   }
 
   async get(userId: number, jobId: string): Promise<JobMatchModel | null> {
@@ -62,14 +82,14 @@ export class JobMatchService implements OnApplicationBootstrap {
   }
 
   async start(userId: number, jobId: string): Promise<JobMatchModel> {
-    const key = `${userId}:${jobId}`;
     // A second click while it runs just shows the match that is already going.
-    if (this.running.has(key)) {
+    if (await rmRunActive(this.outbox, JOB_MATCH_JOB, userId, jobId)) {
       const current = await this.get(userId, jobId);
       if (current) return current;
     }
 
-    const [ai, input, previous] = await Promise.all([
+    // Checked now so the page can say what is missing; the run reads them again.
+    const [, input, previous] = await Promise.all([
       this.queue.userAi(userId),
       loadRmJobInput(this.prisma, userId, jobId),
       this.prisma.jobMatch.findUnique({ where: { userId_jobId: { userId, jobId } } }),
@@ -81,32 +101,41 @@ export class JobMatchService implements OnApplicationBootstrap {
       resumeFileName: input.resumeFileName,
       startedAt: new Date(),
     };
-    const match = await this.prisma.jobMatch.upsert({
-      where: { userId_jobId: { userId, jobId } },
-      create: { userId, jobId, ...data },
-      update: data,
-    });
-
-    this.running.add(key);
-    // Not awaited on purpose: the request returns now and the page polls for the result.
-    void this.run(userId, jobId, ai, input, previous?.rmJobId ?? null).finally(() =>
-      this.running.delete(key),
+    // The request returns now; the runner does the match and the page polls for the result.
+    // Not queued when a run started meanwhile: then the row shows that run.
+    await queueRmRun(
+      this.prisma,
+      this.outbox,
+      JOB_MATCH_JOB,
+      userId,
+      { jobId, rmJobId: previous?.rmJobId ?? null },
+      (tx) =>
+        tx.jobMatch.upsert({
+          where: { userId_jobId: { userId, jobId } },
+          create: { userId, jobId, ...data },
+          update: data,
+        }),
     );
-
+    const match = await this.prisma.jobMatch.findUniqueOrThrow({
+      where: { userId_jobId: { userId, jobId } },
+    });
     return toModel(match, input.resumeSyncedAt);
   }
 
-  /** Never throws: every outcome, good or bad, ends up on the row. */
-  private async run(
-    userId: number,
-    jobId: string,
-    ai: UserAi,
-    input: RmJobInput,
-    rmJobId: string | null,
-  ): Promise<void> {
+  /**
+   * The background job. Never throws: every outcome, good or bad, ends up on the row. Safe to
+   * repeat: a second run scores again and saves the same kind of result.
+   */
+  private async run(job: BackgroundJob): Promise<void> {
+    const userId = job.userId ?? 0;
+    const { jobId, rmJobId } = rmPayload(job);
     // Reusing Resume-Matcher's copy of the job saves extracting its keywords again.
-    const ref = { rmJobId };
+    const ref = { rmJobId: rmJobId ?? null };
     try {
+      const [ai, input] = await Promise.all([
+        this.queue.userAi(userId),
+        loadRmJobInput(this.prisma, userId, jobId),
+      ]);
       const preview = await this.queue.run(ai, () =>
         withRmJob(this.client, input, ref, (id) =>
           this.client.improvePreview(input.rmResumeId, id),
