@@ -58,7 +58,8 @@ const NAME = new RegExp(
   `${SALUTATION}(${ACADEMIC}${WORD}(?:\\s+${PARTICLE}${WORD}){1,2})(?![\\p{L}])`,
   'gu',
 );
-const EMAIL = /[\p{L}0-9._%+-]+@[\p{L}0-9.-]+\.[a-z]{2,}/giu;
+const EMAIL_PART = /^[\p{L}0-9._%+-]+$/u;
+const TOP_DOMAIN = /^[a-z]{2,}$/i;
 const HAS_EMAIL = /\S@\S/u;
 
 /** The ad as plain text lines (some sources save HTML). */
@@ -131,10 +132,21 @@ function namesIn(line: string, companyWords: Set<string>): { text: string; end: 
 
 /** "Anna Schmidt, Senior Recruiterin" or "Anna Schmidt (Head of Engineering)". */
 function titleAfter(line: string, end: number): string | null {
-  const rest = /^\s*(?:[,|–—-]|\()\s*([^()|]+?)\s*\)?\s*(?:[,|;]|\.(?:\s|$)|$)/u.exec(
-    line.slice(end),
-  );
-  return cleanTitle(rest?.[1]);
+  // Read by hand, not with one big pattern, so a long line can't make it slow.
+  const rest = line.slice(end).trimStart();
+  const opener = rest.charAt(0);
+  if (!',|–—-('.includes(opener) || opener === '') return null;
+  const body = rest.slice(1);
+  if (opener === '(') {
+    const close = body.indexOf(')');
+    return cleanTitle(close < 0 ? body : body.slice(0, close));
+  }
+  let stop = body.length;
+  for (const mark of [',', '|', ';', '(', '. ']) {
+    const at = body.indexOf(mark);
+    if (at >= 0 && at < stop) stop = at;
+  }
+  return cleanTitle(body.slice(0, stop));
 }
 
 /** The line under the name, when it is a role ("Senior Recruiterin"). */
@@ -144,7 +156,7 @@ function titleLine(line: string | undefined): string | null {
 }
 
 function cleanTitle(text: string | undefined): string | null {
-  const title = text?.trim().replace(/[.:;]+$/, '');
+  const title = trimEnd(text?.trim() ?? '', '.:;');
   if (!title || title.length > MAX_TITLE || !ROLE_WORD.test(title)) return null;
   return title;
 }
@@ -153,11 +165,31 @@ function cleanTitle(text: string | undefined): string | null {
 function emailFor(window: string[], key: string): { email: string; offset: number } | null {
   const parts = key.split(' ').filter((p) => p.length >= 3);
   for (const [offset, line] of window.entries()) {
-    for (const match of line.matchAll(EMAIL)) {
-      const email = match[0].toLowerCase().replace(/\.$/, '');
+    for (const email of emailsIn(line)) {
       const local = nameKey(email.split('@')[0]?.replace(/[._-]/g, ' ') ?? '').replace(/ /g, '');
       if (parts.some((p) => local.includes(p))) return { email, offset };
     }
   }
   return null;
+}
+
+/** Email addresses printed in a line, checked piece by piece (no backtracking pattern). */
+function emailsIn(line: string): string[] {
+  const found: string[] = [];
+  for (const raw of line.split(/[\s,;:<>()[\]"'·|]+/u)) {
+    const token = trimEnd(raw, '.').toLowerCase();
+    const [local, domain, extra] = token.split('@');
+    if (!local || !domain || extra !== undefined) continue;
+    const dot = domain.lastIndexOf('.');
+    if (dot <= 0 || !EMAIL_PART.test(local) || !EMAIL_PART.test(domain)) continue;
+    if (TOP_DOMAIN.test(domain.slice(dot + 1))) found.push(token);
+  }
+  return found;
+}
+
+/** The text without these characters at its end ("Recruiterin." -> "Recruiterin"). */
+function trimEnd(text: string, chars: string): string {
+  let end = text.length;
+  while (end > 0 && chars.includes(text.charAt(end - 1))) end--;
+  return text.slice(0, end);
 }
