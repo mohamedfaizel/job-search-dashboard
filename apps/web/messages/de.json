@@ -3085,6 +3085,7 @@
       "overview": "Übersicht",
       "users": "Nutzer",
       "access": "Registrierung & Zugang",
+      "people": "Personen",
       "limits": "Grenzen",
       "keys": "Schlüssel-Pool",
       "messages": "Nachrichten",
@@ -3268,6 +3269,34 @@
       "send": "Senden",
       "sending": "Wird gesendet…",
       "bellNote": "Die Person bekommt einen Hinweis in der Glocke. Andere Admins sehen deine Antwort auch."
+    },
+    "people": {
+      "loading": "Lädt…",
+      "heading": "Wer darf People Intelligence nutzen?",
+      "intro": "Recruiter und einstellende Personen zu einem Job finden. Zuerst Admins, dann ein paar ausgewählte Konten, dann alle, wenn du zufrieden bist.",
+      "step": {
+        "OFF": "Aus",
+        "ADMINS": "Nur Admins",
+        "ALLOWLIST": "Admins und ausgewählte Konten",
+        "EVERYONE": "Alle"
+      },
+      "stepHint": {
+        "OFF": "Niemand sieht den Tab Personen. Gespeicherte Personen bleiben bis zum Ende ihrer 90 Tage.",
+        "ADMINS": "Zum Testen. Admins sehen bei jedem Job den Tab Personen.",
+        "ALLOWLIST": "Admins und die unten angehakten Konten.",
+        "EVERYONE": "Jedes Konto sieht den Tab Personen."
+      },
+      "saves": "Jede Änderung speichert sich selbst und wirkt sofort.",
+      "saved": "Gespeichert.",
+      "allowlistHeading": "Ausgewählte Konten",
+      "allowlistActive": "Diese angehakten Konten können Personen jetzt nutzen.",
+      "allowlistInactive": "Gilt nur, wenn oben „Admins und ausgewählte Konten“ gewählt ist.",
+      "noUsers": "Noch keine anderen Konten.",
+      "allowed": "Erlaubt",
+      "notAllowed": "Nicht erlaubt",
+      "allowTip": "Personen für {name} erlauben",
+      "removeTip": "Personen für {name} wegnehmen",
+      "privacy": "Du wählst nur, wer es nutzen darf. Die Personen oder Nachrichten anderer siehst du nie."
     }
   },
   "Site": {

@@ -4,6 +4,7 @@ import { CurrentUser, Roles } from '../auth/auth.decorators';
 import {
   AdminUserModel,
   DeleteUserInput,
+  SetPeopleAllowedInput,
   SetUserDisabledInput,
   SetUserRoleInput,
 } from './admin.model';
@@ -46,6 +47,16 @@ export class AdminResolver {
     @Args('input') input: SetUserDisabledInput,
   ): Promise<AdminUserModel> {
     return this.service.setDisabled(admin.id, input.userId, input.disabled);
+  }
+
+  @Mutation(() => AdminUserModel, {
+    description: 'Puts an account on the People Intelligence allowlist, or takes it off',
+  })
+  setPeopleAllowed(
+    @CurrentUser() admin: SessionUser,
+    @Args('input') input: SetPeopleAllowedInput,
+  ): Promise<AdminUserModel> {
+    return this.service.setPeopleAllowed(admin.id, input.userId, input.allowed);
   }
 
   @Mutation(() => Int, { description: 'Deletes an account and all its data. Returns its id' })

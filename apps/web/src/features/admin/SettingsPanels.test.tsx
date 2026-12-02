@@ -46,6 +46,7 @@ beforeEach(() => {
     poolAutoApprove: true,
     poolKeyLimit: 500,
     poolWaitHours: 24,
+    peopleRollout: 'ADMINS',
   };
   invites = [
     {
@@ -130,6 +131,48 @@ describe('Admin › Sign-up & access', () => {
       { operation: 'UpdateAppSettings', input: { signupMode: 'INVITE' } },
       { operation: 'CreateInvite', input: { expiresInDays: 7, maxUses: 1 } },
       { operation: 'CancelInvite', input: 1 },
+    ]);
+  });
+});
+
+describe('Admin › People', () => {
+  it('switches the rollout and ticks accounts for the allowlist', async () => {
+    let anna = {
+      id: 5,
+      name: 'Anna',
+      email: 'anna@example.com',
+      role: 'USER',
+      joinedAt: day(30),
+      lastSeenAt: day(1),
+      disabled: false,
+      hasJobKey: false,
+      importsThisMonth: 0,
+      peopleAllowed: false,
+    };
+    server.use(
+      api.query('AdminUsers', () => HttpResponse.json({ data: { adminUsers: [anna] } })),
+      api.mutation('SetPeopleAllowed', ({ variables }) => {
+        const input = variables['input'] as { userId: number; allowed: boolean };
+        sent.push({ operation: 'SetPeopleAllowed', input });
+        anna = { ...anna, peopleAllowed: input.allowed };
+        return HttpResponse.json({ data: { setPeopleAllowed: anna } });
+      }),
+    );
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(await screen.findByRole('tab', { name: 'People' }));
+    expect(await screen.findByRole('radio', { name: /Admins only/ })).toBeChecked();
+    expect(screen.getByText(/Used only when "Admins and chosen accounts" is picked/)).toBeVisible();
+    await user.click(screen.getByRole('radio', { name: /Admins and chosen accounts/ }));
+    expect(await screen.findByText('These ticked accounts can use People now.')).toBeVisible();
+
+    await user.click(screen.getByRole('button', { name: 'Allow People for Anna' }));
+    expect(await screen.findByText('Allowed')).toBeVisible();
+    expect(screen.getByText(/You never see anyone's people or messages/)).toBeVisible();
+    expect(sent).toEqual([
+      { operation: 'UpdateAppSettings', input: { peopleRollout: 'ALLOWLIST' } },
+      { operation: 'SetPeopleAllowed', input: { userId: 5, allowed: true } },
     ]);
   });
 });

@@ -13,6 +13,7 @@ const USER_FIELDS = {
   createdAt: true,
   lastSeenAt: true,
   disabledAt: true,
+  peopleAllowed: true,
 } as const;
 
 /**
@@ -57,6 +58,7 @@ export class AdminService {
       disabled: user.disabledAt !== null,
       hasJobKey: withKey.has(user.id),
       importsThisMonth: importCount.get(user.id) ?? 0,
+      peopleAllowed: user.peopleAllowed,
     }));
   }
 
@@ -75,6 +77,17 @@ export class AdminService {
     });
     // Switched off: every login ends, so switching on again doesn't bring old cookies back.
     if (disabled) await this.prisma.session.deleteMany({ where: { userId } });
+    return this.one(userId);
+  }
+
+  /** People Intelligence allowlist: used while the rollout is "Admins and chosen accounts". */
+  async setPeopleAllowed(
+    adminId: number,
+    userId: number,
+    allowed: boolean,
+  ): Promise<AdminUserModel> {
+    await this.target(adminId, userId);
+    await this.prisma.user.update({ where: { id: userId }, data: { peopleAllowed: allowed } });
     return this.one(userId);
   }
 
