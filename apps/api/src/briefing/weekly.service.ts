@@ -5,6 +5,7 @@ import { getErrorMessage } from '../common/errors';
 import { ApplicationStatus, JobSource, ScheduleFrequency } from '../generated/prisma/enums';
 import { FitService } from '../insights/fit.service';
 import { NotificationsService, TOP_JOBS } from '../notifications/notifications.service';
+import { CronLockService } from '../prisma/cron-lock.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { PushService } from './push.service';
 import type { SearchWeek, WeeklyCounts } from './weekly';
@@ -29,13 +30,12 @@ export class WeeklyService {
 
   constructor(
     private readonly prisma: PrismaService,
+    private readonly locks: CronLockService,
     private readonly fits: FitService,
     private readonly notifications: NotificationsService,
     private readonly push: PushService,
     private readonly config: ConfigService,
   ) {}
-
-  private running = false;
 
   /**
    * Sundays at 18:00, server time. Checked every 10 minutes, so a Sunday missed while the PC was
@@ -43,13 +43,8 @@ export class WeeklyService {
    */
   @Cron(CronExpression.EVERY_10_MINUTES)
   async tick(): Promise<void> {
-    if (this.running || this.config.get<string>('SCHEDULER_ENABLED') === 'false') return;
-    this.running = true;
-    try {
-      await this.sendDue(new Date());
-    } finally {
-      this.running = false;
-    }
+    if (this.config.get<string>('SCHEDULER_ENABLED') === 'false') return;
+    await this.locks.runExclusive('weekly-report', () => this.sendDue(new Date()));
   }
 
   /** Sends every report due at `now` (see isWeeklyDue). Returns how many went out. */
@@ -70,12 +65,13 @@ export class WeeklyService {
     let sent = 0;
     for (const p of profiles) {
       if (onlyDue && !isWeeklyDue(p.weeklySentAt, now)) continue;
-      // Booked first, so a failure can't send it twice.
-      await this.prisma.profile.update({
-        where: { userId: p.userId },
+      // Booked first, so a failure can't send it twice. Only if nobody booked it since we read
+      // it: another process that got there first sends it, this one skips it.
+      const { count } = await this.prisma.profile.updateMany({
+        where: { userId: p.userId, weeklySentAt: p.weeklySentAt },
         data: { weeklySentAt: now },
-        select: { userId: true },
       });
+      if (count === 0) continue;
       try {
         if (await this.send(p.userId, p.matchFitMin, now)) sent += 1;
       } catch (error) {

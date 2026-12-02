@@ -7,6 +7,7 @@ import { apiError } from '../common/api-error';
 import { getErrorMessage } from '../common/errors';
 import { encryptToken } from '../gmail/token-crypto';
 import { NotificationsService } from '../notifications/notifications.service';
+import { CronLockService } from '../prisma/cron-lock.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SettingsService } from '../settings/settings.service';
 import type {
@@ -56,6 +57,7 @@ export class KeyPoolService {
 
   constructor(
     private readonly prisma: PrismaService,
+    private readonly locks: CronLockService,
     private readonly config: ConfigService,
     private readonly settings: SettingsService,
     private readonly keys: ApiKeysService,
@@ -242,7 +244,7 @@ export class KeyPoolService {
   @Cron(CronExpression.EVERY_10_MINUTES)
   async lendDueTick(): Promise<void> {
     try {
-      await this.lendDue(new Date());
+      await this.locks.runExclusive('key-pool-hand-out', () => this.lendDue(new Date()));
     } catch (error) {
       this.logger.warn(`Could not hand out waiting keys: ${getErrorMessage(error)}`);
     }

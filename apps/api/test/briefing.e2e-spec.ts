@@ -115,7 +115,9 @@ describe('morning briefing', () => {
     });
     expect(reg.data).toEqual({ registerPushToken: true });
 
-    expect(await briefing.sendDue(morning())).toBe(1);
+    // Two processes at the same minute: only one sends it.
+    const sent = await Promise.all([briefing.sendDue(morning()), briefing.sendDue(morning())]);
+    expect(sent[0] + sent[1]).toBe(1);
     expect(await briefing.sendDue(new Date(morning().getTime() + 60_000))).toBe(0);
 
     const bell = await t.gql<Bell>(BELL);

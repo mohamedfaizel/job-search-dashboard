@@ -4,6 +4,7 @@ import { ApiKeysService } from '../api-keys/api-keys.service';
 import { getErrorMessage } from '../common/errors';
 import { apiCodeOf } from '../jsearch/jsearch.client';
 import { NotificationsService } from '../notifications/notifications.service';
+import { CronLockService } from '../prisma/cron-lock.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SettingsService } from '../settings/settings.service';
 import { AutopilotService } from './autopilot.service';
@@ -36,10 +37,10 @@ const jsearchPaused = (now: Date) => {
 @Injectable()
 export class SchedulerService {
   private readonly logger = new Logger(SchedulerService.name);
-  private running = false;
 
   constructor(
     private readonly prisma: PrismaService,
+    private readonly locks: CronLockService,
     private readonly savedSearches: SavedSearchesService,
     private readonly settings: SettingsService,
     private readonly notifications: NotificationsService,
@@ -49,15 +50,11 @@ export class SchedulerService {
 
   @Cron(CronExpression.EVERY_MINUTE)
   async tick(): Promise<void> {
-    // Tests drive runDue() directly; a slow run must not overlap the next tick.
+    // Tests drive runDue() directly. The lock stops a slow run overlapping the next tick, here or
+    // in another process.
     // Off in .env or on Admin › Limits: schedules wait, nothing is lost.
-    if (this.running || !(await this.settings.schedulerOn())) return;
-    this.running = true;
-    try {
-      await this.runDue(new Date());
-    } finally {
-      this.running = false;
-    }
+    if (!(await this.settings.schedulerOn())) return;
+    await this.locks.runExclusive('saved-search-scheduler', () => this.runDue(new Date()));
   }
 
   async budget(userId: number, now = new Date()): Promise<ImportBudget> {
@@ -78,11 +75,13 @@ export class SchedulerService {
 
     let ran = 0;
     for (const search of due) {
-      // Book the next time first, so a failure or a slow run can't make it fire twice.
-      await this.prisma.savedSearch.update({
-        where: { id: search.id },
+      // Book the next time first, so a failure or a slow run can't make it fire twice. Only if
+      // nobody booked it since we read it (another process, or a schedule changed meanwhile).
+      const { count } = await this.prisma.savedSearch.updateMany({
+        where: { id: search.id, nextRunAt: search.nextRunAt, schedule: search.schedule },
         data: { nextRunAt: nextRunAfter(search.schedule, search.runAt, now) },
       });
+      if (count === 0) continue;
 
       // JSearch used up this month: the search waits for the next month (no request, no error).
       if (
