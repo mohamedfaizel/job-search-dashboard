@@ -88,9 +88,9 @@ export class JobMatchService implements OnModuleInit, OnApplicationBootstrap {
       if (current) return current;
     }
 
-    // Checked now so the page can say what is missing; the run reads them again.
-    const [, input, previous] = await Promise.all([
-      this.queue.userAi(userId),
+    // Checked now so the page can say what is missing (the key first); the run reads them again.
+    await this.queue.userAi(userId);
+    const [input, previous] = await Promise.all([
       loadRmJobInput(this.prisma, userId, jobId),
       this.prisma.jobMatch.findUnique({ where: { userId_jobId: { userId, jobId } } }),
     ]);
