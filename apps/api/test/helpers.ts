@@ -80,7 +80,7 @@ export async function createTestApp(env: Record<string, string> = {}): Promise<T
 
 export async function resetDatabase(prisma: PrismaService): Promise<void> {
   await prisma.$executeRawUnsafe(
-    'TRUNCATE "Job", "Company", "SyncRun", "SavedSearch", "User", "AppSetting", "Invite", "BackgroundJob", "CompanySite" RESTART IDENTITY CASCADE',
+    'TRUNCATE "Job", "Company", "SyncRun", "SavedSearch", "User", "AppSetting", "Invite", "BackgroundJob", "CompanySite", "CompanySitePage" RESTART IDENTITY CASCADE',
   );
 }
 
