@@ -122,11 +122,13 @@
     "PEOPLE_DISABLED": "Personen-Suche ist für dein Konto noch nicht eingeschaltet.",
     "CONTACT_NOT_FOUND": "Diese Person gehört nicht zu diesem Job.",
     "CONTACT_NAME_INVALID": "Gib Vor- und Nachnamen ein.",
-    "CONTACT_SUPPRESSED": "Diese Person möchte nicht kontaktiert werden. Entferne sie zuerst aus deiner Sperrliste.",
+    "CONTACT_SUPPRESSED": "Diese Person steht auf deiner „Nicht kontaktieren“-Liste. Gib sie zuerst unter Einstellungen › Konto wieder frei.",
     "WEBSITE_INVALID": "Gib die Website der Firma ein, zum Beispiel acme.de.",
     "CONTACT_MERGE_EMAILS": "Die beiden haben verschiedene E-Mail-Adressen und bleiben deshalb getrennt.",
     "AI_DAILY_LIMIT": "Du hast heute alle {limit} KI-Verbesserungen genutzt. Der Entwurf ohne KI funktioniert weiter; versuche es morgen wieder.",
-    "PEOPLE_SEARCH_LIMIT": "Du hast in dieser Stunde {limit} Personen-Suchen gestartet. Warte bitte kurz und versuche es dann erneut."
+    "PEOPLE_SEARCH_LIMIT": "Du hast in dieser Stunde {limit} Personen-Suchen gestartet. Warte bitte kurz und versuche es dann erneut.",
+    "CONTACT_BLOCK_IMPOSSIBLE": "Diese Person hat keinen Namen und keine E-Mail, die gesperrt werden könnten. Lösche sie stattdessen.",
+    "CONTACT_EMAIL_INVALID": "Gib eine E-Mail-Adresse ein, z. B. anna@acme.de."
   },
   "Account": {
     "title": "Konto",

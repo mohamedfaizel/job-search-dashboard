@@ -135,7 +135,7 @@ describe('Settings › Account', () => {
 
     const card = await screen.findByRole('region', { name: 'People you keep' });
     expect(card).toHaveTextContent('8 people on 6 jobs.');
-    expect(card).toHaveTextContent('1 person is on your "do not contact" list');
+    expect(card).toHaveTextContent('1 entry is on your "do not contact" list.');
 
     await user.click(within(card).getByRole('button', { name: 'Delete all people' }));
     expect(card).toHaveTextContent('Delete all 8 people and their proof now?');
@@ -176,5 +176,45 @@ describe('Settings › Account', () => {
     const card = await screen.findByRole('region', { name: 'People you keep' });
     expect(card).toHaveTextContent('3 people on 2 jobs.');
     expect(within(card).getByRole('button', { name: 'Delete all people' })).toBeEnabled();
+  });
+
+  it('unblocks one email or clears the "do not contact" list after asking (M5)', async () => {
+    answers();
+    let blocked = 3;
+    server.use(
+      api.query('PeopleEnabled', () => HttpResponse.json({ data: { peopleEnabled: true } })),
+      api.query('PeopleSummary', () =>
+        HttpResponse.json({
+          data: { peopleSummary: { contacts: 0, jobs: 0, blocked, hasData: blocked > 0 } },
+        }),
+      ),
+      api.mutation('UnblockEmail', ({ variables }) => {
+        requests.push({ operation: 'UnblockEmail', variables });
+        blocked -= 1;
+        return HttpResponse.json({ data: { unblockEmail: 1 } });
+      }),
+      api.mutation('ClearBlockedContacts', () => {
+        requests.push({ operation: 'ClearBlockedContacts', variables: {} });
+        blocked = 0;
+        return HttpResponse.json({ data: { clearBlockedContacts: 2 } });
+      }),
+    );
+    const user = userEvent.setup();
+    renderWithData(<AccountSettings goAway={vi.fn()} />);
+    const card = await screen.findByRole('region', { name: 'People you keep' });
+    expect(card).toHaveTextContent('pseudonymous, not anonymous');
+
+    await user.type(within(card).getByLabelText('Email to unblock'), 'anna@acme.de');
+    await user.click(within(card).getByRole('button', { name: 'Unblock this email' }));
+    expect(await within(card).findByText('Unblocked. They can be found again.')).toBeVisible();
+    expect(requests.find((r) => r.operation === 'UnblockEmail')?.variables).toEqual({
+      email: 'anna@acme.de',
+    });
+
+    await user.click(within(card).getByRole('button', { name: 'Clear "do not contact" list' }));
+    expect(card).toHaveTextContent('Remove all 2 entries?');
+    expect(requests.some((r) => r.operation === 'ClearBlockedContacts')).toBe(false);
+    await user.click(within(card).getByRole('button', { name: 'Clear "do not contact" list' }));
+    expect(await within(card).findByText('Your "do not contact" list is empty.')).toBeVisible();
   });
 });

@@ -34,6 +34,9 @@ export const MAX_PAGES = 6;
 export const PAUSE_MS = 1000;
 /** Robots.txt and the page links are read again after this long. */
 const SITE_CACHE_DAYS = 7;
+const SITE_CACHE_MS = SITE_CACHE_DAYS * 24 * 60 * 60 * 1000;
+/** How long "robots.txt could not be read" is remembered. */
+export const ROBOTS_FAILURE_CACHE_MS = 60 * 60 * 1000;
 /** How long one search may hold a site: enough for robots.txt, the home page and 6 pages. */
 const SITE_LEASE_MS = 3 * 60 * 1000;
 /** A search waits for another one on the same site: up to 40 checks, 3 seconds apart (2 min). */
@@ -183,9 +186,11 @@ export class CompanySiteService {
     origin: string,
     pages: SearchedPage[],
   ): Promise<{ site: Site; fetched: number }> {
-    const since = new Date(Date.now() - SITE_CACHE_DAYS * 24 * 60 * 60 * 1000);
     const cached = await this.prisma.companySite.findUnique({ where: { host } });
-    if (cached && cached.checkedAt >= since) {
+    // A failed robots.txt read is kept for one hour only, so a site that was down is tried
+    // again soon instead of being skipped for a week (L4).
+    const maxAge = cached?.robotsOk === false ? ROBOTS_FAILURE_CACHE_MS : SITE_CACHE_MS;
+    if (cached && cached.checkedAt.getTime() >= Date.now() - maxAge) {
       return { site: cached as unknown as Site, fetched: 0 };
     }
     const robots = await this.reader.robots(origin);

@@ -1,6 +1,9 @@
 import type { ApplicationStatus } from '../generated/prisma/client';
 
-/** How long a contact is kept after its last activity (newest proof, an edit, "I sent it"). */
+/**
+ * How long a contact is kept after its last activity: the newest proof, Keep, "I sent it", or a
+ * reply from their email address that Gmail import saw (see PeopleService.sweepExpired).
+ */
 export const RETENTION_DAYS = 90;
 const DAY_MS = 24 * 60 * 60 * 1000;
 

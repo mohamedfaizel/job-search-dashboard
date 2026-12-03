@@ -7,6 +7,7 @@ import { achievementLines } from '../insights/prompt';
 import { PrismaService } from '../prisma/prisma.service';
 import type { DraftLanguage, DraftTarget, MyFacts } from './outreach-draft';
 import {
+  dropNewLinks,
   dropUnknownClaims,
   factsText,
   improvePrompt,
@@ -77,27 +78,47 @@ export class OutreachService {
     ];
     const check = (text: string) =>
       factCheck({ resume: text, coverLetter: '', sources, jobSkills: ctx.jobSkills });
-    const body = dropUnknownClaims(improved.body, check(improved.body));
-    const subjectFindings = check(improved.subject);
+    const claims = dropUnknownClaims(improved.body, check(improved.body));
+    // Only links and addresses from your own facts may stay (L6). Not those in the draft: its
+    // name, title and company come from web pages, so a page could plant a link there.
+    const known = ctx.facts;
+    const body = dropNewLinks(claims.body, known);
+    const subjectOk =
+      check(improved.subject).length === 0 &&
+      dropNewLinks(improved.subject, known).removed.length === 0;
     return {
-      // A subject with an unknown claim falls back to the template's subject.
-      subject: subjectFindings.length ? draft.subject : improved.subject,
+      // A subject with an unknown claim or a new link falls back to the template's subject.
+      subject: subjectOk ? improved.subject : draft.subject,
       body: body.body,
       sourceLine: draft.sourceLine,
-      removed: body.removed,
+      removed: [...claims.removed, ...body.removed],
       aiLeftToday,
     };
   }
 
-  /** "I sent it" (or undo). Only a note of the date; a person you write to is kept. */
+  /**
+   * "I sent it" (or undo). Only a note of the date; nothing is sent. Writing to someone is
+   * activity (M1): the 90 days of the contact start again, so a person you just wrote to is not
+   * deleted a few days later.
+   */
   async markSent(userId: number, input: OutreachDraftInput, sent: boolean): Promise<Date | null> {
     await this.people.assertEnabled(userId);
     const link = await this.link(userId, input);
     const sentAt = sent ? new Date() : null;
-    await this.prisma.contactJob.update({
-      where: { contactId_jobId: { contactId: input.contactId, jobId: input.jobId } },
-      data: { sentAt, ...(sent && link.state === 'NEW' ? { state: 'KEPT' } : {}) },
-    });
+    await this.prisma.$transaction([
+      this.prisma.contactJob.update({
+        where: { contactId_jobId: { contactId: input.contactId, jobId: input.jobId } },
+        data: { sentAt, ...(sent && link.state === 'NEW' ? { state: 'KEPT' } : {}) },
+      }),
+      ...(sentAt
+        ? [
+            this.prisma.contact.updateMany({
+              where: { id: input.contactId, userId },
+              data: { lastActivityAt: sentAt },
+            }),
+          ]
+        : []),
+    ]);
     return sentAt;
   }
 

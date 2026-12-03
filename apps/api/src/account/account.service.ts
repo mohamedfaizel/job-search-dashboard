@@ -59,6 +59,8 @@ const MY_DATA = {
     companyWebsites: { include: { company: { select: { name: true } } } },
     // How many limited People actions (AI improve, searches) you used per day or hour.
     peopleUsage: true,
+    // People you said are different people ("Keep separate").
+    contactSeparations: true,
   },
 } as const;
 

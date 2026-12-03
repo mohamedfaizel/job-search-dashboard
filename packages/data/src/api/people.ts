@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useCallback, useEffect, useState } from 'react';
 import { graphqlClient } from './client';
 
 /** People Intelligence: the people behind a job (People tab), admins first. */
@@ -135,6 +136,21 @@ export const MERGE_CONTACTS = /* GraphQL */ `
     mergeContacts(keepId: $keepId, mergeId: $mergeId)
   }
 `;
+export const KEEP_CONTACTS_SEPARATE = /* GraphQL */ `
+  mutation KeepContactsSeparate($contactId: Int!) {
+    keepContactsSeparate(contactId: $contactId)
+  }
+`;
+export const UNBLOCK_EMAIL = /* GraphQL */ `
+  mutation UnblockEmail($email: String!) {
+    unblockEmail(email: $email)
+  }
+`;
+export const CLEAR_BLOCKED_CONTACTS = /* GraphQL */ `
+  mutation ClearBlockedContacts {
+    clearBlockedContacts
+  }
+`;
 export const JOB_PEOPLE_COUNTS = /* GraphQL */ `
   query JobPeopleCounts {
     jobPeopleCounts {
@@ -250,15 +266,41 @@ function searching(people: JobPeople | undefined): boolean {
   return status === 'QUEUED' || status === 'RUNNING';
 }
 
-/** The People tab of one job; asked again every 2 seconds while a search runs. */
+/** The People tab stops asking after waiting this long for one search (L10). */
+export const PEOPLE_POLL_LIMIT_MS = 3 * 60_000;
+
+/**
+ * The People tab of one job; asked again every 2 seconds while a search runs. After 3 minutes
+ * it stops asking and says so (`waitedTooLong`), so a stuck search does not keep the phone or
+ * browser busy forever. `checkAgain` asks once more and waits another 3 minutes.
+ */
 export function useJobPeople(jobId: string, enabled = true) {
-  return useQuery({
+  const [wait, setWait] = useState({ round: 0, stopped: false });
+  const query = useQuery({
     queryKey: peopleKeys.job(jobId),
     queryFn: async () =>
       (await graphqlClient.request<{ jobPeople: JobPeople }>(JOB_PEOPLE, { jobId })).jobPeople,
     enabled,
-    refetchInterval: (query) => (searching(query.state.data) ? PEOPLE_POLL_MS : false),
+    refetchInterval: (q) => (searching(q.state.data) && !wait.stopped ? PEOPLE_POLL_MS : false),
   });
+  const running = enabled && searching(query.data);
+  useEffect(() => {
+    if (!running) return undefined;
+    const timer = setTimeout(() => {
+      setWait((w) => ({ ...w, stopped: true }));
+    }, PEOPLE_POLL_LIMIT_MS);
+    return () => {
+      clearTimeout(timer);
+      // The search ended or you asked again: the next wait starts fresh.
+      setWait((w) => (w.stopped ? { ...w, stopped: false } : w));
+    };
+  }, [running, wait.round]);
+  const { refetch } = query;
+  const checkAgain = useCallback(() => {
+    setWait((w) => ({ round: w.round + 1, stopped: false }));
+    void refetch();
+  }, [refetch]);
+  return { ...query, waitedTooLong: running && wait.stopped, checkAgain };
 }
 
 /** Saves the answer of a mutation that returns the whole People tab. */
@@ -341,6 +383,42 @@ export function useMergeContacts() {
   return useMutation({
     mutationFn: async (vars: { keepId: number; mergeId: number }) =>
       graphqlClient.request<unknown>(MERGE_CONTACTS, vars),
+    onSuccess: changed,
+  });
+}
+
+/** "Keep separate": saved, so "Possibly the same person" stays gone after a reload. */
+export function useKeepContactsSeparate() {
+  const changed = usePeopleChanged();
+  return useMutation({
+    mutationFn: async (contactId: number) =>
+      (
+        await graphqlClient.request<{ keepContactsSeparate: number }>(KEEP_CONTACTS_SEPARATE, {
+          contactId,
+        })
+      ).keepContactsSeparate,
+    onSuccess: changed,
+  });
+}
+
+/** Takes one email off your "do not contact" list; returns how many entries went (0 = none). */
+export function useUnblockEmail() {
+  const changed = usePeopleChanged();
+  return useMutation({
+    mutationFn: async (email: string) =>
+      (await graphqlClient.request<{ unblockEmail: number }>(UNBLOCK_EMAIL, { email }))
+        .unblockEmail,
+    onSuccess: changed,
+  });
+}
+
+/** Empties your "do not contact" list. */
+export function useClearBlockedContacts() {
+  const changed = usePeopleChanged();
+  return useMutation({
+    mutationFn: async () =>
+      (await graphqlClient.request<{ clearBlockedContacts: number }>(CLEAR_BLOCKED_CONTACTS))
+        .clearBlockedContacts,
     onSuccess: changed,
   });
 }

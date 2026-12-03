@@ -48,7 +48,8 @@ describe('People Intelligence foundations', () => {
         name,
         nameKey: name.toLowerCase(),
         lastActivityAt: new Date(Date.now() - daysAgo * DAY),
-        jobs: { create: { jobId, userId, roleKind: 'JOB_AD' } },
+        // The link's userId comes from the contact (one shared key, L11).
+        jobs: { create: { jobId, roleKind: 'JOB_AD' } },
         evidence: {
           create: {
             jobId,

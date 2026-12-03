@@ -1,5 +1,10 @@
 import type { JobContact, JobPeople, SearchedPage } from '@jobsearch/data';
-import { useFindPeople, useJobPeople, useSetCompanyWebsite } from '@jobsearch/data';
+import {
+  useFindPeople,
+  useJobPeople,
+  useKeepContactsSeparate,
+  useSetCompanyWebsite,
+} from '@jobsearch/data';
 import { useTranslations } from 'next-intl';
 import type { ReactNode, SubmitEvent } from 'react';
 import { useState } from 'react';
@@ -204,6 +209,7 @@ export function PeoplePanel({ jobId, active }: { jobId: string; active: boolean 
   const [adding, setAdding] = useState(false);
   const [legend, setLegend] = useState(false);
   const [separate, setSeparate] = useState<ReadonlySet<number>>(new Set());
+  const keepApart = useKeepContactsSeparate();
   const [drafting, setDrafting] = useState<number | null>(null);
 
   if (query.isPending) {
@@ -217,11 +223,19 @@ export function PeoplePanel({ jobId, active }: { jobId: string; active: boolean 
     );
   }
   const people = query.data;
-  const searching = isSearching(people) || find.isPending;
+  // After 3 minutes the tab stops asking (L10) and shows a "check again" button instead.
+  const searching = (isSearching(people) && !query.waitedTooLong) || find.isPending;
   const status = people.search?.status;
   const { best, others, legal, hidden } = groups(people.contacts);
+  // Hidden at once, and saved on the server so it stays after a reload or a new search.
   const keepSeparate = (contact: JobContact) => {
+    const before = separate;
     setSeparate(new Set([...separate, contact.id, ...contact.sameNameIds]));
+    keepApart.mutate(contact.id, {
+      onError: () => {
+        setSeparate(before);
+      },
+    });
   };
   const card = (contact: JobContact) => (
     <ContactCard
@@ -291,6 +305,11 @@ export function PeoplePanel({ jobId, active }: { jobId: string; active: boolean 
           }}
         />
       )}
+      {keepApart.error && (
+        <p role="alert" className="text-sm text-red-700">
+          {errorText(keepApart.error)}
+        </p>
+      )}
       {find.error && (
         <p role="alert" className="text-sm text-red-700">
           {errorText(find.error)}
@@ -317,6 +336,24 @@ export function PeoplePanel({ jobId, active }: { jobId: string; active: boolean 
             {t('searching')}
           </p>
           <PagesList pages={people.search?.pages ?? []} />
+        </Box>
+      )}
+      {query.waitedTooLong && !find.isPending && (
+        <Box tone="warn">
+          <p role="status" className="font-semibold">
+            {t('waitTitle')}
+          </p>
+          <p>{t('waitText')}</p>
+          <div>
+            <button
+              type="button"
+              onClick={query.checkAgain}
+              title={t('checkAgainTip')}
+              className="rounded-md border border-slate-900 bg-white px-3 py-1.5 text-sm font-semibold text-slate-900 hover:bg-slate-100"
+            >
+              {t('checkAgain')}
+            </button>
+          </div>
         </Box>
       )}
       {status === 'FAILED' && (

@@ -110,13 +110,16 @@ export type {
   SearchedPage,
 } from './api/people';
 export {
+  PEOPLE_POLL_LIMIT_MS,
   peopleKeys,
   useAddContact,
+  useClearBlockedContacts,
   useDeleteAllContacts,
   useFindPeople,
   useImproveOutreachDraft,
   useJobPeople,
   useJobPeopleCounts,
+  useKeepContactsSeparate,
   useMarkOutreachSent,
   useMergeContacts,
   useOutreachDraft,
@@ -125,6 +128,7 @@ export {
   useRemoveContact,
   useSetCompanyWebsite,
   useSetContactState,
+  useUnblockEmail,
 } from './api/people';
 export {
   apiKeysKey,

@@ -354,7 +354,7 @@ export class PeopleSearchService implements OnModuleInit {
       throw apiError(
         BadRequestException,
         'CONTACT_SUPPRESSED',
-        'This person asked not to be contacted. Remove them from your blocked list first.',
+        'This person is on your "do not contact" list. Unblock them in Settings › Account first.',
       );
     }
     const people = await this.forJob(userId, input.jobId);
@@ -379,7 +379,8 @@ export class PeopleSearchService implements OnModuleInit {
     if (links.length === 0) return [];
     const keys = [...new Set(links.map((l) => l.contact.nameKey))];
     const jobIds = [...new Set(links.flatMap((l) => l.contact.jobs.map((j) => j.jobId)))];
-    const [sameNames, active] = await Promise.all([
+    const ids = links.map((l) => l.contact.id);
+    const [sameNames, active, apart] = await Promise.all([
       this.prisma.contact.findMany({
         where: { userId, nameKey: { in: keys } },
         select: { id: true, nameKey: true },
@@ -389,7 +390,15 @@ export class PeopleSearchService implements OnModuleInit {
         where: { userId, jobId: { in: jobIds }, status: { in: ACTIVE_APPLICATION } },
         select: { jobId: true },
       }),
+      // Pairs you said are different people ("Keep separate", L1).
+      this.prisma.contactSeparate.findMany({
+        where: { userId, OR: [{ contactId: { in: ids } }, { otherId: { in: ids } }] },
+        select: { contactId: true, otherId: true },
+      }),
     ]);
+    const separate = new Set(apart.map((p) => `${p.contactId}:${p.otherId}`));
+    const together = (a: number, b: number) =>
+      a !== b && !separate.has(`${Math.min(a, b)}:${Math.max(a, b)}`);
     const idsByName = new Map<string, number[]>();
     for (const row of sameNames) {
       idsByName.set(row.nameKey, [...(idsByName.get(row.nameKey) ?? []), row.id]);
@@ -414,9 +423,12 @@ export class PeopleSearchService implements OnModuleInit {
         evidence: contact.evidence,
         emailChecks: contact.emailChecks,
         otherJobs: Math.max(0, contact.jobs.length - 1),
-        sameNameIds: (idsByName.get(contact.nameKey) ?? []).filter((id) => id !== contact.id),
-        possiblySame: (idsByName.get(contact.nameKey) ?? []).filter((id) => id !== contact.id)
-          .length,
+        sameNameIds: (idsByName.get(contact.nameKey) ?? []).filter((id) =>
+          together(id, contact.id),
+        ),
+        possiblySame: (idsByName.get(contact.nameKey) ?? []).filter((id) =>
+          together(id, contact.id),
+        ).length,
         keptUntil: keptUntil(contact.lastActivityAt, held),
         sentAt,
       };
