@@ -1,0 +1,342 @@
+import type { JobContact, JobPeople, SearchedPage } from '@jobsearch/data';
+import { useFindPeople, useJobPeople, useSetContactState } from '@jobsearch/data';
+import type { ReactNode } from 'react';
+import { useState } from 'react';
+import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { useTranslations } from 'use-intl';
+import { colors } from '../../lib/theme';
+import { ContactView } from './ContactView';
+import { DraftView } from './DraftView';
+import { BackLink, PeopleBlocked, PeopleError } from './PeopleError';
+import { Box, peopleStyles as s, TipButton } from './ui';
+
+function isSearching(people: JobPeople): boolean {
+  const status = people.search?.status;
+  return status === 'QUEUED' || status === 'RUNNING';
+}
+
+/** Best (role fits this job), Others, Legal (Impressum) and Not relevant, as on the website. */
+function groups(contacts: JobContact[]) {
+  const legal = contacts.filter((c) => c.roleKind === 'LEGAL' && c.state !== 'NOT_RELEVANT');
+  const hidden = contacts.filter((c) => c.state === 'NOT_RELEVANT');
+  const main = contacts.filter((c) => c.roleKind !== 'LEGAL' && c.state !== 'NOT_RELEVANT');
+  return {
+    best: main.filter((c) => c.roleRelevance === 'HIGH'),
+    others: main.filter((c) => c.roleRelevance !== 'HIGH'),
+    legal,
+    hidden,
+  };
+}
+
+/** "Where we looked": every page the search read or skipped, and why. */
+function PagesList({ pages }: { pages: SearchedPage[] }) {
+  const t = useTranslations('People');
+  return (
+    <View style={{ gap: 4 }}>
+      {pages.map((page, i) => (
+        <Text key={`${page.source}-${i}`} style={s.small}>
+          {page.skipped ? '– ' : '✓ '}
+          {t.has(`page.${page.source}`) ? t(`page.${page.source}`) : page.source}
+          {' · '}
+          {page.skipped
+            ? t.has(`skipped.${page.skipped}`)
+              ? t(`skipped.${page.skipped}`)
+              : page.skipped
+            : t('foundOnPage', { count: page.found })}
+        </Text>
+      ))}
+    </View>
+  );
+}
+
+/** One person in the list: name, role, email state, and Keep / Not relevant / undo. */
+function ContactRow({
+  jobId,
+  contact,
+  onOpen,
+  onDraft,
+}: {
+  jobId: string;
+  contact: JobContact;
+  onOpen: () => void;
+  onDraft: () => void;
+}) {
+  const t = useTranslations('People');
+  const setState = useSetContactState(jobId);
+  const email = contact.emailChecks[0]?.state;
+  const move = (state: JobContact['state']) => {
+    setState.mutate({ contactId: contact.id, state });
+  };
+  return (
+    <View style={s.card}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityHint={t('openTip')}
+        onPress={onOpen}
+        style={{ gap: 2 }}
+      >
+        <Text style={s.name}>{contact.name}</Text>
+        {contact.title && <Text style={s.text}>{contact.title}</Text>}
+        <Text style={s.small}>
+          {contact.email ?? t('noEmail')}
+          {contact.email && email ? ` · ${t(`emailShort.${email}`)}` : ''}
+          {' · '}
+          {t('evidenceCount', { count: contact.evidence.length })}
+        </Text>
+        {contact.sentAt && <Text style={[s.small, { color: colors.green }]}>✓ {t('sent')}</Text>}
+      </Pressable>
+      <View style={s.row}>
+        {contact.state === 'NEW' ? (
+          <>
+            <TipButton
+              label={t('keep')}
+              tip={t('keepTip')}
+              tone="yes"
+              icon="✓"
+              disabled={setState.isPending}
+              onPress={() => {
+                move('KEPT');
+              }}
+            />
+            <TipButton
+              label={t('notRelevant')}
+              tip={t('notRelevantTip')}
+              tone="no"
+              icon="✕"
+              disabled={setState.isPending}
+              onPress={() => {
+                move('NOT_RELEVANT');
+              }}
+            />
+          </>
+        ) : (
+          <>
+            <Text style={s.small}>{contact.state === 'KEPT' ? t('kept') : t('notRelevant')}</Text>
+            <TipButton
+              label={t('backToNew')}
+              tip={t('backToNewTip')}
+              icon="↺"
+              disabled={setState.isPending}
+              onPress={() => {
+                move('NEW');
+              }}
+            />
+          </>
+        )}
+        <View style={s.grow} />
+        {contact.state === 'KEPT' && (
+          <TipButton label={t('draftButton')} tip={t('draftTip')} tone="dark" onPress={onDraft} />
+        )}
+      </View>
+      {setState.isError && <PeopleError error={setState.error} />}
+    </View>
+  );
+}
+
+/** A group title, and its people; Legal and Not relevant start folded. */
+function Group({
+  title,
+  hint,
+  folded = false,
+  contacts,
+  row,
+}: {
+  title: string;
+  hint?: string;
+  folded?: boolean;
+  contacts: JobContact[];
+  row: (c: JobContact) => ReactNode;
+}) {
+  const [open, setOpen] = useState(!folded);
+  if (!contacts.length) return null;
+  const heading = `${title.toUpperCase()} · ${contacts.length}`;
+  return (
+    <View style={{ gap: 8 }}>
+      {folded ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ expanded: open }}
+          accessibilityHint={hint}
+          onPress={() => {
+            setOpen(!open);
+          }}
+          style={{ minHeight: 44, justifyContent: 'center' }}
+        >
+          <Text style={s.section}>
+            {open ? '▾ ' : '▸ '}
+            {heading}
+          </Text>
+          {hint && <Text style={s.small}>{hint}</Text>}
+        </Pressable>
+      ) : (
+        <Text accessibilityRole="header" style={s.section}>
+          {heading}
+        </Text>
+      )}
+      {open && contacts.map(row)}
+    </View>
+  );
+}
+
+type View_ = { kind: 'list' } | { kind: 'contact' | 'draft'; id: number };
+
+/**
+ * The People tab of a job on the phone, like the website's: who is named in the ad and on the
+ * company's own pages, with proof. The phone asks the same server with the same rules.
+ */
+export function PeopleTab({ jobId }: { jobId: string }) {
+  const t = useTranslations('People');
+  const query = useJobPeople(jobId);
+  const find = useFindPeople(jobId);
+  const [view, setView] = useState<View_>({ kind: 'list' });
+  const [where, setWhere] = useState(false);
+  const back = () => {
+    setView({ kind: 'list' });
+  };
+
+  if (query.isPending) {
+    return (
+      <View style={s.page}>
+        <ActivityIndicator color={colors.black} accessibilityLabel={t('loading')} />
+      </View>
+    );
+  }
+  if (query.isError) {
+    return (
+      <View style={s.page}>
+        <PeopleError error={query.error} />
+      </View>
+    );
+  }
+  const people = query.data;
+  const open = view.kind === 'list' ? undefined : people.contacts.find((c) => c.id === view.id);
+  if (view.kind !== 'list' && !open) {
+    // Deleted or blocked meanwhile, maybe on the website: not in your list any more.
+    return (
+      <View style={s.page}>
+        <BackLink label={t('back')} onPress={back} />
+        <PeopleBlocked code="CONTACT_NOT_FOUND" />
+      </View>
+    );
+  }
+  if (view.kind === 'contact' && open) {
+    return <ContactView contact={open} onBack={back} />;
+  }
+  if (view.kind === 'draft' && open) {
+    return <DraftView jobId={jobId} contact={open} onBack={back} />;
+  }
+
+  // After 3 minutes the tab stops asking (L10) and shows "Check again" instead.
+  const searching = (isSearching(people) && !query.waitedTooLong) || find.isPending;
+  const status = people.search?.status;
+  const pages = people.search?.pages ?? [];
+  const { best, others, legal, hidden } = groups(people.contacts);
+  const row = (contact: JobContact) => (
+    <ContactRow
+      key={contact.id}
+      jobId={jobId}
+      contact={contact}
+      onOpen={() => {
+        setView({ kind: 'contact', id: contact.id });
+      }}
+      onDraft={() => {
+        setView({ kind: 'draft', id: contact.id });
+      }}
+    />
+  );
+
+  return (
+    <View style={s.page}>
+      <View style={s.row}>
+        <Text accessibilityRole="header" style={[s.title, s.grow]}>
+          {t('heading')}
+        </Text>
+        <TipButton
+          label={people.search ? t('findAgain') : t('find')}
+          tip={t('findTip')}
+          tone="dark"
+          disabled={searching}
+          onPress={() => {
+            find.mutate();
+          }}
+        />
+      </View>
+      <Text style={s.small}>{t('neverSends')}</Text>
+      {find.isError && <PeopleError error={find.error} />}
+
+      {!people.search && people.contacts.length === 0 && (
+        <Box tone="info">
+          <Text style={[s.text, s.bold]}>{t('neverTitle')}</Text>
+          <Text style={s.small}>{t('neverText')}</Text>
+          <Text style={s.small}>{t('noKey')}</Text>
+        </Box>
+      )}
+      {searching && (
+        <Box tone="info">
+          <View style={s.row}>
+            <ActivityIndicator color={colors.black} />
+            <View style={s.grow}>
+              <Text accessibilityRole="text" style={[s.text, s.bold]}>
+                {t('searching')}
+              </Text>
+              <Text style={s.small}>{t('searchingText')}</Text>
+            </View>
+          </View>
+          <PagesList pages={pages} />
+        </Box>
+      )}
+      {query.waitedTooLong && !find.isPending && (
+        <Box tone="warn">
+          <Text style={[s.warnText, s.bold]}>{t('waitTitle')}</Text>
+          <Text style={s.warnText}>{t('waitText')}</Text>
+          <TipButton label={t('checkAgain')} tip={t('checkAgainTip')} onPress={query.checkAgain} />
+        </Box>
+      )}
+      {status === 'FAILED' && (
+        <Box tone="error">
+          <Text accessibilityRole="alert" style={[s.errorText, s.bold]}>
+            {t('failedTitle')}
+          </Text>
+          <Text style={s.errorText}>{t('failedText')}</Text>
+          <PagesList pages={pages} />
+        </Box>
+      )}
+      {status === 'PARTIAL' && (
+        <Box tone="warn">
+          <Text style={[s.warnText, s.bold]}>{t('partialTitle')}</Text>
+          <PagesList pages={pages} />
+        </Box>
+      )}
+      {status === 'DONE' && people.contacts.length === 0 && (
+        <Box tone="info">
+          <Text style={[s.text, s.bold]}>{t('emptyTitle')}</Text>
+          <Text style={s.small}>{t('emptyText')}</Text>
+        </Box>
+      )}
+
+      <Group title={t('best')} contacts={best} row={row} />
+      <Group title={t('others')} contacts={others} row={row} />
+      <Group title={t('legal')} hint={t('legalHint')} folded contacts={legal} row={row} />
+      <Group title={t('hidden')} hint={t('hiddenHint')} folded contacts={hidden} row={row} />
+
+      {status === 'DONE' && pages.length > 0 && (
+        <View style={{ gap: 6 }}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ expanded: where }}
+            onPress={() => {
+              setWhere(!where);
+            }}
+            style={{ minHeight: 44, justifyContent: 'center' }}
+          >
+            <Text style={s.link}>
+              {where ? '▾ ' : '▸ '}
+              {t('whereWeLooked')}
+            </Text>
+          </Pressable>
+          {where && <PagesList pages={pages} />}
+        </View>
+      )}
+    </View>
+  );
+}

@@ -1,5 +1,6 @@
 import type { Job } from '@jobsearch/data';
-import { useJob, useUpdateJobStatus } from '@jobsearch/data';
+import { useJob, usePeopleEnabled, useUpdateJobStatus } from '@jobsearch/data';
+import { useState } from 'react';
 import {
   ActivityIndicator,
   Linking,
@@ -13,6 +14,7 @@ import { useFormatter, useTranslations } from 'use-intl';
 import { colors } from '../lib/theme';
 import { useErrorText } from '../lib/useErrorText';
 import { FitPill, placeOf } from './JobRow';
+import { PeopleTab } from './people/PeopleTab';
 import { StatusPicker } from './StatusPicker';
 
 /** "$90,000 – $120,000", or one end when only one is known. */
@@ -40,6 +42,9 @@ export function JobDetails({ id }: { id: string }) {
   const errorText = useErrorText();
   const job = useJob(id);
   const status = useUpdateJobStatus();
+  // The People tab is there only when the server says People is on for you.
+  const peopleOn = usePeopleEnabled().data === true;
+  const [tab, setTab] = useState<'details' | 'people'>('details');
 
   if (job.isPending) {
     return (
@@ -61,8 +66,19 @@ export function JobDetails({ id }: { id: string }) {
   // The status shown moves at once; the server's answer follows.
   const current = status.isPending ? status.variables.status : data.applicationStatus;
 
+  const tabs = peopleOn && <Tabs tab={tab} onChange={setTab} />;
+  if (peopleOn && tab === 'people') {
+    return (
+      <ScrollView contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
+        {tabs}
+        <PeopleTab jobId={data.id} />
+      </ScrollView>
+    );
+  }
+
   return (
     <ScrollView contentContainerStyle={styles.page}>
+      {tabs}
       <View style={styles.card}>
         <Text accessibilityRole="header" style={styles.title}>
           {data.title}
@@ -120,7 +136,49 @@ export function JobDetails({ id }: { id: string }) {
   );
 }
 
+/** "Details | People", shown only when People is on for you. */
+function Tabs({
+  tab,
+  onChange,
+}: {
+  tab: 'details' | 'people';
+  onChange: (tab: 'details' | 'people') => void;
+}) {
+  const t = useTranslations('People');
+  return (
+    <View accessibilityRole="tablist" style={styles.tabs}>
+      {(['details', 'people'] as const).map((key) => (
+        <Pressable
+          key={key}
+          accessibilityRole="tab"
+          accessibilityState={{ selected: tab === key }}
+          accessibilityHint={key === 'people' ? t('tabTip') : undefined}
+          onPress={() => {
+            onChange(key);
+          }}
+          style={[styles.tab, tab === key && styles.tabOn]}
+        >
+          <Text style={[styles.tabText, tab === key && styles.tabTextOn]}>
+            {key === 'details' ? t('tabDetails') : t('tabPeople')}
+          </Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  tabs: {
+    flexDirection: 'row',
+    backgroundColor: colors.white,
+    borderRadius: 12,
+    padding: 4,
+    gap: 4,
+  },
+  tab: { flex: 1, minHeight: 44, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
+  tabOn: { backgroundColor: colors.black },
+  tabText: { fontSize: 15, fontWeight: '600', color: colors.text },
+  tabTextOn: { color: colors.gold },
   center: { flex: 1, justifyContent: 'center' },
   pad: { padding: 16 },
   page: { padding: 12, gap: 12 },
