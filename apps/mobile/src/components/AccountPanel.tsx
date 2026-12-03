@@ -6,6 +6,7 @@ import { useTranslations } from 'use-intl';
 import { shareMyData } from '../lib/my-data';
 import { colors } from '../lib/theme';
 import { useErrorText } from '../lib/useErrorText';
+import { PeopleDataCard } from './people/PeopleDataCard';
 
 /** Where you land after deleting your account: the login screen, saying it worked. */
 export const AFTER_DELETE = '/login?deleted=1';
@@ -52,6 +53,8 @@ export function AccountPanel() {
           </Text>
         )}
       </View>
+
+      <PeopleDataCard />
 
       <View style={[styles.card, styles.danger]}>
         <Text accessibilityRole="header" style={[styles.title, styles.red]}>
