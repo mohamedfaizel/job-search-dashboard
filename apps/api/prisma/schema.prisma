@@ -1264,10 +1264,6 @@ model Contact {
   title          String?
   /// Lower case. Only an address a page printed or the user typed, never one built from a pattern.
   email          String?
-  /// The user's own note.
-  note           String              @default("")
-  /// When the user last said "I sent it".
-  sentAt         DateTime?
   /// Newest evidence, edit or "I sent it": the 90-day retention clock starts here.
   lastActivityAt DateTime            @default(now())
   jobs           ContactJob[]
@@ -1278,13 +1274,16 @@ model Contact {
 
   /// Same email = same person, within one user's contacts (the only automatic merge).
   @@unique([userId, email])
+  /// Lets ContactJob point at (id, userId), so a link can never name another user's contact.
+  @@unique([id, userId])
   @@index([userId, nameKey])
   @@index([lastActivityAt])
 }
 
 /// One contact on one job. A person can be linked to many jobs.
 model ContactJob {
-  contact   Contact         @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  /// Both columns: the database itself makes sure the contact belongs to the same user (L11).
+  contact   Contact         @relation(fields: [contactId, userId], references: [id, userId], onDelete: Cascade)
   contactId Int
   job       Job             @relation(fields: [jobId], references: [id], onDelete: Cascade)
   jobId     String

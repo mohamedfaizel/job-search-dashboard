@@ -128,4 +128,21 @@ describe('People Intelligence › managing your people', () => {
     await t.asUser(DELETE_ALL);
     expect(await t.prisma.contact.count({ where: { userId: 1 } })).toBe(1);
   });
+
+  it('the database itself refuses a job link to another user’s contact (L11)', async () => {
+    const anna = await add(await job(1), 'Anna Schmidt');
+    const theirJob = await job(2, 2);
+    // Even code that forgets the user check cannot link user 2's job to user 1's contact.
+    await expect(
+      t.prisma.contactJob.create({
+        data: { contactId: anna.id, jobId: theirJob, userId: 2, roleKind: 'RECRUITER' },
+      }),
+    ).rejects.toThrow();
+    await expect(
+      t.prisma.contactJob.updateMany({ where: { contactId: anna.id }, data: { userId: 2 } }),
+    ).rejects.toThrow();
+    // Deleting the contact still deletes its links.
+    await t.prisma.contact.delete({ where: { id: anna.id } });
+    expect(await t.prisma.contactJob.count()).toBe(0);
+  });
 });
