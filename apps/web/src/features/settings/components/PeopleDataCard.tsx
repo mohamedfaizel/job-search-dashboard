@@ -3,6 +3,7 @@ import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { TipButton } from '../../../components/TipButton';
 import { useErrorText } from '../../../i18n/useErrorText';
+import { BlockedListControls } from './BlockedListControls';
 
 /**
  * Settings › Account: what People Intelligence keeps for you, and "Delete all". Shown while
@@ -18,6 +19,9 @@ export function PeopleDataCard() {
   const summary = usePeopleSummary();
   const deleteAll = useDeleteAllContacts();
   const [asking, setAsking] = useState(false);
+  // Keeps the controls (and their "list is empty" line) after the list was just cleared.
+  const [seenBlocked, setSeenBlocked] = useState(false);
+  if ((summary.data?.blocked ?? 0) > 0 && !seenBlocked) setSeenBlocked(true);
   if (!summary.data || (!on && !summary.data.hasData)) return null;
   const { contacts, jobs, blocked } = summary.data;
 
@@ -78,6 +82,7 @@ export function PeopleDataCard() {
           {errorText(deleteAll.error)}
         </p>
       )}
+      {(blocked > 0 || seenBlocked) && <BlockedListControls count={blocked} />}
     </section>
   );
 }

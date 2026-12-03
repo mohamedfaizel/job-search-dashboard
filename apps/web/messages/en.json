@@ -584,12 +584,21 @@
       "people": {
         "title": "People you keep",
         "summary": "{contacts, plural, one {# person} other {# people}} on {jobs, plural, one {# job} other {# jobs}}. They are in the download above.",
-        "retention": "Each person is deleted 90 days after their newest proof, except while an application is active.",
-        "blocked": "{count, plural, =0 {Nobody is on your \"do not contact\" list.} one {# person is on your \"do not contact\" list (only a scrambled code is kept).} other {# people are on your \"do not contact\" list (only a scrambled code is kept).}}",
+        "retention": "Each person is deleted 90 days after their last activity (newest proof, Keep, \"I sent it\" or a reply in your Gmail), except while an application is active.",
+        "blocked": "{count, plural, =0 {Nobody is on your \"do not contact\" list.} one {# entry is on your \"do not contact\" list.} other {# entries are on your \"do not contact\" list.}} Only a coded form of each email or name is kept. It is pseudonymous, not anonymous: the app can still recognise a known address.",
         "confirm": "Delete {count, plural, one {# person} other {all # people}} and their proof now? Your \"do not contact\" list stays.",
         "deleteAll": "Delete all people",
         "deleteAllTip": "Deletes every person and their proof now. Your \"do not contact\" list stays.",
-        "cancel": "Cancel"
+        "cancel": "Cancel",
+        "unblockLabel": "Email to unblock",
+        "unblockPlaceholder": "anna@acme.de",
+        "unblock": "Unblock this email",
+        "unblockTip": "Type the email of someone you blocked. Only that address comes off the list; they can be found again.",
+        "unblocked": "{count, plural, =0 {That email was not on your list.} other {Unblocked. They can be found again.}}",
+        "clearBlocked": "Clear \"do not contact\" list",
+        "clearBlockedTip": "Removes every entry. People you blocked can be found again by a new search.",
+        "clearConfirm": "Remove all {count} entries? People you blocked can be found again.",
+        "cleared": "Your \"do not contact\" list is empty."
       }
     }
   },
@@ -2864,9 +2873,11 @@
     "PEOPLE_DISABLED": "People Intelligence is not switched on for your account yet.",
     "CONTACT_NOT_FOUND": "This contact is not on this job.",
     "CONTACT_NAME_INVALID": "Enter a first and last name.",
-    "CONTACT_SUPPRESSED": "This person asked not to be contacted. Remove them from your blocked list first.",
+    "CONTACT_SUPPRESSED": "This person is on your \"do not contact\" list. Unblock them in Settings › Account first.",
     "WEBSITE_INVALID": "Enter the company website, for example acme.de.",
     "CONTACT_MERGE_EMAILS": "These two have different email addresses, so they are kept apart.",
+    "CONTACT_BLOCK_IMPOSSIBLE": "This person has no name or email that could be blocked. Delete them instead.",
+    "CONTACT_EMAIL_INVALID": "Enter an email address, e.g. anna@acme.de.",
     "NO_SAVED_SEARCH": "Save a search first, then its runs can read the career page.",
     "KIT_PARTS_EMPTY": "Pick at least one part for Claude to write: resume, cover letter or form answers.",
     "PUSH_TOKEN_INVALID": "The phone sent a push token the app does not know. Update the phone app.",

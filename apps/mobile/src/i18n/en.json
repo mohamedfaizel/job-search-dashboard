@@ -122,9 +122,11 @@
     "PEOPLE_DISABLED": "People Intelligence is not switched on for your account yet.",
     "CONTACT_NOT_FOUND": "This contact is not on this job.",
     "CONTACT_NAME_INVALID": "Enter a first and last name.",
-    "CONTACT_SUPPRESSED": "This person asked not to be contacted. Remove them from your blocked list first.",
+    "CONTACT_SUPPRESSED": "This person is on your \"do not contact\" list. Unblock them in Settings › Account first.",
     "WEBSITE_INVALID": "Enter the company website, for example acme.de.",
-    "CONTACT_MERGE_EMAILS": "These two have different email addresses, so they are kept apart."
+    "CONTACT_MERGE_EMAILS": "These two have different email addresses, so they are kept apart.",
+    "CONTACT_BLOCK_IMPOSSIBLE": "This person has no name or email that could be blocked. Delete them instead.",
+    "CONTACT_EMAIL_INVALID": "Enter an email address, e.g. anna@acme.de."
   },
   "Account": {
     "title": "Account",

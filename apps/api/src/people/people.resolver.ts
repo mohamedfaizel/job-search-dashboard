@@ -17,6 +17,9 @@ import {
 } from './people.model';
 import { PeopleService } from './people.service';
 
+/** Longest email address (RFC 5321). A longer text is cut, never parsed. */
+const MAX_EMAIL = 254;
+
 @Resolver()
 export class PeopleResolver {
   constructor(
@@ -88,6 +91,31 @@ export class PeopleResolver {
     @Args('contactId', { type: () => Int }) contactId: number,
   ): Promise<boolean> {
     return this.contacts.block(user.id, contactId);
+  }
+
+  @Mutation(() => Int, {
+    description: 'Takes one email off your "do not contact" list; returns how many entries went',
+  })
+  unblockEmail(
+    @CurrentUser() user: SessionUser,
+    @Args('email', { type: () => String }) email: string,
+  ): Promise<number> {
+    return this.contacts.unblockEmail(user.id, email.slice(0, MAX_EMAIL));
+  }
+
+  @Mutation(() => Int, { description: 'Empties your "do not contact" list; returns how many' })
+  clearBlockedContacts(@CurrentUser() user: SessionUser): Promise<number> {
+    return this.contacts.clearBlocked(user.id);
+  }
+
+  @Mutation(() => Int, {
+    description: 'Keep separate: this person is not the same as the others with that name',
+  })
+  keepContactsSeparate(
+    @CurrentUser() user: SessionUser,
+    @Args('contactId', { type: () => Int }) contactId: number,
+  ): Promise<number> {
+    return this.contacts.keepSeparate(user.id, contactId);
   }
 
   @Mutation(() => Int, { description: 'Deletes all your people and searches; returns how many' })

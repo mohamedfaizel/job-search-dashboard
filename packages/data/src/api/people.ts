@@ -135,6 +135,21 @@ export const MERGE_CONTACTS = /* GraphQL */ `
     mergeContacts(keepId: $keepId, mergeId: $mergeId)
   }
 `;
+export const KEEP_CONTACTS_SEPARATE = /* GraphQL */ `
+  mutation KeepContactsSeparate($contactId: Int!) {
+    keepContactsSeparate(contactId: $contactId)
+  }
+`;
+export const UNBLOCK_EMAIL = /* GraphQL */ `
+  mutation UnblockEmail($email: String!) {
+    unblockEmail(email: $email)
+  }
+`;
+export const CLEAR_BLOCKED_CONTACTS = /* GraphQL */ `
+  mutation ClearBlockedContacts {
+    clearBlockedContacts
+  }
+`;
 export const JOB_PEOPLE_COUNTS = /* GraphQL */ `
   query JobPeopleCounts {
     jobPeopleCounts {
@@ -333,6 +348,42 @@ export function useMergeContacts() {
   return useMutation({
     mutationFn: async (vars: { keepId: number; mergeId: number }) =>
       graphqlClient.request<unknown>(MERGE_CONTACTS, vars),
+    onSuccess: changed,
+  });
+}
+
+/** "Keep separate": saved, so "Possibly the same person" stays gone after a reload. */
+export function useKeepContactsSeparate() {
+  const changed = usePeopleChanged();
+  return useMutation({
+    mutationFn: async (contactId: number) =>
+      (
+        await graphqlClient.request<{ keepContactsSeparate: number }>(KEEP_CONTACTS_SEPARATE, {
+          contactId,
+        })
+      ).keepContactsSeparate,
+    onSuccess: changed,
+  });
+}
+
+/** Takes one email off your "do not contact" list; returns how many entries went (0 = none). */
+export function useUnblockEmail() {
+  const changed = usePeopleChanged();
+  return useMutation({
+    mutationFn: async (email: string) =>
+      (await graphqlClient.request<{ unblockEmail: number }>(UNBLOCK_EMAIL, { email }))
+        .unblockEmail,
+    onSuccess: changed,
+  });
+}
+
+/** Empties your "do not contact" list. */
+export function useClearBlockedContacts() {
+  const changed = usePeopleChanged();
+  return useMutation({
+    mutationFn: async () =>
+      (await graphqlClient.request<{ clearBlockedContacts: number }>(CLEAR_BLOCKED_CONTACTS))
+        .clearBlockedContacts,
     onSuccess: changed,
   });
 }
