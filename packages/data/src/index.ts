@@ -106,6 +106,7 @@ export type {
   OutreachDraft,
   OutreachDraftInput,
   PeopleSearchStatus,
+  PeopleSummary,
   SearchedPage,
 } from './api/people';
 export {

@@ -41,6 +41,15 @@ export interface JobContact {
   sentAt: string | null;
 }
 
+/** Settings › Account: what People keeps for you. Readable even when People is off for you. */
+export interface PeopleSummary {
+  contacts: number;
+  jobs: number;
+  blocked: number;
+  /** True when anything is kept: people, searches, typed websites or blocked entries. */
+  hasData: boolean;
+}
+
 export interface SearchedPage {
   source: string;
   url: string;
@@ -140,6 +149,7 @@ export const PEOPLE_SUMMARY = /* GraphQL */ `
       contacts
       jobs
       blocked
+      hasData
     }
   }
 `;
@@ -354,16 +364,12 @@ export function usePeopleSummary(enabled = true) {
   return useQuery({
     queryKey: peopleKeys.summary,
     queryFn: async () =>
-      (
-        await graphqlClient.request<{
-          peopleSummary: { contacts: number; jobs: number; blocked: number };
-        }>(PEOPLE_SUMMARY)
-      ).peopleSummary,
+      (await graphqlClient.request<{ peopleSummary: PeopleSummary }>(PEOPLE_SUMMARY)).peopleSummary,
     enabled,
   });
 }
 
-/** Deletes all your people (your do-not-contact list stays). */
+/** Deletes all your people, searches and typed websites (your do-not-contact list stays). */
 export function useDeleteAllContacts() {
   const changed = usePeopleChanged();
   return useMutation({

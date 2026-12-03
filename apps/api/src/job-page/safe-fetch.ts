@@ -3,6 +3,7 @@ import type { LookupAddress } from 'node:dns';
 import { isIP } from 'node:net';
 import type { Dispatcher } from 'undici';
 import { Agent, request } from 'undici';
+import { isBlockedAddress } from '../common/blocked-address';
 import { isBlockedHost } from './job-posting';
 
 /** Why a page could not be read; the web shows a line for each. */
@@ -22,33 +23,11 @@ const MAX_BYTES = 3 * 1024 * 1024;
 const MAX_REDIRECTS = 5;
 const TIMEOUT_MS = 10_000;
 
-/** True for addresses inside a private network, the machine itself, or other special ranges. */
-export function isPrivateAddress(ip: string): boolean {
-  const v = ip.toLowerCase();
-  if (isIP(v) === 4) {
-    const [a = 0, b = 0] = v.split('.').map(Number);
-    return (
-      a === 0 ||
-      a === 10 ||
-      a === 127 ||
-      (a === 100 && b >= 64 && b <= 127) ||
-      (a === 169 && b === 254) ||
-      (a === 172 && b >= 16 && b <= 31) ||
-      (a === 192 && b === 168) ||
-      (a === 198 && (b === 18 || b === 19)) ||
-      a >= 224
-    );
-  }
-  if (v.startsWith('::ffff:')) return isPrivateAddress(v.slice(7));
-  return (
-    v === '::' ||
-    v === '::1' ||
-    v.startsWith('fc') ||
-    v.startsWith('fd') ||
-    v.startsWith('fe80') ||
-    v.startsWith('ff')
-  );
-}
+/**
+ * True for addresses inside a private network, the machine itself, or other special ranges, in
+ * any IPv4 or IPv6 spelling (see common/blocked-address.ts).
+ */
+export const isPrivateAddress = isBlockedAddress;
 
 /**
  * DNS lookup that refuses private addresses. It runs when the socket connects, so a name that
@@ -107,8 +86,16 @@ export function checkLink(raw: string): URL {
 }
 
 export interface FetchOptions {
-  /** Read a plain-text file (robots.txt) instead of an HTML page. */
+  /**
+   * Read a plain-text file (robots.txt) instead of an HTML page. The body is read whatever
+   * content type the server says, because many servers send robots.txt with a wrong one.
+   */
   text?: boolean;
+  /**
+   * Called before each redirect is followed, after the address check. It may throw to stop
+   * there, before anything is read from the new address (People checks robots.txt here).
+   */
+  beforeRedirect?: (next: URL) => Promise<void>;
   /** Who is asking, so a site's robots.txt rules for us can apply. */
   userAgent?: string;
 }
@@ -134,7 +121,7 @@ export async function fetchPage(
           'user-agent':
             options.userAgent ??
             'Mozilla/5.0 (compatible; JobSearchHunter/1.0; one page on request)',
-          accept: options.text ? 'text/plain' : 'text/html,application/xhtml+xml',
+          accept: options.text ? 'text/plain,*/*;q=0.5' : 'text/html,application/xhtml+xml',
           'accept-language': 'de,en;q=0.8',
         },
         bodyTimeout: TIMEOUT_MS,
@@ -147,7 +134,9 @@ export async function fetchPage(
       const location = res.headers['location'];
       await res.body.dump();
       if (typeof location !== 'string') throw new PageError('PAGE_UNREACHABLE');
-      url = checkLink(new URL(location, url).toString());
+      const next = checkLink(new URL(location, url).toString());
+      await options.beforeRedirect?.(next);
+      url = next;
       continue;
     }
     if (res.statusCode !== 200) {
@@ -155,7 +144,7 @@ export async function fetchPage(
       throw new PageError('PAGE_UNREACHABLE', res.statusCode);
     }
     const type = String(res.headers['content-type'] ?? '');
-    if (!type.includes(options.text ? 'text/plain' : 'html')) {
+    if (!options.text && !type.includes('html')) {
       await res.body.dump();
       throw new PageError('NOT_A_PAGE');
     }

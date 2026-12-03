@@ -264,6 +264,12 @@ export class PeopleSummaryModel {
 
   @Field(() => Int, { description: 'People on your "do not contact" list (only a hash is kept)' })
   blocked!: number;
+
+  @Field({
+    description:
+      'True when anything People-related is kept for you (people, searches, websites, blocks)',
+  })
+  hasData!: boolean;
 }
 
 /** Which person, for which job, and the draft's language (empty = the ad's language). */

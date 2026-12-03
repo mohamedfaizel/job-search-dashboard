@@ -3,65 +3,17 @@ import { lookup as lookupCallback } from 'node:dns';
 import { lookup } from 'node:dns/promises';
 import { isIP } from 'node:net';
 import { Agent } from 'undici';
+import { isBlockedAddress } from '../common/blocked-address';
 import type { FetchedPage } from './judge';
 
 /** Thrown when the link may not be opened (not http/https, or it points inside our network). */
 export class UnsafeUrlError extends Error {}
 
-/** True for loopback, private, link-local and other addresses a public job ad never uses. */
-export function isPrivateAddress(address: string): boolean {
-  const ip = address.toLowerCase().replace(/^\[|\]$/g, '');
-  if (isIP(ip) === 4) {
-    const [a = 0, b = 0, c = 0] = ip.split('.').map(Number);
-    return (
-      a === 0 ||
-      a === 10 ||
-      a === 127 ||
-      (a === 100 && b >= 64 && b <= 127) ||
-      (a === 169 && b === 254) ||
-      (a === 172 && b >= 16 && b <= 31) ||
-      (a === 192 && b === 168) ||
-      // Special-use and test ranges: 192.0.0/24, 192.0.2/24, 198.18/15, 198.51.100/24, 203.0.113/24.
-      (a === 192 && b === 0 && (c === 0 || c === 2)) ||
-      (a === 198 && (b === 18 || b === 19)) ||
-      (a === 198 && b === 51 && c === 100) ||
-      (a === 203 && b === 0 && c === 113) ||
-      a >= 224
-    );
-  }
-  if (isIP(ip) === 6) {
-    // An IPv4 address inside IPv6 (::ffff:10.0.0.1, ::ffff:a00:1, or NAT64 64:ff9b::…) is
-    // judged as that IPv4 address.
-    const embedded = embeddedIpv4(ip);
-    if (embedded) return isPrivateAddress(embedded);
-    return (
-      ip === '::' ||
-      ip === '::1' ||
-      ip.startsWith('fc') ||
-      ip.startsWith('fd') ||
-      ip.startsWith('fe8') ||
-      ip.startsWith('fe9') ||
-      ip.startsWith('fea') ||
-      ip.startsWith('feb') ||
-      ip.startsWith('ff') ||
-      ip.startsWith('2001:db8:')
-    );
-  }
-  return false;
-}
-
-/** The IPv4 address in an IPv4-mapped or NAT64 IPv6 address, or null. */
-function embeddedIpv4(ip: string): string | null {
-  const match = /^(?:::ffff:|64:ff9b::)(.+)$/.exec(ip);
-  const tail = match?.[1];
-  if (!tail) return null;
-  if (isIP(tail) === 4) return tail;
-  const hex = /^([0-9a-f]{1,4}):([0-9a-f]{1,4})$/.exec(tail);
-  if (!hex?.[1] || !hex[2]) return null;
-  const high = parseInt(hex[1], 16);
-  const low = parseInt(hex[2], 16);
-  return [high >> 8, high & 255, low >> 8, low & 255].join('.');
-}
+/**
+ * True for loopback, private, link-local and other addresses a public job ad never uses, in any
+ * IPv4 or IPv6 spelling. The same check as job links and company websites use.
+ */
+export const isPrivateAddress = isBlockedAddress;
 
 /**
  * Looks a host name up when the connection is made and refuses private addresses there too.

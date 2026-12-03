@@ -40,7 +40,11 @@ export class PeopleService {
     return user ? canUsePeople(setting.peopleRollout, user.role, user.peopleAllowed) : false;
   }
 
-  /** Every People query and mutation calls this first: the flag is checked on the server. */
+  /**
+   * Every People query and mutation calls this first: the flag is checked on the server. The
+   * privacy actions (summary, delete, block, delete all, unblock) are the exception: switching
+   * People off must never stop you from seeing or erasing what is kept about others.
+   */
   async assertEnabled(userId: number): Promise<void> {
     if (!(await this.enabledFor(userId))) {
       throw apiError(

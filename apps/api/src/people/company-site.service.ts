@@ -65,6 +65,21 @@ interface Site {
   pages: Partial<Record<PageKind, string[]>>;
 }
 
+/**
+ * A redirect to a page that robots.txt does not allow us to read (on the same site, or on the
+ * other site it points to). Thrown before anything is read from there.
+ */
+export class RobotsRedirectError extends Error {
+  constructor(readonly url: string) {
+    super('robots.txt does not allow this redirect');
+  }
+}
+
+/** "www.acme.de" and "acme.de" are one site. */
+function siteHost(hostname: string): string {
+  return hostname.toLowerCase().replace(/^www\./, '');
+}
+
 export interface SiteRun {
   userId: number;
   jobId: string;
@@ -97,7 +112,7 @@ export class CompanySiteService {
         pages: [{ source: 'WEBSITE', url: '', found: 0, skipped: 'NO_WEBSITE' }],
         contactIds: [],
       };
-    const host = new URL(origin).hostname.replace(/^www\./, '');
+    const host = siteHost(new URL(origin).hostname);
     await this.waitForSite(host, run);
     try {
       return await this.searchSite(run, origin, host);
@@ -147,7 +162,14 @@ export class CompanySiteService {
           continue;
         }
         budget--;
-        const result = await this.readPage(run, host, source, kind, url);
+        const result = await this.readPage(
+          run,
+          host,
+          source,
+          kind,
+          url,
+          this.redirectGuard(host, site.robots),
+        );
         pages.push(result.page);
         contactIds.push(...result.contactIds);
       }
@@ -176,12 +198,16 @@ export class CompanySiteService {
       if (robotsAllow(robots, '/')) {
         fetched = 1;
         try {
-          const home = await this.reader.page(`${origin}/`);
+          const home = await this.reader.page(`${origin}/`, this.redirectGuard(host, robots));
           links = findPageLinks(home.html, home.url);
           pages.push({ source: 'HOME', url: home.url, found: 0 });
         } catch (error) {
-          if (!(error instanceof PageError)) throw error;
-          pages.push({ source: 'HOME', url: `${origin}/`, found: 0, skipped: 'UNREACHABLE' });
+          if (error instanceof RobotsRedirectError) {
+            pages.push({ source: 'HOME', url: error.url, found: 0, skipped: 'ROBOTS' });
+          } else {
+            if (!(error instanceof PageError)) throw error;
+            pages.push({ source: 'HOME', url: `${origin}/`, found: 0, skipped: 'UNREACHABLE' });
+          }
         }
       } else {
         pages.push({ source: 'HOME', url: `${origin}/`, found: 0, skipped: 'ROBOTS' });
@@ -203,16 +229,47 @@ export class CompanySiteService {
   }
 
   /**
+   * Checked before each redirect is followed: the new address must be allowed by robots.txt.
+   * On this site its rules are known; another site's robots.txt is read first (M3). Nothing is
+   * read from a page robots.txt does not allow.
+   */
+  private redirectGuard(host: string, robots: RobotsRules): (next: URL) => Promise<void> {
+    return async (next) => {
+      const nextHost = siteHost(next.hostname);
+      const rules = nextHost === host ? robots : await this.robotsOf(nextHost, next.origin);
+      if (!rules || !robotsAllow(rules, next.pathname)) {
+        throw new RobotsRedirectError(next.toString());
+      }
+    };
+  }
+
+  /**
+   * Another site's robots.txt rules: from the shared cache when it is fresh, else read now. Not
+   * written to the cache, because that entry would have no page links.
+   */
+  private async robotsOf(host: string, origin: string): Promise<RobotsRules | null> {
+    const since = new Date(Date.now() - SITE_CACHE_DAYS * 24 * 60 * 60 * 1000);
+    const cached = await this.prisma.companySite.findUnique({ where: { host } });
+    if (cached?.robotsOk && cached.checkedAt >= since)
+      return cached.robots as unknown as RobotsRules;
+    return this.reader.robots(origin);
+  }
+
+  /**
    * One page: from the shared 7-day cache when another search read it lately, else read now,
    * at most 1 request per second, and kept in the cache for the next search.
    */
-  private async fetchCached(host: string, url: string): Promise<CachedPage | 'UNREACHABLE'> {
+  private async fetchCached(
+    host: string,
+    url: string,
+    beforeRedirect: (next: URL) => Promise<void>,
+  ): Promise<CachedPage | 'UNREACHABLE'> {
     const cached = await this.cache.page(url);
     if (cached) return cached;
     await this.reader.pause(PAUSE_MS);
     let page: CachedPage;
     try {
-      const read = await this.reader.page(url);
+      const read = await this.reader.page(url, beforeRedirect);
       page = { finalUrl: read.url, outcome: 'READ', html: read.html };
     } catch (error) {
       if (!(error instanceof PageError)) throw error;
@@ -229,8 +286,16 @@ export class CompanySiteService {
     source: ContactSource,
     kind: PageKind,
     url: string,
+    beforeRedirect: (next: URL) => Promise<void>,
   ): Promise<{ page: SearchedPage; contactIds: number[] }> {
-    const read = await this.fetchCached(host, url);
+    let read: CachedPage | 'UNREACHABLE';
+    try {
+      read = await this.fetchCached(host, url, beforeRedirect);
+    } catch (error) {
+      // A redirect robots.txt does not allow: nothing was read, and nothing is cached (M3).
+      if (!(error instanceof RobotsRedirectError)) throw error;
+      return { page: { source, url: error.url, found: 0, skipped: 'ROBOTS' }, contactIds: [] };
+    }
     if (read === 'UNREACHABLE') {
       return { page: { source, url, found: 0, skipped: 'UNREACHABLE' }, contactIds: [] };
     }
