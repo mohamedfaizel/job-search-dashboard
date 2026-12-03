@@ -45,7 +45,12 @@ function seed(queryClient: QueryClient) {
   queryClient.setQueryData(peopleKeys.enabled, true);
   queryClient.setQueryData(peopleKeys.job('job-1'), tab);
   queryClient.setQueryData(peopleKeys.counts, new Map());
-  queryClient.setQueryData(peopleKeys.summary, { contacts: 0, jobs: 0, blocked: 0 });
+  queryClient.setQueryData(peopleKeys.summary, {
+    contacts: 0,
+    jobs: 0,
+    blocked: 0,
+    hasData: false,
+  });
 }
 
 const stale = (queryClient: QueryClient, key: readonly unknown[]) =>
@@ -61,7 +66,7 @@ describe('People hooks', () => {
       peopleEnabled: true,
       jobPeople: tab,
       jobPeopleCounts: [{ jobId: 'job-1', count: 3 }],
-      peopleSummary: { contacts: 3, jobs: 1, blocked: 0 },
+      peopleSummary: { contacts: 3, jobs: 1, blocked: 0, hasData: true },
     });
     const { wrapper } = setup();
     const enabled = renderHook(() => usePeopleEnabled(), { wrapper });
@@ -79,7 +84,12 @@ describe('People hooks', () => {
       expect(counts.result.current.data?.get('job-1')).toBe(3);
     });
     await waitFor(() => {
-      expect(summary.result.current.data).toEqual({ contacts: 3, jobs: 1, blocked: 0 });
+      expect(summary.result.current.data).toEqual({
+        contacts: 3,
+        jobs: 1,
+        blocked: 0,
+        hasData: true,
+      });
     });
   });
 

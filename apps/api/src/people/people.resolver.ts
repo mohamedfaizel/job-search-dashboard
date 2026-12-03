@@ -65,7 +65,9 @@ export class PeopleResolver {
     return this.contacts.countsPerJob(user.id);
   }
 
-  @Query(() => PeopleSummaryModel, { description: 'Settings › Account summary of your people' })
+  @Query(() => PeopleSummaryModel, {
+    description: 'Settings › Account summary of your people; works even when People is off',
+  })
   peopleSummary(@CurrentUser() user: SessionUser): Promise<PeopleSummaryModel> {
     return this.contacts.summary(user.id);
   }

@@ -55,6 +55,10 @@ describe('People Intelligence › company pages', () => {
   let reader: SiteReader;
   let pages: Record<string, string>;
   let robots: string | null;
+  /** robots.txt of other sites a page redirects to, by origin. */
+  let otherRobots: Record<string, string | null>;
+  /** Pages that answer with a redirect, and where to. */
+  let redirects: Record<string, string>;
   let fetched: string[];
   let pauses: number;
   let companyId: number;
@@ -64,15 +68,25 @@ describe('People Intelligence › company pages', () => {
     t = await createTestApp();
     reader = t.app.get(SiteReader);
     // The web is replaced by the tables above: no test opens a real site.
-    robotsSpy = vi
-      .spyOn(reader, 'robots')
-      .mockImplementation(() => Promise.resolve(robots === null ? null : parseRobots(robots)));
-    vi.spyOn(reader, 'page').mockImplementation((url: string) => {
-      fetched.push(url);
-      const html = pages[url];
-      if (html === undefined) return Promise.reject(new PageError('PAGE_UNREACHABLE', 404));
-      return Promise.resolve({ html, url });
+    robotsSpy = vi.spyOn(reader, 'robots').mockImplementation((origin: string) => {
+      const text = origin in otherRobots ? otherRobots[origin] : robots;
+      return Promise.resolve(text === null || text === undefined ? null : parseRobots(text));
     });
+    // Like safe-fetch: a redirect asks `beforeRedirect` first, and reads nothing when it says no.
+    vi.spyOn(reader, 'page').mockImplementation(
+      async (url: string, beforeRedirect?: (next: URL) => Promise<void>) => {
+        let target = url;
+        const to = redirects[url];
+        if (to) {
+          await beforeRedirect?.(new URL(to));
+          target = to;
+        }
+        fetched.push(target);
+        const html = pages[target];
+        if (html === undefined) throw new PageError('PAGE_UNREACHABLE', 404);
+        return { html, url: target };
+      },
+    );
     vi.spyOn(reader, 'mx').mockImplementation((domain: string) =>
       Promise.resolve(domain === 'acme.de'),
     );
@@ -91,6 +105,8 @@ describe('People Intelligence › company pages', () => {
     companyId = (await t.prisma.company.create({ data: { name: 'Acme GmbH' } })).id;
     pages = { ...SITE };
     robots = '';
+    otherRobots = {};
+    redirects = {};
     fetched = [];
     pauses = 0;
   });
@@ -264,5 +280,58 @@ describe('People Intelligence › company pages', () => {
       skipped: 'NO_WEBSITE',
     });
     expect(fetched).toEqual([]);
+  });
+
+  it('checks the robots.txt of the site a page redirects to before reading it (M3)', async () => {
+    const jobId = await job();
+    await t.gql(SET_SITE, { jobId, website: 'acme.de' });
+    redirects = {
+      'https://acme.de/team': 'https://careers.other.example/team',
+      'https://acme.de/karriere': 'https://jobs.allowed.example/karriere',
+    };
+    otherRobots = {
+      'https://careers.other.example': 'User-agent: *\nDisallow: /',
+      'https://jobs.allowed.example': '',
+    };
+    pages['https://jobs.allowed.example/karriere'] =
+      '<p>Dein Kontakt: Tom Weber, Senior Recruiter</p>';
+    pages['https://careers.other.example/team'] = '<h3>Never Read</h3><p>Head of Engineering</p>';
+
+    const people = await search(jobId);
+
+    expect(fetched).not.toContain('https://careers.other.example/team');
+    expect(people.contacts.map((c) => c.name)).not.toContain('Never Read');
+    expect(people.contacts.map((c) => c.name)).toContain('Tom Weber');
+    expect(people.search?.pages).toContainEqual({
+      source: 'TEAM_PAGE',
+      url: 'https://careers.other.example/team',
+      found: 0,
+      skipped: 'ROBOTS',
+    });
+  });
+
+  it('skips a redirect when the other site’s robots.txt cannot be read (M3)', async () => {
+    const jobId = await job();
+    await t.gql(SET_SITE, { jobId, website: 'acme.de' });
+    redirects = { 'https://acme.de/team': 'https://down.example/team' };
+    otherRobots = { 'https://down.example': null };
+    pages['https://down.example/team'] = '<h3>Never Read</h3><p>Head of Engineering</p>';
+
+    const people = await search(jobId);
+
+    expect(fetched).not.toContain('https://down.example/team');
+    expect(people.search?.pages.find((p) => p.source === 'TEAM_PAGE')?.skipped).toBe('ROBOTS');
+  });
+
+  it('obeys this site’s own robots.txt for a redirect inside the site (M3)', async () => {
+    const jobId = await job();
+    await t.gql(SET_SITE, { jobId, website: 'acme.de' });
+    robots = 'User-agent: *\nDisallow: /intern/';
+    redirects = { 'https://acme.de/team': 'https://acme.de/intern/team' };
+    pages['https://acme.de/intern/team'] = '<h3>Never Read</h3><p>Head of Engineering</p>';
+
+    await search(jobId);
+
+    expect(fetched).not.toContain('https://acme.de/intern/team');
   });
 });
