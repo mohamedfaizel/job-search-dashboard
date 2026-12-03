@@ -315,6 +315,12 @@ export class OutreachDraftModel {
 
   @Field({ description: 'True when a message to this address came back' })
   emailBounced!: boolean;
+
+  @Field(() => Int, { description: '"Improve with my AI key" uses left today (UTC day)' })
+  aiLeftToday!: number;
+
+  @Field(() => Int, { description: 'The daily limit of "Improve with my AI key"' })
+  aiDailyLimit!: number;
 }
 
 /** "Improve with my AI key": the AI's draft after the fact check. */
@@ -331,4 +337,7 @@ export class ImprovedDraftModel {
 
   @Field(() => [String], { description: 'Sentences dropped because their facts are not yours' })
   removed!: string[];
+
+  @Field(() => Int, { description: '"Improve with my AI key" uses left today after this one' })
+  aiLeftToday!: number;
 }

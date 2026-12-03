@@ -94,6 +94,8 @@ function answers(start: JobPeople, afterFind?: JobPeople) {
             facts: ['Name: Ada'],
             sentAt: null,
             emailBounced: false,
+            aiLeftToday: 20,
+            aiDailyLimit: 20,
           },
         },
       });
@@ -104,6 +106,7 @@ function answers(start: JobPeople, afterFind?: JobPeople) {
         body: 'Hello Anna, better.',
         sourceLine: 'Where I found your details: the team page.',
         removed: ['I grew sales by 40%.'],
+        aiLeftToday: 19,
       },
     }),
     ok('MarkOutreachSent', { markOutreachSent: NOW }),
@@ -374,8 +377,10 @@ describe('PeoplePanel', () => {
       screen.getByText('The app never sends anything. You copy it or open your own mail app.'),
     ).toBeVisible();
 
+    expect(screen.getByText('20 of 20 AI improvements left today')).toBeVisible();
     await user.click(screen.getByRole('button', { name: 'Improve with my AI key' }));
     expect(await screen.findByText('I grew sales by 40%.')).toBeVisible();
+    expect(screen.getByText('19 of 20 AI improvements left today')).toBeVisible();
     expect(screen.getByLabelText('Subject')).toHaveValue('Better subject');
 
     await user.click(

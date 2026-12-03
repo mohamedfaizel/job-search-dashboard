@@ -10,7 +10,9 @@ import { OutreachService } from './outreach.service';
 import { PeopleSearchService } from './people-search.service';
 import { PeopleResolver } from './people.resolver';
 import { PeopleService } from './people.service';
+import { SiteCache } from './site-cache.service';
 import { SiteReader } from './site-reader.service';
+import { UsageService } from './usage.service';
 
 /**
  * People Intelligence: finding the hiring manager or recruiter for a job (see the
@@ -34,6 +36,8 @@ import { SiteReader } from './site-reader.service';
     },
     ContactsService,
     OutreachService,
+    UsageService,
+    SiteCache,
     BlockKeys,
   ],
   exports: [PeopleService],

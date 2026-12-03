@@ -15,6 +15,8 @@ import { adLines } from './job-ad-contacts';
 import { quoteFound } from './quote';
 import type { RobotsRules } from './robots';
 import { robotsAllow } from './robots';
+import type { CachedPage } from './site-cache.service';
+import { SiteCache } from './site-cache.service';
 import { SiteReader } from './site-reader.service';
 
 /** One place a search looked, for the "where we looked" list on the People tab. */
@@ -35,6 +37,18 @@ const SITE_CACHE_DAYS = 7;
 const SITE_CACHE_MS = SITE_CACHE_DAYS * 24 * 60 * 60 * 1000;
 /** How long "robots.txt could not be read" is remembered. */
 export const ROBOTS_FAILURE_CACHE_MS = 60 * 60 * 1000;
+/** How long one search may hold a site: enough for robots.txt, the home page and 6 pages. */
+const SITE_LEASE_MS = 3 * 60 * 1000;
+/** A search waits for another one on the same site: up to 40 checks, 3 seconds apart (2 min). */
+const SITE_WAIT_TRIES = 40;
+const SITE_WAIT_STEP_MS = 3000;
+
+/** Another search is still reading this site; the outbox runs this one again a bit later. */
+export class SiteBusyError extends Error {
+  constructor(host: string) {
+    super(`Another search is reading ${host}`);
+  }
+}
 
 const KINDS: { kind: PageKind; source: ContactSource }[] = [
   { kind: 'IMPRESSUM', source: 'IMPRESSUM' },
@@ -90,6 +104,7 @@ export class CompanySiteService {
     private readonly prisma: PrismaService,
     private readonly reader: SiteReader,
     private readonly store: ContactStore,
+    private readonly cache: SiteCache,
   ) {}
 
   /** Returns where it looked, and the ids of the contacts it saved. */
@@ -101,6 +116,33 @@ export class CompanySiteService {
         contactIds: [],
       };
     const host = siteHost(new URL(origin).hostname);
+    await this.waitForSite(host, run);
+    try {
+      return await this.searchSite(run, origin, host);
+    } finally {
+      await this.cache.unlock(host);
+    }
+  }
+
+  /**
+   * Takes the site's lease, so only one search reads a site at a time across all users (M2).
+   * Waits a little for another search to finish (its pages are then in the cache); if it is
+   * still busy, throws, and the outbox runs this search again later.
+   */
+  private async waitForSite(host: string, run: SiteRun): Promise<void> {
+    for (let tries = 1; ; tries++) {
+      const now = new Date();
+      if (await this.cache.lock(host, now, new Date(now.getTime() + SITE_LEASE_MS))) return;
+      if (tries >= SITE_WAIT_TRIES || !run.stillOwned()) throw new SiteBusyError(host);
+      await this.reader.pause(SITE_WAIT_STEP_MS);
+    }
+  }
+
+  private async searchSite(
+    run: SiteRun,
+    origin: string,
+    host: string,
+  ): Promise<{ pages: SearchedPage[]; contactIds: number[] }> {
     const pages: SearchedPage[] = [];
     const contactIds: number[] = [];
 
@@ -123,9 +165,9 @@ export class CompanySiteService {
           continue;
         }
         budget--;
-        await this.reader.pause(PAUSE_MS);
         const result = await this.readPage(
           run,
+          host,
           source,
           kind,
           url,
@@ -218,27 +260,54 @@ export class CompanySiteService {
     return this.reader.robots(origin);
   }
 
+  /**
+   * One page: from the shared 7-day cache when another search read it lately, else read now,
+   * at most 1 request per second, and kept in the cache for the next search.
+   */
+  private async fetchCached(
+    host: string,
+    url: string,
+    beforeRedirect: (next: URL) => Promise<void>,
+  ): Promise<CachedPage | 'UNREACHABLE'> {
+    const cached = await this.cache.page(url);
+    if (cached) return cached;
+    await this.reader.pause(PAUSE_MS);
+    let page: CachedPage;
+    try {
+      const read = await this.reader.page(url, beforeRedirect);
+      page = { finalUrl: read.url, outcome: 'READ', html: read.html };
+    } catch (error) {
+      if (!(error instanceof PageError)) throw error;
+      if (error.status !== 404 && error.status !== 410) return 'UNREACHABLE';
+      page = { finalUrl: url, outcome: 'NOT_FOUND', html: '' };
+    }
+    await this.cache.savePage(host, url, page);
+    return page;
+  }
+
   private async readPage(
     run: SiteRun,
+    host: string,
     source: ContactSource,
     kind: PageKind,
     url: string,
     beforeRedirect: (next: URL) => Promise<void>,
   ): Promise<{ page: SearchedPage; contactIds: number[] }> {
-    let html: string;
-    let finalUrl = url;
+    let read: CachedPage | 'UNREACHABLE';
     try {
-      const page = await this.reader.page(url, beforeRedirect);
-      html = page.html;
-      finalUrl = page.url;
+      read = await this.fetchCached(host, url, beforeRedirect);
     } catch (error) {
-      if (error instanceof RobotsRedirectError) {
-        return { page: { source, url: error.url, found: 0, skipped: 'ROBOTS' }, contactIds: [] };
-      }
-      if (!(error instanceof PageError)) throw error;
-      const skipped = error.status === 404 || error.status === 410 ? 'NOT_FOUND' : 'UNREACHABLE';
-      return { page: { source, url, found: 0, skipped }, contactIds: [] };
+      // A redirect robots.txt does not allow: nothing was read, and nothing is cached (M3).
+      if (!(error instanceof RobotsRedirectError)) throw error;
+      return { page: { source, url: error.url, found: 0, skipped: 'ROBOTS' }, contactIds: [] };
     }
+    if (read === 'UNREACHABLE') {
+      return { page: { source, url, found: 0, skipped: 'UNREACHABLE' }, contactIds: [] };
+    }
+    if (read.outcome === 'NOT_FOUND') {
+      return { page: { source, url, found: 0, skipped: 'NOT_FOUND' }, contactIds: [] };
+    }
+    const { html, finalUrl } = read;
     const text = adLines(html).join('\n');
     const contactIds: number[] = [];
     for (const person of READERS[kind](html, run.companyName)) {
