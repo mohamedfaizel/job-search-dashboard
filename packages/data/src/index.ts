@@ -110,6 +110,7 @@ export type {
   SearchedPage,
 } from './api/people';
 export {
+  PEOPLE_POLL_LIMIT_MS,
   peopleKeys,
   useAddContact,
   useClearBlockedContacts,

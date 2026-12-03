@@ -7,6 +7,7 @@ import { achievementLines } from '../insights/prompt';
 import { PrismaService } from '../prisma/prisma.service';
 import type { DraftLanguage, DraftTarget, MyFacts } from './outreach-draft';
 import {
+  dropNewLinks,
   dropUnknownClaims,
   factsText,
   improvePrompt,
@@ -73,14 +74,20 @@ export class OutreachService {
     ];
     const check = (text: string) =>
       factCheck({ resume: text, coverLetter: '', sources, jobSkills: ctx.jobSkills });
-    const body = dropUnknownClaims(improved.body, check(improved.body));
-    const subjectFindings = check(improved.subject);
+    const claims = dropUnknownClaims(improved.body, check(improved.body));
+    // Only links and addresses from your own facts may stay (L6). Not those in the draft: its
+    // name, title and company come from web pages, so a page could plant a link there.
+    const known = ctx.facts;
+    const body = dropNewLinks(claims.body, known);
+    const subjectOk =
+      check(improved.subject).length === 0 &&
+      dropNewLinks(improved.subject, known).removed.length === 0;
     return {
-      // A subject with an unknown claim falls back to the template's subject.
-      subject: subjectFindings.length ? draft.subject : improved.subject,
+      // A subject with an unknown claim or a new link falls back to the template's subject.
+      subject: subjectOk ? improved.subject : draft.subject,
       body: body.body,
       sourceLine: draft.sourceLine,
-      removed: body.removed,
+      removed: [...claims.removed, ...body.removed],
     };
   }
 

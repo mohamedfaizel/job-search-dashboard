@@ -1,8 +1,9 @@
 import type { JobContact, JobPeople } from '@jobsearch/data';
 import { createQueryClient, DataProvider, makeStore } from '@jobsearch/data';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { HttpResponse } from 'msw';
+import { vi } from 'vitest';
 import { Intl } from '@/test/intl';
 import { api, requests, server } from '../test/server';
 import { PeoplePanel } from './PeoplePanel';
@@ -145,6 +146,27 @@ describe('PeoplePanel', () => {
     expect(await screen.findByRole('status')).toHaveTextContent('Looking for people…');
     expect(sent('FindPeople')[0]?.variables).toEqual({ jobId: 'job-1' });
     expect(screen.getByRole('button', { name: 'Look again' })).toBeDisabled();
+  });
+
+  it('stops checking after 3 minutes and offers to check again (L10)', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      answers(tab({ search: { status: 'RUNNING', error: null, finishedAt: null, pages: [] } }));
+      const user = userEvent.setup({ advanceTimers: (ms) => vi.advanceTimersByTime(ms) });
+      renderPanel();
+      expect(await screen.findByText('Looking for people…')).toBeVisible();
+
+      await act(() => vi.advanceTimersByTimeAsync(3 * 60_000 + 100));
+      expect(await screen.findByText('Still waiting for the search.')).toBeVisible();
+      expect(screen.queryByText('Looking for people…')).not.toBeInTheDocument();
+
+      answers(tab({ contacts: [contact()] }));
+      await user.click(screen.getByRole('button', { name: 'Check again' }));
+      expect(await screen.findByText('Anna Schmidt')).toBeVisible();
+      expect(screen.queryByText('Still waiting for the search.')).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('groups people: best first, others, legal contacts folded away', async () => {
