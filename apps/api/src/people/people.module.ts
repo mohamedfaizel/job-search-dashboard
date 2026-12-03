@@ -4,6 +4,7 @@ import { OutboxModule } from '../outbox/outbox.module';
 import { CompanySiteService } from './company-site.service';
 import { ContactStore } from './contact-store.service';
 import { ContactsService } from './contacts.service';
+import { FixtureSiteReader, testSitesDir } from './fixture-site-reader';
 import { OutreachService } from './outreach.service';
 import { PeopleSearchService } from './people-search.service';
 import { PeopleResolver } from './people.resolver';
@@ -22,7 +23,14 @@ import { SiteReader } from './site-reader.service';
     ContactStore,
     PeopleSearchService,
     CompanySiteService,
-    SiteReader,
+    {
+      // The browser tests read fake company sites from files; everyone else reads the web.
+      provide: SiteReader,
+      useFactory: () => {
+        const dir = testSitesDir();
+        return dir ? new FixtureSiteReader(dir) : new SiteReader();
+      },
+    },
     ContactsService,
     OutreachService,
   ],

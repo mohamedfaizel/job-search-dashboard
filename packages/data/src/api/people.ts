@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useCallback, useEffect, useState } from 'react';
 import { graphqlClient } from './client';
 
 /** People Intelligence: the people behind a job (People tab), admins first. */
@@ -232,15 +233,41 @@ function searching(people: JobPeople | undefined): boolean {
   return status === 'QUEUED' || status === 'RUNNING';
 }
 
-/** The People tab of one job; asked again every 2 seconds while a search runs. */
+/** The People tab stops asking after waiting this long for one search (L10). */
+export const PEOPLE_POLL_LIMIT_MS = 3 * 60_000;
+
+/**
+ * The People tab of one job; asked again every 2 seconds while a search runs. After 3 minutes
+ * it stops asking and says so (`waitedTooLong`), so a stuck search does not keep the phone or
+ * browser busy forever. `checkAgain` asks once more and waits another 3 minutes.
+ */
 export function useJobPeople(jobId: string, enabled = true) {
-  return useQuery({
+  const [wait, setWait] = useState({ round: 0, stopped: false });
+  const query = useQuery({
     queryKey: peopleKeys.job(jobId),
     queryFn: async () =>
       (await graphqlClient.request<{ jobPeople: JobPeople }>(JOB_PEOPLE, { jobId })).jobPeople,
     enabled,
-    refetchInterval: (query) => (searching(query.state.data) ? PEOPLE_POLL_MS : false),
+    refetchInterval: (q) => (searching(q.state.data) && !wait.stopped ? PEOPLE_POLL_MS : false),
   });
+  const running = enabled && searching(query.data);
+  useEffect(() => {
+    if (!running) return undefined;
+    const timer = setTimeout(() => {
+      setWait((w) => ({ ...w, stopped: true }));
+    }, PEOPLE_POLL_LIMIT_MS);
+    return () => {
+      clearTimeout(timer);
+      // The search ended or you asked again: the next wait starts fresh.
+      setWait((w) => (w.stopped ? { ...w, stopped: false } : w));
+    };
+  }, [running, wait.round]);
+  const { refetch } = query;
+  const checkAgain = useCallback(() => {
+    setWait((w) => ({ round: w.round + 1, stopped: false }));
+    void refetch();
+  }, [refetch]);
+  return { ...query, waitedTooLong: running && wait.stopped, checkAgain };
 }
 
 /** Saves the answer of a mutation that returns the whole People tab. */

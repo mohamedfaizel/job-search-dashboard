@@ -2,6 +2,7 @@ import type { MockInstance } from 'vitest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PageError } from '../src/job-page/safe-fetch';
 import { JobRunnerService } from '../src/outbox/job-runner.service';
+import { ROBOTS_FAILURE_CACHE_MS } from '../src/people/company-site.service';
 import { parseRobots } from '../src/people/robots';
 import { SiteReader } from '../src/people/site-reader.service';
 import type { TestApp } from './helpers';
@@ -190,6 +191,51 @@ describe('People Intelligence › company pages', () => {
     expect(fetched).toEqual([]);
     expect(people.search).toMatchObject({ status: 'PARTIAL' });
     expect(people.contacts).toEqual([]);
+  });
+
+  it('remembers "robots.txt could not be read" for one hour only (L4)', async () => {
+    await t.prisma.company.update({ where: { id: companyId }, data: { domain: 'acme.de' } });
+    robots = null;
+    await search(await job());
+    const failed = await t.prisma.companySite.findUniqueOrThrow({ where: { host: 'acme.de' } });
+    expect(failed.robotsOk).toBe(false);
+
+    // Within the hour: not asked again, nothing read.
+    robots = '';
+    await t.prisma.companySite.update({
+      where: { host: 'acme.de' },
+      data: { checkedAt: new Date(Date.now() - (ROBOTS_FAILURE_CACHE_MS - 60_000)) },
+    });
+    let calls = robotsSpy.mock.calls.length;
+    await search(await job(null, 1, 2));
+    expect(robotsSpy.mock.calls.length).toBe(calls);
+    expect(fetched).toEqual([]);
+
+    // After the hour: robots.txt is read again and the pages are read.
+    await t.prisma.companySite.update({
+      where: { host: 'acme.de' },
+      data: { checkedAt: new Date(Date.now() - (ROBOTS_FAILURE_CACHE_MS + 60_000)) },
+    });
+    calls = robotsSpy.mock.calls.length;
+    const people = await search(await job(null, 1, 3));
+    expect(robotsSpy.mock.calls.length).toBe(calls + 1);
+    expect(fetched).toContain('https://acme.de/team');
+    expect(people.contacts.map((c) => c.name)).toContain('Anna Schmidt');
+    expect(
+      (await t.prisma.companySite.findUniqueOrThrow({ where: { host: 'acme.de' } })).robotsOk,
+    ).toBe(true);
+  });
+
+  it('keeps a site that was read fine for the full 7 days', async () => {
+    await t.prisma.company.update({ where: { id: companyId }, data: { domain: 'acme.de' } });
+    await search(await job());
+    await t.prisma.companySite.update({
+      where: { host: 'acme.de' },
+      data: { checkedAt: new Date(Date.now() - 6 * 24 * 60 * 60 * 1000) },
+    });
+    const calls = robotsSpy.mock.calls.length;
+    await search(await job(null, 1, 2));
+    expect(robotsSpy.mock.calls.length).toBe(calls);
   });
 
   it('reads at most 6 pages, and remembers the site for the next search', async () => {

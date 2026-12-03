@@ -7,6 +7,7 @@ import type { JobPeople } from './people';
 import {
   BLOCK_CONTACT,
   DELETE_CONTACT,
+  PEOPLE_POLL_LIMIT_MS,
   peopleKeys,
   useAddContact,
   useDeleteAllContacts,
@@ -103,6 +104,38 @@ describe('People hooks', () => {
     const calls = request.mock.calls.length;
     await act(() => vi.advanceTimersByTimeAsync(5000));
     expect(request.mock.calls.length).toBe(calls);
+    vi.useRealTimers();
+  });
+
+  it('stops asking after 3 minutes of one search, and asks again on "check again" (L10)', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const running = { ...tab, search: { ...tab.search, status: 'RUNNING' } } as JobPeople;
+    const request = vi.spyOn(graphqlClient, 'request').mockResolvedValue({ jobPeople: running });
+    const { wrapper } = setup();
+    const { result } = renderHook(() => useJobPeople('job-1'), { wrapper });
+
+    await waitFor(() => {
+      expect(result.current.data?.search?.status).toBe('RUNNING');
+    });
+    expect(result.current.waitedTooLong).toBe(false);
+    await act(() => vi.advanceTimersByTimeAsync(PEOPLE_POLL_LIMIT_MS + 100));
+    await waitFor(() => {
+      expect(result.current.waitedTooLong).toBe(true);
+    });
+    const calls = request.mock.calls.length;
+    // About 90 polls in 3 minutes, then none.
+    expect(calls).toBeGreaterThan(80);
+    await act(() => vi.advanceTimersByTimeAsync(60_000));
+    expect(request.mock.calls.length).toBe(calls);
+
+    request.mockResolvedValue({ jobPeople: tab });
+    act(() => {
+      result.current.checkAgain();
+    });
+    await waitFor(() => {
+      expect(result.current.data?.search?.status).toBe('DONE');
+    });
+    expect(result.current.waitedTooLong).toBe(false);
     vi.useRealTimers();
   });
 

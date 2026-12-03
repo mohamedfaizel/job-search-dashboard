@@ -1,19 +1,15 @@
+import { fileURLToPath } from 'node:url';
 import { defineConfig, devices } from '@playwright/test';
+import { browserDatabaseUrl } from './e2e/db';
 
 /**
  * Browser tests: the real web app and the real API, in Chromium. They walk through what a new
  * account sees on its first login. Run `pnpm build` first, then `pnpm --filter @jobsearch/web
  * test:browser`. The API runs on its own test database.
  */
-const testDatabaseUrl = process.env['TEST_DATABASE_URL'];
-if (!testDatabaseUrl) {
-  throw new Error('Set TEST_DATABASE_URL (see .env.example): the browser tests use a copy of it.');
-}
-// Their own database next to the API tests' one (jobsearch_test -> jobsearch_test_browser):
-// the API tests add rows with fixed ids, which would make new sign-ups here clash.
-const browserDatabase = new URL(testDatabaseUrl);
-browserDatabase.pathname = `${browserDatabase.pathname}_browser`;
-const testDatabase = browserDatabase.toString();
+const testDatabase = browserDatabaseUrl();
+// Fake company websites for the People test: the API reads these files, never the web.
+const testSites = fileURLToPath(new URL('./e2e/fixtures/sites', import.meta.url));
 
 export default defineConfig({
   testDir: './e2e',
@@ -51,6 +47,7 @@ export default defineConfig({
         GMAIL_SYNC_ENABLED: 'false',
         RESUME_MATCHER_URL: '',
         PDF_RENDERER_URL: '',
+        PEOPLE_TEST_SITES_DIR: testSites,
       },
     },
     {
