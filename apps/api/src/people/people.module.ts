@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ApiKeysModule } from '../api-keys/api-keys.module';
 import { OutboxModule } from '../outbox/outbox.module';
+import { BlockKeys } from './block-keys.service';
 import { CompanySiteService } from './company-site.service';
 import { ContactStore } from './contact-store.service';
 import { ContactsService } from './contacts.service';
@@ -25,6 +26,7 @@ import { SiteReader } from './site-reader.service';
     SiteReader,
     ContactsService,
     OutreachService,
+    BlockKeys,
   ],
   exports: [PeopleService],
 })

@@ -78,6 +78,7 @@ function answers(start: JobPeople, afterFind?: JobPeople) {
     ok('DeleteContact', { deleteContact: true }),
     ok('BlockContact', { blockContact: true }),
     ok('MergeContacts', { mergeContacts: true }),
+    ok('KeepContactsSeparate', { keepContactsSeparate: 1 }),
     api.query('OutreachDraft', ({ variables }) => {
       const input = variables['input'] as { language?: string };
       const de = input.language === 'de';
@@ -245,6 +246,10 @@ describe('PeoplePanel', () => {
     await user.click(within(first).getByRole('button', { name: 'Keep separate' }));
     expect(screen.queryByText('Possibly the same person')).not.toBeInTheDocument();
     expect(sent('MergeContacts')).toHaveLength(0);
+    // Saved on the server (L1), so it stays after a reload.
+    await waitFor(() => {
+      expect(sent('KeepContactsSeparate')).toHaveLength(1);
+    });
   });
 
   it('merges two people when you say they are one', async () => {

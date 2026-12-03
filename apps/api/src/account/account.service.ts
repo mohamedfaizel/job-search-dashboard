@@ -57,6 +57,8 @@ const MY_DATA = {
     suppressions: true,
     peopleSearches: true,
     companyWebsites: { include: { company: { select: { name: true } } } },
+    // People you said are different people ("Keep separate").
+    contactSeparations: true,
   },
 } as const;
 

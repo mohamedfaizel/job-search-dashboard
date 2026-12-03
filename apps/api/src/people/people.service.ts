@@ -1,6 +1,7 @@
 import { ForbiddenException, Injectable, Logger } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { apiError } from '../common/api-error';
+import { Prisma } from '../generated/prisma/client';
 import { CronLockService } from '../prisma/cron-lock.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SettingsService } from '../settings/settings.service';
@@ -61,11 +62,15 @@ export class PeopleService {
   }
 
   /**
-   * Deletes contacts whose last activity is older than 90 days, unless one of their jobs has an
-   * active application, or had one that ended less than 90 days ago (the clock starts when the
-   * application ends). Their proof, email checks and job links go with them (cascade). Old
-   * search records go too. Safe to run twice: it only deletes what is past the cutoff.
-   * Suppression records ("do not contact") are kept until the user removes them.
+   * Deletes contacts whose last activity is older than 90 days, unless one of these holds them
+   * (the people-discovery retention rules):
+   * - an application of their own user on one of their jobs is active, or ended less than 90
+   *   days ago (the clock starts when it ends);
+   * - their email address wrote to their user in the last 90 days (a reply seen by Gmail
+   *   import, M1): a replied conversation is kept 90 days after the last reply.
+   * Their proof, email checks and job links go with them (cascade). Old search records go too.
+   * Safe to run twice: it only deletes what is past the cutoff. One grouped query per batch of
+   * 500 decides which are held (L9). "Do not contact" entries stay until the user removes them.
    */
   async sweepExpired(now: Date): Promise<number> {
     const cutoff = retentionCutoff(now);
@@ -74,13 +79,17 @@ export class PeopleService {
     for (;;) {
       const rows = await this.prisma.contact.findMany({
         where: { id: { gt: afterId }, lastActivityAt: { lt: cutoff } },
-        select: { id: true, userId: true, jobs: { select: { jobId: true } } },
+        select: { id: true },
         orderBy: { id: 'asc' },
         take: SWEEP_BATCH,
       });
       if (rows.length === 0) break;
       afterId = rows.at(-1)?.id ?? afterId;
-      const ids = await this.notHeldByOwnApplication(rows, cutoff);
+      const held = await this.held(
+        rows.map((row) => row.id),
+        cutoff,
+      );
+      const ids = rows.map((row) => row.id).filter((id) => !held.has(id));
       if (ids.length > 0) {
         // The cutoff again: a contact touched since it was read is kept.
         const { count } = await this.prisma.contact.deleteMany({
@@ -95,32 +104,35 @@ export class PeopleService {
   }
 
   /**
-   * The contacts not held by an application of their OWN user: one that is active, or that
-   * ended less than 90 days ago (the clock starts when it ends). Another user's application on
-   * the same job never keeps your contacts.
+   * Of these contacts, the ones an application or a recent reply still holds. Only the contact's
+   * OWN user counts: another user's application or mail never keeps your contacts.
    */
-  private async notHeldByOwnApplication(
-    rows: { id: number; userId: number; jobs: { jobId: string }[] }[],
-    cutoff: Date,
-  ): Promise<number[]> {
-    const ids: number[] = [];
-    for (const row of rows) {
-      const jobIds = row.jobs.map((j) => j.jobId);
-      const holding =
-        jobIds.length === 0
-          ? 0
-          : await this.prisma.application.count({
-              where: {
-                userId: row.userId,
-                jobId: { in: jobIds },
-                OR: [
-                  { status: { in: ACTIVE_APPLICATION } },
-                  { status: { not: 'NONE' }, statusChangedAt: { gte: cutoff } },
-                ],
-              },
-            });
-      if (holding === 0) ids.push(row.id);
-    }
-    return ids;
+  private async held(ids: number[], cutoff: Date): Promise<Set<number>> {
+    const active = Prisma.join(ACTIVE_APPLICATION.map((status) => Prisma.sql`${status}`));
+    // Prisma keeps DateTime as UTC without a zone; the ISO text cast the same way matches it.
+    const since = Prisma.sql`CAST(${cutoff.toISOString()} AS timestamp(3))`;
+    const rows = await this.prisma.$queryRaw<{ id: number }[]>`
+      SELECT c."id" FROM "Contact" c
+      WHERE c."id" IN (${Prisma.join(ids)})
+        AND (
+          EXISTS (
+            SELECT 1 FROM "ContactJob" cj
+            JOIN "Application" a ON a."jobId" = cj."jobId" AND a."userId" = c."userId"
+            WHERE cj."contactId" = c."id"
+              AND (
+                a."status"::text IN (${active})
+                OR (a."status"::text <> 'NONE' AND a."statusChangedAt" >= ${since})
+              )
+          )
+          OR (
+            c."email" IS NOT NULL AND EXISTS (
+              SELECT 1 FROM "MailSuggestion" m
+              WHERE m."userId" = c."userId"
+                AND m."receivedAt" >= ${since}
+                AND strpos(lower(m."fromAddress"), c."email") > 0
+            )
+          )
+        )`;
+    return new Set(rows.map((row) => row.id));
   }
 }

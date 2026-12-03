@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import type {
   ContactRoleKind,
@@ -7,6 +6,7 @@ import type {
   Prisma,
 } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { ANY_COMPANY, BlockKeys } from './block-keys.service';
 import { roleRank } from './indicators';
 import { quoteHash } from './quote';
 
@@ -30,19 +30,6 @@ export interface FoundContact {
 type Tx = Prisma.TransactionClient;
 
 /**
- * The key that blocks a person after "do not contact me": the email when there is one, else
- * the name at this company. Only this hash is kept, never the name or address.
- */
-export function suppressionKeys(
-  found: { email: string | null; nameKey: string },
-  companyId: number,
-) {
-  const keys = [`name:${found.nameKey}|company:${companyId}`];
-  if (found.email) keys.push(`email:${found.email.toLowerCase()}`);
-  return keys.map((key) => createHash('sha256').update(key).digest('hex'));
-}
-
-/**
  * Saves contacts so that running a search again never makes a second copy:
  * - the same email address within your contacts is the same person (merged);
  * - the same name already linked to this job is the same mention (reused);
@@ -51,12 +38,18 @@ export function suppressionKeys(
  */
 @Injectable()
 export class ContactStore {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly keys: BlockKeys,
+  ) {}
 
-  /** True when you asked never to see this person again. */
+  /**
+   * True when you asked never to see this person again: by their email, their name at this
+   * company, or their name anywhere (a block of someone with no company and no email).
+   */
   async suppressed(userId: number, companyId: number, found: FoundContact): Promise<boolean> {
     const count = await this.prisma.contactSuppression.count({
-      where: { userId, keyHash: { in: suppressionKeys(found, companyId) } },
+      where: { userId, keyHash: { in: this.keys.forLookup(found, [companyId, ANY_COMPANY]) } },
     });
     return count > 0;
   }

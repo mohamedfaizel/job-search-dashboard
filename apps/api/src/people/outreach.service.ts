@@ -84,15 +84,29 @@ export class OutreachService {
     };
   }
 
-  /** "I sent it" (or undo). Only a note of the date; a person you write to is kept. */
+  /**
+   * "I sent it" (or undo). Only a note of the date; nothing is sent. Writing to someone is
+   * activity (M1): the 90 days of the contact start again, so a person you just wrote to is not
+   * deleted a few days later.
+   */
   async markSent(userId: number, input: OutreachDraftInput, sent: boolean): Promise<Date | null> {
     await this.people.assertEnabled(userId);
     const link = await this.link(userId, input);
     const sentAt = sent ? new Date() : null;
-    await this.prisma.contactJob.update({
-      where: { contactId_jobId: { contactId: input.contactId, jobId: input.jobId } },
-      data: { sentAt, ...(sent && link.state === 'NEW' ? { state: 'KEPT' } : {}) },
-    });
+    await this.prisma.$transaction([
+      this.prisma.contactJob.update({
+        where: { contactId_jobId: { contactId: input.contactId, jobId: input.jobId } },
+        data: { sentAt, ...(sent && link.state === 'NEW' ? { state: 'KEPT' } : {}) },
+      }),
+      ...(sentAt
+        ? [
+            this.prisma.contact.updateMany({
+              where: { id: input.contactId, userId },
+              data: { lastActivityAt: sentAt },
+            }),
+          ]
+        : []),
+    ]);
     return sentAt;
   }
 

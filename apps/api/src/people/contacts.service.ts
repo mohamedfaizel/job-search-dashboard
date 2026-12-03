@@ -1,9 +1,8 @@
-import { createHash } from 'node:crypto';
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { apiError } from '../common/api-error';
 import type { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { suppressionKeys } from './contact-store.service';
+import { ANY_COMPANY, BlockKeys } from './block-keys.service';
 import { roleRank } from './indicators';
 import { PeopleService } from './people.service';
 
@@ -26,6 +25,7 @@ export class ContactsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly people: PeopleService,
+    private readonly keys: BlockKeys,
   ) {}
 
   /**
@@ -73,21 +73,32 @@ export class ContactsService {
   }
 
   /**
-   * "Do not contact": deletes the person and keeps only a hash of their email (and of their
-   * name at this company), so no later search saves or shows them again.
+   * "Do not contact": deletes the person and keeps only codes of their email and of their name
+   * at their company, so no later search saves or shows them again. A person with no company
+   * of their own is blocked at the companies of their jobs; with none at all, by name at any
+   * company (L2), so a block is never saved empty. Works even when People is off for you.
    */
   async block(userId: number, contactId: number): Promise<boolean> {
     const contact = await this.prisma.contact.findFirst({
       where: { id: contactId, userId },
-      select: { email: true, nameKey: true, companyId: true },
+      select: {
+        email: true,
+        nameKey: true,
+        companyId: true,
+        jobs: { select: { job: { select: { companyId: true } } } },
+      },
     });
     if (!contact) throw notFound();
-    const keys =
-      contact.companyId === null
-        ? contact.email
-          ? [createHash('sha256').update(`email:${contact.email.toLowerCase()}`).digest('hex')]
-          : []
-        : suppressionKeys(contact, contact.companyId);
+    if (!contact.nameKey.trim() && !contact.email) {
+      throw apiError(
+        BadRequestException,
+        'CONTACT_BLOCK_IMPOSSIBLE',
+        'This person has no name or email we could block. Delete them instead.',
+      );
+    }
+    const companies = new Set<number>(contact.jobs.map((link) => link.job.companyId));
+    if (contact.companyId !== null) companies.add(contact.companyId);
+    const keys = this.keys.forBlock(contact, companies.size > 0 ? [...companies] : [ANY_COMPANY]);
     await this.prisma.$transaction([
       this.prisma.contactSuppression.createMany({
         data: keys.map((keyHash) => ({ userId, keyHash, reason: 'USER' })),
@@ -96,6 +107,55 @@ export class ContactsService {
       this.prisma.contact.deleteMany({ where: { id: contactId, userId } }),
     ]);
     return true;
+  }
+
+  /**
+   * Takes one email address off your "do not contact" list (M5): you type it, its code is
+   * found and removed. Returns how many entries were removed (0: it was not on the list).
+   */
+  async unblockEmail(userId: number, email: string): Promise<number> {
+    const address = email.trim().toLowerCase();
+    if (!address.includes('@')) {
+      throw apiError(BadRequestException, 'CONTACT_EMAIL_INVALID', 'Enter an email address');
+    }
+    const keyHash = this.keys.forLookup({ email: address, nameKey: '' }, []);
+    const { count } = await this.prisma.contactSuppression.deleteMany({
+      where: { userId, keyHash: { in: keyHash } },
+    });
+    return count;
+  }
+
+  /** Empties your "do not contact" list (M5). You choose it; nothing else clears it. */
+  async clearBlocked(userId: number): Promise<number> {
+    const { count } = await this.prisma.contactSuppression.deleteMany({ where: { userId } });
+    return count;
+  }
+
+  /**
+   * "Keep separate" (L1): this person and every other one of yours with the same name are
+   * different people. Saved, so "Possibly the same person" does not come back after a reload or
+   * a new search. Returns how many pairs were saved.
+   */
+  async keepSeparate(userId: number, contactId: number): Promise<number> {
+    await this.people.assertEnabled(userId);
+    const contact = await this.prisma.contact.findFirst({
+      where: { id: contactId, userId },
+      select: { nameKey: true },
+    });
+    if (!contact) throw notFound();
+    const others = await this.prisma.contact.findMany({
+      where: { userId, nameKey: contact.nameKey, id: { not: contactId } },
+      select: { id: true },
+    });
+    const { count } = await this.prisma.contactSeparate.createMany({
+      data: others.map(({ id }) => ({
+        userId,
+        contactId: Math.min(id, contactId),
+        otherId: Math.max(id, contactId),
+      })),
+      skipDuplicates: true,
+    });
+    return count;
   }
 
   /**
@@ -167,6 +227,7 @@ export class ContactsService {
             userId: link.userId,
             roleKind: link.roleKind,
             state: link.state,
+            sentAt: link.sentAt,
           },
         });
         continue;
@@ -177,6 +238,8 @@ export class ContactsService {
           roleKind:
             roleRank(link.roleKind) > roleRank(mine.roleKind) ? link.roleKind : mine.roleKind,
           state: mine.state === 'NEW' ? link.state : mine.state,
+          // "I sent it" on either: keep the newer date (L3).
+          sentAt: newer(mine.sentAt, link.sentAt),
         },
       });
     }
@@ -211,6 +274,13 @@ export class ContactsService {
       skipDuplicates: true,
     });
   }
+}
+
+/** The later of two dates; null only when both are. */
+export function newer(a: Date | null, b: Date | null): Date | null {
+  if (!a) return b;
+  if (!b) return a;
+  return a > b ? a : b;
 }
 
 function notFound() {

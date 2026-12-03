@@ -127,75 +127,76 @@ model ApiKey {
 }
 
 model User {
-  id                Int                   @id @default(autoincrement())
-  email             String                @unique
-  name              String
+  id                 Int                   @id @default(autoincrement())
+  email              String                @unique
+  name               String
   /// argon2id hash. The password itself is never stored.
-  passwordHash      String
-  role              Role                  @default(USER)
-  profile           Profile?
-  languageResumes   LanguageResume[]
-  resumeBuilds      ResumeBuild[]
-  letterTemplates   CoverLetterTemplate[]
-  stories           Story[]
-  applicationEvents ApplicationEvent[]
-  documentStyle     DocumentStyle?
-  hiddenJobs        HiddenJob[]
+  passwordHash       String
+  role               Role                  @default(USER)
+  profile            Profile?
+  languageResumes    LanguageResume[]
+  resumeBuilds       ResumeBuild[]
+  letterTemplates    CoverLetterTemplate[]
+  stories            Story[]
+  applicationEvents  ApplicationEvent[]
+  documentStyle      DocumentStyle?
+  hiddenJobs         HiddenJob[]
   /// The jobs on your Job posts list: the ones you imported or added.
-  listedJobs        UserJob[]
-  applications      Application[]
-  matcherResume     MatcherResume?
-  jobMatches        JobMatch[]
-  tailored          TailoredResume[]
-  removedTerms      RemovedTerm[]
-  jobResumes        JobResume[]
-  interviewPreps    InterviewPrep[]
-  gmailAccounts     GmailAccount[]
-  mailSuggestions   MailSuggestion[]
-  applyQueue        ApplyQueueItem[]
-  jobFits           JobFit[]
-  jobLanguages      JobLanguages[]
-  savedAnswers      SavedAnswer[]
-  tableSettings     TableSettings?
-  notifications     Notification[]
-  backgroundJobs    BackgroundJob[]
+  listedJobs         UserJob[]
+  applications       Application[]
+  matcherResume      MatcherResume?
+  jobMatches         JobMatch[]
+  tailored           TailoredResume[]
+  removedTerms       RemovedTerm[]
+  jobResumes         JobResume[]
+  interviewPreps     InterviewPrep[]
+  gmailAccounts      GmailAccount[]
+  mailSuggestions    MailSuggestion[]
+  applyQueue         ApplyQueueItem[]
+  jobFits            JobFit[]
+  jobLanguages       JobLanguages[]
+  savedAnswers       SavedAnswer[]
+  tableSettings      TableSettings?
+  notifications      Notification[]
+  backgroundJobs     BackgroundJob[]
   /// Your messages to the app's makers (Message Mohamed Faizel) and their answers.
-  messages          Message[]
+  messages           Message[]
   /// When you last opened Job posts (any page load counts). A gap of 30+ minutes starts a new visit.
-  jobsLastSeenAt    DateTime?
+  jobsLastSeenAt     DateTime?
   /// Jobs imported after this are "New" for this visit: the end of your previous visit.
-  jobsNewSince      DateTime?
+  jobsNewSince       DateTime?
   /// The language the app is shown in ("en" or "de"), so it follows you to other devices.
-  locale            String                @default("en")
+  locale             String                @default("en")
   /// Which AI the app uses for you: the AI score and the copy-and-open buttons.
-  aiProvider        AiProvider            @default(ANTHROPIC)
+  aiProvider         AiProvider            @default(ANTHROPIC)
   /// When you finished (or skipped) the first-login steps; null shows them after you log in.
-  onboardedAt       DateTime?
+  onboardedAt        DateTime?
   /// Set by an admin to stop this account logging in. Null = can log in. Nothing is deleted.
-  disabledAt        DateTime?
+  disabledAt         DateTime?
   /// When this account last used the app (updated at most every few minutes), for Admin › Users.
-  lastSeenAt        DateTime?
-  apiKeys           ApiKey[]
+  lastSeenAt         DateTime?
+  apiKeys            ApiKey[]
   /// The JobHunter token lent to this user from the admins' Key pool, if any.
-  poolKey           PoolKey?
-  keyRequests       KeyRequest[]
+  poolKey            PoolKey?
+  keyRequests        KeyRequest[]
   /// The old .env keys already copied into this account's Settings (first account only), so
   /// each is copied once and a key you delete stays deleted.
-  adoptedEnvKeys    ApiKeyKind[]          @default([])
-  savedSearches     SavedSearch[]
-  syncRuns          SyncRun[]
-  createdAt         DateTime              @default(now())
-  updatedAt         DateTime              @updatedAt
-  pushTokens        PushToken[]
-  googleCalendar    GoogleCalendar?
-  sessions          Session[]
+  adoptedEnvKeys     ApiKeyKind[]          @default([])
+  savedSearches      SavedSearch[]
+  syncRuns           SyncRun[]
+  createdAt          DateTime              @default(now())
+  updatedAt          DateTime              @updatedAt
+  pushTokens         PushToken[]
+  googleCalendar     GoogleCalendar?
+  sessions           Session[]
   /// People Intelligence: an admin let this account try it while the rollout is "Allowlist".
-  peopleAllowed     Boolean               @default(false)
-  contacts          Contact[]
-  contactJobs       ContactJob[]
-  suppressions      ContactSuppression[]
-  peopleSearches    PeopleSearch[]
-  companyWebsites   CompanyWebsite[]
+  peopleAllowed      Boolean               @default(false)
+  contacts           Contact[]
+  contactJobs        ContactJob[]
+  suppressions       ContactSuppression[]
+  peopleSearches     PeopleSearch[]
+  companyWebsites    CompanyWebsite[]
+  contactSeparations ContactSeparate[]
 }
 
 /// One login on one device. The session cookie names its row: logging out deletes the row, so a
@@ -1273,6 +1274,8 @@ model Contact {
   jobs           ContactJob[]
   evidence       ContactEvidence[]
   emailChecks    ContactEmailCheck[]
+  separateFrom   ContactSeparate[]   @relation("separateFrom")
+  separateTo     ContactSeparate[]   @relation("separateTo")
   createdAt      DateTime            @default(now())
   updatedAt      DateTime            @updatedAt
 
@@ -1343,6 +1346,23 @@ model ContactEmailCheck {
 
 /// "Do not contact": stops a person being shown or drafted again for this user. Holds only a hash
 /// of what identifies them, not the address itself. Kept until the user removes it.
+/// You said two people with the same name are different people ("Keep separate"), so they are
+/// no longer shown as "possibly the same person". One row per pair, the lower contact id first;
+/// it goes when either person is deleted.
+model ContactSeparate {
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    Int
+  contact   Contact  @relation("separateFrom", fields: [contactId], references: [id], onDelete: Cascade)
+  contactId Int
+  other     Contact  @relation("separateTo", fields: [otherId], references: [id], onDelete: Cascade)
+  otherId   Int
+  createdAt DateTime @default(now())
+
+  @@id([contactId, otherId])
+  @@index([userId])
+  @@index([otherId])
+}
+
 model ContactSuppression {
   id        Int      @id @default(autoincrement())
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -1373,6 +1393,8 @@ model PeopleSearch {
   updatedAt  DateTime           @updatedAt
 
   @@id([userId, jobId])
+  /// The daily clean-up finds old searches by this date.
+  @@index([updatedAt])
 }
 
 /// A company's website as one user typed it, for People Intelligence when the job gave none. It is
