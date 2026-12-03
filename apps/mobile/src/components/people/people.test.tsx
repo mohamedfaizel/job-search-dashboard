@@ -104,6 +104,8 @@ function api(tab: JobPeople | typeof disabled = people(), extra = {}) {
           facts: [],
           sentAt: null,
           emailBounced: false,
+          aiLeftToday: 17,
+          aiDailyLimit: 20,
         },
       },
     }),
@@ -249,6 +251,7 @@ describe('People on the phone', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Deutsch' }));
     expect(await screen.findByDisplayValue('Hallo Anna')).toBeOnTheScreen();
 
+    expect(screen.getByText('17 of 20 AI improvements left today')).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'Improve with my AI key' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(/API key/);
 

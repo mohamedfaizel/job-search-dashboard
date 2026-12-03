@@ -329,7 +329,9 @@
       "copy": "Kopieren",
       "copied": "Kopiert",
       "copyTip": "Kopiert Betreff und Nachricht, mit der Zeile, woher die Daten stammen",
-      "copiedText": "Kopiert. Füge es in dein eigenes Mailprogramm oder eine Nachricht ein."
+      "copiedText": "Kopiert. Füge es in dein eigenes Mailprogramm oder eine Nachricht ein.",
+      "aiLeft": "Heute noch {left} von {limit} KI-Verbesserungen",
+      "aiLeftTip": "„Mit meinem KI-Schlüssel verbessern“ hat ein Tageslimit, damit ein Fehler nie viel kostet. Es beginnt um Mitternacht (UTC) neu."
     },
     "account": {
       "title": "Deine gespeicherten Personen",

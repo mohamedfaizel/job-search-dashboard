@@ -44,6 +44,8 @@ export function DraftView({
   const [removed, setRemoved] = useState<string[]>([]);
   const [sentAt, setSentAt] = useState<string | null | undefined>(undefined);
   const [copied, setCopied] = useState(false);
+  // Uses of "Improve" left today: from the last improve, else from the draft.
+  const [aiLeft, setAiLeft] = useState<number | undefined>(undefined);
   const back = <BackLink label={t('back')} onPress={onBack} />;
 
   if (query.isPending) {
@@ -63,6 +65,7 @@ export function DraftView({
     );
   }
   const draft = query.data;
+  const left = aiLeft ?? draft.aiLeftToday;
   const lang = draft.language;
   const text = edited[lang] ?? { subject: draft.subject, body: draft.body };
   const edit = (next: Partial<Draft>) => {
@@ -174,10 +177,11 @@ export function DraftView({
       <TipButton
         label={improve.isPending ? t('improving') : t('improve')}
         tip={t('improveTip')}
-        disabled={improve.isPending}
+        disabled={improve.isPending || left === 0}
         onPress={() => {
           improve.mutate(input, {
             onSuccess: (better) => {
+              setAiLeft(better.aiLeftToday);
               setEdited({ ...edited, [lang]: { subject: better.subject, body: better.body } });
               setRemoved(better.removed);
               setCopied(false);
@@ -185,6 +189,9 @@ export function DraftView({
           });
         }}
       />
+      <Text accessibilityHint={t('aiLeftTip')} style={s.small}>
+        {t('aiLeft', { left, limit: draft.aiDailyLimit })}
+      </Text>
 
       <View style={[s.card, s.row]}>
         {sent ? (

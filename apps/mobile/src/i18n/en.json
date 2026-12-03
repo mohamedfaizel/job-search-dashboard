@@ -329,7 +329,9 @@
       "copy": "Copy",
       "copied": "Copied",
       "copyTip": "Copies the subject and message, with the line about where their details came from",
-      "copiedText": "Copied. Paste it into your own mail app or a message."
+      "copiedText": "Copied. Paste it into your own mail app or a message.",
+      "aiLeft": "{left} of {limit} AI improvements left today",
+      "aiLeftTip": "\"Improve with my AI key\" has a daily limit, so a mistake can never cost you much. It starts again at midnight (UTC)."
     },
     "account": {
       "title": "People you keep",
