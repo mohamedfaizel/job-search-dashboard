@@ -196,6 +196,7 @@ model User {
   suppressions      ContactSuppression[]
   peopleSearches    PeopleSearch[]
   companyWebsites   CompanyWebsite[]
+  peopleUsage       PeopleUsage[]
 }
 
 /// One login on one device. The session cookie names its row: logging out deletes the row, so a
@@ -1397,12 +1398,48 @@ model CompanyWebsite {
 /// Read again after 7 days.
 model CompanySite {
   /// The site's host without "www.", e.g. "acme.example".
-  host      String   @id
+  host        String    @id
   /// True when robots.txt was read (or the site has none). False: we read nothing there.
-  robotsOk  Boolean
+  robotsOk    Boolean
   /// The robots.txt rules that apply to us: { allow: string[], disallow: string[] }.
-  robots    Json     @default("{}")
+  robots      Json      @default("{}")
   /// Links found on the home page, by kind: { IMPRESSUM: [...], TEAM: [...], CAREER: [...] }.
-  pages     Json     @default("{}")
-  checkedAt DateTime @default(now())
+  pages       Json      @default("{}")
+  checkedAt   DateTime  @default(now())
+  /// Only one search reads this site at a time, for all users: a search holds this lease while it
+  /// reads, and another one waits. A crashed search's lease simply runs out.
+  lockedUntil DateTime?
+}
+
+/// One public page of a company site, as read by a People search, shared by host for 7 days so
+/// another search (by you or anyone) reuses it instead of reading the site again. It holds the
+/// page as published, never anything a user did; the daily clean-up deletes old rows.
+model CompanySitePage {
+  /// The link we asked for (before redirects).
+  url      String   @id
+  /// CompanySite.host of the site it belongs to.
+  host     String
+  /// The link after redirects.
+  finalUrl String
+  /// READ (html holds the page) or NOT_FOUND (404 or 410: nothing there).
+  outcome  String
+  html     String   @default("")
+  readAt   DateTime @default(now())
+
+  @@index([host])
+  @@index([readAt])
+}
+
+/// How much of a limited People action you used in one time window (AI improve calls per day,
+/// searches per hour). Counted in the database so every process and every restart agrees.
+model PeopleUsage {
+  user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId Int
+  /// AI_IMPROVE (per UTC day) or SEARCH (per hour).
+  kind   String
+  /// Start of the window: midnight UTC for AI_IMPROVE, the full hour for SEARCH.
+  window DateTime
+  count  Int      @default(0)
+
+  @@id([userId, kind, window])
 }

@@ -126,6 +126,8 @@ export const API_ERROR_CODES = [
   'CONTACT_SUPPRESSED',
   'WEBSITE_INVALID',
   'CONTACT_MERGE_EMAILS',
+  'AI_DAILY_LIMIT',
+  'PEOPLE_SEARCH_LIMIT',
 ] as const;
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];

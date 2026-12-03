@@ -15,6 +15,7 @@ import {
 } from './outreach-draft';
 import type { ImprovedDraftModel, OutreachDraftInput, OutreachDraftModel } from './people.model';
 import { PeopleService } from './people.service';
+import { UsageService } from './usage.service';
 
 /** At most this many Story Bank stories go to the AI, each cut to this many characters. */
 const MAX_STORIES = 10;
@@ -32,6 +33,7 @@ export class OutreachService {
     private readonly prisma: PrismaService,
     private readonly people: PeopleService,
     private readonly apiKeys: ApiKeysService,
+    private readonly usage: UsageService,
   ) {}
 
   async draft(userId: number, input: OutreachDraftInput): Promise<OutreachDraftModel> {
@@ -45,6 +47,8 @@ export class OutreachService {
       facts: ctx.facts,
       sentAt: ctx.sentAt,
       emailBounced: ctx.bounced,
+      aiLeftToday: await this.usage.left(userId, 'AI_IMPROVE'),
+      aiDailyLimit: this.usage.limit('AI_IMPROVE'),
     };
   }
 
@@ -52,7 +56,7 @@ export class OutreachService {
     await this.people.assertEnabled(userId);
     const ctx = await this.context(userId, input);
     const draft = templateDraft(ctx.me, ctx.target, ctx.language);
-    const answer = await this.askOwnKey(
+    const { answer, aiLeftToday } = await this.askOwnKey(
       userId,
       improvePrompt(draft, ctx.facts, ctx.target, ctx.language),
     );
@@ -81,6 +85,7 @@ export class OutreachService {
       body: body.body,
       sourceLine: draft.sourceLine,
       removed: body.removed,
+      aiLeftToday,
     };
   }
 
@@ -176,7 +181,15 @@ export class OutreachService {
     };
   }
 
-  private async askOwnKey(userId: number, prompt: string): Promise<string> {
+  /**
+   * One paid call with your own key. It is counted in the database first (H3): at most the daily
+   * limit per user, even when many requests arrive at once. A call counts once it starts, also
+   * when the AI then fails, because the provider may already have charged for it.
+   */
+  private async askOwnKey(
+    userId: number,
+    prompt: string,
+  ): Promise<{ answer: string; aiLeftToday: number }> {
     const user = await this.prisma.user.findUniqueOrThrow({
       where: { id: userId },
       select: { aiProvider: true },
@@ -186,14 +199,25 @@ export class OutreachService {
     if (!saved) {
       throw apiError(BadRequestException, 'AI_KEY_MISSING', 'Save your AI key in Settings first');
     }
+    const aiLeftToday = await this.usage.take(userId, 'AI_IMPROVE');
+    if (aiLeftToday === null) {
+      const limit = this.usage.limit('AI_IMPROVE');
+      throw apiError(
+        BadRequestException,
+        'AI_DAILY_LIMIT',
+        `You used all ${limit} AI improvements for today. The template draft still works.`,
+        { limit },
+      );
+    }
     try {
-      return await completeWithKey(
+      const answer = await completeWithKey(
         user.aiProvider,
         saved.key,
         saved.model ?? provider.defaultModel,
         prompt,
         { maxTokens: 1024 },
       );
+      return { answer, aiLeftToday };
     } catch (error) {
       if (!(error instanceof AiCallError)) throw error;
       throw apiError(BadRequestException, 'AI_CALL_FAILED', error.message, {

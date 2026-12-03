@@ -33,6 +33,7 @@ import { PeopleService } from './people.service';
 import { quoteFound } from './quote';
 import { ACTIVE_APPLICATION, keptUntil } from './retention';
 import { SiteReader } from './site-reader.service';
+import { UsageService } from './usage.service';
 
 export const PEOPLE_SEARCH_JOB = 'people-search';
 
@@ -69,6 +70,7 @@ export class PeopleSearchService implements OnModuleInit {
     private readonly runner: JobRunnerService,
     private readonly sites: CompanySiteService,
     private readonly reader: SiteReader,
+    private readonly usage: UsageService,
   ) {}
 
   onModuleInit(): void {
@@ -78,10 +80,29 @@ export class PeopleSearchService implements OnModuleInit {
     });
   }
 
-  /** Starts a search for this job. Asking again while one runs does nothing new. */
+  /**
+   * Starts a search for this job. Asking again while one runs does nothing new. Each new search
+   * counts towards your hourly limit (M2), kept in the database like the AI limit.
+   */
   async find(userId: number, jobId: string): Promise<JobPeopleModel> {
     await this.people.assertEnabled(userId);
     await this.listedJob(userId, jobId);
+    const current = await this.prisma.peopleSearch.findUnique({
+      where: { userId_jobId: { userId, jobId } },
+      select: { status: true },
+    });
+    if (current?.status === 'QUEUED' || current?.status === 'RUNNING') {
+      return this.forJob(userId, jobId);
+    }
+    if ((await this.usage.take(userId, 'SEARCH')) === null) {
+      const limit = this.usage.limit('SEARCH');
+      throw apiError(
+        BadRequestException,
+        'PEOPLE_SEARCH_LIMIT',
+        `You started ${limit} people searches this hour. Try again later.`,
+        { limit },
+      );
+    }
     await this.prisma.$transaction(async (tx) => {
       await tx.peopleSearch.upsert({
         where: { userId_jobId: { userId, jobId } },
@@ -96,6 +117,8 @@ export class PeopleSearchService implements OnModuleInit {
           dedupeKey: `${PEOPLE_SEARCH_JOB}:${userId}:${jobId}`,
           // One search per user at a time: polite to the sites, and no races on one contact.
           lane: `people:${userId}`,
+          // A site another search is reading makes this one wait and try again (SiteBusyError).
+          maxAttempts: 5,
         },
         tx,
       );

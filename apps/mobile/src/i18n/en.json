@@ -124,7 +124,9 @@
     "CONTACT_NAME_INVALID": "Enter a first and last name.",
     "CONTACT_SUPPRESSED": "This person asked not to be contacted. Remove them from your blocked list first.",
     "WEBSITE_INVALID": "Enter the company website, for example acme.de.",
-    "CONTACT_MERGE_EMAILS": "These two have different email addresses, so they are kept apart."
+    "CONTACT_MERGE_EMAILS": "These two have different email addresses, so they are kept apart.",
+    "AI_DAILY_LIMIT": "You used all {limit} AI improvements for today. The draft without AI still works; try again tomorrow.",
+    "PEOPLE_SEARCH_LIMIT": "You started {limit} people searches this hour. Please wait a little and try again."
   },
   "Account": {
     "title": "Account",

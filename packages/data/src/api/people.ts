@@ -165,6 +165,9 @@ export interface OutreachDraft {
   facts: string[];
   sentAt: string | null;
   emailBounced: boolean;
+  /** "Improve with my AI key" uses left today, and the daily limit. */
+  aiLeftToday: number;
+  aiDailyLimit: number;
 }
 
 export interface ImprovedDraft {
@@ -172,6 +175,8 @@ export interface ImprovedDraft {
   body: string;
   sourceLine: string;
   removed: string[];
+  /** Uses left today after this one. */
+  aiLeftToday: number;
 }
 
 export const OUTREACH_DRAFT = /* GraphQL */ `
@@ -185,6 +190,8 @@ export const OUTREACH_DRAFT = /* GraphQL */ `
       facts
       sentAt
       emailBounced
+      aiLeftToday
+      aiDailyLimit
     }
   }
 `;
@@ -195,6 +202,7 @@ export const IMPROVE_OUTREACH_DRAFT = /* GraphQL */ `
       body
       sourceLine
       removed
+      aiLeftToday
     }
   }
 `;

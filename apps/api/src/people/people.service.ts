@@ -6,6 +6,8 @@ import { PrismaService } from '../prisma/prisma.service';
 import { SettingsService } from '../settings/settings.service';
 import { canUsePeople } from './people-access';
 import { ACTIVE_APPLICATION, retentionCutoff } from './retention';
+import { SiteCache } from './site-cache.service';
+import { UsageService } from './usage.service';
 
 /** How many expired contacts one sweep deletes per round, so one delete never grows huge. */
 const SWEEP_BATCH = 500;
@@ -22,6 +24,8 @@ export class PeopleService {
     private readonly prisma: PrismaService,
     private readonly settings: SettingsService,
     private readonly locks: CronLockService,
+    private readonly siteCache: SiteCache,
+    private readonly usage: UsageService,
   ) {}
 
   /** True when this account may use People Intelligence under the current rollout. */
@@ -87,6 +91,9 @@ export class PeopleService {
       if (rows.length < SWEEP_BATCH) break;
     }
     await this.prisma.peopleSearch.deleteMany({ where: { updatedAt: { lt: cutoff } } });
+    // Shared copies of public company pages (7 days) and old usage counts go too.
+    await this.siteCache.deleteOld(now);
+    await this.usage.deleteOld(now);
     return removed;
   }
 

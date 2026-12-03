@@ -49,6 +49,8 @@ export function DraftPanel({
   const [edited, setEdited] = useState<Record<string, Text>>({});
   const [removed, setRemoved] = useState<string[]>([]);
   const [sentAt, setSentAt] = useState<string | null | undefined>(undefined);
+  // Uses of "Improve" left today: from the last improve, else from the draft.
+  const [aiLeft, setAiLeft] = useState<number | undefined>(undefined);
 
   const back = (
     <button type="button" onClick={onBack} className="text-sm text-slate-600 hover:text-slate-900">
@@ -74,6 +76,7 @@ export function DraftPanel({
     );
   }
   const draft = query.data;
+  const left = aiLeft ?? draft.aiLeftToday;
   const lang = draft.language;
   const text = edited[lang] ?? { subject: draft.subject, body: draft.body };
   const edit = (next: Partial<Text>) => {
@@ -180,18 +183,22 @@ export function DraftPanel({
           type="button"
           className={BUTTON}
           title={t('improveTip')}
-          disabled={improve.isPending}
+          disabled={improve.isPending || left === 0}
           onClick={() => {
             improve.mutate(input, {
               onSuccess: (better) => {
                 setEdited({ ...edited, [lang]: { subject: better.subject, body: better.body } });
                 setRemoved(better.removed);
+                setAiLeft(better.aiLeftToday);
               },
             });
           }}
         >
           {improve.isPending ? t('improving') : t('improve')}
         </button>
+        <span className="text-xs text-slate-500" title={t('aiLeftTip')}>
+          {t('aiLeft', { left, limit: draft.aiDailyLimit })}
+        </span>
       </div>
 
       <div className="flex flex-wrap items-center gap-2 border-t border-slate-200 pt-3 text-sm">
