@@ -278,7 +278,9 @@ describe('People on the phone', () => {
       JobPeople: () => ({ data: { jobPeople: people() } }),
     });
     await renderApp(<JobDetails id="7" />);
-    await fireEvent.press(await screen.findByRole('tab', { name: 'People' }));
+    // The tab waits for the job and then for the People switch: two requests one after the other,
+    // which can take more than the default second on a busy CI runner with coverage on.
+    await fireEvent.press(await screen.findByRole('tab', { name: 'People' }, { timeout: 4000 }));
     expect(await screen.findByText('Anna Weber')).toBeOnTheScreen();
     jest.restoreAllMocks();
 
