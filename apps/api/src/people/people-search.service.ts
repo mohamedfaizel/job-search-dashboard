@@ -18,6 +18,8 @@ import { ContactStore } from './contact-store.service';
 import { roleKindFromTitle, roleRank } from './indicators';
 import { adLines, contactsFromAd } from './job-ad-contacts';
 import { nameKey } from './name-key';
+import { OutreachThreadService } from './outreach/outreach-thread.service';
+import type { SetContactRoleInput } from './outreach/outreach.model';
 import type {
   AddContactInput,
   JobContactModel,
@@ -71,6 +73,7 @@ export class PeopleSearchService implements OnModuleInit {
     private readonly reader: SiteReader,
     private readonly usage: UsageService,
     private readonly insight: ContactInsightService,
+    private readonly threads: OutreachThreadService,
   ) {}
 
   onModuleInit(): void {
@@ -332,6 +335,23 @@ export class PeopleSearchService implements OnModuleInit {
     return true;
   }
 
+  /**
+   * Your correction of a person's role for this job only ("Recruiter", "Not this team"); null
+   * goes back to what the proof says. The proof itself never changes. Returns the person as the
+   * People tab shows them now.
+   */
+  async setRole(userId: number, input: SetContactRoleInput): Promise<JobContactModel> {
+    await this.people.assertEnabled(userId);
+    const { count } = await this.prisma.contactJob.updateMany({
+      where: { userId, contactId: input.contactId, jobId: input.jobId },
+      data: { roleKindByUser: input.roleKind ?? null },
+    });
+    if (count === 0) {
+      throw apiError(NotFoundException, 'CONTACT_NOT_FOUND', 'This contact is not on this job');
+    }
+    return this.contactOnJob(userId, input.jobId, input.contactId);
+  }
+
   /** A person you found yourself. Saved with your link as the proof, and kept. */
   async add(userId: number, input: AddContactInput): Promise<JobContactModel> {
     await this.people.assertEnabled(userId);
@@ -362,10 +382,18 @@ export class PeopleSearchService implements OnModuleInit {
         'This person is on your "do not contact" list. Unblock them in Settings › Account first.',
       );
     }
-    const people = await this.forJob(userId, input.jobId);
-    const added = people.contacts.find((c) => c.id === id);
-    if (!added) throw new Error(`Contact ${id} was saved but is not on job ${input.jobId}`);
-    return added;
+    return this.contactOnJob(userId, input.jobId, id);
+  }
+
+  private async contactOnJob(
+    userId: number,
+    jobId: string,
+    contactId: number,
+  ): Promise<JobContactModel> {
+    const people = await this.forJob(userId, jobId);
+    const found = people.contacts.find((c) => c.id === contactId);
+    if (!found) throw new Error(`Contact ${contactId} is not on job ${jobId}`);
+    return found;
   }
 
   /** A job on your own list; anyone else's job is "not found", like a wrong id. */
@@ -388,7 +416,7 @@ export class PeopleSearchService implements OnModuleInit {
   ): Promise<JobContactModel[]> {
     if (links.length === 0) return [];
     const jobIds = [...new Set(links.flatMap((l) => l.contact.jobs.map((j) => j.jobId)))];
-    const [sameNames, active] = await Promise.all([
+    const [sameNames, active, threads] = await Promise.all([
       this.insight.sameNames(
         userId,
         links.map((l) => l.contact),
@@ -397,16 +425,19 @@ export class PeopleSearchService implements OnModuleInit {
         where: { userId, jobId: { in: jobIds }, status: { in: ACTIVE_APPLICATION } },
         select: { jobId: true },
       }),
+      this.threads.summaries(userId, { jobId: job.id }),
     ]);
     const activeJobs = new Set(active.map((a) => a.jobId));
 
-    const models = links.map(({ contact, roleKind, state, sentAt }): JobContactModel => {
+    const models = links.map((link): JobContactModel => {
+      const { contact, roleKind, roleKindByUser, state, sentAt } = link;
       const insight = insightModel(
         contactInsight(
           {
             name: contact.name,
             title: contact.title,
             roleKind,
+            roleKindByUser,
             evidence: contact.evidence,
             lastActivityAt: contact.lastActivityAt,
             job,
@@ -422,6 +453,7 @@ export class PeopleSearchService implements OnModuleInit {
         title: contact.title,
         email: contact.email,
         roleKind,
+        roleKindByUser,
         state,
         ...insight,
         evidence: contact.evidence,
@@ -433,6 +465,7 @@ export class PeopleSearchService implements OnModuleInit {
         keptUntil: keptUntil(contact.lastActivityAt, held),
         sentAt,
         recommended: false,
+        threads: threads.get(`${contact.id}:${link.jobId}`) ?? [],
       };
     });
     models.sort(byBestFirst);
@@ -451,7 +484,7 @@ function byBestFirst(a: JobContactModel, b: JobContactModel): number {
   if (hidden !== 0) return hidden;
   const relevance = LEVEL_ORDER[b.roleRelevance] - LEVEL_ORDER[a.roleRelevance];
   if (relevance !== 0) return relevance;
-  const role = roleRank(b.roleKind) - roleRank(a.roleKind);
+  const role = roleRank(b.roleKindByUser ?? b.roleKind) - roleRank(a.roleKindByUser ?? a.roleKind);
   if (role !== 0) return role;
   const evidence = LEVEL_ORDER[b.evidenceConfidence] - LEVEL_ORDER[a.evidenceConfidence];
   if (evidence !== 0) return evidence;

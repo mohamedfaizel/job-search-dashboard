@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { apiError } from '../common/api-error';
 import { PrismaService } from '../prisma/prisma.service';
 import { contactInsight, sameNameWhy } from './contact-intelligence';
+import { OutreachThreadService } from './outreach/outreach-thread.service';
 import type { ContactDetailModel, ContactReasonModel, SameNameContactModel } from './people.model';
 import {
   ContactReasonCode,
@@ -50,6 +51,7 @@ export class ContactInsightService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly people: PeopleService,
+    private readonly threads: OutreachThreadService,
   ) {}
 
   /**
@@ -136,12 +138,13 @@ export class ContactInsightService {
       throw apiError(NotFoundException, 'CONTACT_NOT_FOUND', 'This contact is not yours');
     }
     const jobIds = contact.jobs.map((link) => link.jobId);
-    const [applications, sameNames] = await Promise.all([
+    const [applications, sameNames, threads] = await Promise.all([
       this.prisma.application.findMany({
         where: { userId, jobId: { in: jobIds } },
         select: { jobId: true, status: true },
       }),
       this.sameNames(userId, [contact]),
+      this.threads.summaries(userId, { contactId }),
     ]);
     const statusOf = new Map(applications.map((a) => [a.jobId, a.status]));
     const held = applications.some((a) => ACTIVE_APPLICATION.includes(a.status));
@@ -153,6 +156,7 @@ export class ContactInsightService {
             name: contact.name,
             title: contact.title,
             roleKind: link.roleKind,
+            roleKindByUser: link.roleKindByUser,
             evidence: contact.evidence,
             lastActivityAt: contact.lastActivityAt,
             job: link.job,
@@ -166,6 +170,7 @@ export class ContactInsightService {
         jobTitle: link.job.title,
         company: link.job.company.name,
         roleKind: link.roleKind,
+        roleKindByUser: link.roleKindByUser,
         roleDetail: insight.roleDetail,
         roleRelevance: insight.roleRelevance,
         teamMatch: insight.teamMatch,
@@ -173,6 +178,7 @@ export class ContactInsightService {
         state: link.state,
         applicationStatus: status && status !== 'NONE' ? status : null,
         sentAt: link.sentAt,
+        threads: threads.get(`${contact.id}:${link.jobId}`) ?? [],
       };
     });
     // Confidence and freshness belong to the person, not to a job: the proof is shared.

@@ -150,6 +150,48 @@ export function templateDraft(me: MyFacts, target: DraftTarget, language: DraftL
   };
 }
 
+/**
+ * A short follow-up (step 1 or 2) for a message you already sent, without AI. It only refers
+ * to the job and your earlier message, never to an answer you did not get. The second one says
+ * it is the last, so the person is not written to again (D4).
+ */
+export function followUpDraft(
+  me: MyFacts,
+  target: DraftTarget,
+  language: DraftLanguage,
+  step: number,
+  firstSubject: string,
+): Draft {
+  const title = plainTitle(target.jobTitle);
+  const subject = firstSubject ? `${language === 'de' ? 'AW' : 'Re'}: ${firstSubject}` : title;
+  const last = step >= 2;
+  const lines =
+    language === 'de'
+      ? [
+          `Guten Tag ${target.contactName},`,
+          '',
+          `vor Kurzem habe ich Ihnen wegen der Stelle „${title}“ bei ${target.company} geschrieben. Ich bin weiterhin sehr interessiert.`,
+          last
+            ? 'Das ist meine letzte kurze Nachricht dazu. Wenn es gerade nicht passt, ist das völlig in Ordnung.'
+            : 'Hätten Sie in den nächsten Tagen 15 Minuten für ein kurzes Gespräch?',
+          '',
+          'Viele Grüße',
+          me.name,
+        ]
+      : [
+          `Hello ${target.contactName},`,
+          '',
+          `I wrote to you recently about the ${title} role at ${target.company}. I am still very interested.`,
+          last
+            ? 'This is my last short note about it. If now is not a good time, that is completely fine.'
+            : 'Would you have 15 minutes for a short call in the next few days?',
+          '',
+          'Best regards,',
+          me.name,
+        ];
+  return { subject, body: lines.join('\n'), sourceLine: sourceLine(target, language) };
+}
+
 /** Everything the AI may use, as numbered lines. The fact check compares against the same text. */
 export function factsText(me: MyFacts, stories: string[], achievements: string[]): string[] {
   return [

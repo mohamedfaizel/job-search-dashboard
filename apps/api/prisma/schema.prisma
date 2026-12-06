@@ -198,6 +198,7 @@ model User {
   companyWebsites    CompanyWebsite[]
   contactSeparations ContactSeparate[]
   peopleUsage        PeopleUsage[]
+  outreachThreads    OutreachThread[]
 }
 
 /// One login on one device. The session cookie names its row: logging out deletes the row, so a
@@ -1046,6 +1047,9 @@ model AppSetting {
   poolWaitHours    Int           @default(24)
   /// Who can use People Intelligence (finding hiring managers and recruiters).
   peopleRollout    PeopleRollout @default(ADMINS)
+  /// Who can use Outreach (saved message drafts, follow-ups). Separate from peopleRollout, so
+  /// People can open to more users while Outreach stays with admins.
+  outreachRollout  PeopleRollout @default(ADMINS)
   updatedAt        DateTime      @updatedAt
 }
 
@@ -1254,27 +1258,28 @@ enum PeopleSearchStatus {
 /// goes with their account. Deleted 90 days after its last activity unless a linked job has an
 /// active application (see people/retention.ts).
 model Contact {
-  id             Int                 @id @default(autoincrement())
-  user           User                @relation(fields: [userId], references: [id], onDelete: Cascade)
-  userId         Int
-  company        Company?            @relation(fields: [companyId], references: [id], onDelete: SetNull)
-  companyId      Int?
-  name           String
+  id              Int                 @id @default(autoincrement())
+  user            User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId          Int
+  company         Company?            @relation(fields: [companyId], references: [id], onDelete: SetNull)
+  companyId       Int?
+  name            String
   /// The name folded for comparing ("Dr. Jürgen Groß" -> "jurgen gross"). Two contacts with the
   /// same key are shown as "possibly the same person", never merged by themselves.
-  nameKey        String
-  title          String?
+  nameKey         String
+  title           String?
   /// Lower case. Only an address a page printed or the user typed, never one built from a pattern.
-  email          String?
+  email           String?
   /// Newest evidence, edit or "I sent it": the 90-day retention clock starts here.
-  lastActivityAt DateTime            @default(now())
-  jobs           ContactJob[]
-  evidence       ContactEvidence[]
-  emailChecks    ContactEmailCheck[]
-  separateFrom   ContactSeparate[]   @relation("separateFrom")
-  separateTo     ContactSeparate[]   @relation("separateTo")
-  createdAt      DateTime            @default(now())
-  updatedAt      DateTime            @updatedAt
+  lastActivityAt  DateTime            @default(now())
+  jobs            ContactJob[]
+  evidence        ContactEvidence[]
+  emailChecks     ContactEmailCheck[]
+  separateFrom    ContactSeparate[]   @relation("separateFrom")
+  separateTo      ContactSeparate[]   @relation("separateTo")
+  outreachThreads OutreachThread[]
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
 
   /// Same email = same person, within one user's contacts (the only automatic merge).
   @@unique([userId, email])
@@ -1287,20 +1292,24 @@ model Contact {
 /// One contact on one job. A person can be linked to many jobs.
 model ContactJob {
   /// Both columns: the database itself makes sure the contact belongs to the same user (L11).
-  contact   Contact         @relation(fields: [contactId, userId], references: [id, userId], onDelete: Cascade)
-  contactId Int
-  job       Job             @relation(fields: [jobId], references: [id], onDelete: Cascade)
-  jobId     String
+  contact        Contact          @relation(fields: [contactId, userId], references: [id, userId], onDelete: Cascade)
+  contactId      Int
+  job            Job              @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  jobId          String
   /// Copied from the contact so every query can filter by the signed-in user directly.
-  user      User            @relation(fields: [userId], references: [id], onDelete: Cascade)
-  userId    Int
-  roleKind  ContactRoleKind
-  state     ContactJobState @default(NEW)
+  user           User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId         Int
+  roleKind       ContactRoleKind
+  state          ContactJobState  @default(NEW)
   /// When you ticked "I sent it" for a message to this person about this job. The app never
   /// sends anything itself; this is only your note.
-  sentAt    DateTime?
-  createdAt DateTime        @default(now())
-  updatedAt DateTime        @updatedAt
+  sentAt         DateTime?
+  /// Your correction of their role for this job only ("Recruiter", "Not this team"). Null = what
+  /// the proof says. It never changes the proof.
+  roleKindByUser ContactRoleKind?
+  threads        OutreachThread[]
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
 
   @@id([contactId, jobId])
   @@index([userId, jobId])
@@ -1463,4 +1472,141 @@ model PeopleUsage {
   count  Int      @default(0)
 
   @@id([userId, kind, window])
+}
+
+/// The kind of message (Phase 2.2). A follow-up is a later step of the same thread, not a kind.
+enum OutreachPurpose {
+  HIRING_MANAGER_INTRO
+  RECRUITER_INTRO
+  LINKEDIN_CONNECT
+  LINKEDIN_MESSAGE
+  REFERRAL_REQUEST
+  APPLICATION_FOLLOW_UP
+  INTERVIEW_THANK_YOU
+}
+
+/// Where you send it yourself. The app never sends anything.
+enum OutreachChannel {
+  EMAIL
+  LINKEDIN
+  OTHER
+}
+
+enum OutreachStatus {
+  DRAFTED
+  READY
+  SENT
+  /// Set by the follow-up reminder when its date comes. Nothing is sent.
+  FOLLOW_UP_DUE
+  FOLLOW_UP_SENT
+  REPLIED
+  NO_RESPONSE
+  CANCELLED
+}
+
+/// Who wrote a version: the app's template, the AI with your key, or you.
+enum OutreachOrigin {
+  TEMPLATE
+  AI
+  USER
+}
+
+enum OutreachEventType {
+  CREATED
+  REVISED
+  READY
+  SENT
+  FOLLOW_UP_SET
+  FOLLOW_UP_DUE
+  FOLLOW_UP_SENT
+  REPLIED
+  REPLY_HINT
+  NO_RESPONSE_HINT
+  NO_RESPONSE
+  CANCELLED
+  REOPENED
+  UNDONE
+}
+
+/// One conversation you are preparing with one person about one job, of one kind (Phase 2.2).
+/// The unique key stops a second intro of the same kind to the same person for the same job.
+/// Deleted with the person (90-day retention, "Do not contact", account deletion).
+model OutreachThread {
+  id            Int               @id @default(autoincrement())
+  user          User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId        Int
+  /// Both columns: the database makes sure the person belongs to the same user.
+  contact       Contact           @relation(fields: [contactId, userId], references: [id, userId], onDelete: Cascade)
+  contactId     Int
+  /// The person must be linked to this job.
+  link          ContactJob        @relation(fields: [contactId, jobId], references: [contactId, jobId], onDelete: Cascade)
+  jobId         String
+  purpose       OutreachPurpose
+  channel       OutreachChannel
+  status        OutreachStatus    @default(DRAFTED)
+  /// "en" or "de".
+  language      String
+  /// Referral requests only: how you know them, in your own words (at most 300 characters).
+  relationNote  String?
+  /// When to remind you to follow up. Nothing is sent then.
+  followUpAt    DateTime?
+  /// Follow-ups you sent (at most 2).
+  followUpCount Int               @default(0)
+  sentAt        DateTime?
+  repliedAt     DateTime?
+  /// Replied, no response or cancelled.
+  closedAt      DateTime?
+  messages      OutreachMessage[]
+  events        OutreachEvent[]
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+
+  @@unique([userId, contactId, jobId, purpose])
+  /// Lets messages and events point at (id, userId), so they can never name another user's thread.
+  @@unique([id, userId])
+  @@index([userId, jobId])
+  @@index([contactId])
+  /// The daily sweep finds due follow-ups by this.
+  @@index([status, followUpAt])
+}
+
+/// One saved version of a message. Step 0 is the first message, 1 and 2 are follow-ups.
+model OutreachMessage {
+  id         Int            @id @default(autoincrement())
+  thread     OutreachThread @relation(fields: [threadId, userId], references: [id, userId], onDelete: Cascade)
+  threadId   Int
+  userId     Int
+  step       Int
+  revision   Int
+  subject    String         @default("")
+  body       String
+  /// GDPR Art. 14: where their details came from and how to object. Kept apart so it is never lost.
+  sourceLine String
+  origin     OutreachOrigin
+  /// Sentences the fact check removed from an AI version.
+  removed    Json           @default("[]")
+  aiProvider AiProvider?
+  /// Set on the version you said you sent.
+  sentAt     DateTime?
+  createdAt  DateTime       @default(now())
+
+  @@unique([threadId, step, revision])
+}
+
+/// What happened in a thread, with its date, for the history timeline.
+model OutreachEvent {
+  id        Int               @id @default(autoincrement())
+  thread    OutreachThread    @relation(fields: [threadId, userId], references: [id, userId], onDelete: Cascade)
+  threadId  Int
+  userId    Int
+  type      OutreachEventType
+  /// When it happened (you may give an earlier "sent" date).
+  at        DateTime
+  /// Ids, dates and counts only: never page text or names.
+  data      Json              @default("{}")
+  /// Set by background jobs, so an event is written once even when a job runs twice.
+  dedupeKey String?           @unique
+  createdAt DateTime          @default(now())
+
+  @@index([threadId, at])
 }
