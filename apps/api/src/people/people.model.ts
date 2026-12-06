@@ -16,6 +16,9 @@ import {
   EmailState,
   PeopleSearchStatus,
 } from '../generated/prisma/client';
+import { ApplicationStatus } from '../generated/prisma/enums';
+// Registers ApplicationStatus with GraphQL (shared with the jobs module).
+import '../jobs/models/enums';
 
 registerEnumType(ContactRoleKind, { name: 'ContactRoleKind' });
 registerEnumType(ContactJobState, { name: 'ContactJobState' });
@@ -36,6 +39,94 @@ export enum FreshnessLevel {
   OLD = 'OLD',
 }
 registerEnumType(FreshnessLevel, { name: 'FreshnessLevel' });
+
+/** The finer role (Phase 2.1), read from the title and the job ad's words. */
+export enum RoleDetail {
+  HIRING_MANAGER = 'HIRING_MANAGER',
+  ENGINEERING_MANAGER = 'ENGINEERING_MANAGER',
+  HEAD_OF_ENGINEERING = 'HEAD_OF_ENGINEERING',
+  HEAD_OF_TEAM = 'HEAD_OF_TEAM',
+  CTO = 'CTO',
+  TEAM_LEAD = 'TEAM_LEAD',
+  TECH_RECRUITER = 'TECH_RECRUITER',
+  TALENT_ACQUISITION = 'TALENT_ACQUISITION',
+  RECRUITER = 'RECRUITER',
+  HR_GENERAL = 'HR_GENERAL',
+  LEGAL_REP = 'LEGAL_REP',
+  OTHER = 'OTHER',
+}
+registerEnumType(RoleDetail, { name: 'RoleDetail' });
+
+export enum TeamMatch {
+  SAME = 'SAME',
+  RELATED = 'RELATED',
+  OTHER = 'OTHER',
+  UNKNOWN = 'UNKNOWN',
+}
+registerEnumType(TeamMatch, {
+  name: 'TeamMatch',
+  description: "How the person's team fits the job's team; UNKNOWN never counts against them",
+});
+
+export enum ContactReasonCode {
+  AD_HIRING_MANAGER = 'AD_HIRING_MANAGER',
+  AD_CONTACT = 'AD_CONTACT',
+  TEAM_LEADER = 'TEAM_LEADER',
+  LEADER_RELATED_TEAM = 'LEADER_RELATED_TEAM',
+  LEADER_OTHER_TEAM = 'LEADER_OTHER_TEAM',
+  SENIOR_TECH = 'SENIOR_TECH',
+  TECH_RECRUITER = 'TECH_RECRUITER',
+  RECRUITER = 'RECRUITER',
+  GENERAL = 'GENERAL',
+  OLD_EVIDENCE = 'OLD_EVIDENCE',
+  UNCHECKED = 'UNCHECKED',
+}
+registerEnumType(ContactReasonCode, { name: 'ContactReasonCode' });
+
+export enum SameNameWhy {
+  SAME_COMPANY = 'SAME_COMPANY',
+  SAME_EMAIL_DOMAIN = 'SAME_EMAIL_DOMAIN',
+  SAME_TITLE = 'SAME_TITLE',
+}
+registerEnumType(SameNameWhy, { name: 'SameNameWhy' });
+
+/** Why a person is suggested for a job, or a warning about their proof. Text is made by the apps. */
+@ObjectType('ContactReason')
+export class ContactReasonModel {
+  @Field(() => ContactReasonCode)
+  code!: ContactReasonCode;
+
+  @Field(() => Int, { nullable: true, description: 'The proof this reason rests on' })
+  evidenceId!: number | null;
+
+  @Field(() => String, {
+    nullable: true,
+    description: 'Team family for team reasons, e.g. FRONTEND',
+  })
+  team!: string | null;
+
+  @Field(() => Int, { nullable: true, description: 'Age of the newest proof, for OLD_EVIDENCE' })
+  days!: number | null;
+}
+
+/** Another of your contacts with the same name, and what they share. Never merged by itself. */
+@ObjectType('SameNameContact')
+export class SameNameContactModel {
+  @Field(() => Int)
+  id!: number;
+
+  @Field()
+  name!: string;
+
+  @Field(() => String, { nullable: true })
+  title!: string | null;
+
+  @Field(() => String, { nullable: true })
+  company!: string | null;
+
+  @Field(() => [SameNameWhy])
+  why!: SameNameWhy[];
+}
 
 /** One proof for a contact: where it was read, the exact words, and when. */
 @ObjectType('ContactEvidence')
@@ -122,6 +213,23 @@ export class JobContactModel {
 
   @Field(() => [Int], { description: 'Their ids, for "Merge" when you know they are one person' })
   sameNameIds!: number[];
+
+  @Field(() => [SameNameContactModel], {
+    description: 'Same-name contacts that share a company, email domain or title (never merged)',
+  })
+  sameNames!: SameNameContactModel[];
+
+  @Field(() => RoleDetail)
+  roleDetail!: RoleDetail;
+
+  @Field(() => TeamMatch)
+  teamMatch!: TeamMatch;
+
+  @Field(() => [ContactReasonModel], { description: 'Why they are suggested, main reason first' })
+  reasons!: ContactReasonModel[];
+
+  @Field({ description: 'Gold "Recommended" mark: at most 2 per job' })
+  recommended!: boolean;
 
   @Field(() => Date, {
     nullable: true,
@@ -340,4 +448,84 @@ export class ImprovedDraftModel {
 
   @Field(() => Int, { description: '"Improve with my AI key" uses left today after this one' })
   aiLeftToday!: number;
+}
+
+/** One of your jobs a person is linked to, with their relevance for that job. */
+@ObjectType('ContactJobDetail')
+export class ContactJobDetailModel {
+  @Field(() => ID)
+  jobId!: string;
+
+  @Field()
+  jobTitle!: string;
+
+  @Field()
+  company!: string;
+
+  @Field(() => ContactRoleKind)
+  roleKind!: ContactRoleKind;
+
+  @Field(() => RoleDetail)
+  roleDetail!: RoleDetail;
+
+  @Field(() => IndicatorLevel)
+  roleRelevance!: IndicatorLevel;
+
+  @Field(() => TeamMatch)
+  teamMatch!: TeamMatch;
+
+  @Field(() => [ContactReasonModel])
+  reasons!: ContactReasonModel[];
+
+  @Field(() => ContactJobState)
+  state!: ContactJobState;
+
+  @Field(() => ApplicationStatus, { nullable: true, description: 'Your application, if any' })
+  applicationStatus!: ApplicationStatus | null;
+
+  @Field(() => Date, { nullable: true })
+  sentAt!: Date | null;
+}
+
+/** One person across all your jobs: shared proof, and relevance per job. */
+@ObjectType('ContactDetail')
+export class ContactDetailModel {
+  @Field(() => Int)
+  id!: number;
+
+  @Field()
+  name!: string;
+
+  @Field(() => String, { nullable: true })
+  title!: string | null;
+
+  @Field(() => String, { nullable: true })
+  email!: string | null;
+
+  @Field(() => String, { nullable: true })
+  company!: string | null;
+
+  @Field(() => IndicatorLevel)
+  evidenceConfidence!: IndicatorLevel;
+
+  @Field(() => FreshnessLevel)
+  freshness!: FreshnessLevel;
+
+  @Field(() => Int)
+  freshnessDays!: number;
+
+  @Field(() => [ContactEvidenceModel], { description: 'Shared by all jobs, newest first' })
+  evidence!: ContactEvidenceModel[];
+
+  @Field(() => [ContactEmailCheckModel])
+  emailChecks!: ContactEmailCheckModel[];
+
+  @Field(() => [ContactJobDetailModel])
+  jobs!: ContactJobDetailModel[];
+
+  @Field(() => [SameNameContactModel])
+  sameNames!: SameNameContactModel[];
+
+  @Field(() => Date, { nullable: true, description: 'When it will be deleted' })
+  keptUntil!: Date | null;
 }
