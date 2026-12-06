@@ -1,4 +1,5 @@
 import 'reflect-metadata';
+import type { INestApplication } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { checkProductionSecrets } from './startup-checks';
@@ -12,7 +13,7 @@ import { checkProductionSecrets } from './startup-checks';
  * (JobRunnerService.onModuleDestroy). A job still running after that keeps its lease until it
  * runs out, then another worker takes it over.
  */
-export async function startWorker(): Promise<void> {
+export async function startWorker(): Promise<INestApplication> {
   process.env['RUN_MODE'] = 'worker';
   const app = await NestFactory.create(AppModule.forRunMode('worker'));
   // After create: by now the .env file is read into process.env.
@@ -21,6 +22,7 @@ export async function startWorker(): Promise<void> {
   // init, never listen: modules start (jobs, crons) but no port is opened.
   await app.init();
   console.log('Worker started (RUN_MODE=worker): background jobs and timed tasks, no web port');
+  return app;
 }
 
 if (require.main === module) void startWorker();

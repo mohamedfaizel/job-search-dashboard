@@ -5,6 +5,7 @@ import type { KitJob } from '../src/nightly-kits/nightly-kits.service';
 import { NightlyKitsService } from '../src/nightly-kits/nightly-kits.service';
 import { JobRunnerService } from '../src/outbox/job-runner.service';
 import { OutboxService } from '../src/outbox/outbox.service';
+import { startWorker } from '../src/worker';
 import type { TestApp } from './helpers';
 import { createTestApp, resetDatabase, saveAiKey, seedTestUsers } from './helpers';
 
@@ -197,5 +198,20 @@ describe('RUN_MODE (API and worker in separate processes)', () => {
       where: { kind: 'run-mode-slow' },
     });
     expect(row.status).toBe(BackgroundJobStatus.DONE);
+  });
+
+  it('the worker entry point starts jobs and crons, and opens no web port', async () => {
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    const app = await startWorker();
+    try {
+      expect(process.env['RUN_MODE']).toBe('worker');
+      expect(app.get(JobRunnerService).started).toBe(true);
+      expect(app.get(SchedulerRegistry)).toBeDefined();
+      // init() only, never listen(): no HTTP server is bound to a port.
+      const server = app.getHttpServer() as { listening?: boolean };
+      expect(server.listening).toBe(false);
+    } finally {
+      await app.close();
+    }
   });
 });
