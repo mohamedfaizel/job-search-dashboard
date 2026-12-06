@@ -2415,7 +2415,26 @@
           "REOPENED": "Zurück zum Entwurf",
           "UNDONE": "Rückgängig gemacht"
         },
-        "neverSends": "Die App sendet nie selbst. Sie kopieren den Text oder öffnen Ihr eigenes Mailprogramm."
+        "neverSends": "Die App sendet nie selbst. Sie kopieren den Text oder öffnen Ihr eigenes Mailprogramm.",
+        "wroteRecently": "Sie haben {name} {days, plural, =0 {heute} one {vor # Tag} other {vor # Tagen}} zu einer anderen Stelle geschrieben ({job}). So bald erneut zu schreiben, kann aufdringlich wirken.",
+        "writeAnyway": "Trotzdem schreiben",
+        "writeAnywayTip": "Diese Nachricht trotzdem beginnen. Das ist nur ein Hinweis."
+      },
+      "person": {
+        "allJobs": "Alle Stellen ({count})",
+        "allJobsTip": "Diese Person über alle Ihre Stellen: gemeinsame Belege und wie gut sie zu jeder Stelle passt",
+        "tabsLabel": "Diese Person",
+        "tabProof": "Belege ({count})",
+        "tabJobs": "Stellen ({count})",
+        "tabHistory": "Verlauf",
+        "proofShared": "Belege für alle Stellen. Relevanz und Gründe gelten je Stelle.",
+        "colJob": "Stelle",
+        "colWhy": "Warum",
+        "colMessages": "Nachrichten",
+        "thisJob": "Diese Stelle",
+        "openJobTip": "Diese Stelle auf ihrem Personen-Tab öffnen",
+        "noMessages": "Noch keine Nachrichten an diese Person.",
+        "sentOn": "gesendet am {date}"
       }
     }
   },

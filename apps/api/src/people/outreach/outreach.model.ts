@@ -129,6 +129,22 @@ export class OutreachThreadSummaryModel {
 
   @Field(() => Date, { nullable: true })
   followUpAt!: Date | null;
+
+  @Field(() => Date, { nullable: true, description: 'When you noted that you sent it' })
+  sentAt!: Date | null;
+}
+
+/** You wrote to this person about another job lately: a soft warning, never a block (W6). */
+@ObjectType('RecentOutreach')
+export class RecentOutreachModel {
+  @Field()
+  jobId!: string;
+
+  @Field()
+  jobTitle!: string;
+
+  @Field()
+  sentAt!: Date;
 }
 
 /** One conversation you are preparing with one person about one job. */
@@ -159,9 +175,6 @@ export class OutreachThreadModel extends OutreachThreadSummaryModel {
 
   @Field(() => Int, { description: `Follow-ups you sent (at most ${MAX_FOLLOW_UPS})` })
   followUpCount!: number;
-
-  @Field(() => Date, { nullable: true })
-  sentAt!: Date | null;
 
   @Field(() => Date, { nullable: true })
   repliedAt!: Date | null;

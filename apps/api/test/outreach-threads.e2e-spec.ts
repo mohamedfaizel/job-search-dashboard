@@ -345,6 +345,57 @@ describe('Outreach › saved messages, versions and status (Phase 2.2 and 2.3)',
     expect(reset.data?.setContactRole.roleKindByUser).toBeNull();
   });
 
+  it('warns softly when you wrote to them about another job in the last 14 days', async () => {
+    const other = await t.prisma.job.create({
+      data: {
+        source: 'MANUAL',
+        title: 'Data Engineer (Platform)',
+        companyId: (await t.prisma.company.findFirstOrThrow()).id,
+        postedAt: new Date(),
+      },
+    });
+    await t.prisma.userJob.create({ data: { userId: 1, jobId: other.id } });
+    await t.prisma.contactJob.create({
+      data: { contactId, userId: 1, jobId: other.id, roleKind: 'HIRING_LEAD' },
+    });
+    const RECENT = `query ($jobId: ID!) { jobPeople(jobId: $jobId) { contacts {
+      id wroteRecently { jobId jobTitle sentAt } threads { id sentAt } } } }`;
+    type Recent = {
+      jobPeople: {
+        contacts: {
+          wroteRecently: { jobId: string; jobTitle: string; sentAt: string } | null;
+          threads: { id: number; sentAt: string | null }[];
+        }[];
+      };
+    };
+    const { thread } = await start({ jobId: other.id });
+    const before = await t.gql<Recent>(RECENT, { jobId });
+    expect(before.data?.jobPeople.contacts[0]?.wroteRecently).toBeNull();
+
+    const sixDaysAgo = new Date(Date.now() - 6 * DAY);
+    expect(
+      (await status(thread.id, 'SENT', { at: sixDaysAgo.toISOString() })).errors,
+    ).toBeUndefined();
+    const after = await t.gql<Recent>(RECENT, { jobId });
+    expect(after.data?.jobPeople.contacts[0]?.wroteRecently).toEqual({
+      jobId: other.id,
+      jobTitle: 'Data Engineer (Platform)',
+      sentAt: sixDaysAgo.toISOString(),
+    });
+    // Not for the job you wrote about: there the thread itself shows it.
+    const same = await t.gql<Recent>(RECENT, { jobId: other.id });
+    expect(same.data?.jobPeople.contacts[0]?.wroteRecently).toBeNull();
+    expect(same.data?.jobPeople.contacts[0]?.threads[0]?.sentAt).toBe(sixDaysAgo.toISOString());
+
+    // Older than 14 days: no warning.
+    await t.prisma.outreachThread.update({
+      where: { id: thread.id },
+      data: { sentAt: new Date(Date.now() - 15 * DAY) },
+    });
+    const old = await t.gql<Recent>(RECENT, { jobId });
+    expect(old.data?.jobPeople.contacts[0]?.wroteRecently).toBeNull();
+  });
+
   it("never shows another user's thread, and needs Outreach switched on", async () => {
     const { thread } = await start();
     // User 2 is not an admin: Outreach stays off for them even with People on for everyone.

@@ -55,6 +55,7 @@ function contact(over: Partial<JobContact> & Pick<JobContact, 'id' | 'name'>): J
     reasons: [],
     recommended: false,
     threads: [],
+    wroteRecently: null,
     ...over,
   };
 }

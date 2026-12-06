@@ -12,7 +12,7 @@ import { runSql } from './db';
 let count = 0;
 
 /** A new account that is an admin (People is Admins-only for now), with one job on its list. */
-async function accountWithJob(page: Page): Promise<string> {
+async function accountWithJob(page: Page): Promise<{ jobId: string; email: string; tag: string }> {
   const tag = `${String(Date.now())}-${String((count += 1))}`;
   const email = `people-${tag}@example.com`;
   const jobId = `e2e-people-${tag}`;
@@ -36,6 +36,25 @@ async function accountWithJob(page: Page): Promise<string> {
       FROM "Company" WHERE name = 'Nordlicht Software ${tag}';
     INSERT INTO "UserJob" ("userId", "jobId") SELECT id, '${jobId}' FROM "User" WHERE email = '${email}';
   `);
+  return { jobId, email, tag };
+}
+
+/**
+ * A second job at the same company, where Anna is kept too: test data the UI cannot make (people
+ * are found per job, and this fake site has one job ad).
+ */
+function secondJobWithAnna(email: string, tag: string): string {
+  const jobId = `e2e-people-2-${tag}`;
+  runSql(`
+    INSERT INTO "Job" (id, source, title, "companyId", "postedAt", "updatedAt")
+      SELECT '${jobId}', 'MANUAL', 'Data Engineer (Platform)', id, now(), now()
+      FROM "Company" WHERE name = 'Nordlicht Software ${tag}';
+    INSERT INTO "UserJob" ("userId", "jobId") SELECT id, '${jobId}' FROM "User" WHERE email = '${email}';
+    INSERT INTO "ContactJob" ("contactId", "jobId", "userId", "roleKind", state, "updatedAt")
+      SELECT c.id, '${jobId}', c."userId", 'HIRING_LEAD', 'KEPT', now()
+      FROM "Contact" c JOIN "User" u ON u.id = c."userId"
+      WHERE u.email = '${email}' AND c.name = 'Anna Weber';
+  `);
   return jobId;
 }
 
@@ -48,7 +67,7 @@ async function discoverKeepWriteCopy(page: Page) {
   });
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
 
-  const jobId = await accountWithJob(page);
+  const { jobId, email, tag } = await accountWithJob(page);
   await page.goto(`/jobs?job=${jobId}`);
   await page.getByRole('tab', { name: /^People/ }).click();
 
@@ -91,6 +110,24 @@ async function discoverKeepWriteCopy(page: Page) {
   await expect(page.getByRole('button', { name: /Write follow-up 1 of 2/ })).toBeVisible();
   await expect(page.getByLabel('Next follow-up')).not.toHaveValue('');
 
+  // The same person on another job: one view across all jobs, and a soft warning before
+  // writing to her again so soon (W2, W6).
+  const otherJob = secondJobWithAnna(email, tag);
+  await page.goto(`/jobs?job=${otherJob}&tab=people`);
+  const again = page.getByRole('article', { name: 'Anna Weber' });
+  await again.getByRole('button', { name: /^▾ 1 proof/ }).click();
+  await again.getByRole('button', { name: 'All jobs (2)' }).click();
+  const popup = page.getByRole('dialog', { name: 'Data Engineer (Platform)' });
+  const firstJob = popup.getByRole('row').filter({ hasText: 'Senior Frontend Developer' });
+  await expect(firstJob).toContainText('Sent');
+  await expect(popup.locator('tr[aria-current="true"]')).toContainText('This job');
+  await page.getByRole('button', { name: /Back to people/ }).click();
+  await again.getByRole('button', { name: /Write a message/ }).click();
+  await expect(page.getByText(/You wrote to Anna Weber about another job today/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Start', exact: true })).toBeDisabled();
+  await page.getByRole('button', { name: 'Write anyway' }).click();
+  await expect(page.getByRole('button', { name: 'Start', exact: true })).toBeEnabled();
+
   // It fits the screen: nothing scrolls sideways.
   const wide = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(wide).toBeLessThanOrEqual(1);
@@ -100,7 +137,9 @@ async function discoverKeepWriteCopy(page: Page) {
 test.describe('desktop', () => {
   test.skip(({ isMobile }) => isMobile, 'Desktop only');
 
-  test('People: discover, keep, write, copy and note it sent', async ({ page }) => {
+  test('People: discover, keep, write, copy, note it sent, then the same person on another job', async ({
+    page,
+  }) => {
     await discoverKeepWriteCopy(page);
   });
 });
@@ -109,7 +148,7 @@ test.describe('phone', () => {
   test.skip(({ isMobile }) => !isMobile, 'Phone only');
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test('People: discover, keep, write, copy and note it sent at 390 px', async ({ page }) => {
+  test('People: the same flow at 390 px', async ({ page }) => {
     await discoverKeepWriteCopy(page);
   });
 });

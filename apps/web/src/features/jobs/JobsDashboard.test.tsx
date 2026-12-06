@@ -1520,6 +1520,17 @@ describe('JobsDashboard', () => {
     }
   });
 
+  it('opens a job on its People tab from a person\'s "All jobs" view (&tab=people)', async () => {
+    location.search = new URLSearchParams({ job: OFF_PAGE_JOB_ID, tab: 'people' });
+    try {
+      renderDashboard();
+      expect(await screen.findByRole('dialog', { name: 'Platform Engineer' })).toBeInTheDocument();
+      expect(router.replace).toHaveBeenCalledWith('/jobs', { scroll: false });
+    } finally {
+      location.search = new URLSearchParams();
+    }
+  });
+
   it('opens the job of an outreach note (/jobs?thread=…) on the People tab', async () => {
     server.use(
       api.query('OutreachThread', ({ variables }) =>

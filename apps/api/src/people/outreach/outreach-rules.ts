@@ -30,6 +30,8 @@ export const MAX_SUBJECT = 200;
 export const MAX_BODY = 5000;
 export const MAX_LINKEDIN_NOTE = 200;
 export const MAX_RELATION_NOTE = 300;
+/** A soft warning when you wrote to the same person about another job this recently (W6). */
+export const RECENT_OTHER_JOB_DAYS = 14;
 
 /** Statuses after the first message went out. */
 export const SENT_STATES: readonly OutreachStatus[] = ['SENT', 'FOLLOW_UP_DUE', 'FOLLOW_UP_SENT'];

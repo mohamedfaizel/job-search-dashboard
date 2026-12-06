@@ -1,4 +1,4 @@
-import type { ContactJobState, EmailState, JobContact } from '@jobsearch/data';
+import type { ContactEvidence, ContactJobState, EmailState, JobContact } from '@jobsearch/data';
 import { useMergeContacts, useRemoveContact, useSetContactState } from '@jobsearch/data';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
@@ -56,7 +56,13 @@ function EmailLine({ contact, all }: { contact: JobContact; all: boolean }) {
 }
 
 /** Every proof: the source, the exact words, when it was read, and the link. */
-function Evidence({ contact, focus }: { contact: JobContact; focus: number | null }) {
+export function Evidence({
+  evidence,
+  focus,
+}: {
+  evidence: ContactEvidence[];
+  focus: number | null;
+}) {
   const t = useTranslations('Jobs.people');
   const format = useFormatter();
   const focused = useRef<HTMLLIElement>(null);
@@ -66,7 +72,7 @@ function Evidence({ contact, focus }: { contact: JobContact; focus: number | nul
   }, [focus]);
   return (
     <ul className="space-y-2">
-      {contact.evidence.map((proof) => (
+      {evidence.map((proof) => (
         <li
           key={proof.id}
           ref={proof.id === focus ? focused : undefined}
@@ -120,6 +126,8 @@ interface Props {
   onDraft: (contact: JobContact, threadId: number | null) => void;
   /** Outreach is on for you: saved messages, versions and follow-ups. */
   outreachOn?: boolean;
+  /** Opens this person across all your jobs (W2). */
+  onAllJobs?: (contact: JobContact) => void;
 }
 
 /** One person on the People tab: who, why we think so, the email, and what you can do. */
@@ -130,6 +138,7 @@ export function ContactCard({
   onKeepSeparate,
   onDraft,
   outreachOn = false,
+  onAllJobs,
 }: Props) {
   const t = useTranslations('Jobs.people');
   const tm = useTranslations('Jobs.people.outreach');
@@ -325,10 +334,24 @@ export function ContactCard({
 
       {open && (
         <div className="mt-2 space-y-2">
-          <Evidence contact={contact} focus={focus} />
-          {contact.otherJobs > 0 && (
-            <p className="text-xs text-slate-600">{t('otherJobs', { count: contact.otherJobs })}</p>
-          )}
+          <Evidence evidence={contact.evidence} focus={focus} />
+          {contact.otherJobs > 0 &&
+            (onAllJobs ? (
+              <button
+                type="button"
+                title={t('person.allJobsTip')}
+                onClick={() => {
+                  onAllJobs(contact);
+                }}
+                className="text-xs font-medium text-slate-700 underline hover:text-slate-900"
+              >
+                {t('person.allJobs', { count: contact.otherJobs + 1 })}
+              </button>
+            ) : (
+              <p className="text-xs text-slate-600">
+                {t('otherJobs', { count: contact.otherJobs })}
+              </p>
+            ))}
           <p className="text-xs text-slate-500">
             {contact.keptUntil
               ? t('keptUntil', {

@@ -5,7 +5,7 @@ import { Hint } from '../../../components/Hint';
 const FILLED: Record<IndicatorLevel, number> = { HIGH: 3, MEDIUM: 2, LOW: 1 };
 
 /** Role relevance: three bars, like signal strength. */
-function RoleBars({ level }: { level: IndicatorLevel }) {
+export function RoleBars({ level }: { level: IndicatorLevel }) {
   return (
     <span aria-hidden className="inline-flex h-3.5 items-end gap-0.5">
       {[1, 2, 3].map((n) => (

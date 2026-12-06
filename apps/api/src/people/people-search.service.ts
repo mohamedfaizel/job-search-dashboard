@@ -416,7 +416,7 @@ export class PeopleSearchService implements OnModuleInit {
   ): Promise<JobContactModel[]> {
     if (links.length === 0) return [];
     const jobIds = [...new Set(links.flatMap((l) => l.contact.jobs.map((j) => j.jobId)))];
-    const [sameNames, active, threads] = await Promise.all([
+    const [sameNames, active, threads, recent] = await Promise.all([
       this.insight.sameNames(
         userId,
         links.map((l) => l.contact),
@@ -426,6 +426,12 @@ export class PeopleSearchService implements OnModuleInit {
         select: { jobId: true },
       }),
       this.threads.summaries(userId, { jobId: job.id }),
+      this.threads.recentElsewhere(
+        userId,
+        links.map((l) => l.contact.id),
+        job.id,
+        now,
+      ),
     ]);
     const activeJobs = new Set(active.map((a) => a.jobId));
 
@@ -466,6 +472,7 @@ export class PeopleSearchService implements OnModuleInit {
         sentAt,
         recommended: false,
         threads: threads.get(`${contact.id}:${link.jobId}`) ?? [],
+        wroteRecently: recent.get(contact.id) ?? null,
       };
     });
     models.sort(byBestFirst);

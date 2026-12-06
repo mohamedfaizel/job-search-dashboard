@@ -16,6 +16,7 @@ import { AddContactForm } from './AddContactForm';
 import { ContactCard } from './ContactCard';
 import { DraftPanel } from './DraftPanel';
 import { IndicatorLegend } from './Indicators';
+import { PersonView } from './PersonView';
 import { ThreadPanel } from './ThreadPanel';
 
 const BUTTON =
@@ -227,6 +228,8 @@ export function PeoplePanel({
   const [drafting, setDrafting] = useState<{ contactId: number; threadId: number | null } | null>(
     null,
   );
+  // The person opened across all your jobs (W2).
+  const [person, setPerson] = useState<number | null>(null);
   // A bell note asks for one message: open it once per request.
   const [handled, setHandled] = useState(0);
   if (openThread && openThread.n !== handled && query.data) {
@@ -273,8 +276,22 @@ export function PeoplePanel({
       onDraft={(c, threadId) => {
         setDrafting({ contactId: c.id, threadId });
       }}
+      onAllJobs={(c) => {
+        setPerson(c.id);
+      }}
     />
   );
+  if (person !== null) {
+    return (
+      <PersonView
+        contactId={person}
+        jobId={jobId}
+        onBack={() => {
+          setPerson(null);
+        }}
+      />
+    );
+  }
   const draftFor = people.contacts.find((c) => c.id === drafting?.contactId);
   if (draftFor && drafting) {
     const back = () => {

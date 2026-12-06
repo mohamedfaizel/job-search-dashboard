@@ -42,6 +42,7 @@ function contact(over: Partial<JobContact> = {}): JobContact {
     reasons: [{ code: 'AD_HIRING_MANAGER', evidenceId: 1, team: null, days: null }],
     recommended: true,
     threads: [],
+    wroteRecently: null,
     ...over,
   };
 }
@@ -149,6 +150,7 @@ describe('People › Outreach on the phone', () => {
               channel: 'EMAIL',
               status: 'FOLLOW_UP_DUE',
               followUpAt: NOW,
+              sentAt: null,
             },
           ],
         }),
@@ -252,6 +254,7 @@ describe('People › Outreach on the phone', () => {
               channel: 'EMAIL',
               status: 'FOLLOW_UP_DUE',
               followUpAt: NOW,
+              sentAt: null,
             },
           ],
         }),
@@ -267,5 +270,19 @@ describe('People › Outreach on the phone', () => {
         input: { status: 'REPLIED', at: '2026-12-05T09:00:00.000Z', threadId: 7 },
       });
     });
+  });
+  it('warns softly before writing again soon about another job', async () => {
+    const sixDaysAgo = new Date(Date.now() - 6 * 86_400_000).toISOString();
+    api(tab([contact({ wroteRecently: { jobId: '8', jobTitle: 'Analyst', sentAt: sixDaysAgo } })]));
+    await renderApp(<PeopleTab jobId="7" />);
+    await fireEvent.press(await screen.findByRole('button', { name: '✎ Write a message' }));
+    expect(
+      screen.getByText(
+        'You wrote to Anna Weber about another job 6 days ago (Analyst). Writing again so soon can feel pushy.',
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Start' })).toBeDisabled();
+    await fireEvent.press(screen.getByRole('button', { name: 'Write anyway' }));
+    expect(screen.getByRole('button', { name: 'Start' })).toBeEnabled();
   });
 });

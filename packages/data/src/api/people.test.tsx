@@ -10,6 +10,7 @@ import {
   PEOPLE_POLL_LIMIT_MS,
   peopleKeys,
   useAddContact,
+  useContactDetail,
   useDeleteAllContacts,
   useFindPeople,
   useImproveOutreachDraft,
@@ -244,5 +245,19 @@ describe('People hooks', () => {
     await act(() => sent.current.mutateAsync({ input, sent: true }));
     expect(request).toHaveBeenCalledWith(expect.any(String), { input, sent: true });
     expect(stale(queryClient, peopleKeys.job('job-1'))).toBe(true);
+  });
+
+  it('reads one person across all jobs, only when asked for one', async () => {
+    const detail = { id: 3, name: 'Anna', jobs: [] };
+    const request = vi.spyOn(graphqlClient, 'request').mockResolvedValue({ contactDetail: detail });
+    const { wrapper } = setup();
+    const none = renderHook(() => useContactDetail(null), { wrapper });
+    const one = renderHook(() => useContactDetail(3), { wrapper });
+    await waitFor(() => {
+      expect(one.result.current.data).toEqual(detail);
+    });
+    expect(none.result.current.fetchStatus).toBe('idle');
+    expect(request).toHaveBeenCalledTimes(1);
+    expect(request).toHaveBeenCalledWith(expect.stringContaining('ContactDetail'), { id: 3 });
   });
 });

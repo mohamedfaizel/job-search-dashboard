@@ -562,7 +562,10 @@
       "openMailTip": "Öffnet Ihre eigene Mail-App mit diesem Text. Nichts wird gesendet, bis Sie es dort senden.",
       "deleteNo": "Nachricht behalten",
       "close": "Schließen",
-      "copy": "Kopieren"
+      "copy": "Kopieren",
+      "wroteRecently": "Sie haben {name} {days, plural, =0 {heute} one {vor # Tag} other {vor # Tagen}} zu einer anderen Stelle geschrieben ({job}). So bald erneut zu schreiben, kann aufdringlich wirken.",
+      "writeAnyway": "Trotzdem schreiben",
+      "writeAnywayTip": "Diese Nachricht trotzdem beginnen. Das ist nur ein Hinweis."
     }
   }
 }

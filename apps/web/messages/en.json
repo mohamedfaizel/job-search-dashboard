@@ -2415,7 +2415,26 @@
           "REOPENED": "Back to draft",
           "UNDONE": "Undone"
         },
-        "neverSends": "The app never sends anything. You copy the text or open your own mail app."
+        "neverSends": "The app never sends anything. You copy the text or open your own mail app.",
+        "wroteRecently": "You wrote to {name} about another job {days, plural, =0 {today} one {# day ago} other {# days ago}} ({job}). Writing again so soon can feel pushy.",
+        "writeAnyway": "Write anyway",
+        "writeAnywayTip": "Start this message anyway. This is only a warning."
+      },
+      "person": {
+        "allJobs": "All jobs ({count})",
+        "allJobsTip": "See this person across all your jobs: shared proof, and how well they fit each job",
+        "tabsLabel": "This person",
+        "tabProof": "Proof ({count})",
+        "tabJobs": "Jobs ({count})",
+        "tabHistory": "History",
+        "proofShared": "Proof used by all jobs. Relevance and reasons are per job.",
+        "colJob": "Job",
+        "colWhy": "Why",
+        "colMessages": "Messages",
+        "thisJob": "This job",
+        "openJobTip": "Open this job on its People tab",
+        "noMessages": "No messages to this person yet.",
+        "sentOn": "sent {date}"
       }
     }
   },
