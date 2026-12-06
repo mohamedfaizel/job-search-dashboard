@@ -178,6 +178,7 @@ export interface SearchedPage {
 
 export interface JobPeople {
   jobId: string;
+  companyName: string;
   website: string | null;
   websiteIsYours: boolean;
   /** Found by the search (from the job page); waits for your tick or X. */
@@ -191,6 +192,27 @@ export interface JobPeople {
   contacts: JobContact[];
 }
 
+/** Legal endings that only make a search miss ("Acme GmbH & Co. KG" -> "Acme"). */
+const LEGAL_ENDING =
+  /(?:[\s,]+(?:gmbh|ag|se|kg|kgaa|mbh|ug|e\.?\s?v\.?|inc\.?|ltd\.?|llc|plc|co\.?|&|und|haftungsbeschränkt|\(haftungsbeschränkt\)))+\s*$/iu;
+
+/** The roles that hire: recruiters and the team's leads, in English and German. */
+const HIRING_ROLES =
+  '(recruiter OR "talent acquisition" OR "hiring manager" OR "head of" OR "team lead" OR teamleiter OR personalreferent)';
+
+/**
+ * Ready searches for the people who hire at this company. They open in your own browser: you
+ * look yourself, and the app never reads LinkedIn or Google (their terms forbid it).
+ */
+export function peopleSearchLinks(companyName: string): { linkedin: string; google: string } {
+  const company = companyName.replace(LEGAL_ENDING, '').replace(/"/g, '').trim() || companyName;
+  const words = `"${company}" ${HIRING_ROLES}`;
+  return {
+    linkedin: `https://www.linkedin.com/search/results/people/?keywords=${encodeURIComponent(words)}`,
+    google: `https://www.google.com/search?q=${encodeURIComponent(`site:linkedin.com/in ${words}`)}`,
+  };
+}
+
 export interface AddContactInput {
   jobId: string;
   name: string;
@@ -202,6 +224,7 @@ export interface AddContactInput {
 
 const JOB_PEOPLE_FIELDS = /* GraphQL */ `
   jobId
+  companyName
   website
   websiteIsYours
   websiteFound

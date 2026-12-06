@@ -2106,6 +2106,17 @@
         "NOT_FOUND": "page does not exist",
         "NO_WEBSITE": "we don't know the company website yet"
       },
+      "yourself": {
+        "title": "Not the right people?",
+        "text": "Search yourself for recruiters and team leads at {company}, then add the right person with the link.",
+        "linkedin": "Search LinkedIn",
+        "linkedinTip": "Opens a LinkedIn people search for this company in your browser",
+        "google": "Search Google",
+        "googleTip": "Opens Google with a ready search for this company's LinkedIn profiles",
+        "add": "Add person",
+        "addTip": "Paste the name and the link of the person you found",
+        "appNeverReads": "These open in your own browser. The app never reads LinkedIn or Google."
+      },
       "website": {
         "label": "Company website:",
         "none": "not known",

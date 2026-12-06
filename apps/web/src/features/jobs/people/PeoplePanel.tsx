@@ -1,6 +1,7 @@
 import type { JobContact, JobPeople, SearchedPage } from '@jobsearch/data';
 import {
   dueOutreach,
+  peopleSearchLinks,
   useFindPeople,
   useJobPeople,
   useKeepContactsSeparate,
@@ -173,6 +174,46 @@ function WebsiteRow({ people }: { people: JobPeople }) {
         </span>
       )}
     </div>
+  );
+}
+
+/**
+ * "Not the right people?": ready LinkedIn and Google searches that open in your own browser.
+ * The app never reads those sites; you find the person and add them with the link.
+ */
+function SearchYourself({ companyName, onAdd }: { companyName: string; onAdd: () => void }) {
+  const t = useTranslations('Jobs.people.yourself');
+  const links = peopleSearchLinks(companyName);
+  const link = (href: string, label: string, tip: string, gold: boolean) => (
+    <Hint tip={tip}>
+      <a
+        href={href}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label={`${label}: ${tip}`}
+        className={
+          gold
+            ? 'inline-flex h-8 items-center rounded-md bg-amber-400 px-2.5 text-xs font-semibold text-slate-900 hover:bg-amber-300'
+            : BUTTON
+        }
+      >
+        {label} ↗
+      </a>
+    </Hint>
+  );
+  return (
+    <section className="space-y-2 rounded-xl border border-slate-200 p-3 text-sm">
+      <p className="font-semibold text-slate-900">{t('title')}</p>
+      <p className="text-xs text-slate-600">{t('text', { company: companyName })}</p>
+      <div className="flex flex-wrap items-center gap-2">
+        {link(links.linkedin, t('linkedin'), t('linkedinTip'), true)}
+        {link(links.google, t('google'), t('googleTip'), false)}
+        <button type="button" className={BUTTON} title={t('addTip')} onClick={onAdd}>
+          + {t('add')}
+        </button>
+      </div>
+      <p className="text-xs text-slate-500">{t('appNeverReads')}</p>
+    </section>
   );
 }
 
@@ -481,6 +522,15 @@ export function PeoplePanel({
       <Section title={t('others')} contacts={others} card={card} />
       <Fold title={t('legal')} hint={t('legalHint')} contacts={legal} card={card} />
       <Fold title={t('hidden')} hint={t('hiddenHint')} contacts={hidden} card={card} />
+
+      {!searching && !adding && (
+        <SearchYourself
+          companyName={people.companyName}
+          onAdd={() => {
+            setAdding(true);
+          }}
+        />
+      )}
 
       {status === 'DONE' && people.search && people.search.pages.length > 0 && (
         <details className="text-xs text-slate-600">

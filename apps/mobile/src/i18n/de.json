@@ -215,6 +215,15 @@
     "hiddenHint": "Von dir für diesen Job ausgeblendet.",
     "whereWeLooked": "Wo wir gesucht haben",
     "neverSends": "Die App sendet nie etwas. Du entscheidest, wen du wie ansprichst.",
+    "yourself": {
+      "title": "Nicht die richtigen Personen?",
+      "text": "Suche selbst nach Recruitern und Teamleitern bei {company}. Füge die richtige Person auf der Website mit dem Link hinzu.",
+      "linkedin": "Auf LinkedIn suchen",
+      "linkedinTip": "Öffnet eine LinkedIn-Personensuche für diese Firma",
+      "google": "Mit Google suchen",
+      "googleTip": "Öffnet Google mit einer fertigen Suche nach LinkedIn-Profilen dieser Firma",
+      "appNeverReads": "Das öffnet sich außerhalb der App. Die App liest LinkedIn und Google nie."
+    },
     "foundOnPage": "{count, plural, =0 {niemand gefunden} one {# Person} other {# Personen}}",
     "page": {
       "JOB_AD": "Anzeige",

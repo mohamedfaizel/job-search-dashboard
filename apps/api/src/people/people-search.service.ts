@@ -359,13 +359,14 @@ export class PeopleSearchService implements OnModuleInit {
         skills: true,
         description: true,
         companyId: true,
-        company: { select: { domain: true } },
+        company: { select: { name: true, domain: true } },
       },
     });
     const contacts = await this.toModels(userId, links, job, now);
     const website = await this.websiteFor(userId, job.companyId, job.company.domain);
     return {
       jobId,
+      companyName: job.company.name,
       website: website?.url ?? null,
       websiteIsYours: website?.yours ?? false,
       websiteFound: website?.found ?? false,

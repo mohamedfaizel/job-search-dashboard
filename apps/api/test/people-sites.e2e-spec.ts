@@ -11,7 +11,7 @@ import { createTestApp, resetDatabase, seedTestUsers } from './helpers';
 
 const FIND = `mutation ($jobId: ID!) { findPeople(jobId: $jobId) { jobId } }`;
 const PEOPLE = `query ($jobId: ID!) { jobPeople(jobId: $jobId) {
-  website websiteIsYours websiteFound
+  companyName website websiteIsYours websiteFound
   search { status error pages { source url found skipped } }
   contacts { name title email roleKind roleRelevance evidenceConfidence
     evidence { source url } emailChecks { state url } } } }`;
@@ -20,6 +20,7 @@ const SET_SITE = `mutation ($jobId: ID!, $website: String!) {
 
 interface People {
   jobPeople: {
+    companyName: string;
     website: string | null;
     websiteIsYours: boolean;
     websiteFound: boolean;
@@ -328,6 +329,7 @@ describe('People Intelligence › company pages', () => {
 
   it('says when there is no website to read', async () => {
     const people = await search(await job());
+    expect(people.companyName).toBe('Acme GmbH');
     expect(people.website).toBeNull();
     expect(people.search?.pages).toContainEqual({
       source: 'WEBSITE',

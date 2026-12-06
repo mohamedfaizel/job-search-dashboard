@@ -2106,6 +2106,17 @@
         "NOT_FOUND": "Seite gibt es nicht",
         "NO_WEBSITE": "die Firmen-Website ist noch nicht bekannt"
       },
+      "yourself": {
+        "title": "Nicht die richtigen Personen?",
+        "text": "Suche selbst nach Recruitern und Teamleitern bei {company} und füge die richtige Person mit dem Link hinzu.",
+        "linkedin": "Auf LinkedIn suchen",
+        "linkedinTip": "Öffnet eine LinkedIn-Personensuche für diese Firma in deinem Browser",
+        "google": "Mit Google suchen",
+        "googleTip": "Öffnet Google mit einer fertigen Suche nach LinkedIn-Profilen dieser Firma",
+        "add": "Person hinzufügen",
+        "addTip": "Name und Link der gefundenen Person einfügen",
+        "appNeverReads": "Das öffnet sich in deinem eigenen Browser. Die App liest LinkedIn und Google nie."
+      },
       "website": {
         "label": "Firmen-Website:",
         "none": "nicht bekannt",
