@@ -35,7 +35,7 @@ export interface Draft {
 }
 
 /** "Data Analyst (m/w/d)" → "Data Analyst": the gender tag belongs in ads, not in messages. */
-function plainTitle(title: string): string {
+export function plainTitle(title: string): string {
   return title.replaceAll(/\s*\((?:[mwfdx*]\s*\/\s*){1,3}[mwfdx*]\)/gi, '').trim();
 }
 
@@ -45,7 +45,7 @@ function listed(items: string[], language: DraftLanguage): string {
   return `${items.slice(0, -1).join(', ')} ${and} ${items.at(-1) ?? ''}`;
 }
 
-const WHERE: Record<DraftLanguage, Record<ContactSource, string>> = {
+export const WHERE: Record<DraftLanguage, Record<ContactSource, string>> = {
   en: {
     JOB_AD: 'in the job ad',
     TEAM_PAGE: 'on the team page',
@@ -63,7 +63,7 @@ const WHERE: Record<DraftLanguage, Record<ContactSource, string>> = {
 };
 
 /** A link we can show: only an http(s) address we really read. Never made up. */
-function shownUrl(url: string): string | null {
+export function shownUrl(url: string): string | null {
   try {
     const parsed = new URL(url);
     return parsed.protocol === 'https:' || parsed.protocol === 'http:' ? parsed.toString() : null;
@@ -92,7 +92,7 @@ export function sourceLine(target: DraftTarget, language: DraftLanguage): string
   return `Where I found your details: I found ${what} ${where} (${when}). If you would rather not hear from me, just reply and I will not write again.`;
 }
 
-function aboutMe(me: MyFacts, language: DraftLanguage): string {
+export function aboutMe(me: MyFacts, language: DraftLanguage): string {
   const skills = listed(me.skills.slice(0, 3), language);
   if (language === 'de') {
     const years = me.yearsExperience ? ` mit ${me.yearsExperience} Jahren Erfahrung` : '';
@@ -150,6 +150,48 @@ export function templateDraft(me: MyFacts, target: DraftTarget, language: DraftL
   };
 }
 
+/**
+ * A short follow-up (step 1 or 2) for a message you already sent, without AI. It only refers
+ * to the job and your earlier message, never to an answer you did not get. The second one says
+ * it is the last, so the person is not written to again (D4).
+ */
+export function followUpDraft(
+  me: MyFacts,
+  target: DraftTarget,
+  language: DraftLanguage,
+  step: number,
+  firstSubject: string,
+): Draft {
+  const title = plainTitle(target.jobTitle);
+  const subject = firstSubject ? `${language === 'de' ? 'AW' : 'Re'}: ${firstSubject}` : title;
+  const last = step >= 2;
+  const lines =
+    language === 'de'
+      ? [
+          `Guten Tag ${target.contactName},`,
+          '',
+          `vor Kurzem habe ich Ihnen wegen der Stelle „${title}“ bei ${target.company} geschrieben. Ich bin weiterhin sehr interessiert.`,
+          last
+            ? 'Das ist meine letzte kurze Nachricht dazu. Wenn es gerade nicht passt, ist das völlig in Ordnung.'
+            : 'Hätten Sie in den nächsten Tagen 15 Minuten für ein kurzes Gespräch?',
+          '',
+          'Viele Grüße',
+          me.name,
+        ]
+      : [
+          `Hello ${target.contactName},`,
+          '',
+          `I wrote to you recently about the ${title} role at ${target.company}. I am still very interested.`,
+          last
+            ? 'This is my last short note about it. If now is not a good time, that is completely fine.'
+            : 'Would you have 15 minutes for a short call in the next few days?',
+          '',
+          'Best regards,',
+          me.name,
+        ];
+  return { subject, body: lines.join('\n'), sourceLine: sourceLine(target, language) };
+}
+
 /** Everything the AI may use, as numbered lines. The fact check compares against the same text. */
 export function factsText(me: MyFacts, stories: string[], achievements: string[]): string[] {
   return [
@@ -163,7 +205,7 @@ export function factsText(me: MyFacts, stories: string[], achievements: string[]
 }
 
 /** One line of text from a web page: no line breaks, so it cannot start a new prompt line. */
-function oneLine(text: string): string {
+export function oneLine(text: string): string {
   return text.replaceAll(/\s+/g, ' ').trim();
 }
 

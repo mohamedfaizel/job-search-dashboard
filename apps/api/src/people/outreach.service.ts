@@ -2,10 +2,27 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { AI_PROVIDERS, AiCallError, completeWithKey } from '../api-keys/ai-providers';
 import { ApiKeysService } from '../api-keys/api-keys.service';
 import { apiError } from '../common/api-error';
+import type { AiProvider } from '../generated/prisma/client';
 import { factCheck } from '../insights/fact-check';
 import { achievementLines } from '../insights/prompt';
 import { PrismaService } from '../prisma/prisma.service';
-import type { DraftLanguage, DraftTarget, MyFacts } from './outreach-draft';
+import type { PromptInput, Tone } from './outreach/outreach-ai';
+import {
+  assembleBody,
+  checkAnswer,
+  factIds,
+  jobSnippets,
+  maxWords,
+  readStructured,
+  structuredPrompt,
+  withName,
+  withoutName,
+} from './outreach/outreach-ai';
+import { MAX_LINKEDIN_NOTE } from './outreach/outreach-rules';
+import type { TemplateInput } from './outreach/outreach-templates';
+import { purposeDraft } from './outreach/outreach-templates';
+import { syncSentThread } from './outreach/thread-events';
+import type { Draft, DraftLanguage, DraftTarget, MyFacts } from './outreach-draft';
 import {
   dropNewLinks,
   dropUnknownClaims,
@@ -17,6 +34,13 @@ import {
 import type { ImprovedDraftModel, OutreachDraftInput, OutreachDraftModel } from './people.model';
 import { PeopleService } from './people.service';
 import { UsageService } from './usage.service';
+
+/** What "Improve with my AI key" gives back for a saved message, before it is saved. */
+export interface ImprovedSaved extends Draft {
+  removed: string[];
+  aiLeftToday: number;
+  provider: AiProvider;
+}
 
 /** At most this many Story Bank stories go to the AI, each cut to this many characters. */
 const MAX_STORIES = 10;
@@ -99,27 +123,134 @@ export class OutreachService {
   /**
    * "I sent it" (or undo). Only a note of the date; nothing is sent. Writing to someone is
    * activity (M1): the 90 days of the contact start again, so a person you just wrote to is not
-   * deleted a few days later.
+   * deleted a few days later. The person's first message thread is marked sent too, so the
+   * follow-up reminders know about it.
    */
   async markSent(userId: number, input: OutreachDraftInput, sent: boolean): Promise<Date | null> {
     await this.people.assertEnabled(userId);
     const link = await this.link(userId, input);
     const sentAt = sent ? new Date() : null;
-    await this.prisma.$transaction([
-      this.prisma.contactJob.update({
+    await this.prisma.$transaction(async (tx) => {
+      await tx.contactJob.update({
         where: { contactId_jobId: { contactId: input.contactId, jobId: input.jobId } },
         data: { sentAt, ...(sent && link.state === 'NEW' ? { state: 'KEPT' } : {}) },
-      }),
-      ...(sentAt
-        ? [
-            this.prisma.contact.updateMany({
-              where: { id: input.contactId, userId },
-              data: { lastActivityAt: sentAt },
-            }),
-          ]
-        : []),
-    ]);
+      });
+      if (sentAt) {
+        await tx.contact.updateMany({
+          where: { id: input.contactId, userId },
+          data: { lastActivityAt: sentAt },
+        });
+      }
+      await syncSentThread(tx, {
+        userId,
+        contactId: input.contactId,
+        jobId: input.jobId,
+        roleKind: link.roleKindByUser ?? link.roleKind,
+        hasEmail: link.contact.email !== null,
+        language: draftLanguage(input.language, link.job.language),
+        sentAt,
+        linkSentAt: link.sentAt,
+      });
+    });
     return sentAt;
+  }
+
+  /**
+   * The template text for one step of a saved message, for its kind and channel: step 0 is the
+   * first message, 1 and 2 are follow-ups that refer to it. Built only from your own facts.
+   */
+  async templateFor(
+    userId: number,
+    input: OutreachDraftInput,
+    template: TemplateInput,
+  ): Promise<Draft> {
+    const ctx = await this.context(userId, input);
+    return purposeDraft(template, ctx.me, ctx.target, ctx.language);
+  }
+
+  /**
+   * "Improve with my AI key" for a saved message (spec 12): one paid call, a JSON answer with
+   * fact ids, every sentence checked. The contact's name never goes to the AI (D6). A broken
+   * answer is AI_ANSWER_INVALID and is not retried, so it never costs a second call.
+   */
+  async improveSaved(
+    userId: number,
+    input: OutreachDraftInput,
+    request: {
+      template: TemplateInput;
+      tone: Tone | null;
+      current: { subject: string; body: string; sourceLine: string };
+      earlier: string[];
+      relationAllowed: boolean;
+    },
+  ): Promise<ImprovedSaved> {
+    const ctx = await this.context(userId, input);
+    const name = ctx.target.contactName;
+    const facts = {
+      F: ctx.facts.map((f) => withoutName(f, name)),
+      U: request.template.relationNote ? [request.template.relationNote] : [],
+      J: jobSnippets(ctx.description, name),
+    };
+    const { purpose, channel, step } = request.template;
+    const prompt: PromptInput = {
+      purpose,
+      channel,
+      language: ctx.language,
+      step,
+      tone: request.tone,
+      jobTitle: ctx.target.jobTitle,
+      company: ctx.target.company,
+      roleWords: ctx.roleWords,
+      facts,
+      earlier: request.earlier.map((text) => withoutName(text, name)),
+      current: {
+        subject: withoutName(request.current.subject, name),
+        body: withoutName(request.current.body, name),
+      },
+    };
+    const { answer, aiLeftToday, provider } = await this.askOwnKey(
+      userId,
+      structuredPrompt(prompt),
+      700,
+    );
+    const parsed = readStructured(answer);
+    if (!parsed) {
+      throw apiError(
+        BadRequestException,
+        'AI_ANSWER_INVALID',
+        'The AI answer was not in the right shape. Your draft is kept.',
+      );
+    }
+    const checked = checkAnswer({
+      answer: parsed,
+      ids: factIds(facts),
+      company: ctx.target.company,
+      jobSkills: ctx.jobSkills,
+      relationAllowed: request.relationAllowed,
+      factCheck: (text, sources) =>
+        factCheck({ resume: text, coverLetter: '', sources, jobSkills: ctx.jobSkills }),
+      common: [
+        prompt.current.subject,
+        prompt.current.body,
+        ctx.target.jobTitle,
+        ctx.target.company,
+      ],
+    });
+    const noteRoom =
+      channel === 'LINKEDIN' && purpose === 'LINKEDIN_CONNECT' && step === 0
+        ? MAX_LINKEDIN_NOTE - request.current.sourceLine.length - 1
+        : Infinity;
+    const signature = purpose === 'LINKEDIN_CONNECT' ? '' : ctx.me.name;
+    const built = assembleBody(checked, maxWords(purpose, step), signature, noteRoom);
+    return {
+      subject:
+        channel === 'LINKEDIN' ? '' : withName(checked.subject, name) || request.current.subject,
+      body: withName(built.body, name),
+      sourceLine: request.current.sourceLine,
+      removed: built.removed.map((text) => withName(text, name)),
+      aiLeftToday,
+      provider,
+    };
   }
 
   private async link(userId: number, input: OutreachDraftInput) {
@@ -134,6 +265,7 @@ export class OutreachService {
             title: true,
             language: true,
             skills: true,
+            description: true,
             company: { select: { name: true } },
           },
         },
@@ -199,6 +331,9 @@ export class OutreachService {
       email: contact.email,
       bounced: contact.emailChecks.some((c) => c.state === 'BOUNCED'),
       sentAt: link.sentAt,
+      description: job.description,
+      // Their title in words, for the AI's ABOUT block; never their name.
+      roleWords: contact.title ?? '',
     };
   }
 
@@ -210,7 +345,8 @@ export class OutreachService {
   private async askOwnKey(
     userId: number,
     prompt: string,
-  ): Promise<{ answer: string; aiLeftToday: number }> {
+    maxTokens = 1024,
+  ): Promise<{ answer: string; aiLeftToday: number; provider: AiProvider }> {
     const user = await this.prisma.user.findUniqueOrThrow({
       where: { id: userId },
       select: { aiProvider: true },
@@ -236,9 +372,9 @@ export class OutreachService {
         saved.key,
         saved.model ?? provider.defaultModel,
         prompt,
-        { maxTokens: 1024 },
+        { maxTokens },
       );
-      return { answer, aiLeftToday };
+      return { answer, aiLeftToday, provider: user.aiProvider };
     } catch (error) {
       if (!(error instanceof AiCallError)) throw error;
       throw apiError(BadRequestException, 'AI_CALL_FAILED', error.message, {
@@ -249,7 +385,10 @@ export class OutreachService {
 }
 
 /** The language you picked, else the ad's: German ads get German drafts, others English. */
-function draftLanguage(picked: string | undefined, adLanguage: string | null): DraftLanguage {
+export function draftLanguage(
+  picked: string | undefined,
+  adLanguage: string | null,
+): DraftLanguage {
   if (picked === 'de' || picked === 'en') return picked;
   return adLanguage === 'de' ? 'de' : 'en';
 }

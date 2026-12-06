@@ -52,7 +52,9 @@ export type ReasonCode =
   /** Warning: the newest proof is old (`days`). */
   | 'OLD_EVIDENCE'
   /** Warning: only you added it, or the words were not found again, so we could not check it. */
-  | 'UNCHECKED';
+  | 'UNCHECKED'
+  /** You corrected their role for this job; the rules use your choice. */
+  | 'YOU_SAID';
 
 export interface Reason {
   code: ReasonCode;
@@ -275,6 +277,33 @@ export function relevanceFor(detail: RoleDetail, kind: ContactRoleKind, team: Te
 
 // ---------- reasons ----------
 
+/**
+ * The finer role when you corrected their role for this job: your choice wins over the title
+ * and the proof. A title still says which kind of recruiter or leader they are.
+ */
+export function correctedDetail(
+  kind: ContactRoleKind,
+  title: string | null,
+  managerNamed: boolean,
+): RoleDetail {
+  const t = title ?? '';
+  switch (kind) {
+    case 'RECRUITER':
+      return RECRUITER_WORDS.test(t) && TECH_WORDS.test(t) ? 'TECH_RECRUITER' : 'RECRUITER';
+    case 'HR':
+      return 'HR_GENERAL';
+    case 'OTHER':
+    case 'LEGAL':
+      return 'OTHER';
+    case 'HIRING_LEAD': {
+      const detail = roleDetail(kind, title, managerNamed);
+      return LEADERS.has(detail) || detail === 'HIRING_MANAGER' ? detail : 'HEAD_OF_TEAM';
+    }
+    case 'JOB_AD':
+      return roleDetail(kind, title, managerNamed);
+  }
+}
+
 interface EvidenceRow {
   id: number;
   source: ContactSource;
@@ -311,6 +340,8 @@ export interface ContactInsightInput {
   name: string;
   title: string | null;
   roleKind: ContactRoleKind;
+  /** Your correction for this job ("Recruiter", "Not this team"); it wins over the proof. */
+  roleKindByUser?: ContactRoleKind | null;
   /** Newest first. */
   evidence: EvidenceRow[];
   lastActivityAt: Date;
@@ -339,16 +370,19 @@ export function contactInsight(input: ContactInsightInput, now = new Date()): Co
       matchedAd.map((e) => e.quote),
       job.description,
     );
-  const detail = roleDetail(input.roleKind, input.title, managerNamed);
+  const kind = input.roleKindByUser ?? input.roleKind;
+  const detail = input.roleKindByUser
+    ? correctedDetail(kind, input.title, managerNamed)
+    : roleDetail(kind, input.title, managerNamed);
   const person = contactFamilies(input.title, detail);
   const theJob = jobFamilies(job.title, job.skills);
   const team = teamMatch(person, theJob);
-  const relevance = relevanceFor(detail, input.roleKind, team);
+  const relevance = relevanceFor(detail, kind, team);
   const confidence = evidenceConfidence(evidence);
   const newest = evidence[0]?.readAt ?? input.lastActivityAt;
   const fresh = freshness(newest, now);
 
-  const code = mainReason(detail, input.roleKind, team);
+  const code = mainReason(detail, kind, team);
   const isAd = code === 'AD_HIRING_MANAGER' || code === 'AD_CONTACT';
   const proof =
     (isAd ? (matchedAd[0] ?? adProof[0]) : undefined) ??
@@ -357,6 +391,9 @@ export function contactInsight(input: ContactInsightInput, now = new Date()): Co
   const teamCode =
     code === 'TEAM_LEADER' || code === 'LEADER_RELATED_TEAM' || code === 'LEADER_OTHER_TEAM';
   const reasons: Reason[] = [
+    ...(input.roleKindByUser
+      ? [{ code: 'YOU_SAID' as const, evidenceId: null, team: null, days: null }]
+      : []),
     {
       code,
       evidenceId: proof?.id ?? null,

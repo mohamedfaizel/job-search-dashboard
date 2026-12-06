@@ -196,6 +196,7 @@ export class ContactsService {
         );
       }
       await this.moveJobs(tx, keepId, mergeId);
+      await this.moveThreads(tx, keepId, mergeId);
       await this.moveProof(tx, keepId, mergeId);
       await tx.contact.delete({ where: { id: mergeId } });
       await tx.contact.update({
@@ -241,6 +242,29 @@ export class ContactsService {
           // "I sent it" on either: keep the newer date (L3).
           sentAt: newer(mine.sentAt, link.sentAt),
         },
+      });
+    }
+  }
+
+  /**
+   * Messages go with the person (their job links were moved first). When both have a message of
+   * the same kind on the same job, the one changed last is kept and the other is deleted.
+   */
+  private async moveThreads(tx: Tx, keepId: number, mergeId: number): Promise<void> {
+    const threads = await tx.outreachThread.findMany({ where: { contactId: mergeId } });
+    for (const thread of threads) {
+      const mine = await tx.outreachThread.findFirst({
+        where: { contactId: keepId, jobId: thread.jobId, purpose: thread.purpose },
+        select: { id: true, updatedAt: true },
+      });
+      if (mine && mine.updatedAt >= thread.updatedAt) {
+        await tx.outreachThread.delete({ where: { id: thread.id } });
+        continue;
+      }
+      if (mine) await tx.outreachThread.delete({ where: { id: mine.id } });
+      await tx.outreachThread.updateMany({
+        where: { id: thread.id },
+        data: { contactId: keepId },
       });
     }
   }

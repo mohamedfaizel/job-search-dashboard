@@ -3,6 +3,7 @@ import type { SessionUser } from '../auth/auth.decorators';
 import { CurrentUser } from '../auth/auth.decorators';
 import { ContactInsightService } from './contact-insight.service';
 import { ContactsService } from './contacts.service';
+import { SetContactRoleInput } from './outreach/outreach.model';
 import { OutreachService } from './outreach.service';
 import { PeopleSearchService } from './people-search.service';
 import {
@@ -189,6 +190,16 @@ export class PeopleResolver {
     @Args('input') input: SetContactStateInput,
   ): Promise<boolean> {
     return this.search.setState(user.id, input);
+  }
+
+  @Mutation(() => JobContactModel, {
+    description: "Your correction of a person's role for this job only; null resets it",
+  })
+  setContactRole(
+    @CurrentUser() user: SessionUser,
+    @Args('input') input: SetContactRoleInput,
+  ): Promise<JobContactModel> {
+    return this.search.setRole(user.id, input);
   }
 
   @Mutation(() => JobContactModel, { description: 'Adds a person you found, with the link' })

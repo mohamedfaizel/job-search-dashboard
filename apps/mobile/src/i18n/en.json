@@ -130,7 +130,20 @@
     "CONTACT_BLOCK_IMPOSSIBLE": "This person has no name or email that could be blocked. Delete them instead.",
     "CONTACT_EMAIL_INVALID": "Enter an email address, e.g. anna@acme.de.",
     "AI_KEY_MISSING": "Add your Claude, OpenAI or Gemini API key in Settings › API keys first.",
-    "AI_CALL_FAILED": "The AI provider did not answer: {reason}"
+    "AI_CALL_FAILED": "The AI provider did not answer: {reason}",
+    "OUTREACH_DISABLED": "Outreach is not switched on for your account yet.",
+    "OUTREACH_NOT_FOUND": "This message is not there any more.",
+    "OUTREACH_PURPOSE_NOT_ALLOWED": "This kind of message does not fit yet. A referral needs your line on how you know them; a follow-up needs an application; a thank-you needs an interview.",
+    "OUTREACH_CHANNEL_NOT_ALLOWED": "This message can't go that way. Email needs their published address.",
+    "OUTREACH_BAD_STATUS_CHANGE": "That step doesn't fit where this message is now.",
+    "OUTREACH_NOTHING_TO_UNDO": "There is nothing to undo.",
+    "OUTREACH_TOO_LONG": "This message is too long: at most {max} characters.",
+    "OUTREACH_EMPTY": "Write a message first.",
+    "OUTREACH_DATE_INVALID": "Pick a date that is not in the future.",
+    "FOLLOW_UP_DATE_INVALID": "Pick a reminder date 1 to 60 days from today.",
+    "FOLLOW_UP_LIMIT": "You already sent {max} follow-ups. That is enough for this person.",
+    "OUTREACH_LIMIT": "You reached the limit of {limit}. Please try again later.",
+    "AI_ANSWER_INVALID": "The AI answer was not in the right shape. Your draft is kept; try again."
   },
   "Account": {
     "title": "Account",
