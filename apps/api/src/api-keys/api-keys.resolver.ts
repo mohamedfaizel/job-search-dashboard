@@ -8,6 +8,7 @@ import { getErrorMessage } from '../common/errors';
 import { AiProvider } from '../generated/prisma/enums';
 import { JobHunterClient } from '../jobhunter/jobhunter.client';
 import { apiCodeOf, JSearchClient, limitReached } from '../jsearch/jsearch.client';
+import { HunterClient, HunterError } from '../people/hunter.client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AI_PROVIDERS, checkAiKey, providerOfKind } from './ai-providers';
 import {
@@ -20,6 +21,14 @@ import {
 import { ApiKeysService } from './api-keys.service';
 
 /** Settings > API keys. Everything is about the logged-in user's own keys. */
+/** What a failed Hunter key test says. */
+const HUNTER_TEST_ERRORS: Record<HunterError['problem'], string> = {
+  KEY_INVALID: 'Hunter does not accept this key.',
+  NO_CREDITS: 'Hunter says the plan has no searches left this month.',
+  NOT_ALLOWED: 'Hunter refused the request.',
+  UNREACHABLE: 'Hunter did not answer. Try again later.',
+};
+
 @Resolver()
 export class ApiKeysResolver {
   constructor(
@@ -27,6 +36,7 @@ export class ApiKeysResolver {
     private readonly jobHunter: JobHunterClient,
     private readonly jsearch: JSearchClient,
     private readonly adzuna: AdzunaClient,
+    private readonly hunter: HunterClient,
     private readonly prisma: PrismaService,
   ) {}
 
@@ -103,6 +113,7 @@ export class ApiKeysResolver {
       return { ok: error === null, credits: null, error };
     }
     if (kind === 'JSEARCH') return this.testJSearch(user.id, secret);
+    if (kind === 'HUNTER') return this.testHunter(secret);
     if (kind === 'ADZUNA') {
       try {
         await this.adzuna.search({ country: 'de', title: 'developer', perPage: 1 }, secret);
@@ -118,6 +129,17 @@ export class ApiKeysResolver {
       return { ok: true, credits, error: null };
     } catch (error) {
       return { ok: false, credits: null, error: getErrorMessage(error) };
+    }
+  }
+
+  /** Hunter's account page: free, spends no search. */
+  private async testHunter(key: string): Promise<ApiKeyTestModel> {
+    try {
+      await this.hunter.check(key);
+      return { ok: true, credits: null, error: null };
+    } catch (error) {
+      const problem = error instanceof HunterError ? error.problem : 'UNREACHABLE';
+      return { ok: false, credits: null, error: HUNTER_TEST_ERRORS[problem] };
     }
   }
 

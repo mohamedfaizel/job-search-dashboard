@@ -96,6 +96,9 @@ enum ApiKeyKind {
   ADZUNA
   /// Google AI Studio key for Gemini (free tier, daily limits).
   GEMINI
+  /// Hunter.io key: People asks Hunter for people with public work emails at the company.
+  /// About 1 search credit per search that finds someone. Off until the user saves a key.
+  HUNTER
 }
 
 /// A user's own key for a paid service, so each person spends their own credits.
@@ -1233,6 +1236,8 @@ enum ContactSource {
   TEAM_PAGE
   CAREER_PAGE
   USER_ADDED
+  /// Returned by Hunter.io with the user's own key; the proof link is a page Hunter found it on.
+  HUNTER
 }
 
 /// What we know about an email address, per source. MX_FOUND only means the domain takes email;
@@ -1243,6 +1248,10 @@ enum EmailState {
   MX_FOUND
   MX_MISSING
   BOUNCED
+  /// The provider's own checker said the address is valid (name and date in the proof).
+  PROVIDER_VALID
+  /// The provider could not confirm it: the domain accepts every address, or it is unknown.
+  PROVIDER_RISKY
 }
 
 enum PeopleSearchStatus {
@@ -1465,7 +1474,7 @@ model CompanySitePage {
 model PeopleUsage {
   user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   userId Int
-  /// AI_IMPROVE (per UTC day) or SEARCH (per hour).
+  /// AI_IMPROVE and PROVIDER (per UTC day), SEARCH and OUTREACH_WRITE (per hour).
   kind   String
   /// Start of the window: midnight UTC for AI_IMPROVE, the full hour for SEARCH.
   window DateTime

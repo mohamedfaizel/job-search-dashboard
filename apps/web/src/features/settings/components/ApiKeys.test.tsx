@@ -1,7 +1,8 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { HttpResponse } from 'msw';
 import { renderWithData } from '../../profile/test/render';
-import { apiKeys, me, poolKey, PROFILE, requests } from '../../profile/test/server';
+import { api, apiKeys, me, poolKey, PROFILE, requests, server } from '../../profile/test/server';
 import { SettingsPage } from '../SettingsPage';
 
 /** One key's card, found by its heading ("JobsPipe token", "Claude API key"…). */
@@ -335,6 +336,35 @@ describe('Settings > Notifications', () => {
     expect(requests).toContainEqual({
       operation: 'SaveApiKey',
       variables: { input: { kind: 'ADZUNA', value: `a1b2c3d4:${'k'.repeat(32)}`, model: null } },
+    });
+  });
+
+  it('shows the People finder with an optional Hunter key only when People is on', async () => {
+    renderWithData(<SettingsPage />);
+    await card('Adzuna App ID and key');
+    expect(screen.queryByRole('heading', { name: 'People finder' })).toBeNull();
+  });
+
+  it('saves a Hunter key for the People finder, with a link to get one', async () => {
+    server.use(
+      api.query('PeopleEnabled', () => HttpResponse.json({ data: { peopleEnabled: true } })),
+    );
+    const user = userEvent.setup();
+    renderWithData(<SettingsPage />);
+    expect(await screen.findByRole('heading', { name: 'People finder' })).toBeVisible();
+    expect(
+      screen.getByText('Job ad, full job page and company website: always on, no key needed.'),
+    ).toBeVisible();
+    const hunter = await card('Hunter.io key (optional)');
+    expect(hunter.getByRole('link', { name: 'Get your key here' })).toHaveAttribute(
+      'href',
+      'https://hunter.io/api',
+    );
+    await user.type(hunter.getByLabelText('Hunter.io key (optional)'), 'h'.repeat(40));
+    await user.click(hunter.getByRole('button', { name: 'Save' }));
+    expect(requests).toContainEqual({
+      operation: 'SaveApiKey',
+      variables: { input: { kind: 'HUNTER', value: 'h'.repeat(40), model: null } },
     });
   });
 });

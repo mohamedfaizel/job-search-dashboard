@@ -545,7 +545,8 @@ export interface NotificationSettingsInput {
 }
 
 /** Which service a saved key is for. */
-export type ApiKeyKind = 'JOBHUNTER' | 'ANTHROPIC' | 'OPENAI' | 'JSEARCH' | 'ADZUNA' | 'GEMINI';
+export type ApiKeyKind =
+  'JOBHUNTER' | 'ANTHROPIC' | 'OPENAI' | 'JSEARCH' | 'ADZUNA' | 'GEMINI' | 'HUNTER';
 
 /** A key you saved in Settings. The key itself never leaves the server. */
 export interface ApiKey {

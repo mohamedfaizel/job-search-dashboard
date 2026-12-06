@@ -3,6 +3,7 @@ import {
   useDeleteApiKey,
   useMe,
   useMyApiKeys,
+  usePeopleEnabled,
   useSaveApiKey,
   useSetAiProvider,
   useSetApiKeyLimit,
@@ -57,6 +58,7 @@ export function ApiKeys() {
           <JSearchKey saved={keys.data.find((key) => key.kind === 'JSEARCH') ?? null} />
           <AdzunaKey saved={keys.data.find((key) => key.kind === 'ADZUNA') ?? null} />
           <AiKeys keys={keys.data} />
+          <PeopleFinder saved={keys.data.find((key) => key.kind === 'HUNTER') ?? null} />
         </>
       )}
     </section>
@@ -144,6 +146,43 @@ export function AdzunaKey({ saved, nested = false }: { saved: ApiKey | null; nes
       nested={nested}
       link={{ href: ADZUNA_SIGNUP, label: t('getKey') }}
     />
+  );
+}
+
+/** Hunter's API page, where each user gets their own key (50 credits a month at no cost). */
+const HUNTER_SIGNUP = 'https://hunter.io/api';
+
+/**
+ * People finder: the free sources always run; Hunter.io only with your own key. Shown only when
+ * People is switched on for you.
+ */
+export function PeopleFinder({ saved }: { saved: ApiKey | null }) {
+  const t = useTranslations('Settings.keys.people');
+  const enabled = usePeopleEnabled();
+  if (enabled.data !== true) return null;
+  return (
+    <div className="space-y-3">
+      <div>
+        <h3 className="font-semibold text-slate-900">{t('heading')}</h3>
+        <p className="text-sm text-slate-600">{t('intro')}</p>
+      </div>
+      <p className="flex items-center gap-2 text-sm text-slate-700">
+        <span aria-hidden className="text-emerald-700">
+          ✓
+        </span>
+        {t('free')}
+      </p>
+      <KeyCard
+        kind="HUNTER"
+        name={t('hunter.name')}
+        hint={t('hunter.hint')}
+        testHint={t('hunter.testHint')}
+        paste={t('hunter.paste')}
+        confirmDelete={t('hunter.confirmDelete')}
+        saved={saved}
+        link={{ href: HUNTER_SIGNUP, label: t('hunter.getKey') }}
+      />
+    </div>
   );
 }
 

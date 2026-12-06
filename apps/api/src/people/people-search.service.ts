@@ -6,7 +6,7 @@ import { checkLink, PageError } from '../job-page/safe-fetch';
 import { listedFor } from '../jobs/listed-for';
 import { JobRunnerService } from '../outbox/job-runner.service';
 import { OutboxService } from '../outbox/outbox.service';
-import type { JobResult } from '../outbox/outbox.types';
+import type { JobContext, JobResult } from '../outbox/outbox.types';
 import { PrismaService } from '../prisma/prisma.service';
 import { siteOrigin } from './company-pages';
 import type { SearchedPage } from './company-site.service';
@@ -15,6 +15,7 @@ import { ContactInsightService, insightModel } from './contact-insight.service';
 import { contactInsight, recommendedIds } from './contact-intelligence';
 import type { FoundContact } from './contact-store.service';
 import { ContactStore } from './contact-store.service';
+import { HunterPeople } from './hunter-people.service';
 import { roleKindFromTitle, roleRank } from './indicators';
 import { adLines, contactsFromAd } from './job-ad-contacts';
 import { nameKey } from './name-key';
@@ -74,11 +75,12 @@ export class PeopleSearchService implements OnModuleInit {
     private readonly usage: UsageService,
     private readonly insight: ContactInsightService,
     private readonly threads: OutreachThreadService,
+    private readonly hunter: HunterPeople,
   ) {}
 
   onModuleInit(): void {
     this.runner.register(PEOPLE_SEARCH_JOB, {
-      run: (job, ctx) => this.run(job, ctx.stillOwned),
+      run: (job, ctx) => this.run(job, ctx),
       onDead: (job) => this.markFailed(job, STOPPED_MESSAGE),
     });
   }
@@ -134,7 +136,8 @@ export class PeopleSearchService implements OnModuleInit {
    * Runs one search. Safe to run twice: saving the same person or proof again finds what is
    * there (see ContactStore).
    */
-  private async run(job: BackgroundJob, stillOwned: () => boolean): Promise<JobResult | undefined> {
+  private async run(job: BackgroundJob, ctx: JobContext): Promise<JobResult | undefined> {
+    const { stillOwned } = ctx;
     const userId = job.userId ?? 0;
     const { jobId } = job.payload as { jobId: string };
     if (!(await this.people.enabledFor(userId))) {
@@ -184,9 +187,23 @@ export class PeopleSearchService implements OnModuleInit {
       website: website?.url ?? '',
       stillOwned,
     });
-    await this.checkMailServers(userId, [...fromAd, ...site.contactIds]);
+    // The optional paid step, only with your own Hunter key.
+    const hunter = await this.hunter.search({
+      userId,
+      jobId,
+      companyId: ad.companyId,
+      companyName: ad.company.name,
+      website: website?.url ?? '',
+      checkpoint: job.checkpoint,
+      save: ctx.checkpoint,
+    });
+    await this.checkMailServers(userId, [...fromAd, ...site.contactIds, ...hunter.contactIds]);
 
-    const pages: SearchedPage[] = [{ source: 'JOB_AD', url, found: fromAd.length }, ...site.pages];
+    const pages: SearchedPage[] = [
+      { source: 'JOB_AD', url, found: fromAd.length },
+      ...site.pages,
+      ...(hunter.page ? [hunter.page] : []),
+    ];
     const failed = pages.some((page) => page.skipped === 'UNREACHABLE');
     await this.prisma.peopleSearch.updateMany({
       where: { userId, jobId },

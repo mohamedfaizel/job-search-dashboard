@@ -223,13 +223,18 @@
       "WEBSITE": "Company website",
       "IMPRESSUM": "Impressum",
       "TEAM_PAGE": "Team page",
-      "CAREER_PAGE": "Career page"
+      "CAREER_PAGE": "Career page",
+      "HUNTER": "Hunter.io (your key)"
     },
     "skipped": {
       "ROBOTS": "skipped: robots.txt asks apps not to read it",
       "UNREACHABLE": "did not answer",
       "NOT_FOUND": "page does not exist",
-      "NO_WEBSITE": "we don't know the company website yet"
+      "NO_WEBSITE": "we don't know the company website yet",
+      "KEY_INVALID": "Hunter does not accept your key (Settings › API keys)",
+      "NO_CREDITS": "your Hunter plan has no searches left",
+      "NOT_ALLOWED": "Hunter refused this company",
+      "DAILY_LIMIT": "daily limit of Hunter searches reached"
     },
     "noEmail": "No email published",
     "email": {
@@ -237,21 +242,26 @@
       "USER_ADDED": "You added it",
       "MX_FOUND": "The domain takes email. The mailbox itself is not checked.",
       "MX_MISSING": "The domain has no mail server",
-      "BOUNCED": "Came back (bounced)"
+      "BOUNCED": "Came back (bounced)",
+      "PROVIDER_VALID": "Hunter's checker says valid",
+      "PROVIDER_RISKY": "Hunter could not confirm it (catch-all or unknown)"
     },
     "emailShort": {
       "PUBLISHED": "on the page",
       "USER_ADDED": "added by you",
       "MX_FOUND": "domain takes mail",
       "MX_MISSING": "no mail server",
-      "BOUNCED": "bounced"
+      "BOUNCED": "bounced",
+      "PROVIDER_VALID": "Hunter: valid",
+      "PROVIDER_RISKY": "Hunter: not sure"
     },
     "source": {
       "JOB_AD": "Job ad",
       "IMPRESSUM": "Impressum",
       "TEAM_PAGE": "Team page",
       "CAREER_PAGE": "Career page",
-      "USER_ADDED": "Added by you"
+      "USER_ADDED": "Added by you",
+      "HUNTER": "Hunter.io"
     },
     "byAi": "AI helped",
     "readOn": "read {date}",

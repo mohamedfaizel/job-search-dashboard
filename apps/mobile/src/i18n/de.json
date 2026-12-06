@@ -223,13 +223,18 @@
       "WEBSITE": "Firmen-Website",
       "IMPRESSUM": "Impressum",
       "TEAM_PAGE": "Team-Seite",
-      "CAREER_PAGE": "Karriere-Seite"
+      "CAREER_PAGE": "Karriere-Seite",
+      "HUNTER": "Hunter.io (dein Schlüssel)"
     },
     "skipped": {
       "ROBOTS": "übersprungen: robots.txt bittet Apps, sie nicht zu lesen",
       "UNREACHABLE": "hat nicht geantwortet",
       "NOT_FOUND": "Seite gibt es nicht",
-      "NO_WEBSITE": "die Firmen-Website ist noch nicht bekannt"
+      "NO_WEBSITE": "die Firmen-Website ist noch nicht bekannt",
+      "KEY_INVALID": "Hunter nimmt deinen Schlüssel nicht an (Einstellungen › API-Schlüssel)",
+      "NO_CREDITS": "dein Hunter-Tarif hat keine Suchen mehr",
+      "NOT_ALLOWED": "Hunter hat diese Firma abgelehnt",
+      "DAILY_LIMIT": "Tageslimit für Hunter-Suchen erreicht"
     },
     "noEmail": "Keine E-Mail veröffentlicht",
     "email": {
@@ -237,21 +242,26 @@
       "USER_ADDED": "Von dir hinzugefügt",
       "MX_FOUND": "Die Domain empfängt E-Mails. Das Postfach selbst ist nicht geprüft.",
       "MX_MISSING": "Die Domain hat keinen Mailserver",
-      "BOUNCED": "Kam zurück (unzustellbar)"
+      "BOUNCED": "Kam zurück (unzustellbar)",
+      "PROVIDER_VALID": "Laut Hunter-Prüfung gültig",
+      "PROVIDER_RISKY": "Hunter konnte es nicht bestätigen (Catch-all oder unbekannt)"
     },
     "emailShort": {
       "PUBLISHED": "auf der Seite",
       "USER_ADDED": "von dir",
       "MX_FOUND": "Domain empfängt Mails",
       "MX_MISSING": "kein Mailserver",
-      "BOUNCED": "unzustellbar"
+      "BOUNCED": "unzustellbar",
+      "PROVIDER_VALID": "Hunter: gültig",
+      "PROVIDER_RISKY": "Hunter: unsicher"
     },
     "source": {
       "JOB_AD": "Anzeige",
       "IMPRESSUM": "Impressum",
       "TEAM_PAGE": "Team-Seite",
       "CAREER_PAGE": "Karriere-Seite",
-      "USER_ADDED": "Von dir"
+      "USER_ADDED": "Von dir",
+      "HUNTER": "Hunter.io"
     },
     "byAi": "KI half",
     "readOn": "gelesen am {date}",
