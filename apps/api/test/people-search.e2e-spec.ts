@@ -1,8 +1,10 @@
 import { createHash } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { PageError } from '../src/job-page/safe-fetch';
 import { JobRunnerService } from '../src/outbox/job-runner.service';
 import { OutboxService } from '../src/outbox/outbox.service';
 import { PEOPLE_SEARCH_JOB } from '../src/people/people-search.service';
+import { parseRobots } from '../src/people/robots';
 import { SiteReader } from '../src/people/site-reader.service';
 import type { TestApp } from './helpers';
 import { createTestApp, resetDatabase, seedTestUsers } from './helpers';
@@ -55,8 +57,13 @@ describe('People Intelligence › people from the job ad', () => {
 
   beforeAll(async () => {
     t = await createTestApp();
-    // No real mail-server lookups in tests (company pages have their own test file).
-    vi.spyOn(t.app.get(SiteReader), 'mx').mockResolvedValue(null);
+    // No real web in tests (company and job pages have their own test file): every page is
+    // "not found", robots.txt allows all, and there are no mail-server lookups.
+    const reader = t.app.get(SiteReader);
+    vi.spyOn(reader, 'mx').mockResolvedValue(null);
+    vi.spyOn(reader, 'robots').mockResolvedValue(parseRobots(''));
+    vi.spyOn(reader, 'page').mockRejectedValue(new PageError('PAGE_UNREACHABLE', 404));
+    vi.spyOn(reader, 'pause').mockResolvedValue();
   });
   afterAll(async () => {
     await t.app.close();

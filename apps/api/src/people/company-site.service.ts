@@ -11,7 +11,8 @@ import {
   siteOrigin,
 } from './company-pages';
 import { ContactStore } from './contact-store.service';
-import { adLines } from './job-ad-contacts';
+import { adLines, contactsFromAd } from './job-ad-contacts';
+import { neverRead, pageBodyText, pageLinks, postingData } from './job-page';
 import { quoteFound } from './quote';
 import type { RobotsRules } from './robots';
 import { robotsAllow } from './robots';
@@ -76,6 +77,16 @@ export class RobotsRedirectError extends Error {
   constructor(readonly url: string) {
     super('robots.txt does not allow this redirect');
   }
+}
+
+/** What reading the full job page gave: where we looked, who was saved, and leads to the website. */
+export interface JobPageResult {
+  page: SearchedPage;
+  contactIds: number[];
+  /** The employer's website as the page's JobPosting data states it, or null. */
+  website: string | null;
+  /** The page's own address and its links, to look for the company's website among them. */
+  links: string[];
 }
 
 /** "www.acme.de" and "acme.de" are one site. */
@@ -283,6 +294,65 @@ export class CompanySiteService {
     }
     await this.cache.savePage(host, url, page);
     return page;
+  }
+
+  /**
+   * The full job page (the employer's or its job system's page): one page, robots.txt obeyed,
+   * through the shared 7-day cache. People named in its contact box are saved as named in the job
+   * ad, with this page as the proof. Never a job board or social site (see job-page.ts).
+   */
+  async readJobPage(run: Omit<SiteRun, 'website'>, url: string): Promise<JobPageResult> {
+    const none = (skipped: string): JobPageResult => ({
+      page: { source: 'JOB_PAGE', url, found: 0, skipped },
+      contactIds: [],
+      website: null,
+      links: [],
+    });
+    let parsed: URL;
+    try {
+      parsed = new URL(url);
+    } catch {
+      return none('UNREACHABLE');
+    }
+    const host = siteHost(parsed.hostname);
+    const robots = await this.robotsOf(host, parsed.origin);
+    if (!robots) return none('UNREACHABLE');
+    if (!robotsAllow(robots, parsed.pathname)) return none('ROBOTS');
+    let read: CachedPage | 'UNREACHABLE';
+    try {
+      read = await this.fetchCached(host, url, async (next) => {
+        if (neverRead(next.toString())) throw new RobotsRedirectError(next.toString());
+        await this.redirectGuard(host, robots)(next);
+      });
+    } catch (error) {
+      if (!(error instanceof RobotsRedirectError)) throw error;
+      return none('ROBOTS');
+    }
+    if (read === 'UNREACHABLE') return none('UNREACHABLE');
+    if (read.outcome === 'NOT_FOUND') return none('NOT_FOUND');
+    const { html, finalUrl } = read;
+    const posting = postingData(html);
+    // The JobPosting text first (the ad itself), then the page without menus and footer.
+    const text = [posting.text, pageBodyText(html)].filter(Boolean).join('\n');
+    const source = adLines(text).join('\n');
+    const contactIds: number[] = [];
+    for (const person of contactsFromAd(text, run.companyName)) {
+      const id = await this.store.save(run.userId, run.jobId, run.companyId, {
+        ...person,
+        roleKind: 'JOB_AD',
+        source: 'JOB_AD',
+        url: finalUrl,
+        quoteMatched: quoteFound(person.quote, source),
+        emailState: 'PUBLISHED',
+      });
+      if (id !== null) contactIds.push(id);
+    }
+    return {
+      page: { source: 'JOB_PAGE', url: finalUrl, found: contactIds.length },
+      contactIds,
+      website: posting.website,
+      links: [finalUrl, ...pageLinks(html, finalUrl)],
+    };
   }
 
   private async readPage(

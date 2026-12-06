@@ -1599,6 +1599,7 @@ describe('JobsDashboard', () => {
               jobId: 'job-1',
               website: null,
               websiteIsYours: false,
+              websiteFound: false,
               search: null,
               contacts: [],
             },

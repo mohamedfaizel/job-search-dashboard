@@ -5,12 +5,14 @@ import {
   useJobPeople,
   useKeepContactsSeparate,
   useOutreachEnabled,
+  useRejectFoundWebsite,
   useSetCompanyWebsite,
 } from '@jobsearch/data';
 import { useTranslations } from 'next-intl';
 import type { ReactNode, SubmitEvent } from 'react';
 import { useState } from 'react';
 import { Hint } from '../../../components/Hint';
+import { TipButton } from '../../../components/TipButton';
 import { useErrorText } from '../../../i18n/useErrorText';
 import { AddContactForm } from './AddContactForm';
 import { ContactCard } from './ContactCard';
@@ -76,6 +78,7 @@ function WebsiteRow({ people }: { people: JobPeople }) {
   const t = useTranslations('Jobs.people.website');
   const errorText = useErrorText();
   const save = useSetCompanyWebsite(people.jobId);
+  const reject = useRejectFoundWebsite(people.jobId);
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState(people.website ?? '');
   const submit = (e: SubmitEvent<HTMLFormElement>) => {
@@ -127,6 +130,31 @@ function WebsiteRow({ people }: { people: JobPeople }) {
       <span>{t('label')}</span>
       <span className="font-medium text-slate-900">{people.website ?? t('none')}</span>
       {people.websiteIsYours && <span className="text-slate-500">({t('typedByYou')})</span>}
+      {people.websiteFound && people.website && (
+        <>
+          <span className="rounded bg-amber-100 px-1.5 py-0.5 text-amber-900">{t('found')}</span>
+          <TipButton
+            tip={t('rightTip')}
+            tone="yes"
+            disabled={save.isPending || reject.isPending}
+            onClick={() => {
+              save.mutate(people.website ?? '');
+            }}
+          >
+            ✓
+          </TipButton>
+          <TipButton
+            tip={t('wrongTip')}
+            tone="no"
+            disabled={save.isPending || reject.isPending}
+            onClick={() => {
+              reject.mutate(null);
+            }}
+          >
+            ✕
+          </TipButton>
+        </>
+      )}
       <Hint tip={t('editTip')}>
         <button
           type="button"
@@ -139,6 +167,11 @@ function WebsiteRow({ people }: { people: JobPeople }) {
           {people.website ? t('change') : t('add')}
         </button>
       </Hint>
+      {(save.error ?? reject.error) && (
+        <span role="alert" className="w-full text-red-700">
+          {errorText(save.error ?? reject.error)}
+        </span>
+      )}
     </div>
   );
 }

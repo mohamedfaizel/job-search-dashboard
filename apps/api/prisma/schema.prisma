@@ -1415,7 +1415,10 @@ model CompanyWebsite {
   company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
   companyId Int
   /// The site's origin, e.g. "https://acme.example". Only https or http, checked when saved.
+  /// Empty when you said the website found for you was wrong: then none is looked for again.
   url       String
+  /// True when the search found it (from the job page) and you have not confirmed it yet.
+  found     Boolean  @default(false)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
