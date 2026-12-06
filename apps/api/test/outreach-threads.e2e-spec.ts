@@ -1,4 +1,5 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ApiKeysService } from '../src/api-keys/api-keys.service';
 import type { TestApp } from './helpers';
 import { createTestApp, resetDatabase, seedTestUsers } from './helpers';
 
@@ -28,6 +29,8 @@ const PEOPLE = `query ($jobId: ID!) { jobPeople(jobId: $jobId) { contacts {
   id roleKind roleKindByUser roleRelevance reasons { code } threads { id purpose status } } } }`;
 const SET_ROLE = `mutation ($input: SetContactRoleInput!) { setContactRole(input: $input) {
   roleKindByUser roleDetail reasons { code } } }`;
+const IMPROVE = `mutation ($input: ImproveOutreachInput!) { improveOutreachRevision(input: $input) {
+  removed aiLeftToday revision { revision origin subject body sourceLine } } }`;
 const SETTINGS = `mutation ($input: UpdateAppSettingsInput!) { updateAppSettings(input: $input) {
   peopleRollout outreachRollout } }`;
 
@@ -61,6 +64,9 @@ describe('Outreach › saved messages, versions and status (Phase 2.2 and 2.3)',
   });
   afterAll(async () => {
     await t.app.close();
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
   beforeEach(async () => {
     await resetDatabase(t.prisma);
@@ -394,5 +400,87 @@ describe('Outreach › saved messages, versions and status (Phase 2.2 and 2.3)',
     ]);
     expect(left.every((r) => r.contactId === contactId)).toBe(true);
     expect(left.map((r) => r.id)).not.toContain(older.id);
+  });
+
+  /** A fake Claude that answers with this text, and keeps every prompt it was sent. */
+  const fakeAi = (answer: string) => {
+    vi.spyOn(t.app.get(ApiKeysService), 'aiKey').mockResolvedValue({ key: 'sk-test', model: null });
+    const realFetch = globalThis.fetch;
+    const prompts: string[] = [];
+    vi.spyOn(globalThis, 'fetch').mockImplementation((url, init) => {
+      const address = url instanceof Request ? url.url : url.toString();
+      if (!address.includes('api.anthropic.com')) return realFetch(url, init);
+      prompts.push(typeof init?.body === 'string' ? init.body : '');
+      return Promise.resolve(Response.json({ content: [{ type: 'text', text: answer }] }));
+    });
+    return prompts;
+  };
+
+  it('writes each kind from its own template, and a short LinkedIn note', async () => {
+    const recruiter = await start({ purpose: 'RECRUITER_INTRO' });
+    expect(recruiter.thread.steps[0]?.latest.body).toContain('hiring process');
+    const note = await start({ purpose: 'LINKEDIN_CONNECT', channel: 'LINKEDIN' });
+    const latest = note.thread.steps[0]!.latest as unknown as {
+      body: string;
+      sourceLine: string;
+      subject: string;
+    };
+    expect(latest.subject).toBe('');
+    expect(latest.body.length + latest.sourceLine.length + 1).toBeLessThanOrEqual(200);
+    const long = await t.gql(SAVE, {
+      input: { threadId: note.thread.id, step: 0, body: 'x'.repeat(200) },
+    });
+    expect(codeOf(long)).toBe('OUTREACH_TOO_LONG');
+  });
+
+  it('improves a saved step with your AI key: the name never goes out, unsupported sentences go', async () => {
+    const { thread } = await start();
+    const prompts = fakeAi(
+      JSON.stringify({
+        subject: 'Frontend role at Acme',
+        greeting: 'Hello {{NAME}},',
+        sentences: [
+          { text: 'I saw the Senior Frontend Engineer role at Acme Mobility GmbH.', uses: [] },
+          { text: 'I have 12 years of experience with React.', uses: ['F1'] },
+          { text: 'As we discussed, I am a great fit.', uses: [] },
+          { text: 'Would you have 15 minutes for a short call?', uses: [] },
+        ],
+        closing: 'Best regards,',
+      }),
+    );
+    const res = await t.gql<{
+      improveOutreachRevision: {
+        removed: string[];
+        aiLeftToday: number;
+        revision: { revision: number; origin: string; body: string; sourceLine: string };
+      };
+    }>(IMPROVE, { input: { threadId: thread.id, step: 0, tone: 'SHORTER' } });
+    expect(res.errors).toBeUndefined();
+    const got = res.data!.improveOutreachRevision;
+    expect(prompts[0]).not.toContain('Jana Weber');
+    expect(prompts[0]).not.toContain('Weber');
+    expect(prompts[0]).toContain('{{NAME}}');
+    expect(prompts[0]).toContain('noticeably shorter');
+    expect(got.revision).toMatchObject({ revision: 2, origin: 'AI' });
+    expect(got.revision.body).toContain('Hello Jana Weber,');
+    expect(got.revision.body).toContain('15 minutes');
+    expect(got.revision.sourceLine).toContain('acme.example/team');
+    expect(got.removed).toEqual([
+      'I have 12 years of experience with React.',
+      'As we discussed, I am a great fit.',
+    ]);
+    expect(got.aiLeftToday).toBe(19);
+    const row = await t.prisma.outreachMessage.findFirstOrThrow({ where: { revision: 2 } });
+    expect(row).toMatchObject({ origin: 'AI', aiProvider: 'ANTHROPIC' });
+    expect(row.removed).toEqual(got.removed);
+  });
+
+  it('keeps your draft when the AI answer is not JSON, and does not retry', async () => {
+    const { thread } = await start();
+    const prompts = fakeAi('Subject: Hi\n\nHello there');
+    const res = await t.gql(IMPROVE, { input: { threadId: thread.id, step: 0 } });
+    expect(codeOf(res)).toBe('AI_ANSWER_INVALID');
+    expect(prompts).toHaveLength(1);
+    expect(await t.prisma.outreachMessage.count()).toBe(1);
   });
 });

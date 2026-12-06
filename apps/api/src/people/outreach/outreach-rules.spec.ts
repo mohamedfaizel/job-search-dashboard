@@ -153,13 +153,18 @@ describe('text', () => {
     expect(cleanText('  Hello\r\nAnna\u0007 \t ')).toBe('Hello\nAnna');
   });
 
-  it('limits a LinkedIn note to 200 characters and other messages to 5,000', () => {
-    expect(tooLong('LINKEDIN_CONNECT', { subject: '', body: 'x'.repeat(201) })).toEqual({
-      field: 'body',
-      max: 200,
-    });
-    expect(tooLong('HIRING_MANAGER_INTRO', { subject: '', body: 'x'.repeat(5000) })).toBeNull();
-    expect(tooLong('HIRING_MANAGER_INTRO', { subject: 's'.repeat(201), body: 'x' })).toEqual({
+  it('limits a LinkedIn note to 200 characters with its source line, others to 5,000', () => {
+    const line = '(Found on the team page of Acme, 2026-12-01.)';
+    const room = 200 - line.length - 1;
+    expect(
+      tooLong('LINKEDIN_CONNECT', { subject: '', body: 'x'.repeat(room), sourceLine: line }),
+    ).toBeNull();
+    expect(
+      tooLong('LINKEDIN_CONNECT', { subject: '', body: 'x'.repeat(room + 1), sourceLine: line }),
+    ).toEqual({ field: 'body', max: room });
+    const plain = { subject: '', body: 'x'.repeat(5000), sourceLine: 'long line' };
+    expect(tooLong('HIRING_MANAGER_INTRO', plain)).toBeNull();
+    expect(tooLong('HIRING_MANAGER_INTRO', { ...plain, subject: 's'.repeat(201) })).toEqual({
       field: 'subject',
       max: 200,
     });

@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { apiError } from '../../common/api-error';
 import type {
+  AiProvider,
   OutreachEventType,
   OutreachMessage,
   OutreachOrigin,
@@ -37,7 +38,10 @@ import {
   validEventDate,
   validFollowUpDate,
 } from './outreach-rules';
+import type { TemplateInput } from './outreach-templates';
 import type {
+  ImproveOutreachInput,
+  ImprovedRevisionModel,
   OutreachFollowUpModel,
   OutreachMessageModel,
   OutreachThreadModel,
@@ -143,7 +147,17 @@ export class OutreachThreadService {
       );
     }
     const language = draftLanguage(input.language, link.job.language);
-    const draft = await this.drafts.templateFor(userId, { ...where, language }, 0);
+    const draft = await this.drafts.templateFor(
+      userId,
+      { ...where, language },
+      {
+        purpose: input.purpose,
+        channel: input.channel,
+        step: 0,
+        relationNote,
+        firstSubject: '',
+      },
+    );
     const now = new Date();
     try {
       const created = await this.prisma.$transaction(async (tx) => {
@@ -182,13 +196,13 @@ export class OutreachThreadService {
     await this.takeWrite(userId);
     return this.locked(userId, input.threadId, async (tx, thread) => {
       assertStepOpen(thread, input.step);
-      const long = tooLong(thread.purpose, { subject, body });
+      const sourceLine = (latestOf(thread, input.step) ?? latestOf(thread, 0))?.sourceLine ?? '';
+      const long = tooLong(thread.purpose, { subject, body, sourceLine });
       if (long) {
         throw apiError(BadRequestException, 'OUTREACH_TOO_LONG', 'This message is too long', {
           ...long,
         });
       }
-      const sourceLine = (latestOf(thread, input.step) ?? latestOf(thread, 0))?.sourceLine ?? '';
       const saved = await this.addRevision(
         tx,
         thread,
@@ -213,6 +227,48 @@ export class OutreachThreadService {
       const saved = await this.addRevision(tx, current, step, draft, 'TEMPLATE');
       await this.afterEdit(tx, current, step);
       return toMessage(saved);
+    });
+  }
+
+  /**
+   * "Improve with my AI key" on a saved step, optionally with a tone (Shorter, Warmer, More
+   * formal). The result is saved as a new "AI" version with the sentences the checks removed;
+   * a failed call leaves your versions as they were.
+   */
+  async improve(userId: number, input: ImproveOutreachInput): Promise<ImprovedRevisionModel> {
+    await this.people.assertOutreachEnabled(userId);
+    const thread = await this.load(userId, input.threadId);
+    assertStepOpen(thread, input.step);
+    const current = latestOf(thread, input.step);
+    if (!current) throw notFound();
+    // Follow-ups may build on your own sent text in this thread: at most the last 2.
+    const earlier = thread.messages
+      .filter((m) => m.sentAt && m.step < input.step)
+      .sort((a, b) => b.step - a.step)
+      .slice(0, 2)
+      .map((m) => m.body);
+    await this.takeWrite(userId);
+    const improved = await this.drafts.improveSaved(userId, draftInput(thread), {
+      template: templateInput(thread, input.step),
+      tone: input.tone ?? null,
+      current,
+      earlier,
+      relationAllowed:
+        (thread.purpose === 'REFERRAL_REQUEST' && !!thread.relationNote) ||
+        thread.status === 'REPLIED',
+    });
+    return this.locked(userId, input.threadId, async (tx, now) => {
+      assertStepOpen(now, input.step);
+      const saved = await this.addRevision(tx, now, input.step, improved, 'AI', {
+        removed: improved.removed,
+        aiProvider: improved.provider,
+      });
+      await this.afterEdit(tx, now, input.step);
+      return {
+        revision: toMessage(saved),
+        removed: improved.removed,
+        aiLeftToday: improved.aiLeftToday,
+      };
     });
   }
 
@@ -520,13 +576,7 @@ export class OutreachThreadService {
   }
 
   private async template(userId: number, thread: FullThread, step: number): Promise<Draft> {
-    const first = latestOf(thread, 0);
-    return this.drafts.templateFor(
-      userId,
-      { contactId: thread.contactId, jobId: thread.jobId, language: thread.language },
-      step,
-      first?.subject ?? '',
-    );
+    return this.drafts.templateFor(userId, draftInput(thread), templateInput(thread, step));
   }
 
   /**
@@ -539,6 +589,7 @@ export class OutreachThreadService {
     step: number,
     text: Draft,
     origin: OutreachOrigin,
+    ai: { removed: string[]; aiProvider: AiProvider } | null = null,
   ): Promise<OutreachMessage> {
     const top = await tx.outreachMessage.aggregate({
       where: { threadId: thread.id, step },
@@ -554,6 +605,7 @@ export class OutreachThreadService {
         body: text.body,
         sourceLine: text.sourceLine,
         origin,
+        ...(ai ? { removed: ai.removed, aiProvider: ai.aiProvider } : {}),
       },
     });
     const old = await tx.outreachMessage.findMany({
@@ -600,6 +652,20 @@ export class OutreachThreadService {
       },
     });
   }
+}
+
+function draftInput(thread: OutreachThread) {
+  return { contactId: thread.contactId, jobId: thread.jobId, language: thread.language };
+}
+
+function templateInput(thread: FullThread, step: number): TemplateInput {
+  return {
+    purpose: thread.purpose,
+    channel: thread.channel,
+    step,
+    relationNote: thread.relationNote,
+    firstSubject: latestOf(thread, 0)?.subject ?? '',
+  };
 }
 
 /** Writing to someone is activity: the person's 90 days start again (M1). */

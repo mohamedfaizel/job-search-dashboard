@@ -2907,7 +2907,8 @@
     "OUTREACH_DATE_INVALID": "Wähle ein Datum, das nicht in der Zukunft liegt.",
     "FOLLOW_UP_DATE_INVALID": "Wähle ein Erinnerungsdatum 1 bis 60 Tage ab heute.",
     "FOLLOW_UP_LIMIT": "Du hast schon {max} Mal nachgefasst. Das reicht für diese Person.",
-    "OUTREACH_LIMIT": "Du hast die Grenze von {limit} erreicht. Bitte versuche es später erneut."
+    "OUTREACH_LIMIT": "Du hast die Grenze von {limit} erreicht. Bitte versuche es später erneut.",
+    "AI_ANSWER_INVALID": "Die Antwort der KI hatte nicht die richtige Form. Dein Entwurf bleibt; versuche es erneut."
   },
   "Notifications": {
     "bell": "Benachrichtigungen",

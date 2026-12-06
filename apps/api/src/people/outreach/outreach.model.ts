@@ -32,6 +32,14 @@ registerEnumType(OutreachOrigin, {
 });
 registerEnumType(OutreachEventType, { name: 'OutreachEventType' });
 
+/** The tone buttons for "Improve with my AI key". No free text, so nothing can be smuggled in. */
+export enum OutreachTone {
+  SHORTER = 'SHORTER',
+  WARMER = 'WARMER',
+  FORMAL = 'FORMAL',
+}
+registerEnumType(OutreachTone, { name: 'OutreachTone' });
+
 /** What the page may offer on a thread now; the server checks each again. */
 export enum OutreachAction {
   EDIT = 'EDIT',
@@ -310,4 +318,34 @@ export class SetContactRoleInput {
   @IsOptional()
   @IsIn(Object.values(ContactRoleKind).filter((k) => k !== 'LEGAL'))
   roleKind?: ContactRoleKind | null;
+}
+
+@InputType()
+export class ImproveOutreachInput {
+  @Field(() => Int)
+  @IsInt()
+  threadId!: number;
+
+  @Field(() => Int)
+  @IsInt()
+  @Min(0)
+  @Max(MAX_FOLLOW_UPS)
+  step!: number;
+
+  @Field(() => OutreachTone, { nullable: true })
+  @IsOptional()
+  @IsIn(Object.values(OutreachTone))
+  tone?: OutreachTone | null;
+}
+
+@ObjectType('ImprovedRevision')
+export class ImprovedRevisionModel {
+  @Field(() => OutreachMessageModel, { description: 'The new "AI" version, already saved' })
+  revision!: OutreachMessageModel;
+
+  @Field(() => [String], { description: 'Sentences the checks removed; shown to you' })
+  removed!: string[];
+
+  @Field(() => Int, { description: '"Improve with my AI key" uses left today after this one' })
+  aiLeftToday!: number;
 }

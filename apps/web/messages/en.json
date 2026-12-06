@@ -2907,7 +2907,8 @@
     "OUTREACH_DATE_INVALID": "Pick a date that is not in the future.",
     "FOLLOW_UP_DATE_INVALID": "Pick a reminder date 1 to 60 days from today.",
     "FOLLOW_UP_LIMIT": "You already sent {max} follow-ups. That is enough for this person.",
-    "OUTREACH_LIMIT": "You reached the limit of {limit}. Please try again later."
+    "OUTREACH_LIMIT": "You reached the limit of {limit}. Please try again later.",
+    "AI_ANSWER_INVALID": "The AI answer was not in the right shape. Your draft is kept; try again."
   },
   "Notifications": {
     "bell": "Notifications",

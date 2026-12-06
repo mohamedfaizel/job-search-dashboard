@@ -215,11 +215,13 @@ export function cleanText(text: string): string {
 /** Why a text is too long for this kind, or null when it fits. */
 export function tooLong(
   purpose: OutreachPurpose,
-  text: { subject: string; body: string },
+  text: { subject: string; body: string; sourceLine: string },
 ): { field: 'subject' | 'body'; max: number } | null {
   if (text.subject.length > MAX_SUBJECT) return { field: 'subject', max: MAX_SUBJECT };
-  // A LinkedIn connection note has 200 characters. The short source line that goes with it
-  // comes with the message templates; until then only the note itself is counted.
-  const max = purpose === 'LINKEDIN_CONNECT' ? MAX_LINKEDIN_NOTE : MAX_BODY;
-  return text.body.length > max ? { field: 'body', max } : null;
+  if (purpose === 'LINKEDIN_CONNECT') {
+    // A LinkedIn note has 200 characters (D10), and its short source line goes with it.
+    const max = MAX_LINKEDIN_NOTE - (text.sourceLine ? text.sourceLine.length + 1 : 0);
+    return text.body.length > max ? { field: 'body', max } : null;
+  }
+  return text.body.length > MAX_BODY ? { field: 'body', max: MAX_BODY } : null;
 }

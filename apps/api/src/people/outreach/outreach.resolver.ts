@@ -3,6 +3,8 @@ import type { SessionUser } from '../../auth/auth.decorators';
 import { CurrentUser } from '../../auth/auth.decorators';
 import { OutreachThreadService } from './outreach-thread.service';
 import {
+  ImproveOutreachInput,
+  ImprovedRevisionModel,
   OutreachFollowUpModel,
   OutreachMessageModel,
   OutreachThreadModel,
@@ -73,6 +75,16 @@ export class OutreachResolver {
     @Args('step', { type: () => Int }) step: number,
   ): Promise<OutreachMessageModel> {
     return this.threads.regenerate(user.id, threadId, step);
+  }
+
+  @Mutation(() => ImprovedRevisionModel, {
+    description: 'Improves a saved step with your own AI key; unsupported sentences are dropped',
+  })
+  improveOutreachRevision(
+    @CurrentUser() user: SessionUser,
+    @Args('input') input: ImproveOutreachInput,
+  ): Promise<ImprovedRevisionModel> {
+    return this.threads.improve(user.id, input);
   }
 
   @Mutation(() => OutreachMessageModel, { description: 'The draft of the next follow-up' })

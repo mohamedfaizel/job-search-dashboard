@@ -142,6 +142,7 @@ export const API_ERROR_CODES = [
   'FOLLOW_UP_DATE_INVALID',
   'FOLLOW_UP_LIMIT',
   'OUTREACH_LIMIT',
+  'AI_ANSWER_INVALID',
 ] as const;
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];
