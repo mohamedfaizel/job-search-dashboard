@@ -5,6 +5,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import type { TestApp } from './helpers';
 import {
   createTestApp,
+  listAllJobsFor,
   resetDatabase,
   seedTestUsers,
   rmConfigHandlers,
@@ -83,6 +84,8 @@ describe('tailoring your resume to a job', () => {
       input: { title: 'Frontend Engineer', companyName: 'Acme', description: 'React.' },
     });
     jobId = res.data!.createJob.id;
+    // The admin made the job; it is on the user's own list too (tailoring checks that).
+    await listAllJobsFor(t.prisma, 2);
     await t.prisma.matcherResume.create({
       data: {
         userId: 2,

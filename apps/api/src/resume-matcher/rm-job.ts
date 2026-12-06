@@ -1,6 +1,7 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { apiError } from '../common/api-error';
 import { MatcherResumeStatus } from '../generated/prisma/enums';
+import { listedFor } from '../jobs/listed-for';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { ResumeMatcherClient } from './resume-matcher.client';
 import { ResumeMatcherHttpError } from './resume-matcher.client';
@@ -23,8 +24,9 @@ export async function loadRmJobInput(
   jobId: string,
 ): Promise<RmJobInput> {
   const [job, resume] = await Promise.all([
-    prisma.job.findUnique({
-      where: { id: jobId },
+    // Only a job on this user's own list: the API checks it, and so does the worker.
+    prisma.job.findFirst({
+      where: { id: jobId, ...listedFor(userId) },
       select: { title: true, description: true, company: { select: { name: true } } },
     }),
     prisma.matcherResume.findUnique({ where: { userId } }),

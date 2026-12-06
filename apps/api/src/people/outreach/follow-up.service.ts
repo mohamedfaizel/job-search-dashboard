@@ -3,6 +3,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
 import type { BackgroundJob, Prisma } from '../../generated/prisma/client';
 import { NotificationsService } from '../../notifications/notifications.service';
+import { ownerOf } from '../../outbox/job-owner';
 import { JobRunnerService } from '../../outbox/job-runner.service';
 import { OutboxService } from '../../outbox/outbox.service';
 import type { EnqueueInput, JobResult } from '../../outbox/outbox.types';
@@ -83,11 +84,18 @@ export class FollowUpService implements OnModuleInit {
     const payload = job.payload as { threadId?: unknown; followUpAt?: unknown };
     if (typeof payload.threadId !== 'number' || typeof payload.followUpAt !== 'string') return;
     const threadId = payload.threadId;
+    // Only this job's owner's thread: the id in the payload alone is not trusted.
+    const userId = ownerOf(job);
     const date = new Date(payload.followUpAt);
     const key = `outreach-due:${threadId}:${date.getTime()}`;
     await this.prisma.$transaction(async (tx) => {
       const { count } = await tx.outreachThread.updateMany({
-        where: { id: threadId, followUpAt: date, status: { in: ['SENT', 'FOLLOW_UP_SENT'] } },
+        where: {
+          id: threadId,
+          userId,
+          followUpAt: date,
+          status: { in: ['SENT', 'FOLLOW_UP_SENT'] },
+        },
         data: { status: 'FOLLOW_UP_DUE' },
       });
       if (count === 0) return;
@@ -112,7 +120,7 @@ export class FollowUpService implements OnModuleInit {
     // The note goes out whenever this date made the thread due, also on a run after a crash
     // between the two steps; its dedupe key keeps it to one.
     const due = await this.prisma.outreachThread.findFirst({
-      where: { id: threadId, followUpAt: date, status: 'FOLLOW_UP_DUE' },
+      where: { id: threadId, userId, followUpAt: date, status: 'FOLLOW_UP_DUE' },
       select: { userId: true },
     });
     if (due) await this.note(due.userId, 'OUTREACH_FOLLOW_UP', threadId, key);

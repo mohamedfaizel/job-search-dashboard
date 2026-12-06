@@ -3,6 +3,7 @@ import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { apiError } from '../common/api-error';
 import type { BackgroundJob, TailoredResume } from '../generated/prisma/client';
 import { JobMatchStatus } from '../generated/prisma/enums';
+import { ownerOf } from '../outbox/job-owner';
 import { JobRunnerService } from '../outbox/job-runner.service';
 import { OutboxService } from '../outbox/outbox.service';
 import type { JobResult } from '../outbox/outbox.types';
@@ -147,7 +148,7 @@ export class TailorService implements OnModuleInit, OnApplicationBootstrap {
    * tailors again and replaces the first copy.
    */
   private async run(job: BackgroundJob): Promise<JobResult | undefined> {
-    const userId = job.userId ?? 0;
+    const userId = ownerOf(job);
     const { jobId, rmJobId, oldRmResumeId } = rmPayload(job);
     const ref = { rmJobId: rmJobId ?? null };
     try {
