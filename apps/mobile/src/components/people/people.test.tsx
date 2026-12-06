@@ -49,6 +49,12 @@ function contact(over: Partial<JobContact> & Pick<JobContact, 'id' | 'name'>): J
     sameNameIds: [],
     keptUntil: '2027-03-01T10:00:00.000Z',
     sentAt: null,
+    roleKindByUser: null,
+    roleDetail: 'HEAD_OF_TEAM',
+    teamMatch: 'UNKNOWN',
+    reasons: [],
+    recommended: false,
+    threads: [],
     ...over,
   };
 }

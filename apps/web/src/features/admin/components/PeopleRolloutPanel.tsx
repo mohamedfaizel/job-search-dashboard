@@ -13,9 +13,68 @@ import { useErrorText } from '../../../i18n/useErrorText';
 
 const STEPS: PeopleRollout[] = ['OFF', 'ADMINS', 'ALLOWLIST', 'EVERYONE'];
 
+/** One of the four steps (off, admins, admins and ticked accounts, everyone), as radio cards. */
+function RolloutChoice({
+  name,
+  heading,
+  intro,
+  value,
+  busy,
+  saved,
+  onChange,
+}: {
+  name: string;
+  heading: string;
+  intro: string;
+  value: PeopleRollout;
+  busy: boolean;
+  saved: boolean;
+  onChange: (id: PeopleRollout) => void;
+}) {
+  const t = useTranslations('Admin.people');
+  return (
+    <section className="space-y-3 rounded-lg border border-slate-200 bg-white p-4 sm:p-5">
+      <fieldset className="space-y-3">
+        <legend className="text-base font-semibold text-slate-900">{heading}</legend>
+        <p className="text-sm text-slate-600">{intro}</p>
+        <div className="grid gap-3 md:grid-cols-2">
+          {STEPS.map((id) => (
+            <label
+              key={id}
+              htmlFor={`${name}-${id}`}
+              className={`grid grid-cols-[auto_1fr] gap-x-2.5 rounded-lg border p-3 text-sm ${
+                value === id ? 'border-amber-400 bg-amber-50' : 'border-slate-200'
+              }`}
+            >
+              <input
+                id={`${name}-${id}`}
+                type="radio"
+                name={name}
+                checked={value === id}
+                disabled={busy}
+                onChange={() => {
+                  onChange(id);
+                }}
+                className="row-span-2 mt-0.5"
+              />
+              <b className="font-semibold text-slate-900">{t(`step.${id}`)}</b>
+              <span className="text-xs text-slate-600">{t(`stepHint.${id}`)}</span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <p aria-live="polite" className="text-xs text-slate-600">
+        {saved ? t('saved') : t('saves')}
+      </p>
+    </section>
+  );
+}
+
 /**
- * Admin › People: who can use People Intelligence. It starts with admins only; then admins and
+ * Admin › People: who can use People Intelligence, and separately who can save messages and get
+ * follow-up reminders (Outreach, D1). It starts with admins only; then admins and
  * the accounts ticked here; then everyone, after the owner approves. Each change works at once.
+ * Outreach also needs People: someone without People never sees it.
  */
 export function PeopleRolloutPanel({ meId }: { meId: number }) {
   const t = useTranslations('Admin.people');
@@ -39,40 +98,28 @@ export function PeopleRolloutPanel({ meId }: { meId: number }) {
 
   return (
     <div className="space-y-4">
-      <section className="space-y-3 rounded-lg border border-slate-200 bg-white p-4 sm:p-5">
-        <fieldset className="space-y-3">
-          <legend className="text-base font-semibold text-slate-900">{t('heading')}</legend>
-          <p className="text-sm text-slate-600">{t('intro')}</p>
-          <div className="grid gap-3 md:grid-cols-2">
-            {STEPS.map((id) => (
-              <label
-                key={id}
-                htmlFor={`people-rollout-${id}`}
-                className={`grid grid-cols-[auto_1fr] gap-x-2.5 rounded-lg border p-3 text-sm ${
-                  rollout === id ? 'border-amber-400 bg-amber-50' : 'border-slate-200'
-                }`}
-              >
-                <input
-                  id={`people-rollout-${id}`}
-                  type="radio"
-                  name="people-rollout"
-                  checked={rollout === id}
-                  disabled={update.isPending}
-                  onChange={() => {
-                    update.mutate({ peopleRollout: id });
-                  }}
-                  className="row-span-2 mt-0.5"
-                />
-                <b className="font-semibold text-slate-900">{t(`step.${id}`)}</b>
-                <span className="text-xs text-slate-600">{t(`stepHint.${id}`)}</span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
-        <p aria-live="polite" className="text-xs text-slate-600">
-          {update.isSuccess ? t('saved') : t('saves')}
-        </p>
-      </section>
+      <RolloutChoice
+        name="people-rollout"
+        heading={t('heading')}
+        intro={t('intro')}
+        value={rollout}
+        busy={update.isPending}
+        saved={update.isSuccess && update.variables.peopleRollout !== undefined}
+        onChange={(id) => {
+          update.mutate({ peopleRollout: id });
+        }}
+      />
+      <RolloutChoice
+        name="outreach-rollout"
+        heading={t('outreachHeading')}
+        intro={t('outreachIntro')}
+        value={settings.data.outreachRollout}
+        busy={update.isPending}
+        saved={update.isSuccess && update.variables.outreachRollout !== undefined}
+        onChange={(id) => {
+          update.mutate({ outreachRollout: id });
+        }}
+      />
 
       <section
         aria-labelledby="people-allowlist-heading"

@@ -1699,6 +1699,7 @@ const APP_SETTINGS_FIELDS = `
   poolKeyLimit
   poolWaitHours
   peopleRollout
+  outreachRollout
   schedulerOffInEnv
   stillOpenOffInEnv
 `;

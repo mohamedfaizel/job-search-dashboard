@@ -1520,6 +1520,24 @@ describe('JobsDashboard', () => {
     }
   });
 
+  it('opens the job of an outreach note (/jobs?thread=…) on the People tab', async () => {
+    server.use(
+      api.query('OutreachThread', ({ variables }) =>
+        HttpResponse.json({
+          data: { outreachThread: { id: variables['id'], jobId: OFF_PAGE_JOB_ID } },
+        }),
+      ),
+    );
+    location.search = new URLSearchParams({ thread: '9' });
+    try {
+      renderDashboard();
+      expect(await screen.findByRole('dialog', { name: 'Platform Engineer' })).toBeInTheDocument();
+      expect(router.replace).toHaveBeenCalledWith('/jobs', { scroll: false });
+    } finally {
+      location.search = new URLSearchParams();
+    }
+  });
+
   it('numbers the Apply queue, moves jobs, and marks queued jobs in the table', async () => {
     const user = userEvent.setup();
     renderDashboard();

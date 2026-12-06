@@ -145,6 +145,13 @@ export class PeopleResolver {
     return this.people.enabledFor(user.id);
   }
 
+  @Query(() => Boolean, {
+    description: 'True when Outreach (saved messages and follow-ups) is on for you; admins first',
+  })
+  outreachEnabled(@CurrentUser() user: SessionUser): Promise<boolean> {
+    return this.people.outreachEnabledFor(user.id);
+  }
+
   @Query(() => ContactDetailModel, {
     description: 'One of your contacts across all your jobs: shared proof, relevance per job',
   })

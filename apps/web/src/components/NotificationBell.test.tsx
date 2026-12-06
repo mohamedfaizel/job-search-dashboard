@@ -143,6 +143,29 @@ describe('NotificationBell', () => {
     });
   });
 
+  it('opens an outreach reminder on its message, and never shows a name', async () => {
+    bell.items = [
+      {
+        ...NEW_MATCHES,
+        id: 5,
+        kind: 'OUTREACH_FOLLOW_UP',
+        searchName: '',
+        count: 1,
+        fitMin: 0,
+        jobs: [],
+        refId: 42,
+      },
+    ];
+    bell.unread = 1;
+    const user = userEvent.setup();
+    renderBell();
+
+    await user.click(await screen.findByRole('button', { name: 'Notifications, 1 unread' }));
+    const link = screen.getByRole('link', { name: /A follow-up is due for one of your messages/ });
+    expect(link).toHaveAttribute('href', '/jobs?thread=42');
+    expect(link).toHaveTextContent('Open the message on the People tab');
+  });
+
   it('pops up a toast for an answer that opens the message window', async () => {
     const queryClient = createQueryClient();
     const user = userEvent.setup();

@@ -12,6 +12,71 @@ export type PeopleSearchStatus = 'QUEUED' | 'RUNNING' | 'DONE' | 'PARTIAL' | 'FA
 export type IndicatorLevel = 'HIGH' | 'MEDIUM' | 'LOW';
 export type FreshnessLevel = 'FRESH' | 'AGING' | 'OLD';
 
+export type RoleDetail =
+  | 'HIRING_MANAGER'
+  | 'ENGINEERING_MANAGER'
+  | 'HEAD_OF_ENGINEERING'
+  | 'HEAD_OF_TEAM'
+  | 'CTO'
+  | 'TEAM_LEAD'
+  | 'TECH_RECRUITER'
+  | 'TALENT_ACQUISITION'
+  | 'RECRUITER'
+  | 'HR_GENERAL'
+  | 'LEGAL_REP'
+  | 'OTHER';
+export type TeamMatch = 'SAME' | 'RELATED' | 'OTHER' | 'UNKNOWN';
+export type ContactReasonCode =
+  | 'AD_HIRING_MANAGER'
+  | 'AD_CONTACT'
+  | 'TEAM_LEADER'
+  | 'LEADER_RELATED_TEAM'
+  | 'LEADER_OTHER_TEAM'
+  | 'SENIOR_TECH'
+  | 'TECH_RECRUITER'
+  | 'RECRUITER'
+  | 'GENERAL'
+  | 'OLD_EVIDENCE'
+  | 'UNCHECKED'
+  | 'YOU_SAID';
+
+/** Why a person is suggested, or a warning about their proof. The words come from the app. */
+export interface ContactReason {
+  code: ContactReasonCode;
+  /** The proof this reason rests on ("See proof"). */
+  evidenceId: number | null;
+  team: string | null;
+  days: number | null;
+}
+
+export type OutreachPurpose =
+  | 'HIRING_MANAGER_INTRO'
+  | 'RECRUITER_INTRO'
+  | 'LINKEDIN_CONNECT'
+  | 'LINKEDIN_MESSAGE'
+  | 'REFERRAL_REQUEST'
+  | 'APPLICATION_FOLLOW_UP'
+  | 'INTERVIEW_THANK_YOU';
+export type OutreachChannel = 'EMAIL' | 'LINKEDIN' | 'OTHER';
+export type OutreachStatus =
+  | 'DRAFTED'
+  | 'READY'
+  | 'SENT'
+  | 'FOLLOW_UP_DUE'
+  | 'FOLLOW_UP_SENT'
+  | 'REPLIED'
+  | 'NO_RESPONSE'
+  | 'CANCELLED';
+
+/** The short form of a saved message on a person's card. */
+export interface OutreachThreadSummary {
+  id: number;
+  purpose: OutreachPurpose;
+  channel: OutreachChannel;
+  status: OutreachStatus;
+  followUpAt: string | null;
+}
+
 export interface ContactEvidence {
   id: number;
   source: ContactSource;
@@ -40,6 +105,16 @@ export interface JobContact {
   sameNameIds: number[];
   keptUntil: string | null;
   sentAt: string | null;
+  /** Your correction of their role for this job; null = what the proof says. */
+  roleKindByUser: ContactRoleKind | null;
+  roleDetail: RoleDetail;
+  teamMatch: TeamMatch;
+  /** Main reason first. */
+  reasons: ContactReason[];
+  /** Gold "Recommended": at most 2 per job. */
+  recommended: boolean;
+  /** Your saved messages to them about this job; empty when Outreach is off. */
+  threads: OutreachThreadSummary[];
 }
 
 /** Settings › Account: what People keeps for you. Readable even when People is off for you. */
@@ -88,6 +163,9 @@ const JOB_PEOPLE_FIELDS = /* GraphQL */ `
   contacts {
     id name title email roleKind state roleRelevance evidenceConfidence freshness freshnessDays
     otherJobs possiblySame sameNameIds keptUntil sentAt
+    roleKindByUser roleDetail teamMatch recommended
+    reasons { code evidenceId team days }
+    threads { id purpose channel status followUpAt }
     evidence { id source url quote quoteMatched byAi readAt }
     emailChecks { state url checkedAt }
   }
@@ -238,6 +316,14 @@ export const MARK_OUTREACH_SENT = /* GraphQL */ `
   }
 `;
 
+export const SET_CONTACT_ROLE = /* GraphQL */ `
+  mutation SetContactRole($input: SetContactRoleInput!) {
+    setContactRole(input: $input) {
+      id
+    }
+  }
+`;
+
 export const peopleKeys = {
   all: ['people'] as const,
   enabled: ['people', 'enabled'] as const,
@@ -338,7 +424,7 @@ export function useSetCompanyWebsite(jobId: string) {
 }
 
 /** After a change to people: this job's tab, the counts on My Jobs and the summary. */
-function usePeopleChanged() {
+export function usePeopleChanged() {
   const queryClient = useQueryClient();
   return () =>
     queryClient.invalidateQueries({
@@ -352,6 +438,16 @@ export function useSetContactState(jobId: string) {
   return useMutation({
     mutationFn: async (input: { contactId: number; state: ContactJobState }) =>
       graphqlClient.request<unknown>(SET_CONTACT_STATE, { input: { ...input, jobId } }),
+    onSuccess: changed,
+  });
+}
+
+/** Your correction of a person's role for this job only; null goes back to the proof. */
+export function useSetContactRole(jobId: string) {
+  const changed = usePeopleChanged();
+  return useMutation({
+    mutationFn: async (input: { contactId: number; roleKind: ContactRoleKind | null }) =>
+      graphqlClient.request<unknown>(SET_CONTACT_ROLE, { input: { ...input, jobId } }),
     onSuccess: changed,
   });
 }

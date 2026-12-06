@@ -1,58 +1,13 @@
-import type { JobContact, JobPeople } from '@jobsearch/data';
+import type { JobPeople } from '@jobsearch/data';
 import { createQueryClient, DataProvider, makeStore } from '@jobsearch/data';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { HttpResponse } from 'msw';
 import { vi } from 'vitest';
 import { Intl } from '@/test/intl';
+import { contact, NOW, tab } from '../test/people';
 import { api, requests, server } from '../test/server';
 import { PeoplePanel } from './PeoplePanel';
-
-const NOW = '2026-12-01T10:00:00.000Z';
-
-function contact(overrides: Partial<JobContact> = {}): JobContact {
-  return {
-    id: 1,
-    name: 'Anna Schmidt',
-    title: 'Head of Engineering',
-    email: 'anna@acme.example',
-    roleKind: 'HIRING_LEAD',
-    state: 'NEW',
-    roleRelevance: 'HIGH',
-    evidenceConfidence: 'MEDIUM',
-    freshness: 'FRESH',
-    freshnessDays: 1,
-    evidence: [
-      {
-        id: 11,
-        source: 'TEAM_PAGE',
-        url: 'https://acme.example/team',
-        quote: 'Anna Schmidt – Head of Engineering',
-        quoteMatched: true,
-        byAi: false,
-        readAt: NOW,
-      },
-    ],
-    emailChecks: [{ state: 'PUBLISHED', url: 'https://acme.example/team', checkedAt: NOW }],
-    otherJobs: 0,
-    possiblySame: 0,
-    sameNameIds: [],
-    keptUntil: '2027-03-01T10:00:00.000Z',
-    sentAt: null,
-    ...overrides,
-  };
-}
-
-function tab(overrides: Partial<JobPeople> = {}): JobPeople {
-  return {
-    jobId: 'job-1',
-    website: 'https://acme.example',
-    websiteIsYours: false,
-    search: { status: 'DONE', error: null, finishedAt: NOW, pages: [] },
-    contacts: [],
-    ...overrides,
-  };
-}
 
 /** The fake API: the People tab, and every People mutation recorded in `requests`. */
 function answers(start: JobPeople, afterFind?: JobPeople) {
@@ -64,6 +19,7 @@ function answers(start: JobPeople, afterFind?: JobPeople) {
     });
   server.use(
     api.query('JobPeople', () => HttpResponse.json({ data: { jobPeople: current } })),
+    api.query('OutreachEnabled', () => HttpResponse.json({ data: { outreachEnabled: false } })),
     api.mutation('FindPeople', ({ variables }) => {
       requests.push({ operation: 'FindPeople', variables });
       current = afterFind ?? current;

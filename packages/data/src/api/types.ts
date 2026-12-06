@@ -1376,6 +1376,8 @@ export interface AppSettings {
   /** Key pool: hours a user waits after asking before the key comes by itself (0 = at once). */
   poolWaitHours: number;
   peopleRollout: PeopleRollout;
+  /** Outreach (saved messages and follow-ups): its own switch, admins first (D1). */
+  outreachRollout: PeopleRollout;
   /** SCHEDULER_ENABLED=false in .env keeps the scheduler off whatever the switch says. */
   schedulerOffInEnv: boolean;
   stillOpenOffInEnv: boolean;
@@ -1393,6 +1395,7 @@ export type AppSettingsChange = Partial<
     | 'poolKeyLimit'
     | 'poolWaitHours'
     | 'peopleRollout'
+    | 'outreachRollout'
   >
 >;
 

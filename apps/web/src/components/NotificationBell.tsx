@@ -24,6 +24,9 @@ import { useToast } from './Toasts';
 
 /** A job's link: Job posts opens its popup. */
 export const jobLink = (jobId: string) => `/jobs?job=${encodeURIComponent(jobId)}`;
+/** Outreach notes hold only the message's id: My Jobs opens its job on the People tab. */
+export const threadLink = (threadId: number) => `/jobs?thread=${threadId}`;
+const OUTREACH_KINDS = new Set(['OUTREACH_FOLLOW_UP', 'OUTREACH_NO_RESPONSE']);
 
 /** Key pool notifications: their text, and the page they open (admins' or your Settings). */
 const KEY_POOL: Partial<
@@ -472,6 +475,30 @@ function Item({ item, onOpen }: { item: AppNotification; onOpen: () => void }) {
   const kits = item.kind === KITS_READY;
   const briefing = item.kind === BRIEFING;
   const alerts = [ALERT_JOBS, CHROME_DONE, CHROME_REMINDER].includes(item.kind);
+  if (OUTREACH_KINDS.has(item.kind) && item.refId !== null) {
+    return (
+      <li className={item.readAt ? '' : 'bg-brand-50'}>
+        <Link
+          href={threadLink(item.refId)}
+          onClick={onOpen}
+          className="block space-y-1 px-3 py-2.5 hover:bg-slate-100"
+        >
+          <span className="block text-sm text-slate-900">
+            {!item.readAt && (
+              <span
+                aria-label={t('unread')}
+                className="mr-1.5 inline-block h-2 w-2 rounded-full bg-red-600"
+              />
+            )}
+            {headline(item)}
+          </span>
+          <span className="block text-xs text-slate-600">
+            {t('outreachHint')} · {timeAgo(item.createdAt, locale)}
+          </span>
+        </Link>
+      </li>
+    );
+  }
   if (item.kind === 'MESSAGE_REPLY') {
     return (
       <li className={item.readAt ? '' : 'bg-brand-50'}>
@@ -602,27 +629,24 @@ export function NotificationBell() {
       for (const item of data.items) {
         if (seen.current.has(item.id) || item.readAt) continue;
         const first = item.jobs[0];
-        const pool = KEY_POOL[item.kind];
+        const link =
+          KEY_POOL[item.kind]?.link ??
+          (OUTREACH_KINDS.has(item.kind) && item.refId !== null
+            ? threadLink(item.refId)
+            : first && jobLink(first.id));
         toast(headline(item), {
           tone: 'info',
           action:
             item.kind === 'MESSAGE_REPLY'
               ? { label: t('show'), onClick: openMessageWindow }
-              : pool
+              : link
                 ? {
                     label: t('show'),
                     onClick: () => {
-                      router.push(pool.link);
+                      router.push(link);
                     },
                   }
-                : first
-                  ? {
-                      label: t('show'),
-                      onClick: () => {
-                        router.push(jobLink(first.id));
-                      },
-                    }
-                  : undefined,
+                : undefined,
         });
       }
     }

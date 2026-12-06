@@ -352,6 +352,11 @@ describe('Outreach › saved messages, versions and status (Phase 2.2 and 2.3)',
       (await t.gql(SETTINGS, { input: { peopleRollout: 'EVERYONE' } })).errors,
     ).toBeUndefined();
     expect(codeOf(await t.asUser(THREAD, { id: thread.id }))).toBe('OUTREACH_DISABLED');
+    const enabled = `query { outreachEnabled }`;
+    expect((await t.asUser<{ outreachEnabled: boolean }>(enabled)).data?.outreachEnabled).toBe(
+      false,
+    );
+    expect((await t.gql<{ outreachEnabled: boolean }>(enabled)).data?.outreachEnabled).toBe(true);
     const on = await t.gql<{ updateAppSettings: { outreachRollout: string } }>(SETTINGS, {
       input: { outreachRollout: 'EVERYONE' },
     });
