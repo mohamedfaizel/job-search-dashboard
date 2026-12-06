@@ -1,5 +1,5 @@
 import type { ContactRoleKind, JobContact } from '@jobsearch/data';
-import { useSetContactRole } from '@jobsearch/data';
+import { splitReasons, useSetContactRole } from '@jobsearch/data';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useErrorText } from '../../../i18n/useErrorText';
@@ -29,9 +29,7 @@ export function ReasonLine({
   onSeeProof: (evidenceId: number) => void;
 }) {
   const t = useTranslations('Jobs.people');
-  const warnings = new Set(['OLD_EVIDENCE', 'UNCHECKED']);
-  const main = contact.reasons.find((r) => !warnings.has(r.code));
-  const warning = contact.reasons.find((r) => warnings.has(r.code));
+  const { main, warning } = splitReasons(contact.reasons);
   if (!main && !warning) return null;
   return (
     <div className="space-y-1 text-xs">

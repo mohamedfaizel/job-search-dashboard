@@ -1,5 +1,6 @@
 import type { JobContact, JobPeople, SearchedPage } from '@jobsearch/data';
 import {
+  dueOutreach,
   useFindPeople,
   useJobPeople,
   useKeepContactsSeparate,
@@ -25,15 +26,6 @@ const PRIMARY =
 function isSearching(people: JobPeople): boolean {
   const status = people.search?.status;
   return status === 'QUEUED' || status === 'RUNNING';
-}
-
-/** Messages whose follow-up date has come, with the person they go to. */
-function dueThreads(contacts: JobContact[]) {
-  return contacts.flatMap((contact) =>
-    contact.threads
-      .filter((thread) => thread.status === 'FOLLOW_UP_DUE')
-      .map((thread) => ({ contact, thread })),
-  );
 }
 
 /** Best (role fits this job), Others, Not relevant, and Legal (Impressum) folded away. */
@@ -300,7 +292,7 @@ export function PeoplePanel({
       <DraftPanel jobId={jobId} contact={draftFor} onBack={back} />
     );
   }
-  const due = outreachOn ? dueThreads(people.contacts) : [];
+  const due = outreachOn ? dueOutreach(people.contacts) : [];
   const findButton = (
     <Hint tip={t('findTip')}>
       <button
