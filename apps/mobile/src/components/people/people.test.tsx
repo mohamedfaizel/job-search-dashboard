@@ -68,6 +68,7 @@ function people(over: Partial<JobPeople> = {}): JobPeople {
     jobId: '7',
     website: 'nordlicht.test',
     websiteIsYours: false,
+    websiteFound: false,
     search: {
       status: 'DONE',
       error: null,

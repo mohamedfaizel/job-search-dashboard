@@ -30,6 +30,7 @@ const tab: JobPeople = {
   jobId: 'job-1',
   website: 'https://acme.example',
   websiteIsYours: false,
+  websiteFound: false,
   search: { status: 'DONE', error: null, finishedAt: null, pages: [] },
   contacts: [],
 };

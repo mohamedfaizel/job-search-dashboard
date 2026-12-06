@@ -9,7 +9,7 @@ import { OutboxService } from '../outbox/outbox.service';
 import type { JobContext, JobResult } from '../outbox/outbox.types';
 import { PrismaService } from '../prisma/prisma.service';
 import { siteOrigin } from './company-pages';
-import type { SearchedPage } from './company-site.service';
+import type { JobPageResult, SearchedPage } from './company-site.service';
 import { CompanySiteService } from './company-site.service';
 import { ContactInsightService, insightModel } from './contact-insight.service';
 import { contactInsight, recommendedIds } from './contact-intelligence';
@@ -18,6 +18,7 @@ import { ContactStore } from './contact-store.service';
 import { HunterPeople } from './hunter-people.service';
 import { roleKindFromTitle, roleRank } from './indicators';
 import { adLines, contactsFromAd } from './job-ad-contacts';
+import { jobPageUrl, websiteFromLinks } from './job-page';
 import { nameKey } from './name-key';
 import { OutreachThreadService } from './outreach/outreach-thread.service';
 import type { SetContactRoleInput } from './outreach/outreach.model';
@@ -148,6 +149,7 @@ export class PeopleSearchService implements OnModuleInit {
       where: { id: jobId, ...listedFor(userId) },
       select: {
         url: true,
+        raw: true,
         description: true,
         companyId: true,
         company: { select: { name: true, domain: true } },
@@ -178,15 +180,20 @@ export class PeopleSearchService implements OnModuleInit {
       if (id !== null) fromAd.push(id);
     }
 
-    const website = await this.websiteFor(userId, ad.companyId, ad.company.domain);
-    const site = await this.sites.search({
+    const run = {
       userId,
       jobId,
       companyId: ad.companyId,
       companyName: ad.company.name,
-      website: website?.url ?? '',
       stillOwned,
-    });
+    };
+    // The full job page: the saved text is often only a short part of the ad (W1).
+    const pageUrl = jobPageUrl(ad);
+    const jobPage = pageUrl ? await this.sites.readJobPage(run, pageUrl) : null;
+
+    let website = await this.websiteFor(userId, ad.companyId, ad.company.domain);
+    if (!website) website = await this.findWebsite(userId, ad.companyId, ad.company.name, jobPage);
+    const site = await this.sites.search({ ...run, website: website?.url ?? '' });
     // The optional paid step, only with your own Hunter key.
     const hunter = await this.hunter.search({
       userId,
@@ -197,10 +204,17 @@ export class PeopleSearchService implements OnModuleInit {
       checkpoint: job.checkpoint,
       save: ctx.checkpoint,
     });
-    await this.checkMailServers(userId, [...fromAd, ...site.contactIds, ...hunter.contactIds]);
+    const fromPage = jobPage?.contactIds ?? [];
+    await this.checkMailServers(userId, [
+      ...fromAd,
+      ...fromPage,
+      ...site.contactIds,
+      ...hunter.contactIds,
+    ]);
 
     const pages: SearchedPage[] = [
       { source: 'JOB_AD', url, found: fromAd.length },
+      ...(jobPage ? [jobPage.page] : []),
       ...site.pages,
       ...(hunter.page ? [hunter.page] : []),
     ];
@@ -238,19 +252,67 @@ export class PeopleSearchService implements OnModuleInit {
     }
   }
 
-  /** The website to read: the one you typed for this company, else the one we know. */
+  /**
+   * The website to read: the one you typed (or the one found for you), else the one we know.
+   * An empty saved address means you said the found one was wrong: we use only what we know.
+   */
   private async websiteFor(
     userId: number,
     companyId: number,
     domain: string | null,
-  ): Promise<{ url: string; yours: boolean } | null> {
+  ): Promise<{ url: string; yours: boolean; found: boolean } | null> {
     const yours = await this.prisma.companyWebsite.findUnique({
+      where: { userId_companyId: { userId, companyId } },
+      select: { url: true, found: true },
+    });
+    if (yours?.url) return { url: yours.url, yours: !yours.found, found: yours.found };
+    const known = domain ? siteOrigin(domain) : null;
+    return known ? { url: known, yours: false, found: false } : null;
+  }
+
+  /**
+   * Finds the company's website when nobody knows it: the one the job page's JobPosting data
+   * names, else a link whose host holds the company's name. Saved for you only, marked as found,
+   * so the People tab asks you to confirm it. Not when you already said a found one was wrong.
+   */
+  private async findWebsite(
+    userId: number,
+    companyId: number,
+    companyName: string,
+    jobPage: JobPageResult | null,
+  ): Promise<{ url: string; yours: boolean; found: boolean } | null> {
+    if (!jobPage) return null;
+    const rejected = await this.prisma.companyWebsite.findUnique({
       where: { userId_companyId: { userId, companyId } },
       select: { url: true },
     });
-    if (yours) return { url: yours.url, yours: true };
-    const known = domain ? siteOrigin(domain) : null;
-    return known ? { url: known, yours: false } : null;
+    if (rejected) return null;
+    const candidate = jobPage.website ?? websiteFromLinks(companyName, jobPage.links);
+    const origin = candidate ? siteOrigin(candidate) : null;
+    if (!origin) return null;
+    try {
+      checkLink(origin);
+    } catch (error) {
+      if (!(error instanceof PageError)) throw error;
+      return null;
+    }
+    await this.prisma.companyWebsite.upsert({
+      where: { userId_companyId: { userId, companyId } },
+      create: { userId, companyId, url: origin, found: true },
+      update: { url: origin, found: true },
+    });
+    return { url: origin, yours: false, found: true };
+  }
+
+  /** "Wrong website": forget the one found for you, and don't look for one again. */
+  async rejectFoundWebsite(userId: number, jobId: string): Promise<JobPeopleModel> {
+    await this.people.assertEnabled(userId);
+    const { companyId } = await this.listedJob(userId, jobId);
+    await this.prisma.companyWebsite.updateMany({
+      where: { userId, companyId, found: true },
+      data: { url: '', found: false },
+    });
+    return this.forJob(userId, jobId);
   }
 
   /**
@@ -280,7 +342,8 @@ export class PeopleSearchService implements OnModuleInit {
     await this.prisma.companyWebsite.upsert({
       where: { userId_companyId: { userId, companyId } },
       create: { userId, companyId, url: origin },
-      update: { url: origin },
+      // Saving it (or ticking the found one) makes it yours.
+      update: { url: origin, found: false },
     });
     return this.forJob(userId, jobId);
   }
@@ -324,6 +387,7 @@ export class PeopleSearchService implements OnModuleInit {
       jobId,
       website: website?.url ?? null,
       websiteIsYours: website?.yours ?? false,
+      websiteFound: website?.found ?? false,
       search: search && {
         ...search,
         pages: Array.isArray(search.pages) ? (search.pages as unknown as SearchedPage[]) : [],

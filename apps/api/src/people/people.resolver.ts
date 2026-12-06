@@ -191,6 +191,16 @@ export class PeopleResolver {
     return this.search.setWebsite(user.id, jobId, website);
   }
 
+  @Mutation(() => JobPeopleModel, {
+    description: 'The website found for you is wrong: forget it and do not look for one again',
+  })
+  rejectFoundWebsite(
+    @CurrentUser() user: SessionUser,
+    @Args('jobId', { type: () => ID }) jobId: string,
+  ): Promise<JobPeopleModel> {
+    return this.search.rejectFoundWebsite(user.id, jobId);
+  }
+
   @Mutation(() => Boolean, { description: 'Keep, Not relevant, or New for a person on a job' })
   setContactState(
     @CurrentUser() user: SessionUser,
