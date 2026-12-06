@@ -6,6 +6,11 @@ import type {
   OutreachTone,
 } from '@jobsearch/data';
 import {
+  linkedInNoteMax,
+  OUTREACH_STATUS_ORDER as STATUS_ORDER,
+  outreachCopyText as copyText,
+  outreachStatusKey as statusKey,
+  outreachStepOpen as stepOpen,
   useDeleteOutreach,
   useImproveOutreach,
   useOutreachRevisions,
@@ -31,32 +36,7 @@ const PRIMARY =
   'inline-flex h-8 items-center gap-1.5 rounded-md bg-slate-900 px-3 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-50';
 const FIELD =
   'w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm focus:border-slate-900 focus:outline-none disabled:bg-slate-50 disabled:text-slate-700';
-const LINKEDIN_NOTE = 200;
 const TONES: (OutreachTone | undefined)[] = [undefined, 'SHORTER', 'WARMER', 'FORMAL'];
-/** The status buttons, in the order they show, with the ones that move the thread on first. */
-const STATUS_ORDER: OutreachStatus[] = [
-  'READY',
-  'SENT',
-  'FOLLOW_UP_SENT',
-  'REPLIED',
-  'NO_RESPONSE',
-  'DRAFTED',
-  'CANCELLED',
-];
-
-/** The text you copy: subject, message and, once, where their details came from. */
-function copyText(subject: string, body: string, sourceLine: string): string {
-  const head = subject ? `${subject}\n\n` : '';
-  return sourceLine ? `${head}${body}\n\n--\n${sourceLine}` : `${head}${body}`;
-}
-
-/** You may edit a step while it is not sent: the first message before "Sent", the next follow-up. */
-function stepOpen(thread: OutreachThread, step: number, latest: OutreachMessage): boolean {
-  if (!thread.allowedActions.includes('EDIT') || latest.sentAt) return false;
-  return step === 0
-    ? thread.status === 'DRAFTED' || thread.status === 'READY'
-    : step === thread.followUpCount + 1;
-}
 
 /** yyyy-mm-dd for a date field, in UTC like the server's rule (tomorrow up to 60 days). */
 function dayOf(iso: string | null): string {
@@ -261,10 +241,8 @@ function StepEditor({
   const dirty = text.subject !== latest.subject || text.body !== latest.body;
   const open = stepOpen(thread, step, latest);
   const linkedIn = thread.channel === 'LINKEDIN';
-  const note = thread.purpose === 'LINKEDIN_CONNECT' && step === 0;
-  const max = note
-    ? LINKEDIN_NOTE - (latest.sourceLine ? latest.sourceLine.length + 1 : 0)
-    : undefined;
+  const max = linkedInNoteMax(thread, step, latest.sourceLine);
+  const note = max !== undefined;
   const busy = save.isPending || regenerate.isPending || improve.isPending;
   const error = save.error ?? regenerate.error ?? improve.error;
   const edit = (next: { subject?: string; body?: string }) => {
@@ -676,17 +654,4 @@ export function ThreadView({
       <p className="text-xs text-slate-500">{t('neverSends')}</p>
     </div>
   );
-}
-
-/** The button text for each status you can set. */
-function statusKey(status: OutreachStatus): string {
-  const keys: Partial<Record<OutreachStatus, string>> = {
-    READY: 'ready',
-    SENT: 'sent',
-    REPLIED: 'replied',
-    NO_RESPONSE: 'noResponse',
-    CANCELLED: 'cancel',
-    DRAFTED: 'reopen',
-  };
-  return keys[status] ?? 'ready';
 }

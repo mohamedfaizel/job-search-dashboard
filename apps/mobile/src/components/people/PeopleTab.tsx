@@ -1,5 +1,11 @@
 import type { JobContact, JobPeople, SearchedPage } from '@jobsearch/data';
-import { useFindPeople, useJobPeople, useSetContactState } from '@jobsearch/data';
+import {
+  dueOutreach,
+  useFindPeople,
+  useJobPeople,
+  useOutreachEnabled,
+  useSetContactState,
+} from '@jobsearch/data';
 import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
@@ -7,7 +13,10 @@ import { useTranslations } from 'use-intl';
 import { colors } from '../../lib/theme';
 import { ContactView } from './ContactView';
 import { DraftView } from './DraftView';
+import { MessageView } from './MessageView';
+import { ReasonText, ThreadChips } from './OutreachParts';
 import { BackLink, PeopleBlocked, PeopleError } from './PeopleError';
+import { StartSheet } from './StartSheet';
 import { Box, peopleStyles as s, TipButton } from './ui';
 
 function isSearching(people: JobPeople): boolean {
@@ -49,17 +58,24 @@ function PagesList({ pages }: { pages: SearchedPage[] }) {
   );
 }
 
-/** One person in the list: name, role, email state, and Keep / Not relevant / undo. */
+/**
+ * One person in the list: name, role, why they are suggested, email state, saved messages, and
+ * Keep / Not relevant / undo.
+ */
 function ContactRow({
   jobId,
   contact,
+  outreachOn,
   onOpen,
   onDraft,
+  onThread,
 }: {
   jobId: string;
   contact: JobContact;
+  outreachOn: boolean;
   onOpen: () => void;
   onDraft: () => void;
+  onThread: (threadId: number) => void;
 }) {
   const t = useTranslations('People');
   const setState = useSetContactState(jobId);
@@ -75,16 +91,28 @@ function ContactRow({
         onPress={onOpen}
         style={{ gap: 2 }}
       >
-        <Text style={s.name}>{contact.name}</Text>
+        <Text style={s.name}>
+          {contact.recommended ? '★ ' : ''}
+          {contact.name}
+        </Text>
+        {contact.recommended && (
+          <Text accessibilityHint={t('recommendedTip')} style={[s.small, s.bold]}>
+            {t('recommended')}
+          </Text>
+        )}
         {contact.title && <Text style={s.text}>{contact.title}</Text>}
+        {outreachOn && <ReasonText contact={contact} />}
         <Text style={s.small}>
           {contact.email ?? t('noEmail')}
           {contact.email && email ? ` · ${t(`emailShort.${email}`)}` : ''}
           {' · '}
           {t('evidenceCount', { count: contact.evidence.length })}
         </Text>
-        {contact.sentAt && <Text style={[s.small, { color: colors.green }]}>✓ {t('sent')}</Text>}
+        {contact.sentAt && !(outreachOn && contact.threads.length) && (
+          <Text style={[s.small, { color: colors.green }]}>✓ {t('sent')}</Text>
+        )}
       </Pressable>
+      {outreachOn && <ThreadChips threads={contact.threads} onOpen={onThread} />}
       <View style={s.row}>
         {contact.state === 'NEW' ? (
           <>
@@ -125,7 +153,12 @@ function ContactRow({
         )}
         <View style={s.grow} />
         {contact.state === 'KEPT' && (
-          <TipButton label={t('draftButton')} tip={t('draftTip')} tone="dark" onPress={onDraft} />
+          <TipButton
+            label={outreachOn ? `✎ ${t('outreach.write')}` : t('draftButton')}
+            tip={outreachOn ? t('outreach.writeTip') : t('draftTip')}
+            tone="dark"
+            onPress={onDraft}
+          />
         )}
       </View>
       {setState.isError && <PeopleError error={setState.error} />}
@@ -178,7 +211,10 @@ function Group({
   );
 }
 
-type View_ = { kind: 'list' } | { kind: 'contact' | 'draft'; id: number };
+type View_ =
+  | { kind: 'list' }
+  | { kind: 'contact' | 'draft'; id: number }
+  | { kind: 'thread'; id: number; threadId: number; existing: boolean };
 
 /**
  * The People tab of a job on the phone, like the website's: who is named in the ad and on the
@@ -190,6 +226,9 @@ export function PeopleTab({ jobId }: { jobId: string }) {
   const find = useFindPeople(jobId);
   const [view, setView] = useState<View_>({ kind: 'list' });
   const [where, setWhere] = useState(false);
+  const outreachOn = useOutreachEnabled().data === true;
+  // The person whose "Write a message" sheet is open.
+  const [starting, setStarting] = useState<JobContact | null>(null);
   const back = () => {
     setView({ kind: 'list' });
   };
@@ -220,7 +259,12 @@ export function PeopleTab({ jobId }: { jobId: string }) {
     );
   }
   if (view.kind === 'contact' && open) {
-    return <ContactView contact={open} onBack={back} />;
+    return <ContactView jobId={jobId} contact={open} outreachOn={outreachOn} onBack={back} />;
+  }
+  if (view.kind === 'thread' && open) {
+    return (
+      <MessageView threadId={view.threadId} contact={open} existing={view.existing} onBack={back} />
+    );
   }
   if (view.kind === 'draft' && open) {
     return <DraftView jobId={jobId} contact={open} onBack={back} />;
@@ -231,16 +275,26 @@ export function PeopleTab({ jobId }: { jobId: string }) {
   const status = people.search?.status;
   const pages = people.search?.pages ?? [];
   const { best, others, legal, hidden } = groups(people.contacts);
+  const due = outreachOn ? dueOutreach(people.contacts) : [];
+  const openThread = (contact: JobContact, threadId: number, existing = false) => {
+    setStarting(null);
+    setView({ kind: 'thread', id: contact.id, threadId, existing });
+  };
   const row = (contact: JobContact) => (
     <ContactRow
       key={contact.id}
       jobId={jobId}
       contact={contact}
+      outreachOn={outreachOn}
       onOpen={() => {
         setView({ kind: 'contact', id: contact.id });
       }}
       onDraft={() => {
-        setView({ kind: 'draft', id: contact.id });
+        if (outreachOn) setStarting(contact);
+        else setView({ kind: 'draft', id: contact.id });
+      }}
+      onThread={(threadId) => {
+        openThread(contact, threadId);
       }}
     />
   );
@@ -263,6 +317,32 @@ export function PeopleTab({ jobId }: { jobId: string }) {
       </View>
       <Text style={s.small}>{t('neverSends')}</Text>
       {find.isError && <PeopleError error={find.error} />}
+      {due.map(({ contact, thread }) => (
+        <Pressable
+          key={thread.id}
+          accessibilityRole="button"
+          accessibilityHint={t('outreach.openTip')}
+          onPress={() => {
+            openThread(contact, thread.id);
+          }}
+          style={{ backgroundColor: colors.gold, borderRadius: 14, padding: 12, minHeight: 44 }}
+        >
+          <Text style={[s.text, s.bold]}>🔔 {t('outreach.dueBanner', { name: contact.name })}</Text>
+        </Pressable>
+      ))}
+      {starting && (
+        <StartSheet
+          jobId={jobId}
+          contact={starting}
+          open
+          onClose={() => {
+            setStarting(null);
+          }}
+          onStarted={(threadId, existing) => {
+            openThread(starting, threadId, existing);
+          }}
+        />
+      )}
 
       {!people.search && people.contacts.length === 0 && (
         <Box tone="info">

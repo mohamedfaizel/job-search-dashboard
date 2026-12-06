@@ -1,5 +1,13 @@
 import type { JobContact, OutreachChannel, OutreachPurpose } from '@jobsearch/data';
-import { useStartOutreach } from '@jobsearch/data';
+import {
+  firstOutreachChannel as firstChannel,
+  firstOutreachPurpose,
+  OUTREACH_CHANNELS as CHANNELS,
+  OUTREACH_PURPOSE_CHANNELS as PURPOSE_CHANNELS,
+  OUTREACH_PURPOSES as PURPOSES,
+  OUTREACH_RELATION_MAX as MAX_RELATION,
+  useStartOutreach,
+} from '@jobsearch/data';
 import { useTranslations } from 'next-intl';
 import type { SubmitEvent } from 'react';
 import { useState } from 'react';
@@ -7,27 +15,8 @@ import { InfoTip } from '../../../components/InfoTip';
 import { useErrorText } from '../../../i18n/useErrorText';
 import { ThreadView } from './ThreadView';
 
-/** The same table as the server's (spec 5.1): where each kind of message can go. */
-const PURPOSE_CHANNELS: Record<OutreachPurpose, readonly OutreachChannel[]> = {
-  HIRING_MANAGER_INTRO: ['EMAIL', 'LINKEDIN', 'OTHER'],
-  RECRUITER_INTRO: ['EMAIL', 'LINKEDIN', 'OTHER'],
-  LINKEDIN_CONNECT: ['LINKEDIN'],
-  LINKEDIN_MESSAGE: ['LINKEDIN'],
-  REFERRAL_REQUEST: ['EMAIL', 'LINKEDIN', 'OTHER'],
-  APPLICATION_FOLLOW_UP: ['EMAIL', 'OTHER'],
-  INTERVIEW_THANK_YOU: ['EMAIL', 'LINKEDIN', 'OTHER'],
-};
-const PURPOSES = Object.keys(PURPOSE_CHANNELS) as OutreachPurpose[];
-const CHANNELS: OutreachChannel[] = ['EMAIL', 'LINKEDIN', 'OTHER'];
-const MAX_RELATION = 300;
-
 const PRIMARY =
   'inline-flex h-9 items-center gap-1.5 rounded-lg bg-slate-900 px-3 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-50';
-
-function firstChannel(purpose: OutreachPurpose, hasEmail: boolean): OutreachChannel {
-  const allowed = PURPOSE_CHANNELS[purpose].filter((c) => hasEmail || c !== 'EMAIL');
-  return allowed[0] ?? 'OTHER';
-}
 
 /**
  * Starting a message: the kind, the channel and, for a referral, your own line on how you know
@@ -49,9 +38,7 @@ function StartForm({
   const errorText = useErrorText();
   const start = useStartOutreach();
   const hasEmail = contact.email !== null;
-  const role = contact.roleKindByUser ?? contact.roleKind;
-  const initial: OutreachPurpose =
-    role === 'RECRUITER' || role === 'HR' ? 'RECRUITER_INTRO' : 'HIRING_MANAGER_INTRO';
+  const initial = firstOutreachPurpose(contact);
   const [purpose, setPurpose] = useState<OutreachPurpose>(initial);
   const [channel, setChannel] = useState<OutreachChannel>(firstChannel(initial, hasEmail));
   const [language, setLanguage] = useState('');

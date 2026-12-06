@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Linking, Pressable, Text, View } from 'react-native';
 import { useFormatter, useTranslations } from 'use-intl';
 import { colors } from '../../lib/theme';
+import { ReasonText, RoleSheet } from './OutreachParts';
 import { BackLink, PeopleError } from './PeopleError';
 import { Confirm, peopleStyles as s, TipButton } from './ui';
 
@@ -11,8 +12,19 @@ import { Confirm, peopleStyles as s, TipButton } from './ui';
  * One person in full: the three signs, the email state, every proof with its page and date, how
  * long it is kept, and "Do not contact" / "Delete now" with a tick and X to confirm.
  */
-export function ContactView({ contact, onBack }: { contact: JobContact; onBack: () => void }) {
+export function ContactView({
+  jobId,
+  contact,
+  outreachOn,
+  onBack,
+}: {
+  jobId: string;
+  contact: JobContact;
+  outreachOn: boolean;
+  onBack: () => void;
+}) {
   const t = useTranslations('People');
+  const [roleOpen, setRoleOpen] = useState(false);
   const format = useFormatter();
   const remove = useRemoveContact();
   const [asking, setAsking] = useState<'block' | 'delete' | null>(null);
@@ -41,11 +53,37 @@ export function ContactView({ contact, onBack }: { contact: JobContact; onBack: 
           {contact.email ?? t('noEmail')}
           {contact.email && check ? ` · ${t(`email.${check.state}`)}` : ''}
         </Text>
+        {outreachOn && <ReasonText contact={contact} />}
+        {outreachOn && contact.roleKind !== 'LEGAL' && (
+          <View style={s.row}>
+            <Text style={[s.small, s.grow]}>
+              {t(`team.${contact.teamMatch}`)}
+              {contact.roleKindByUser ? ` · ${t(`role.${contact.roleKindByUser}`)}` : ''}
+            </Text>
+            <TipButton
+              label={`${t('role.button')} ▾`}
+              tip={t('role.sheetTip')}
+              onPress={() => {
+                setRoleOpen(true);
+              }}
+            />
+          </View>
+        )}
         {contact.otherJobs > 0 && (
           <Text style={s.small}>{t('otherJobs', { count: contact.otherJobs })}</Text>
         )}
       </View>
 
+      {roleOpen && (
+        <RoleSheet
+          jobId={jobId}
+          contact={contact}
+          open
+          onClose={() => {
+            setRoleOpen(false);
+          }}
+        />
+      )}
       <Text accessibilityRole="header" style={s.section}>
         {t('proof').toUpperCase()} · {contact.evidence.length}
       </Text>
