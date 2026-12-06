@@ -36,8 +36,13 @@ Stop as soon as there are enough good contacts.
    from the job page (its JobPosting `hiringOrganization`, or a link whose host holds the company
    name), saved for that user only as `found` until they tick or reject it. Never guessed.
 3. **User-added.** A person the user enters, with the link where they found them.
-4. **Paid providers (later).** Hunter first, only with the user's own key, off by default, after
-   checking its terms, pricing, GDPR and coverage. Not part of Phase 1.
+4. **Paid providers.** Hunter.io (`people/hunter.client.ts`, `hunter-people.service.ts`) runs only
+   when the user saved their own `HUNTER` key in Settings › API keys › People finder. One Domain
+   Search per people search (by website, else company name), personal addresses with a full name
+   only, at most `PEOPLE_PROVIDER_DAILY_LIMIT` (20) a day per user. The answer is checkpointed on
+   the background job so a retry does not pay twice. Proof: the first public page Hunter lists,
+   Hunter's record as the quote; email state `PROVIDER_VALID` / `PROVIDER_RISKY` from its
+   checker. Approved 2026-12-06 after the market review; no other provider yet.
 
 AI (the user's key or the Gemini free tier) is an optional extra pass. It must return the exact
 quote it used, and the result is kept only if that quote is found in the source text. Basic

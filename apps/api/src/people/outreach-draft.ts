@@ -52,6 +52,7 @@ export const WHERE: Record<DraftLanguage, Record<ContactSource, string>> = {
     CAREER_PAGE: 'on the career page',
     IMPRESSUM: 'in the Impressum',
     USER_ADDED: 'on a public page',
+    HUNTER: 'through Hunter.io, which lists work emails from public web pages',
   },
   de: {
     JOB_AD: 'in der Stellenanzeige',
@@ -59,6 +60,7 @@ export const WHERE: Record<DraftLanguage, Record<ContactSource, string>> = {
     CAREER_PAGE: 'auf der Karriere-Seite',
     IMPRESSUM: 'im Impressum',
     USER_ADDED: 'auf einer öffentlichen Seite',
+    HUNTER: 'über Hunter.io, das geschäftliche E-Mails von öffentlichen Webseiten auflistet',
   },
 };
 

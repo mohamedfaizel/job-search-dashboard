@@ -6,8 +6,16 @@ import { graphqlClient } from './client';
 
 export type ContactRoleKind = 'JOB_AD' | 'HIRING_LEAD' | 'RECRUITER' | 'HR' | 'LEGAL' | 'OTHER';
 export type ContactJobState = 'NEW' | 'KEPT' | 'NOT_RELEVANT';
-export type ContactSource = 'JOB_AD' | 'IMPRESSUM' | 'TEAM_PAGE' | 'CAREER_PAGE' | 'USER_ADDED';
-export type EmailState = 'PUBLISHED' | 'USER_ADDED' | 'MX_FOUND' | 'MX_MISSING' | 'BOUNCED';
+export type ContactSource =
+  'JOB_AD' | 'IMPRESSUM' | 'TEAM_PAGE' | 'CAREER_PAGE' | 'USER_ADDED' | 'HUNTER';
+export type EmailState =
+  | 'PUBLISHED'
+  | 'USER_ADDED'
+  | 'MX_FOUND'
+  | 'MX_MISSING'
+  | 'BOUNCED'
+  | 'PROVIDER_VALID'
+  | 'PROVIDER_RISKY';
 export type PeopleSearchStatus = 'QUEUED' | 'RUNNING' | 'DONE' | 'PARTIAL' | 'FAILED';
 export type IndicatorLevel = 'HIGH' | 'MEDIUM' | 'LOW';
 export type FreshnessLevel = 'FRESH' | 'AGING' | 'OLD';

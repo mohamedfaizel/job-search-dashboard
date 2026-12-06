@@ -413,6 +413,19 @@
         "almost": "Almost used up: {used, number} of {limit, number}. {left, number} requests left this month.",
         "usedUp": "Monthly limit used up. JSearch searches wait until next month."
       },
+      "people": {
+        "heading": "People finder",
+        "intro": "Where the People tab looks for recruiters and hiring managers.",
+        "free": "Job ad, full job page and company website: always on, no key needed.",
+        "hunter": {
+          "name": "Hunter.io key (optional)",
+          "hint": "Adds people whose work email Hunter found on public web pages. Uses your own Hunter account: about 1 search per job, at most 20 a day. Hunter gives 50 credits a month at no cost.",
+          "testHint": "Test checks your key on Hunter's account page. It uses no search.",
+          "paste": "Hunter API key",
+          "getKey": "Get your key here",
+          "confirmDelete": "Delete this key? People stops asking Hunter until you add one again."
+        }
+      },
       "adzuna": {
         "name": "Adzuna App ID and key",
         "hint": "Used when you search with Adzuna or your saved searches run. Your Adzuna developer plan sets how many calls you get; each title and place is one call.",
@@ -2098,13 +2111,18 @@
         "WEBSITE": "Company website",
         "IMPRESSUM": "Impressum",
         "TEAM_PAGE": "Team page",
-        "CAREER_PAGE": "Career page"
+        "CAREER_PAGE": "Career page",
+        "HUNTER": "Hunter.io (your key)"
       },
       "skipped": {
         "ROBOTS": "skipped: robots.txt asks apps not to read it",
         "UNREACHABLE": "did not answer",
         "NOT_FOUND": "page does not exist",
-        "NO_WEBSITE": "we don't know the company website yet"
+        "NO_WEBSITE": "we don't know the company website yet",
+        "KEY_INVALID": "Hunter does not accept your key (Settings › API keys)",
+        "NO_CREDITS": "your Hunter plan has no searches left",
+        "NOT_ALLOWED": "Hunter refused this company",
+        "DAILY_LIMIT": "daily limit of Hunter searches reached"
       },
       "yourself": {
         "title": "Not the right people?",
@@ -2148,21 +2166,26 @@
         "USER_ADDED": "You added it",
         "MX_FOUND": "The domain takes email. The mailbox itself is not checked.",
         "MX_MISSING": "The domain has no mail server",
-        "BOUNCED": "Came back (bounced)"
+        "BOUNCED": "Came back (bounced)",
+        "PROVIDER_VALID": "Hunter's checker says valid",
+        "PROVIDER_RISKY": "Hunter could not confirm it (catch-all or unknown)"
       },
       "emailShort": {
         "PUBLISHED": "on the page",
         "USER_ADDED": "added by you",
         "MX_FOUND": "domain takes mail",
         "MX_MISSING": "no mail server",
-        "BOUNCED": "bounced"
+        "BOUNCED": "bounced",
+        "PROVIDER_VALID": "Hunter: valid",
+        "PROVIDER_RISKY": "Hunter: not sure"
       },
       "source": {
         "JOB_AD": "Job ad",
         "IMPRESSUM": "Impressum",
         "TEAM_PAGE": "Team page",
         "CAREER_PAGE": "Career page",
-        "USER_ADDED": "Added by you"
+        "USER_ADDED": "Added by you",
+        "HUNTER": "Hunter.io"
       },
       "byAi": "AI helped",
       "readOn": "read {date}",

@@ -16,6 +16,8 @@ const EMAIL_TONE: Record<EmailState, BadgeTone> = {
   MX_FOUND: 'blue',
   MX_MISSING: 'orange',
   BOUNCED: 'red',
+  PROVIDER_VALID: 'green',
+  PROVIDER_RISKY: 'orange',
 };
 
 const SOURCE_TONE = {
@@ -24,6 +26,7 @@ const SOURCE_TONE = {
   TEAM_PAGE: 'green',
   CAREER_PAGE: 'green',
   USER_ADDED: 'purple',
+  HUNTER: 'blue',
 } as const;
 
 const BUTTON =

@@ -8,6 +8,7 @@ import { ContactInsightService } from './contact-insight.service';
 import { ContactStore } from './contact-store.service';
 import { ContactsService } from './contacts.service';
 import { FixtureSiteReader, testSitesDir } from './fixture-site-reader';
+import { HunterPeople } from './hunter-people.service';
 import { FollowUpService } from './outreach/follow-up.service';
 import { OutreachThreadService } from './outreach/outreach-thread.service';
 import { OutreachResolver } from './outreach/outreach.resolver';
@@ -31,6 +32,7 @@ import { UsageService } from './usage.service';
     ContactStore,
     PeopleSearchService,
     CompanySiteService,
+    HunterPeople,
     {
       // The browser tests read fake company sites from files; everyone else reads the web.
       provide: SiteReader,

@@ -267,7 +267,8 @@ export class JobContactModel {
 @ObjectType('SearchedPage')
 export class SearchedPageModel {
   @Field({
-    description: 'JOB_AD, JOB_PAGE, HOME, ROBOTS, WEBSITE, IMPRESSUM, TEAM_PAGE or CAREER_PAGE',
+    description:
+      'JOB_AD, JOB_PAGE, HOME, ROBOTS, WEBSITE, IMPRESSUM, TEAM_PAGE, CAREER_PAGE or HUNTER',
   })
   source!: string;
 
@@ -279,7 +280,8 @@ export class SearchedPageModel {
 
   @Field(() => String, {
     nullable: true,
-    description: 'Why it was not read: ROBOTS, UNREACHABLE, NOT_FOUND or NO_WEBSITE',
+    description:
+      'Why it was not read: ROBOTS, UNREACHABLE, NOT_FOUND, NO_WEBSITE; for Hunter KEY_INVALID, NO_CREDITS, NOT_ALLOWED or DAILY_LIMIT',
   })
   skipped?: string | null;
 }

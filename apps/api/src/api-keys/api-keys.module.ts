@@ -2,13 +2,15 @@ import { Module } from '@nestjs/common';
 import { AdzunaModule } from '../adzuna/adzuna.module';
 import { JobHunterModule } from '../jobhunter/jobhunter.module';
 import { JSearchModule } from '../jsearch/jsearch.module';
+import { HunterClient } from '../people/hunter.client';
 import { ApiKeysResolver } from './api-keys.resolver';
 import { ApiKeysService } from './api-keys.service';
 
 /** Each user's own keys for paid services (Settings > API keys). */
 @Module({
   imports: [JobHunterModule, JSearchModule, AdzunaModule],
-  providers: [ApiKeysService, ApiKeysResolver],
-  exports: [ApiKeysService],
+  // Hunter's client lives here so Settings can test a Hunter key; People uses it too.
+  providers: [ApiKeysService, ApiKeysResolver, HunterClient],
+  exports: [ApiKeysService, HunterClient],
 })
 export class ApiKeysModule {}
