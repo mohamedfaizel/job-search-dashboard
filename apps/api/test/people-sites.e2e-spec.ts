@@ -1,5 +1,6 @@
 import type { MockInstance } from 'vitest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Prisma } from '../src/generated/prisma/client';
 import { PageError } from '../src/job-page/safe-fetch';
 import { JobRunnerService } from '../src/outbox/job-runner.service';
 import { ROBOTS_FAILURE_CACHE_MS } from '../src/people/company-site.service';
@@ -10,7 +11,7 @@ import { createTestApp, resetDatabase, seedTestUsers } from './helpers';
 
 const FIND = `mutation ($jobId: ID!) { findPeople(jobId: $jobId) { jobId } }`;
 const PEOPLE = `query ($jobId: ID!) { jobPeople(jobId: $jobId) {
-  companyName website websiteIsYours
+  companyName website websiteIsYours websiteFound
   search { status error pages { source url found skipped } }
   contacts { name title email roleKind roleRelevance evidenceConfidence
     evidence { source url } emailChecks { state url } } } }`;
@@ -22,6 +23,7 @@ interface People {
     companyName: string;
     website: string | null;
     websiteIsYours: boolean;
+    websiteFound: boolean;
     search: {
       status: string;
       error: string | null;
@@ -113,13 +115,21 @@ describe('People Intelligence › company pages', () => {
     pauses = 0;
   });
 
-  const job = async (description: string | null = null, userId = 1, n = 1) => {
+  // No job link by default, so these tests read only the company pages (job pages: own tests).
+  const job = async (
+    description: string | null = null,
+    userId = 1,
+    n = 1,
+    url: string | null = null,
+    raw?: Prisma.InputJsonValue,
+  ) => {
     const row = await t.prisma.job.create({
       data: {
         source: 'MANUAL',
         title: `Developer ${n}`,
         companyId,
-        url: `https://jobs.example/${n}`,
+        url,
+        ...(raw ? { raw } : {}),
         postedAt: new Date(),
         description,
       },
@@ -381,5 +391,116 @@ describe('People Intelligence › company pages', () => {
     await search(jobId);
 
     expect(fetched).not.toContain('https://acme.de/intern/team');
+  });
+  describe('the full job page', () => {
+    const POSTING = (description: string, sameAs = 'https://www.acme.de') =>
+      `<script type="application/ld+json">${JSON.stringify({
+        '@context': 'https://schema.org',
+        '@type': 'JobPosting',
+        title: 'Developer',
+        description,
+        hiringOrganization: { '@type': 'Organization', name: 'Acme GmbH', sameAs },
+      })}</script>`;
+    const JOB_PAGE = 'https://acme.jobs.personio.de/job/1';
+    const REJECT = `mutation ($jobId: ID!) { rejectFoundWebsite(jobId: $jobId) {
+      website websiteFound websiteIsYours } }`;
+
+    it('reads the contact box of the full ad, not the menu, with the page as proof', async () => {
+      pages[JOB_PAGE] =
+        `<nav><a href="/kontakt">Kontakt</a><p>Karriere Portal</p></nav>` +
+        POSTING(
+          '<p>Deine Aufgaben ...</p><p>Ihre Ansprechpartnerin: Julia Brandt, Recruiterin</p>',
+        );
+      const jobId = await job('Short text from the board', 1, 1, JOB_PAGE);
+
+      const people = await search(jobId);
+
+      expect(people.contacts.map((c) => [c.name, c.roleKind, c.roleRelevance])).toContainEqual([
+        'Julia Brandt',
+        'JOB_AD',
+        'HIGH',
+      ]);
+      const julia = people.contacts.find((c) => c.name === 'Julia Brandt');
+      expect(julia?.evidence).toEqual([{ source: 'JOB_AD', url: JOB_PAGE }]);
+      expect(people.contacts.map((c) => c.name)).not.toContain('Karriere Portal');
+      expect(people.search?.pages[1]).toEqual({
+        source: 'JOB_PAGE',
+        url: JOB_PAGE,
+        found: 1,
+        skipped: null,
+      });
+    });
+
+    it('finds the website from the job page, reads it, and lets you confirm or reject it', async () => {
+      pages[JOB_PAGE] = POSTING('<p>Wir freuen uns auf dich.</p>');
+      const jobId = await job(null, 1, 1, JOB_PAGE);
+
+      const found = await search(jobId);
+
+      expect(found).toMatchObject({
+        website: 'https://acme.de',
+        websiteFound: true,
+        websiteIsYours: false,
+      });
+      expect(found.contacts.map((c) => c.name)).toContain('Anna Schmidt');
+      // Saved for this user only; the shared company is not changed.
+      expect((await t.prisma.company.findUnique({ where: { id: companyId } }))?.domain).toBeNull();
+
+      const rejected = await t.gql<{ rejectFoundWebsite: Record<string, unknown> }>(REJECT, {
+        jobId,
+      });
+      expect(rejected.data?.rejectFoundWebsite).toEqual({
+        website: null,
+        websiteFound: false,
+        websiteIsYours: false,
+      });
+      // Said wrong: the next search does not look for one again.
+      const again = await search(jobId);
+      expect(again.website).toBeNull();
+
+      const confirmed = await t.gql<{ setCompanyWebsite: Record<string, unknown> }>(SET_SITE, {
+        jobId,
+        website: 'acme.de',
+      });
+      expect(confirmed.data?.setCompanyWebsite).toEqual({
+        website: 'https://acme.de',
+        websiteIsYours: true,
+      });
+      await t.gql(
+        `mutation { updateAppSettings(input: { peopleRollout: EVERYONE }) { peopleRollout } }`,
+      );
+      expect(codeOf(await t.asUser(REJECT, { jobId }))).toBe('JOB_NOT_FOUND');
+    });
+
+    it('takes a website only when its name is the company name, and never a job system', async () => {
+      pages[JOB_PAGE] =
+        '<p>Ihr Kontakt: Personalabteilung</p><a href="https://www.personio.de">Personio</a>' +
+        '<a href="https://other-shop.de">Partner</a><a href="https://karriere.acme-group.de/">Acme</a>';
+      const jobId = await job(null, 1, 1, JOB_PAGE);
+      const people = await search(jobId);
+      expect(people.website).toBe('https://acme-group.de');
+    });
+
+    it('opens the employer page of an Arbeitsagentur job, and never a job board', async () => {
+      pages['https://acme.de/stellen/42'] = POSTING('Kontakt: Peter Lang, Teamleiter IT');
+      const ba = await job(null, 1, 1, 'https://www.arbeitsagentur.de/jobsuche/jobdetail/42', {
+        externeUrl: 'https://acme.de/stellen/42',
+      });
+      const people = await search(ba);
+      expect(people.contacts.map((c) => c.name)).toContain('Peter Lang');
+
+      fetched = [];
+      await search(await job(null, 1, 2, 'https://de.linkedin.com/jobs/view/1'));
+      await search(await job(null, 1, 3, 'https://de.indeed.com/viewjob?jk=1'));
+      expect(fetched.filter((u) => /linkedin|indeed|arbeitsagentur/.test(u))).toEqual([]);
+    });
+
+    it('obeys robots.txt for the job page', async () => {
+      robots = 'User-agent: *\nDisallow: /job/';
+      pages[JOB_PAGE] = POSTING('Kontakt: Julia Brandt, Recruiterin');
+      const people = await search(await job(null, 1, 1, JOB_PAGE));
+      expect(people.search?.pages[1]).toMatchObject({ source: 'JOB_PAGE', skipped: 'ROBOTS' });
+      expect(fetched).not.toContain(JOB_PAGE);
+    });
   });
 });

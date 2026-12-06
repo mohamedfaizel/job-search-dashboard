@@ -266,7 +266,9 @@ export class JobContactModel {
 /** One place a search looked: the job ad, the home page, an Impressum, a team or career page. */
 @ObjectType('SearchedPage')
 export class SearchedPageModel {
-  @Field({ description: 'JOB_AD, HOME, ROBOTS, WEBSITE, IMPRESSUM, TEAM_PAGE or CAREER_PAGE' })
+  @Field({
+    description: 'JOB_AD, JOB_PAGE, HOME, ROBOTS, WEBSITE, IMPRESSUM, TEAM_PAGE or CAREER_PAGE',
+  })
   source!: string;
 
   @Field()
@@ -314,6 +316,11 @@ export class JobPeopleModel {
 
   @Field({ description: 'True when the website is the one you typed (saved for you only)' })
   websiteIsYours!: boolean;
+
+  @Field({
+    description: 'True when the search found the website by itself and you have not confirmed it',
+  })
+  websiteFound!: boolean;
 
   @Field(() => PeopleSearchModel, { nullable: true, description: 'Null until you search' })
   search!: PeopleSearchModel | null;

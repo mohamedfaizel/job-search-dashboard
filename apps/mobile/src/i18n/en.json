@@ -227,6 +227,7 @@
     "foundOnPage": "{count, plural, =0 {nobody found} one {# person} other {# people}}",
     "page": {
       "JOB_AD": "Job ad",
+      "JOB_PAGE": "Full job page",
       "HOME": "Home page",
       "ROBOTS": "robots.txt",
       "WEBSITE": "Company website",

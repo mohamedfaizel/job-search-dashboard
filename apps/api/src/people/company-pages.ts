@@ -78,7 +78,7 @@ export function findPageLinks(html: string, pageUrl: string): Map<PageKind, stri
 }
 
 /** Every <a href="..."> with its text, read with indexOf (no regular expression on the page). */
-function anchors(html: string): { href: string; text: string }[] {
+export function anchors(html: string): { href: string; text: string }[] {
   const out: { href: string; text: string }[] = [];
   const lower = html.toLowerCase();
   let at = 0;

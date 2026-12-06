@@ -32,6 +32,7 @@ const tab: JobPeople = {
   website: 'https://acme.example',
   websiteIsYours: false,
   companyName: 'Acme GmbH',
+  websiteFound: false,
   search: { status: 'DONE', error: null, finishedAt: null, pages: [] },
   contacts: [],
 };

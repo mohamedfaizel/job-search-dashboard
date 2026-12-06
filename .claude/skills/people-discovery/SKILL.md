@@ -27,8 +27,14 @@ Stop as soon as there are enough good contacts.
 1. **Job ad.** The contact named in `Job.description` or `Job.raw` ("Ihr Ansprechpartner",
    "Ihre Ansprechpartnerin", "Kontakt", "Fragen beantwortet", "Contact"). Deterministic
    extraction (rules and regular expressions) first.
+   Then the **full job page** (`people/job-page.ts`): the job's own link, or the employer page
+   (`externeUrl`) of an Arbeitsagentur job, read once with robots.txt obeyed, its JobPosting data
+   first and without menus and footer. Job boards and social sites (LinkedIn, Indeed, StepStone,
+   Arbeitsagentur and others) are never opened.
 2. **Company pages.** Impressum, team, about, career and press pages on the company's own domain
-   (`Company.domain`, never guessed).
+   (`Company.domain`, or the one the user typed). When neither exists, the website may be taken
+   from the job page (its JobPosting `hiringOrganization`, or a link whose host holds the company
+   name), saved for that user only as `found` until they tick or reject it. Never guessed.
 3. **User-added.** A person the user enters, with the link where they found them.
 4. **Paid providers (later).** Hunter first, only with the user's own key, off by default, after
    checking its terms, pricing, GDPR and coverage. Not part of Phase 1.

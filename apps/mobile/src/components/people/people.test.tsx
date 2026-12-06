@@ -69,6 +69,7 @@ function people(over: Partial<JobPeople> = {}): JobPeople {
     website: 'nordlicht.test',
     websiteIsYours: false,
     companyName: 'Acme GmbH',
+    websiteFound: false,
     search: {
       status: 'DONE',
       error: null,

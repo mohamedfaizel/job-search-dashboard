@@ -49,6 +49,7 @@ export function tab(overrides: Partial<JobPeople> = {}): JobPeople {
     website: 'https://acme.example',
     websiteIsYours: false,
     companyName: 'Acme GmbH',
+    websiteFound: false,
     search: { status: 'DONE', error: null, finishedAt: NOW, pages: [] },
     contacts: [],
     ...overrides,

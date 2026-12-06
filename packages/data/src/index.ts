@@ -139,6 +139,7 @@ export {
   usePeopleEnabled,
   usePeopleSummary,
   useRemoveContact,
+  useRejectFoundWebsite,
   useSetCompanyWebsite,
   useSetContactRole,
   useSetContactState,

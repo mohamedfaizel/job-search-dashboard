@@ -1600,6 +1600,7 @@ describe('JobsDashboard', () => {
               website: null,
               websiteIsYours: false,
               companyName: 'Acme GmbH',
+              websiteFound: false,
               search: null,
               contacts: [],
             },

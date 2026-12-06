@@ -27,8 +27,18 @@ function answers(start: JobPeople, afterFind?: JobPeople) {
     }),
     api.mutation('SetCompanyWebsite', ({ variables }) => {
       requests.push({ operation: 'SetCompanyWebsite', variables });
-      current = { ...current, website: String(variables['website']), websiteIsYours: true };
+      current = {
+        ...current,
+        website: String(variables['website']),
+        websiteIsYours: true,
+        websiteFound: false,
+      };
       return HttpResponse.json({ data: { setCompanyWebsite: current } });
+    }),
+    api.mutation('RejectFoundWebsite', ({ variables }) => {
+      requests.push({ operation: 'RejectFoundWebsite', variables });
+      current = { ...current, website: null, websiteIsYours: false, websiteFound: false };
+      return HttpResponse.json({ data: { rejectFoundWebsite: current } });
     }),
     ok('SetContactState', { setContactState: true }),
     ok('AddContact', { addContact: { id: 99 } }),
@@ -321,6 +331,41 @@ describe('PeoplePanel', () => {
     );
     await user.click(screen.getByRole('button', { name: '+ Add person' }));
     expect(await screen.findByText('Add a person you found')).toBeVisible();
+  });
+
+  it('asks you to tick or reject a website the search found', async () => {
+    answers(tab({ website: 'https://acme.example', websiteFound: true }));
+    const user = userEvent.setup();
+    renderPanel();
+
+    expect(await screen.findByText('found by the search')).toBeVisible();
+    await user.click(
+      screen.getByRole('button', { name: 'Right website: keep it for this company' }),
+    );
+    await waitFor(() => {
+      expect(sent('SetCompanyWebsite')[0]?.variables).toEqual({
+        jobId: 'job-1',
+        website: 'https://acme.example',
+      });
+    });
+    expect(await screen.findByText('(typed by you)')).toBeVisible();
+    expect(screen.queryByText('found by the search')).toBeNull();
+  });
+
+  it('forgets a found website you say is wrong', async () => {
+    answers(tab({ website: 'https://wrong.example', websiteFound: true }));
+    const user = userEvent.setup();
+    renderPanel();
+
+    await user.click(
+      await screen.findByRole('button', {
+        name: 'Wrong website: forget it. You can type the right one with Change',
+      }),
+    );
+    await waitFor(() => {
+      expect(sent('RejectFoundWebsite')[0]?.variables).toEqual({ jobId: 'job-1' });
+    });
+    expect(await screen.findByText('not known')).toBeVisible();
   });
 
   it('speaks German', async () => {
