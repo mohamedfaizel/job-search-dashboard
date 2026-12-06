@@ -215,6 +215,15 @@
     "hiddenHint": "You hid them for this job.",
     "whereWeLooked": "Where we looked",
     "neverSends": "The app never sends anything. You decide who to contact, and how.",
+    "yourself": {
+      "title": "Not the right people?",
+      "text": "Search yourself for recruiters and team leads at {company}. Add the right person with the link on the website.",
+      "linkedin": "Search LinkedIn",
+      "linkedinTip": "Opens a LinkedIn people search for this company",
+      "google": "Search Google",
+      "googleTip": "Opens Google with a ready search for this company's LinkedIn profiles",
+      "appNeverReads": "These open outside the app. The app never reads LinkedIn or Google."
+    },
     "foundOnPage": "{count, plural, =0 {nobody found} one {# person} other {# people}}",
     "page": {
       "JOB_AD": "Job ad",

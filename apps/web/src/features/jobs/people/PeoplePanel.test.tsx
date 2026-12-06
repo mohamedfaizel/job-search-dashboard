@@ -304,6 +304,25 @@ describe('PeoplePanel', () => {
     });
   });
 
+  it('offers LinkedIn and Google searches for the company, opened in your browser', async () => {
+    answers(tab());
+    const user = userEvent.setup();
+    renderPanel();
+
+    expect(await screen.findByText('Not the right people?')).toBeVisible();
+    const linkedin = screen.getByRole('link', { name: /^Search LinkedIn/ });
+    expect(linkedin).toHaveAttribute('target', '_blank');
+    expect(linkedin).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(linkedin.getAttribute('href')).toMatch(
+      /^https:\/\/www\.linkedin\.com\/search\/results\/people\/\?keywords=%22Acme%22/,
+    );
+    expect(screen.getByRole('link', { name: /^Search Google/ }).getAttribute('href')).toMatch(
+      /^https:\/\/www\.google\.com\/search\?q=site%3Alinkedin\.com%2Fin/,
+    );
+    await user.click(screen.getByRole('button', { name: '+ Add person' }));
+    expect(await screen.findByText('Add a person you found')).toBeVisible();
+  });
+
   it('speaks German', async () => {
     answers(tab({ search: null }));
     renderPanel('de');

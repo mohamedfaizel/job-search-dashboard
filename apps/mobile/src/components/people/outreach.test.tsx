@@ -93,6 +93,7 @@ function tab(contacts: JobContact[]): JobPeople {
     jobId: '7',
     website: 'nordlicht.test',
     websiteIsYours: false,
+    companyName: 'Acme GmbH',
     search: { status: 'DONE', error: null, finishedAt: NOW, pages: [] },
     contacts,
   };

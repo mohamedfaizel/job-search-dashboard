@@ -123,6 +123,7 @@ export type {
 export {
   PEOPLE_POLL_LIMIT_MS,
   peopleKeys,
+  peopleSearchLinks,
   useAddContact,
   useClearBlockedContacts,
   useDeleteAllContacts,

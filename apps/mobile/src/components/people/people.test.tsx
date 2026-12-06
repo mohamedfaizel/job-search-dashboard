@@ -68,6 +68,7 @@ function people(over: Partial<JobPeople> = {}): JobPeople {
     jobId: '7',
     website: 'nordlicht.test',
     websiteIsYours: false,
+    companyName: 'Acme GmbH',
     search: {
       status: 'DONE',
       error: null,
@@ -146,6 +147,21 @@ describe('People on the phone', () => {
     expect(
       screen.getByText('The app never sends anything. You decide who to contact, and how.'),
     ).toBeOnTheScreen();
+  });
+
+  it('opens a LinkedIn or Google search for the company outside the app', async () => {
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    api();
+    await renderApp(<PeopleTab jobId="7" />);
+    expect(await screen.findByText('Not the right people?')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Search LinkedIn' }));
+    expect(open.mock.calls[0]?.[0]).toMatch(
+      /^https:\/\/www\.linkedin\.com\/search\/results\/people\/\?keywords=%22Acme%22/,
+    );
+    await fireEvent.press(screen.getByRole('button', { name: 'Search Google' }));
+    expect(open.mock.calls[1]?.[0]).toMatch(
+      /^https:\/\/www\.google\.com\/search\?q=site%3Alinkedin\.com%2Fin/,
+    );
   });
 
   it('starts a search and says where it looked', async () => {

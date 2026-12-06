@@ -9,6 +9,7 @@ import {
   DELETE_CONTACT,
   PEOPLE_POLL_LIMIT_MS,
   peopleKeys,
+  peopleSearchLinks,
   useAddContact,
   useContactDetail,
   useDeleteAllContacts,
@@ -30,6 +31,7 @@ const tab: JobPeople = {
   jobId: 'job-1',
   website: 'https://acme.example',
   websiteIsYours: false,
+  companyName: 'Acme GmbH',
   search: { status: 'DONE', error: null, finishedAt: null, pages: [] },
   contacts: [],
 };
@@ -259,5 +261,24 @@ describe('People hooks', () => {
     expect(none.result.current.fetchStatus).toBe('idle');
     expect(request).toHaveBeenCalledTimes(1);
     expect(request).toHaveBeenCalledWith(expect.stringContaining('ContactDetail'), { id: 3 });
+  });
+});
+
+describe('peopleSearchLinks', () => {
+  it('searches the company without its legal ending, for the roles that hire', () => {
+    const links = peopleSearchLinks('Müller Logistik GmbH & Co. KG');
+    const keywords = new URL(links.linkedin).searchParams.get('keywords');
+    expect(keywords).toMatch(/^"Müller Logistik" \(recruiter OR /);
+    expect(keywords).toContain('teamleiter');
+    expect(links.linkedin.startsWith('https://www.linkedin.com/search/results/people/')).toBe(true);
+    const q = new URL(links.google).searchParams.get('q');
+    expect(q).toBe(`site:linkedin.com/in ${keywords ?? ''}`);
+  });
+
+  it('keeps a name that is only a legal word, and drops quotes', () => {
+    expect(new URL(peopleSearchLinks('AG').linkedin).searchParams.get('keywords')).toMatch(/^"AG"/);
+    expect(new URL(peopleSearchLinks('Say "Hi" AG').linkedin).searchParams.get('keywords')).toMatch(
+      /^"Say Hi" /,
+    );
   });
 });

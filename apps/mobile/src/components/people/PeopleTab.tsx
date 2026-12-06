@@ -1,6 +1,7 @@
 import type { JobContact, JobPeople, SearchedPage } from '@jobsearch/data';
 import {
   dueOutreach,
+  peopleSearchLinks,
   useFindPeople,
   useJobPeople,
   useOutreachEnabled,
@@ -8,7 +9,7 @@ import {
 } from '@jobsearch/data';
 import type { ReactNode } from 'react';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, Text, View } from 'react-native';
 import { useTranslations } from 'use-intl';
 import { colors } from '../../lib/theme';
 import { ContactView } from './ContactView';
@@ -217,6 +218,39 @@ type View_ =
   | { kind: 'thread'; id: number; threadId: number; existing: boolean };
 
 /**
+ * "Not the right people?": LinkedIn and Google searches that open outside the app. The app never
+ * reads those sites; the person can be added on the website with the link.
+ */
+function SearchYourself({ companyName }: { companyName: string }) {
+  const t = useTranslations('People.yourself');
+  const links = peopleSearchLinks(companyName);
+  return (
+    <Box tone="info">
+      <Text style={[s.text, s.bold]}>{t('title')}</Text>
+      <Text style={s.small}>{t('text', { company: companyName })}</Text>
+      <View style={[s.row, { flexWrap: 'wrap' }]}>
+        <TipButton
+          label={t('linkedin')}
+          tip={t('linkedinTip')}
+          tone="dark"
+          onPress={() => {
+            void Linking.openURL(links.linkedin);
+          }}
+        />
+        <TipButton
+          label={t('google')}
+          tip={t('googleTip')}
+          onPress={() => {
+            void Linking.openURL(links.google);
+          }}
+        />
+      </View>
+      <Text style={s.small}>{t('appNeverReads')}</Text>
+    </Box>
+  );
+}
+
+/**
  * The People tab of a job on the phone, like the website's: who is named in the ad and on the
  * company's own pages, with proof. The phone asks the same server with the same rules.
  */
@@ -398,6 +432,8 @@ export function PeopleTab({ jobId }: { jobId: string }) {
       <Group title={t('others')} contacts={others} row={row} />
       <Group title={t('legal')} hint={t('legalHint')} folded contacts={legal} row={row} />
       <Group title={t('hidden')} hint={t('hiddenHint')} folded contacts={hidden} row={row} />
+
+      {!searching && <SearchYourself companyName={people.companyName} />}
 
       {status === 'DONE' && pages.length > 0 && (
         <View style={{ gap: 6 }}>

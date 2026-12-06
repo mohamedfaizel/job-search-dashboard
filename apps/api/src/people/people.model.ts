@@ -309,6 +309,9 @@ export class JobPeopleModel {
   })
   website!: string | null;
 
+  @Field({ description: "The company's name, for the Search LinkedIn and Search Google links" })
+  companyName!: string;
+
   @Field({ description: 'True when the website is the one you typed (saved for you only)' })
   websiteIsYours!: boolean;
 
