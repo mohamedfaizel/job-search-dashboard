@@ -30,6 +30,7 @@ import {
   useJobsVisit,
   useMe,
   useMyApplications,
+  useOutreachThread,
   usePeopleEnabled,
   useSetJobHidden,
   useUpdateJobStatus,
@@ -102,9 +103,33 @@ export function JobsDashboard() {
     setHandledLink(linkedJob);
     if (linkedJob) setOpenJobId(linkedJob);
   }
+  // /jobs?thread=<id> (an Outreach bell note) opens that message's job on the People tab. A
+  // message that is gone (deleted, or its person marked "do not contact") opens nothing.
+  const linkedThreadParam = Number(searchParams.get('thread') ?? '');
+  const [linkedThread, setLinkedThread] = useState<number | null>(null);
+  if (
+    Number.isInteger(linkedThreadParam) &&
+    linkedThreadParam > 0 &&
+    linkedThreadParam !== linkedThread
+  ) {
+    setLinkedThread(linkedThreadParam);
+  }
+  const threadJob = useOutreachThread(linkedThread).data;
+  const [handledThread, setHandledThread] = useState<number | null>(null);
+  if (threadJob && threadJob.id !== handledThread) {
+    setHandledThread(threadJob.id);
+    setOpenJobId(threadJob.jobId);
+    setTabRequest((last) => ({
+      jobId: threadJob.jobId,
+      tab: 'people',
+      n: (last?.n ?? 0) + 1,
+      threadId: threadJob.id,
+    }));
+  }
+  const hasLink = linkedJob !== null || searchParams.has('thread');
   useEffect(() => {
-    if (linkedJob) router.replace(pathname, { scroll: false });
-  }, [linkedJob, router, pathname]);
+    if (hasLink) router.replace(pathname, { scroll: false });
+  }, [hasLink, router, pathname]);
   // The last jobs hidden or brought back, for the "Undo" message.
   const [lastChange, setLastChange] = useState<{ jobs: Job[]; hidden: boolean } | null>(null);
   // The "Job hidden · Undo" bar goes away by itself after a while.

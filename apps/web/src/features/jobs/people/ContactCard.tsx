@@ -1,13 +1,14 @@
 import type { ContactJobState, EmailState, JobContact } from '@jobsearch/data';
 import { useMergeContacts, useRemoveContact, useSetContactState } from '@jobsearch/data';
 import { useFormatter, useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Hint } from '../../../components/Hint';
 import { TipButton } from '../../../components/TipButton';
 import { useErrorText } from '../../../i18n/useErrorText';
 import type { BadgeTone } from '../components/Badge';
 import { Badge } from '../components/Badge';
 import { Indicators } from './Indicators';
+import { ReasonLine, RoleMenu, TeamChip } from './Reasons';
 
 const EMAIL_TONE: Record<EmailState, BadgeTone> = {
   PUBLISHED: 'green',
@@ -55,13 +56,24 @@ function EmailLine({ contact, all }: { contact: JobContact; all: boolean }) {
 }
 
 /** Every proof: the source, the exact words, when it was read, and the link. */
-function Evidence({ contact }: { contact: JobContact }) {
+function Evidence({ contact, focus }: { contact: JobContact; focus: number | null }) {
   const t = useTranslations('Jobs.people');
   const format = useFormatter();
+  const focused = useRef<HTMLLIElement>(null);
+  // "See proof" scrolls to the proof the reason rests on.
+  useEffect(() => {
+    focused.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }, [focus]);
   return (
     <ul className="space-y-2">
       {contact.evidence.map((proof) => (
-        <li key={proof.id} className="rounded-lg border border-slate-200 bg-slate-50 p-2.5">
+        <li
+          key={proof.id}
+          ref={proof.id === focus ? focused : undefined}
+          className={`rounded-lg border bg-slate-50 p-2.5 ${
+            proof.id === focus ? 'border-amber-400 ring-2 ring-amber-200' : 'border-slate-200'
+          }`}
+        >
           <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
             <Badge tone={SOURCE_TONE[proof.source]}>{t(`source.${proof.source}`)}</Badge>
             {proof.byAi && <Badge tone="purple">{t('byAi')}</Badge>}
@@ -101,13 +113,27 @@ interface Props {
   /** Same-name pairs you said are two people, so the Merge question is not asked again. */
   separate: ReadonlySet<number>;
   onKeepSeparate: (contact: JobContact) => void;
-  /** Opens the message draft to this person (shown once you keep them). */
-  onDraft: (contact: JobContact) => void;
+  /**
+   * Opens a message to this person (shown once you keep them): a saved message by its id, or a
+   * new one (null). Without Outreach it is the one-off draft.
+   */
+  onDraft: (contact: JobContact, threadId: number | null) => void;
+  /** Outreach is on for you: saved messages, versions and follow-ups. */
+  outreachOn?: boolean;
 }
 
 /** One person on the People tab: who, why we think so, the email, and what you can do. */
-export function ContactCard({ contact, jobId, separate, onKeepSeparate, onDraft }: Props) {
+export function ContactCard({
+  contact,
+  jobId,
+  separate,
+  onKeepSeparate,
+  onDraft,
+  outreachOn = false,
+}: Props) {
   const t = useTranslations('Jobs.people');
+  const tm = useTranslations('Jobs.people.outreach');
+  const [focus, setFocus] = useState<number | null>(null);
   const format = useFormatter();
   const errorText = useErrorText();
   const [open, setOpen] = useState(false);
@@ -146,10 +172,16 @@ export function ContactCard({ contact, jobId, separate, onKeepSeparate, onDraft 
             >
               {contact.name}
             </button>
+            {contact.recommended && (
+              <Badge tone="flag" title={t('recommendedTip')}>
+                ★ {t('recommended')}
+              </Badge>
+            )}
+            {contact.roleKind !== 'LEGAL' && <TeamChip team={contact.teamMatch} />}
             {isNew && <Badge tone="orange">{t('new')}</Badge>}
             {contact.state === 'KEPT' && <Badge tone="green">{t('kept')}</Badge>}
             {contact.state === 'NOT_RELEVANT' && <Badge>{t('notRelevant')}</Badge>}
-            {contact.sentAt && (
+            {contact.sentAt && contact.threads.length === 0 && (
               <Badge tone="green" title={t('sentHint')}>
                 {t('sent')}
               </Badge>
@@ -184,14 +216,15 @@ export function ContactCard({ contact, jobId, separate, onKeepSeparate, onDraft 
             <button
               type="button"
               className={BUTTON}
-              title={t('draftTip')}
+              title={outreachOn ? tm('writeTip') : t('draftTip')}
               onClick={() => {
-                onDraft(contact);
+                onDraft(contact, null);
               }}
             >
-              ✎ {t('draftButton')}
+              ✎ {outreachOn ? tm('write') : t('draftButton')}
             </button>
           )}
+          {contact.roleKind !== 'LEGAL' && <RoleMenu contact={contact} jobId={jobId} />}
           {!isNew && (
             <TipButton
               tip={t('backToNewTip')}
@@ -207,6 +240,35 @@ export function ContactCard({ contact, jobId, separate, onKeepSeparate, onDraft 
       </div>
 
       <div className="mt-2 space-y-2">
+        <ReasonLine
+          contact={contact}
+          onSeeProof={(id) => {
+            setFocus(id);
+            setOpen(true);
+          }}
+        />
+        {outreachOn && contact.threads.length > 0 && (
+          <ul aria-label={tm('messagesTip')} className="flex flex-wrap gap-1.5">
+            {contact.threads.map((thread) => (
+              <li key={thread.id}>
+                <button
+                  type="button"
+                  title={tm('openTip')}
+                  onClick={() => {
+                    onDraft(contact, thread.id);
+                  }}
+                  className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs ring-1 ${
+                    thread.status === 'FOLLOW_UP_DUE'
+                      ? 'bg-amber-50 font-semibold text-amber-900 ring-amber-300'
+                      : 'bg-slate-50 text-slate-700 ring-slate-200 hover:bg-slate-100'
+                  }`}
+                >
+                  ✉ {tm(`purpose.${thread.purpose}`)} · {tm(`status.${thread.status}`)}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
         <Indicators contact={contact} />
         <EmailLine contact={contact} all={open} />
       </div>
@@ -263,7 +325,7 @@ export function ContactCard({ contact, jobId, separate, onKeepSeparate, onDraft 
 
       {open && (
         <div className="mt-2 space-y-2">
-          <Evidence contact={contact} />
+          <Evidence contact={contact} focus={focus} />
           {contact.otherJobs > 0 && (
             <p className="text-xs text-slate-600">{t('otherJobs', { count: contact.otherJobs })}</p>
           )}

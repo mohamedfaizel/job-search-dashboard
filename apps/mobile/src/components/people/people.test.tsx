@@ -49,6 +49,12 @@ function contact(over: Partial<JobContact> & Pick<JobContact, 'id' | 'name'>): J
     sameNameIds: [],
     keptUntil: '2027-03-01T10:00:00.000Z',
     sentAt: null,
+    roleKindByUser: null,
+    roleDetail: 'HEAD_OF_TEAM',
+    teamMatch: 'UNKNOWN',
+    reasons: [],
+    recommended: false,
+    threads: [],
     ...over,
   };
 }
@@ -272,7 +278,9 @@ describe('People on the phone', () => {
       JobPeople: () => ({ data: { jobPeople: people() } }),
     });
     await renderApp(<JobDetails id="7" />);
-    await fireEvent.press(await screen.findByRole('tab', { name: 'People' }));
+    // The tab waits for the job and then for the People switch: two requests one after the other,
+    // which can take more than the default second on a busy CI runner with coverage on.
+    await fireEvent.press(await screen.findByRole('tab', { name: 'People' }, { timeout: 4000 }));
     expect(await screen.findByText('Anna Weber')).toBeOnTheScreen();
     jest.restoreAllMocks();
 

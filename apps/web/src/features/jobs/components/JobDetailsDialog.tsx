@@ -55,6 +55,8 @@ export interface TabRequest {
   jobId: string;
   tab: Tab;
   n: number;
+  /** People tab: a saved message to open at once (from a bell note). */
+  threadId?: number;
 }
 
 const NOBODY: ReadonlySet<string> = new Set();
@@ -434,7 +436,15 @@ function JobDetails({
           </TabPanel>
           {peopleOn && (
             <TabPanel id="people" active={tab}>
-              <PeoplePanel jobId={job.id} active={tab === 'people'} />
+              <PeoplePanel
+                jobId={job.id}
+                active={tab === 'people'}
+                openThread={
+                  tabRequest?.jobId === job.id && tabRequest.threadId !== undefined
+                    ? { threadId: tabRequest.threadId, n: tabRequest.n }
+                    : null
+                }
+              />
             </TabPanel>
           )}
           <TabPanel id="ad" active={tab}>

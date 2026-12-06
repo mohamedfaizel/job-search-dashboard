@@ -3,6 +3,7 @@ import {
   useFindPeople,
   useJobPeople,
   useKeepContactsSeparate,
+  useOutreachEnabled,
   useSetCompanyWebsite,
 } from '@jobsearch/data';
 import { useTranslations } from 'next-intl';
@@ -14,6 +15,7 @@ import { AddContactForm } from './AddContactForm';
 import { ContactCard } from './ContactCard';
 import { DraftPanel } from './DraftPanel';
 import { IndicatorLegend } from './Indicators';
+import { ThreadPanel } from './ThreadPanel';
 
 const BUTTON =
   'inline-flex h-8 items-center gap-1.5 rounded-md border border-slate-300 bg-white px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50';
@@ -23,6 +25,15 @@ const PRIMARY =
 function isSearching(people: JobPeople): boolean {
   const status = people.search?.status;
   return status === 'QUEUED' || status === 'RUNNING';
+}
+
+/** Messages whose follow-up date has come, with the person they go to. */
+function dueThreads(contacts: JobContact[]) {
+  return contacts.flatMap((contact) =>
+    contact.threads
+      .filter((thread) => thread.status === 'FOLLOW_UP_DUE')
+      .map((thread) => ({ contact, thread })),
+  );
 }
 
 /** Best (role fits this job), Others, Not relevant, and Legal (Impressum) folded away. */
@@ -198,8 +209,19 @@ function Fold({
  * The People tab of a job: who is named in the ad and on the company's own pages, with proof.
  * Nothing is sent from here; you decide who to keep.
  */
-export function PeoplePanel({ jobId, active }: { jobId: string; active: boolean }) {
+export function PeoplePanel({
+  jobId,
+  active,
+  openThread,
+}: {
+  jobId: string;
+  active: boolean;
+  /** A message to open at once (from a bell note); `n` changes on every new request. */
+  openThread?: { threadId: number; n: number } | null;
+}) {
   const t = useTranslations('Jobs.people');
+  const tm = useTranslations('Jobs.people.outreach');
+  const outreachOn = useOutreachEnabled(active).data === true;
   const errorText = useErrorText();
   // Loaded the first time you open the tab, then kept.
   const [opened, setOpened] = useState(active);
@@ -210,7 +232,18 @@ export function PeoplePanel({ jobId, active }: { jobId: string; active: boolean 
   const [legend, setLegend] = useState(false);
   const [separate, setSeparate] = useState<ReadonlySet<number>>(new Set());
   const keepApart = useKeepContactsSeparate();
-  const [drafting, setDrafting] = useState<number | null>(null);
+  const [drafting, setDrafting] = useState<{ contactId: number; threadId: number | null } | null>(
+    null,
+  );
+  // A bell note asks for one message: open it once per request.
+  const [handled, setHandled] = useState(0);
+  if (openThread && openThread.n !== handled && query.data) {
+    setHandled(openThread.n);
+    const owner = query.data.contacts.find((c) =>
+      c.threads.some((thread) => thread.id === openThread.threadId),
+    );
+    if (owner) setDrafting({ contactId: owner.id, threadId: openThread.threadId });
+  }
 
   if (query.isPending) {
     return <p className="text-sm text-slate-500">{t('loading')}</p>;
@@ -244,23 +277,30 @@ export function PeoplePanel({ jobId, active }: { jobId: string; active: boolean 
       jobId={jobId}
       separate={separate}
       onKeepSeparate={keepSeparate}
-      onDraft={(c) => {
-        setDrafting(c.id);
+      outreachOn={outreachOn}
+      onDraft={(c, threadId) => {
+        setDrafting({ contactId: c.id, threadId });
       }}
     />
   );
-  const draftFor = people.contacts.find((c) => c.id === drafting);
-  if (draftFor) {
-    return (
-      <DraftPanel
+  const draftFor = people.contacts.find((c) => c.id === drafting?.contactId);
+  if (draftFor && drafting) {
+    const back = () => {
+      setDrafting(null);
+    };
+    return outreachOn ? (
+      <ThreadPanel
+        key={drafting.threadId ?? 'new'}
         jobId={jobId}
         contact={draftFor}
-        onBack={() => {
-          setDrafting(null);
-        }}
+        threadId={drafting.threadId}
+        onBack={back}
       />
+    ) : (
+      <DraftPanel jobId={jobId} contact={draftFor} onBack={back} />
     );
   }
+  const due = outreachOn ? dueThreads(people.contacts) : [];
   const findButton = (
     <Hint tip={t('findTip')}>
       <button
@@ -296,6 +336,25 @@ export function PeoplePanel({ jobId, active }: { jobId: string; active: boolean 
         {people.search && findButton}
         {!adding && addButton}
       </div>
+      {due.map(({ contact, thread }) => (
+        <div
+          key={thread.id}
+          role="status"
+          className="flex flex-wrap items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900"
+        >
+          <span className="flex-1">🔔 {tm('dueBanner', { name: contact.name })}</span>
+          <button
+            type="button"
+            className={BUTTON}
+            title={tm('openTip')}
+            onClick={() => {
+              setDrafting({ contactId: contact.id, threadId: thread.id });
+            }}
+          >
+            {tm('open')}
+          </button>
+        </div>
+      ))}
       <WebsiteRow key={people.website ?? ''} people={people} />
       {adding && (
         <AddContactForm

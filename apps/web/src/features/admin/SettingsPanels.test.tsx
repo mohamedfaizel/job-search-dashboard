@@ -1,6 +1,6 @@
 import type { AdminOverview, AppSettings, Invite } from '@jobsearch/data';
 import { createQueryClient, DataProvider, makeStore } from '@jobsearch/data';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { HttpResponse } from 'msw';
 import { Intl } from '@/test/intl';
@@ -47,6 +47,7 @@ beforeEach(() => {
     poolKeyLimit: 500,
     poolWaitHours: 24,
     peopleRollout: 'ADMINS',
+    outreachRollout: 'ADMINS',
   };
   invites = [
     {
@@ -162,18 +163,30 @@ describe('Admin › People', () => {
     renderPage();
 
     await user.click(await screen.findByRole('tab', { name: 'People' }));
-    expect(await screen.findByRole('radio', { name: /Admins only/ })).toBeChecked();
+    const people = within(
+      await screen.findByRole('group', { name: 'Who can use People Intelligence?' }),
+    );
+    const outreach = within(
+      screen.getByRole('group', { name: 'Outreach: saved messages and follow-ups' }),
+    );
+    expect(people.getByRole('radio', { name: /Admins only/ })).toBeChecked();
+    // Outreach has its own switch (D1), also admins first.
+    expect(outreach.getByRole('radio', { name: /Admins only/ })).toBeChecked();
     expect(screen.getByText(/Used only when "Admins and chosen accounts" is picked/)).toBeVisible();
-    await user.click(screen.getByRole('radio', { name: /Admins and chosen accounts/ }));
+    await user.click(people.getByRole('radio', { name: /Admins and chosen accounts/ }));
     expect(await screen.findByText('These ticked accounts can use People now.')).toBeVisible();
 
     await user.click(screen.getByRole('button', { name: 'Allow People for Anna' }));
     expect(await screen.findByText('Allowed')).toBeVisible();
     expect(screen.getByText(/You never see anyone's people or messages/)).toBeVisible();
-    expect(sent).toEqual([
-      { operation: 'UpdateAppSettings', input: { peopleRollout: 'ALLOWLIST' } },
-      { operation: 'SetPeopleAllowed', input: { userId: 5, allowed: true } },
-    ]);
+    await user.click(outreach.getByRole('radio', { name: /Everyone/ }));
+    await waitFor(() => {
+      expect(sent).toEqual([
+        { operation: 'UpdateAppSettings', input: { peopleRollout: 'ALLOWLIST' } },
+        { operation: 'SetPeopleAllowed', input: { userId: 5, allowed: true } },
+        { operation: 'UpdateAppSettings', input: { outreachRollout: 'EVERYONE' } },
+      ]);
+    });
   });
 });
 
