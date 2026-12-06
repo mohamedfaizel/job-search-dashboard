@@ -116,3 +116,8 @@ export function followUpInDays(days: number, now = new Date()): string {
   const day = new Date(now.getTime() + days * 86_400_000).toISOString().slice(0, 10);
   return `${day}T12:00:00.000Z`;
 }
+
+/** Whole days since a date, at least 0 ("you wrote to them 6 days ago"). */
+export function daysSince(iso: string, now = Date.now()): number {
+  return Math.max(0, Math.floor((now - new Date(iso).getTime()) / 86_400_000));
+}

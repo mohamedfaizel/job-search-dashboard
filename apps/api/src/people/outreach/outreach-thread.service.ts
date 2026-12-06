@@ -33,6 +33,7 @@ import {
   MAX_REVISIONS_PER_STEP,
   MAX_THREADS_PER_USER,
   nextFollowUpStep,
+  RECENT_OTHER_JOB_DAYS,
   SENT_STATES,
   startProblem,
   tooLong,
@@ -52,6 +53,7 @@ import type {
   SetOutreachStatusInput,
   StartOutreachInput,
   StartOutreachResultModel,
+  RecentOutreachModel,
 } from './outreach.model';
 import { OutreachAction } from './outreach.model';
 import type { EventData, EventRow } from './thread-events';
@@ -512,11 +514,50 @@ export class OutreachThreadService {
         channel: true,
         status: true,
         followUpAt: true,
+        sentAt: true,
       },
     });
     for (const { contactId, jobId, ...summary } of rows) {
       const key = `${contactId}:${jobId}`;
       result.set(key, [...(result.get(key) ?? []), summary]);
+    }
+    return result;
+  }
+
+  /**
+   * For each person, your newest message about another job in the last 14 days, so starting a
+   * new one can say "you wrote to them 6 days ago". Empty when Outreach is off.
+   */
+  async recentElsewhere(
+    userId: number,
+    contactIds: number[],
+    jobId: string,
+    now = new Date(),
+  ): Promise<Map<number, RecentOutreachModel>> {
+    const result = new Map<number, RecentOutreachModel>();
+    if (!contactIds.length || !(await this.people.outreachEnabledFor(userId))) return result;
+    const rows = await this.prisma.outreachThread.findMany({
+      where: {
+        userId,
+        contactId: { in: contactIds },
+        jobId: { not: jobId },
+        sentAt: { gte: addDays(now, -RECENT_OTHER_JOB_DAYS) },
+      },
+      orderBy: { sentAt: 'desc' },
+      select: {
+        contactId: true,
+        jobId: true,
+        sentAt: true,
+        link: { select: { job: { select: { title: true } } } },
+      },
+    });
+    for (const row of rows) {
+      if (!row.sentAt || result.has(row.contactId)) continue;
+      result.set(row.contactId, {
+        jobId: row.jobId,
+        jobTitle: row.link.job.title,
+        sentAt: row.sentAt,
+      });
     }
     return result;
   }

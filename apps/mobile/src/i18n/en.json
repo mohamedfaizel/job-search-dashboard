@@ -562,7 +562,10 @@
       "openMailTip": "Opens your own mail app with this text. Nothing is sent until you send it there.",
       "deleteNo": "Keep the message",
       "close": "Close",
-      "copy": "Copy"
+      "copy": "Copy",
+      "wroteRecently": "You wrote to {name} about another job {days, plural, =0 {today} one {# day ago} other {# days ago}} ({job}). Writing again so soon can feel pushy.",
+      "writeAnyway": "Write anyway",
+      "writeAnywayTip": "Start this message anyway. This is only a warning."
     }
   }
 }

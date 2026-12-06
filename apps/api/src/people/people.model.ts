@@ -19,7 +19,7 @@ import {
 import { ApplicationStatus } from '../generated/prisma/enums';
 // Registers ApplicationStatus with GraphQL (shared with the jobs module).
 import '../jobs/models/enums';
-import { OutreachThreadSummaryModel } from './outreach/outreach.model';
+import { OutreachThreadSummaryModel, RecentOutreachModel } from './outreach/outreach.model';
 
 registerEnumType(ContactRoleKind, { name: 'ContactRoleKind' });
 registerEnumType(ContactJobState, { name: 'ContactJobState' });
@@ -243,6 +243,12 @@ export class JobContactModel {
     description: 'Your messages to them about this job; empty when Outreach is off',
   })
   threads!: OutreachThreadSummaryModel[];
+
+  @Field(() => RecentOutreachModel, {
+    nullable: true,
+    description: 'You wrote to them about another job in the last 14 days (a soft warning)',
+  })
+  wroteRecently!: RecentOutreachModel | null;
 
   @Field(() => Date, {
     nullable: true,

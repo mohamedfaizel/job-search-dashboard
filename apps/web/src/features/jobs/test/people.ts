@@ -38,6 +38,7 @@ export function contact(overrides: Partial<JobContact> = {}): JobContact {
     reasons: [{ code: 'SENIOR_TECH', evidenceId: 11, team: null, days: null }],
     recommended: false,
     threads: [],
+    wroteRecently: null,
     ...overrides,
   };
 }

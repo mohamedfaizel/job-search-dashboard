@@ -1,5 +1,6 @@
 import type { JobContact, OutreachChannel, OutreachPurpose } from '@jobsearch/data';
 import {
+  daysSince,
   firstOutreachChannel,
   firstOutreachPurpose,
   OUTREACH_CHANNELS,
@@ -14,7 +15,7 @@ import { useTranslations } from 'use-intl';
 import { colors } from '../../lib/theme';
 import { Sheet } from './OutreachParts';
 import { PeopleError } from './PeopleError';
-import { peopleStyles as s, TipButton } from './ui';
+import { Box, peopleStyles as s, TipButton } from './ui';
 
 /** One choice in the sheet: a round mark, a label, and why it is greyed when it is. */
 function Choice({
@@ -74,7 +75,11 @@ export function StartSheet({
   const [channel, setChannel] = useState<OutreachChannel>(firstOutreachChannel(initial, hasEmail));
   const [relation, setRelation] = useState('');
   const needsRelation = purpose === 'REFERRAL_REQUEST';
-  const canStart = !needsRelation || relation.trim().length > 0;
+  // A soft warning when you wrote to them about another job lately (W6): never a block.
+  const recent = contact.wroteRecently;
+  const [writeAnyway, setWriteAnyway] = useState(false);
+  const warned = recent !== null && !writeAnyway;
+  const canStart = !warned && (!needsRelation || relation.trim().length > 0);
 
   return (
     <Sheet
@@ -84,6 +89,24 @@ export function StartSheet({
       onClose={onClose}
     >
       <ScrollView style={{ maxHeight: 520 }} contentContainerStyle={{ gap: 8 }}>
+        {recent && warned && (
+          <Box tone="warn">
+            <Text style={s.warnText}>
+              {t('wroteRecently', {
+                name: contact.name,
+                days: daysSince(recent.sentAt),
+                job: recent.jobTitle,
+              })}
+            </Text>
+            <TipButton
+              label={t('writeAnyway')}
+              tip={t('writeAnywayTip')}
+              onPress={() => {
+                setWriteAnyway(true);
+              }}
+            />
+          </Box>
+        )}
         <Text style={s.small}>{t('kindSheet')}</Text>
         <Text style={s.section}>{t('kind').toUpperCase()}</Text>
         {OUTREACH_PURPOSES.map((id) => (

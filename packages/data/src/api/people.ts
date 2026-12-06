@@ -75,6 +75,15 @@ export interface OutreachThreadSummary {
   channel: OutreachChannel;
   status: OutreachStatus;
   followUpAt: string | null;
+  /** When you noted that you sent it. */
+  sentAt: string | null;
+}
+
+/** You wrote to this person about another job lately (a soft warning, never a block). */
+export interface RecentOutreach {
+  jobId: string;
+  jobTitle: string;
+  sentAt: string;
 }
 
 export interface ContactEvidence {
@@ -115,6 +124,40 @@ export interface JobContact {
   recommended: boolean;
   /** Your saved messages to them about this job; empty when Outreach is off. */
   threads: OutreachThreadSummary[];
+  /** You wrote to them about another job in the last 14 days. */
+  wroteRecently: RecentOutreach | null;
+}
+
+/** One person on one of your jobs, in the "all jobs" view. */
+export interface ContactJobDetail {
+  jobId: string;
+  jobTitle: string;
+  company: string;
+  roleKind: ContactRoleKind;
+  roleKindByUser: ContactRoleKind | null;
+  roleDetail: RoleDetail;
+  roleRelevance: IndicatorLevel;
+  teamMatch: TeamMatch;
+  reasons: ContactReason[];
+  state: ContactJobState;
+  applicationStatus: string | null;
+  sentAt: string | null;
+  threads: OutreachThreadSummary[];
+}
+
+/** One person across all your jobs: shared proof, and relevance per job. */
+export interface ContactDetail {
+  id: number;
+  name: string;
+  title: string | null;
+  email: string | null;
+  company: string | null;
+  evidenceConfidence: IndicatorLevel;
+  freshness: FreshnessLevel;
+  freshnessDays: number;
+  evidence: ContactEvidence[];
+  jobs: ContactJobDetail[];
+  keptUntil: string | null;
 }
 
 /** Settings › Account: what People keeps for you. Readable even when People is off for you. */
@@ -165,9 +208,62 @@ const JOB_PEOPLE_FIELDS = /* GraphQL */ `
     otherJobs possiblySame sameNameIds keptUntil sentAt
     roleKindByUser roleDetail teamMatch recommended
     reasons { code evidenceId team days }
-    threads { id purpose channel status followUpAt }
+    threads { id purpose channel status followUpAt sentAt }
+    wroteRecently { jobId jobTitle sentAt }
     evidence { id source url quote quoteMatched byAi readAt }
     emailChecks { state url checkedAt }
+  }
+`;
+
+export const CONTACT_DETAIL = /* GraphQL */ `
+  query ContactDetail($id: Int!) {
+    contactDetail(contactId: $id) {
+      id
+      name
+      title
+      email
+      company
+      evidenceConfidence
+      freshness
+      freshnessDays
+      keptUntil
+      evidence {
+        id
+        source
+        url
+        quote
+        quoteMatched
+        byAi
+        readAt
+      }
+      jobs {
+        jobId
+        jobTitle
+        company
+        roleKind
+        roleKindByUser
+        roleDetail
+        roleRelevance
+        teamMatch
+        reasons {
+          code
+          evidenceId
+          team
+          days
+        }
+        state
+        applicationStatus
+        sentAt
+        threads {
+          id
+          purpose
+          channel
+          status
+          followUpAt
+          sentAt
+        }
+      }
+    }
   }
 `;
 
@@ -330,9 +426,24 @@ export const peopleKeys = {
   job: (jobId: string) => ['people', 'job', jobId] as const,
   counts: ['people', 'counts'] as const,
   summary: ['people', 'summary'] as const,
+  contact: (id: number) => ['people', 'contact', id] as const,
   draft: (input: OutreachDraftInput) =>
     ['people', 'draft', input.jobId, input.contactId, input.language ?? ''] as const,
 };
+
+/** One person across all your jobs (the "All jobs" view). */
+export function useContactDetail(id: number | null) {
+  return useQuery({
+    queryKey: peopleKeys.contact(id ?? 0),
+    queryFn: async () =>
+      (
+        await graphqlClient.request<{ contactDetail: ContactDetail }>(CONTACT_DETAIL, {
+          id: id ?? 0,
+        })
+      ).contactDetail,
+    enabled: id !== null,
+  });
+}
 
 /** While a search runs, the People tab asks again this often. */
 export const PEOPLE_POLL_MS = 2000;

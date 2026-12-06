@@ -1,5 +1,6 @@
 import type { JobContact, OutreachChannel, OutreachPurpose } from '@jobsearch/data';
 import {
+  daysSince,
   firstOutreachChannel as firstChannel,
   firstOutreachPurpose,
   OUTREACH_CHANNELS as CHANNELS,
@@ -44,7 +45,11 @@ function StartForm({
   const [language, setLanguage] = useState('');
   const [relation, setRelation] = useState('');
   const needsRelation = purpose === 'REFERRAL_REQUEST';
-  const canStart = !needsRelation || relation.trim().length > 0;
+  // A soft warning when you wrote to them about another job lately (W6): never a block.
+  const recent = contact.wroteRecently;
+  const [writeAnyway, setWriteAnyway] = useState(false);
+  const warned = recent !== null && !writeAnyway;
+  const canStart = !warned && (!needsRelation || relation.trim().length > 0);
 
   const submit = (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -77,6 +82,30 @@ function StartForm({
       <h3 className="text-base font-semibold text-slate-900">
         {t('startHeading', { name: contact.name })}
       </h3>
+      {recent && warned && (
+        <div
+          role="status"
+          className="flex flex-wrap items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 p-2.5 text-sm text-amber-900"
+        >
+          <p className="flex-1">
+            {t('wroteRecently', {
+              name: contact.name,
+              days: daysSince(recent.sentAt),
+              job: recent.jobTitle,
+            })}
+          </p>
+          <button
+            type="button"
+            className="rounded-md border border-amber-400 bg-white px-2.5 py-1 text-xs font-medium hover:bg-amber-100"
+            title={t('writeAnywayTip')}
+            onClick={() => {
+              setWriteAnyway(true);
+            }}
+          >
+            {t('writeAnyway')}
+          </button>
+        </div>
+      )}
 
       <fieldset className="space-y-2">
         <legend className="text-xs font-semibold tracking-wide text-slate-500 uppercase">

@@ -101,7 +101,17 @@ export function JobsDashboard() {
   const [handledLink, setHandledLink] = useState<string | null>(null);
   if (linkedJob !== handledLink) {
     setHandledLink(linkedJob);
-    if (linkedJob) setOpenJobId(linkedJob);
+    if (linkedJob) {
+      setOpenJobId(linkedJob);
+      // /jobs?job=<id>&tab=people (from a person's "All jobs" view) opens the People tab.
+      if (searchParams.get('tab') === 'people') {
+        setTabRequest((last) => ({
+          jobId: linkedJob,
+          tab: 'people',
+          n: (last?.n ?? 0) + 1,
+        }));
+      }
+    }
   }
   // /jobs?thread=<id> (an Outreach bell note) opens that message's job on the People tab. A
   // message that is gone (deleted, or its person marked "do not contact") opens nothing.

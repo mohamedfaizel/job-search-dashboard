@@ -211,6 +211,7 @@ describe('People › Outreach (Phase 2)', () => {
                 channel: 'EMAIL',
                 status: 'DRAFTED',
                 followUpAt: null,
+                sentAt: null,
               },
             ],
           }),
@@ -273,6 +274,7 @@ describe('People › Outreach (Phase 2)', () => {
                 channel: 'EMAIL',
                 status: 'FOLLOW_UP_DUE',
                 followUpAt: NOW,
+                sentAt: null,
               },
             ],
           }),
@@ -298,5 +300,120 @@ describe('People › Outreach (Phase 2)', () => {
 
     await user.click(screen.getByRole('button', { name: /Back to people/ }));
     expect(await screen.findByText(/Follow-up due: your message to Anna Schmidt/)).toBeVisible();
+  });
+  it('opens one person across all jobs: relevance per job, shared proof and history', async () => {
+    answers(tab({ contacts: [contact({ state: 'KEPT', otherJobs: 1 })] }));
+    server.use(
+      api.query('ContactDetail', () =>
+        HttpResponse.json({
+          data: {
+            contactDetail: {
+              id: 1,
+              name: 'Anna Schmidt',
+              title: 'Head of Engineering',
+              email: null,
+              company: 'Acme',
+              evidenceConfidence: 'MEDIUM',
+              freshness: 'FRESH',
+              freshnessDays: 2,
+              keptUntil: null,
+              evidence: contact().evidence,
+              jobs: [
+                {
+                  jobId: 'job-1',
+                  jobTitle: 'Senior Frontend Engineer',
+                  company: 'Acme',
+                  roleKind: 'HIRING_LEAD',
+                  roleKindByUser: null,
+                  roleDetail: 'HEAD_OF_TEAM',
+                  roleRelevance: 'HIGH',
+                  teamMatch: 'SAME',
+                  reasons: [{ code: 'AD_HIRING_MANAGER', evidenceId: 11, team: null, days: null }],
+                  state: 'KEPT',
+                  applicationStatus: 'APPLIED',
+                  sentAt: null,
+                  threads: [],
+                },
+                {
+                  jobId: 'job-2',
+                  jobTitle: 'Data Engineer (Platform)',
+                  company: 'Acme',
+                  roleKind: 'HIRING_LEAD',
+                  roleKindByUser: null,
+                  roleDetail: 'HEAD_OF_TEAM',
+                  roleRelevance: 'LOW',
+                  teamMatch: 'OTHER',
+                  reasons: [
+                    { code: 'LEADER_OTHER_TEAM', evidenceId: null, team: null, days: null },
+                  ],
+                  state: 'NEW',
+                  applicationStatus: 'SAVED',
+                  sentAt: null,
+                  threads: [
+                    {
+                      id: 9,
+                      purpose: 'HIRING_MANAGER_INTRO',
+                      channel: 'EMAIL',
+                      status: 'SENT',
+                      followUpAt: null,
+                      sentAt: '2026-11-26T10:00:00.000Z',
+                    },
+                  ],
+                },
+              ],
+            },
+          },
+        }),
+      ),
+    );
+    const user = userEvent.setup();
+    renderPanel();
+
+    const anna = await screen.findByRole('article', { name: 'Anna Schmidt' });
+    await user.click(within(anna).getByRole('button', { name: 'Anna Schmidt' }));
+    await user.click(within(anna).getByRole('button', { name: 'All jobs (2)' }));
+    const other = (await screen.findByRole('link', { name: 'Data Engineer (Platform)' })).closest(
+      'tr',
+    )!;
+    expect(screen.getByRole('link', { name: 'Data Engineer (Platform)' })).toHaveAttribute(
+      'href',
+      '/jobs?job=job-2&tab=people',
+    );
+    expect(other).toHaveTextContent('not in the hiring team');
+    expect(other).toHaveTextContent('Leads another team, not the one for this job.');
+    expect(other).toHaveTextContent('Sent');
+    expect(screen.getByText('This job')).toBeVisible();
+
+    await user.click(screen.getByRole('tab', { name: 'Proof (1)' }));
+    expect(screen.getByText(/Proof used by all jobs/)).toBeVisible();
+    await user.click(screen.getByRole('tab', { name: 'History' }));
+    expect(screen.getByText(/Data Engineer \(Platform\) · sent/)).toBeVisible();
+  });
+
+  it('warns softly before writing again soon about another job', async () => {
+    const sixDaysAgo = new Date(Date.now() - 6 * 86_400_000).toISOString();
+    answers(
+      tab({
+        contacts: [
+          contact({
+            state: 'KEPT',
+            wroteRecently: { jobId: 'job-2', jobTitle: 'Data Engineer', sentAt: sixDaysAgo },
+          }),
+        ],
+      }),
+    );
+    const user = userEvent.setup();
+    renderPanel();
+
+    const anna = await screen.findByRole('article', { name: 'Anna Schmidt' });
+    await user.click(within(anna).getByRole('button', { name: /Write a message/ }));
+    expect(
+      await screen.findByText(
+        'You wrote to Anna Schmidt about another job 6 days ago (Data Engineer). Writing again so soon can feel pushy.',
+      ),
+    ).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Start' })).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: 'Write anyway' }));
+    expect(screen.getByRole('button', { name: 'Start' })).toBeEnabled();
   });
 });

@@ -103,6 +103,8 @@ export type {
   FreshnessLevel,
   ImprovedDraft,
   IndicatorLevel,
+  ContactDetail,
+  ContactJobDetail,
   JobContact,
   JobPeople,
   OutreachChannel,
@@ -111,6 +113,7 @@ export type {
   OutreachPurpose,
   OutreachStatus,
   OutreachThreadSummary,
+  RecentOutreach,
   PeopleSearchStatus,
   RoleDetail,
   TeamMatch,
@@ -125,6 +128,7 @@ export {
   useDeleteAllContacts,
   useFindPeople,
   useImproveOutreachDraft,
+  useContactDetail,
   useJobPeople,
   useJobPeopleCounts,
   useKeepContactsSeparate,
@@ -164,6 +168,7 @@ export {
   useUndoOutreach,
 } from './api/outreach';
 export {
+  daysSince,
   dueOutreach,
   firstOutreachChannel,
   firstOutreachPurpose,
