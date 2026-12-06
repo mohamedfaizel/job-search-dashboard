@@ -20,6 +20,7 @@ import type { Draft } from '../outreach-draft';
 import { draftLanguage, OutreachService } from '../outreach.service';
 import { PeopleService } from '../people.service';
 import { UsageService } from '../usage.service';
+import { FollowUpService, noResponseKey } from './follow-up.service';
 import type { UserStatus } from './outreach-rules';
 import {
   addDays,
@@ -94,6 +95,7 @@ export class OutreachThreadService {
     private readonly people: PeopleService,
     private readonly usage: UsageService,
     private readonly drafts: OutreachService,
+    private readonly reminders: FollowUpService,
   ) {}
 
   /** Start a message, or open the one that already exists for this person, job and kind. */
@@ -337,6 +339,7 @@ export class OutreachThreadService {
         });
       }
       await tx.outreachThread.update({ where: { id: thread.id }, data: next });
+      await this.reminders.schedule(tx, { id: thread.id, userId, followUpAt: next.followUpAt });
       await this.addEvent(tx, thread, EVENT_FOR[to], at, data);
       await touch(tx, userId, thread.contactId, now);
     });
@@ -376,6 +379,7 @@ export class OutreachThreadService {
         where: { id: thread.id },
         data: { followUpAt: when, status },
       });
+      await this.reminders.schedule(tx, { id: thread.id, userId, followUpAt: when });
       await this.addEvent(tx, thread, 'FOLLOW_UP_SET', now, { before: snapshot(before), status });
       await touch(tx, userId, thread.contactId, now);
     });
@@ -405,6 +409,8 @@ export class OutreachThreadService {
         closedAt: date(before.closedAt),
       };
       await tx.outreachThread.update({ where: { id: thread.id }, data: restored });
+      // A reminder date that comes back needs its job again (a no-op when it is still queued).
+      await this.reminders.schedule(tx, { id: thread.id, userId, followUpAt: restored.followUpAt });
       if (messageId) {
         await tx.outreachMessage.updateMany({
           where: { id: messageId, threadId, userId },
@@ -434,7 +440,8 @@ export class OutreachThreadService {
   /** One thread with its newest versions, history and what you may do next. */
   async thread(userId: number, threadId: number): Promise<OutreachThreadModel> {
     await this.people.assertOutreachEnabled(userId);
-    return toThread(await this.load(userId, threadId));
+    const full = await this.load(userId, threadId);
+    return Object.assign(toThread(full), await this.hints(userId, full));
   }
 
   /** All saved versions of one step, newest first (at most 20). */
@@ -529,6 +536,41 @@ export class OutreachThreadService {
       select: { id: true },
     });
     return row?.id ?? null;
+  }
+
+  /**
+   * Hints you confirm yourself; neither changes the status. "Looks like they replied" (D5): an
+   * email from their address in your connected Gmail since you wrote. "No response?" (D3): the
+   * daily sweep found no answer 14 days after your last message.
+   */
+  private async hints(
+    userId: number,
+    thread: FullThread,
+  ): Promise<Pick<OutreachThreadModel, 'replyHint' | 'noResponseHint'>> {
+    if (!SENT_STATES.includes(thread.status)) return { replyHint: null, noResponseHint: false };
+    const [contact, hint] = await Promise.all([
+      this.prisma.contact.findFirst({
+        where: { id: thread.contactId, userId },
+        select: { email: true },
+      }),
+      this.prisma.outreachEvent.findUnique({
+        where: { dedupeKey: noResponseKey(thread.id, thread.followUpCount) },
+        select: { id: true },
+      }),
+    ]);
+    const reply =
+      contact?.email && thread.sentAt
+        ? await this.prisma.mailSuggestion.findFirst({
+            where: {
+              userId,
+              fromAddress: { contains: contact.email, mode: 'insensitive' },
+              receivedAt: { gte: thread.sentAt },
+            },
+            orderBy: { receivedAt: 'desc' },
+            select: { receivedAt: true, subject: true },
+          })
+        : null;
+    return { replyHint: reply, noResponseHint: hint !== null };
   }
 
   private async load(userId: number, threadId: number): Promise<FullThread> {
@@ -770,6 +812,8 @@ function toThread(thread: FullThread): OutreachThreadModel {
     })),
     allowedStatuses: allowedStatuses(thread),
     allowedActions: actions,
+    replyHint: null,
+    noResponseHint: false,
   };
 }
 
