@@ -6,6 +6,7 @@ import type { AiProvider } from '../generated/prisma/client';
 import { factCheck } from '../insights/fact-check';
 import { achievementLines } from '../insights/prompt';
 import { PrismaService } from '../prisma/prisma.service';
+import { FollowUpService } from './outreach/follow-up.service';
 import type { PromptInput, Tone } from './outreach/outreach-ai';
 import {
   assembleBody,
@@ -59,6 +60,7 @@ export class OutreachService {
     private readonly people: PeopleService,
     private readonly apiKeys: ApiKeysService,
     private readonly usage: UsageService,
+    private readonly followUps: FollowUpService,
   ) {}
 
   async draft(userId: number, input: OutreachDraftInput): Promise<OutreachDraftModel> {
@@ -141,7 +143,7 @@ export class OutreachService {
           data: { lastActivityAt: sentAt },
         });
       }
-      await syncSentThread(tx, {
+      const waiting = await syncSentThread(tx, {
         userId,
         contactId: input.contactId,
         jobId: input.jobId,
@@ -151,6 +153,7 @@ export class OutreachService {
         sentAt,
         linkSentAt: link.sentAt,
       });
+      if (waiting) await this.followUps.schedule(tx, waiting);
     });
     return sentAt;
   }

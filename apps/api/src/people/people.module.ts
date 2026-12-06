@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ApiKeysModule } from '../api-keys/api-keys.module';
+import { NotificationsModule } from '../notifications/notifications.module';
 import { OutboxModule } from '../outbox/outbox.module';
 import { BlockKeys } from './block-keys.service';
 import { CompanySiteService } from './company-site.service';
@@ -7,6 +8,7 @@ import { ContactInsightService } from './contact-insight.service';
 import { ContactStore } from './contact-store.service';
 import { ContactsService } from './contacts.service';
 import { FixtureSiteReader, testSitesDir } from './fixture-site-reader';
+import { FollowUpService } from './outreach/follow-up.service';
 import { OutreachThreadService } from './outreach/outreach-thread.service';
 import { OutreachResolver } from './outreach/outreach.resolver';
 import { OutreachService } from './outreach.service';
@@ -22,7 +24,7 @@ import { UsageService } from './usage.service';
  * people-discovery skill). Rollout flag, retention clean-up, and finding people in the job ad and on company pages.
  */
 @Module({
-  imports: [OutboxModule, ApiKeysModule],
+  imports: [OutboxModule, ApiKeysModule, NotificationsModule],
   providers: [
     PeopleService,
     PeopleResolver,
@@ -41,6 +43,7 @@ import { UsageService } from './usage.service';
     ContactInsightService,
     OutreachService,
     OutreachThreadService,
+    FollowUpService,
     OutreachResolver,
     UsageService,
     SiteCache,

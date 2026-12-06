@@ -2947,6 +2947,8 @@
     "openQueue": "Open Apply queue",
     "kitsReady": "{count, plural, one {# apply kit is ready} other {# apply kits are ready}} to check",
     "kitsFailed": "Apply kits were not written",
+    "outreachFollowUp": "A follow-up is due for one of your messages",
+    "outreachNoResponse": "No answer to one of your messages for 14 days. Mark it \"No response\"?",
     "kitsBelowTarget": "{count, plural, one {# kit stayed} other {# kits stayed}} below your {target}% target: the job asks for skills you don’t have.",
     "kitsFailedSome": "{count, plural, one {# kit} other {# kits}} could not be written. They stay in your Apply queue, where one prompt writes them.",
     "kitsReason": {

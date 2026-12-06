@@ -132,6 +132,17 @@ export class OutreachThreadSummaryModel {
 }
 
 /** One conversation you are preparing with one person about one job. */
+@ObjectType('OutreachReplyHint', {
+  description: 'An email from this person found in your Gmail after you wrote. You confirm (D5)',
+})
+export class OutreachReplyHintModel {
+  @Field()
+  receivedAt!: Date;
+
+  @Field()
+  subject!: string;
+}
+
 @ObjectType('OutreachThread')
 export class OutreachThreadModel extends OutreachThreadSummaryModel {
   @Field(() => Int)
@@ -169,6 +180,17 @@ export class OutreachThreadModel extends OutreachThreadSummaryModel {
 
   @Field(() => [OutreachAction])
   allowedActions!: OutreachAction[];
+
+  @Field(() => OutreachReplyHintModel, {
+    nullable: true,
+    description: 'Looks like they answered: mark Replied yourself. Never changes the status',
+  })
+  replyHint!: OutreachReplyHintModel | null;
+
+  @Field({
+    description: 'No answer 14 days after your last message: suggest No response (D3)',
+  })
+  noResponseHint!: boolean;
 }
 
 @ObjectType('StartOutreachResult')

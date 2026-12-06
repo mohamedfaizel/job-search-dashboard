@@ -72,7 +72,7 @@ export function undoable(event: EventRow | undefined): boolean {
  * The old "I sent it" tick (markOutreachSent) keeps the person's first message thread in step:
  * ticking marks it sent (made if needed, with a reminder 7 days later); unticking puts it back.
  * A thread the tick made, with no saved text, is deleted again. Runs in the caller's
- * transaction; safe to repeat.
+ * transaction; safe to repeat. Returns the thread that now waits for a reminder, if any.
  */
 export async function syncSentThread(
   tx: Tx,
@@ -86,7 +86,7 @@ export async function syncSentThread(
     sentAt: Date | null;
     linkSentAt: Date | null;
   },
-): Promise<void> {
+): Promise<OutreachThread | null> {
   const { userId, contactId, jobId, sentAt } = input;
   const purpose = defaultPurpose(input.roleKind);
   const thread = await tx.outreachThread.findUnique({
@@ -104,7 +104,7 @@ export async function syncSentThread(
       },
     });
   if (sentAt) {
-    if (thread && !EDITABLE_STATES.includes(thread.status)) return;
+    if (thread && !EDITABLE_STATES.includes(thread.status)) return null;
     const next = {
       status: Status.SENT,
       sentAt,
@@ -112,12 +112,12 @@ export async function syncSentThread(
       closedAt: null,
     };
     if (thread) {
-      await tx.outreachThread.update({ where: { id: thread.id }, data: next });
+      const updated = await tx.outreachThread.update({ where: { id: thread.id }, data: next });
       await event(thread, 'SENT', {
         before: { ...snapshot(thread), linkSentAt: iso(input.linkSentAt) },
         status: 'SENT',
       });
-      return;
+      return updated;
     }
     const created = await tx.outreachThread.create({
       data: {
@@ -131,16 +131,17 @@ export async function syncSentThread(
       },
     });
     await event(created, 'SENT', { status: 'SENT' });
-    return;
+    return created;
   }
-  if (!thread || thread.status !== 'SENT' || thread.followUpCount > 0) return;
+  if (!thread || thread.status !== 'SENT' || thread.followUpCount > 0) return null;
   if (thread._count.messages === 0) {
     await tx.outreachThread.delete({ where: { id: thread.id } });
-    return;
+    return null;
   }
   await tx.outreachThread.update({
     where: { id: thread.id },
     data: { status: 'DRAFTED', sentAt: null, followUpAt: null },
   });
   await event(thread, 'UNDONE', { status: 'DRAFTED' });
+  return null;
 }

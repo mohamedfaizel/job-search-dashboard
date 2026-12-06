@@ -2947,6 +2947,8 @@
     "openQueue": "Bewerbungsliste öffnen",
     "kitsReady": "{count, plural, one {# Bewerbungskit ist fertig} other {# Bewerbungskits sind fertig}} zum Prüfen",
     "kitsFailed": "Bewerbungskits wurden nicht geschrieben",
+    "outreachFollowUp": "Für eine Ihrer Nachrichten ist eine Nachfassung fällig",
+    "outreachNoResponse": "Seit 14 Tagen keine Antwort auf eine Ihrer Nachrichten. Als „Keine Antwort“ markieren?",
     "kitsBelowTarget": "{count, plural, one {# Kit blieb} other {# Kits blieben}} unter deinem Ziel von {target} %: Der Job verlangt Kenntnisse, die du nicht hast.",
     "kitsFailedSome": "{count, plural, one {# Kit konnte} other {# Kits konnten}} nicht geschrieben werden. Sie bleiben auf deiner Bewerbungsliste, dort schreibt ein Prompt sie.",
     "kitsReason": {

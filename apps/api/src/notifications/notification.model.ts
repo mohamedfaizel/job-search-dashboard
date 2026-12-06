@@ -161,7 +161,9 @@ export class NotificationModel {
 
   @Field(() => Int, {
     nullable: true,
-    description: 'KEY_REQUEST: the token request it is about, so admins can answer from the bell',
+    description:
+      'KEY_REQUEST: the token request it is about, so admins can answer from the bell. ' +
+      'OUTREACH_FOLLOW_UP / OUTREACH_NO_RESPONSE: the outreach thread (never a name)',
   })
   refId!: number | null;
 

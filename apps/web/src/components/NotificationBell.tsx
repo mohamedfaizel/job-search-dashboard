@@ -134,6 +134,9 @@ function useHeadline() {
         });
       }
       if (item.kind === KITS_FAILED) return t('kitsFailed');
+      // Outreach notes hold only the thread's id, never the person's name.
+      if (item.kind === 'OUTREACH_FOLLOW_UP') return t('outreachFollowUp');
+      if (item.kind === 'OUTREACH_NO_RESPONSE') return t('outreachNoResponse');
       return item.kind === 'INTERVIEW_SOON' && item.at
         ? t('interviewSoon', {
             when: new Intl.DateTimeFormat(locale, {
