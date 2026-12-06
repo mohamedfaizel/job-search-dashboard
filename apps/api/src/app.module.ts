@@ -1,6 +1,7 @@
 import { join } from 'node:path';
 import type { ApolloDriverConfig } from '@nestjs/apollo';
 import { ApolloDriver } from '@nestjs/apollo';
+import type { DynamicModule } from '@nestjs/common';
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { GraphQLModule } from '@nestjs/graphql';
@@ -30,6 +31,8 @@ import { PrismaModule } from './prisma/prisma.module';
 import { ProfileModule } from './profile/profile.module';
 import { ResumeBuilderModule } from './resume-builder/resume-builder.module';
 import { ResumeMatcherModule } from './resume-matcher/resume-matcher.module';
+import type { RunMode } from './run-mode';
+import { runsBackground } from './run-mode';
 import { SalaryModule } from './salary/salary.module';
 import { SavedAnswersModule } from './saved-answers/saved-answers.module';
 import { SavedSearchesModule } from './saved-searches/saved-searches.module';
@@ -55,8 +58,6 @@ import { SyncModule } from './sync/sync.module';
       // One request can't ask the same thing hundreds of times or nest without end.
       validationRules: queryLimits(),
     }),
-    // Runs @Cron jobs, like the saved-search scheduler.
-    ScheduleModule.forRoot(),
     PrismaModule,
     // Durable background jobs (BackgroundJob table), run by JobRunnerService.
     OutboxModule,
@@ -89,4 +90,13 @@ import { SyncModule } from './sync/sync.module';
     MessagesModule,
   ],
 })
-export class AppModule {}
+export class AppModule {
+  /**
+   * The app for one RUN_MODE. Only `all` and `worker` add ScheduleModule, which runs the @Cron
+   * timed tasks (like the saved-search scheduler); an `api` process never runs them. Background
+   * jobs follow the same rule in JobRunnerService.
+   */
+  static forRunMode(mode: RunMode): DynamicModule {
+    return { module: AppModule, imports: runsBackground(mode) ? [ScheduleModule.forRoot()] : [] };
+  }
+}

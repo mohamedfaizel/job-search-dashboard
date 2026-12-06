@@ -18,6 +18,7 @@ import { AiProvider, BackgroundJobStatus } from '../generated/prisma/enums';
 import { InsightsService } from '../insights/insights.service';
 import { ALL_KIT_PARTS, type KitParts } from '../insights/prompt';
 import { NotificationsService, TOP_JOBS } from '../notifications/notifications.service';
+import { ownerOf } from '../outbox/job-owner';
 import { JobRunnerService } from '../outbox/job-runner.service';
 import { OutboxService } from '../outbox/outbox.service';
 import type { JobContext, JobResult } from '../outbox/outbox.types';
@@ -156,7 +157,11 @@ export class NightlyKitsService implements OnModuleInit {
   private readonly running = new Set<number>();
   /** Jobs handed over while a run was going: that run writes them next. */
   private readonly pending = new Map<number, KitJob[]>();
-  /** Each user's latest run since the server started. */
+  /**
+   * The run going now in this process, per user (written by track(), saved on the background
+   * job as its progress). Removed when the job ends: status() then reads the job, so an API
+   * process that never runs kits (RUN_MODE=api) shows the same status as the worker.
+   */
   private readonly runs = new Map<number, KitRunStatus>();
   /** What the background job of each user's run has written so far (see KitCheckpoint). */
   private readonly checkpoints = new Map<number, KitCheckpoint>();
@@ -205,7 +210,7 @@ export class NightlyKitsService implements OnModuleInit {
    * no resume, no kit written) ends the job at once; an unexpected error is tried again.
    */
   private async runJob(job: BackgroundJob, ctx: JobContext): Promise<JobResult | undefined> {
-    const userId = job.userId ?? 0;
+    const userId = ownerOf(job);
     const { jobs } = job.payload as unknown as { jobs: KitJob[] };
     const saved = (job.checkpoint as unknown as KitCheckpoint | null) ?? {
       done: [],
@@ -223,8 +228,12 @@ export class NightlyKitsService implements OnModuleInit {
       return this.outcome(userId, result);
     } finally {
       await this.saving.get(userId);
+      // Nothing of this run stays in this process's memory: its status is on the background
+      // job (progress), where every API copy and worker reads it (status()).
       this.jobs.delete(userId);
       this.checkpoints.delete(userId);
+      this.saving.delete(userId);
+      this.runs.delete(userId);
     }
   }
 

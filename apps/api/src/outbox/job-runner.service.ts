@@ -76,8 +76,18 @@ export class JobRunnerService implements OnApplicationBootstrap, OnModuleDestroy
     return this.num('OUTBOX_RETRY_MS', 30_000);
   }
 
-  private get enabled(): boolean {
-    return this.config.get<string>('OUTBOX_RUNNER_ENABLED') !== 'false';
+  /**
+   * Runs jobs unless switched off (OUTBOX_RUNNER_ENABLED=false) or this is an API-only process
+   * (RUN_MODE=api): an API process saves jobs, and workers run them.
+   */
+  get enabled(): boolean {
+    if (this.config.get<string>('OUTBOX_RUNNER_ENABLED') === 'false') return false;
+    return this.config.get<string>('RUN_MODE')?.trim().toLowerCase() !== 'api';
+  }
+
+  /** True once this process polls for jobs (decided when the app starts, see `enabled`). */
+  get started(): boolean {
+    return this.timer !== null;
   }
 
   /** Feature modules register the jobs they own when they start. */

@@ -7,6 +7,7 @@ import request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { configureApp } from '../src/configure-app';
 import { PrismaService } from '../src/prisma/prisma.service';
+import { resolveRunMode } from '../src/run-mode';
 import { TEST_DATABASE_URL } from './env';
 
 export interface GqlResult<T> {
@@ -46,7 +47,12 @@ export async function createTestApp(env: Record<string, string> = {}): Promise<T
     ...env,
   });
 
-  const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
+  // Same modules as main.ts for the RUN_MODE a test asks for (all when none).
+  const mode = resolveRunMode({ RUN_MODE: env['RUN_MODE'] ?? 'all' }, []);
+  process.env['RUN_MODE'] = mode;
+  const moduleRef = await Test.createTestingModule({
+    imports: [AppModule.forRunMode(mode)],
+  }).compile();
   const app = moduleRef.createNestApplication({ logger: false });
   configureApp(app);
   await app.init();
