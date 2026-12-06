@@ -87,6 +87,9 @@ function api(tab: JobPeople | typeof disabled = people(), extra = {}) {
   return fakeApi({
     Me: () => ({ data: { me: user } }),
     PeopleEnabled: () => ({ data: { peopleEnabled: true } }),
+    // Outreach off: these tests are the one-off draft. Answering it also stops a failed request
+    // from being asked again after the test ended.
+    OutreachEnabled: () => ({ data: { outreachEnabled: false } }),
     JobPeople: () => ('errors' in tab ? tab : { data: { jobPeople: tab } }),
     FindPeople: () => ({
       data: {
@@ -275,6 +278,7 @@ describe('People on the phone', () => {
       Me: () => ({ data: { me: user } }),
       Job: () => ({ data: { job: job({ id: '7', title: 'Data Engineer' }) } }),
       PeopleEnabled: () => ({ data: { peopleEnabled: true } }),
+      OutreachEnabled: () => ({ data: { outreachEnabled: false } }),
       JobPeople: () => ({ data: { jobPeople: people() } }),
     });
     await renderApp(<JobDetails id="7" />);
