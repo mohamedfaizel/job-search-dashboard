@@ -544,6 +544,7 @@ Until the secret exists, the scan step skips itself.
 | `pnpm db:up`/`down`                         | Start or stop PostgreSQL                           |
 | `pnpm rm:up`/`down`                         | Start or stop Resume-Matcher                       |
 | `pnpm pdf:up`/`down`                        | Start or stop the PDF renderer                     |
+| `pnpm --filter @jobsearch/api start:worker` | Background jobs only, after a build (`RUN_MODE`)   |
 
 Run a script for one app with a filter, for example `pnpm --filter @jobsearch/web test`.
 
