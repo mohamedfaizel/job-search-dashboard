@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { OutreachThread } from './outreach';
 import {
+  daysSince,
   dueOutreach,
   firstOutreachChannel,
   firstOutreachPurpose,
@@ -77,5 +78,11 @@ describe('Outreach rules shared by web and phone', () => {
     expect(followUpInDays(7, new Date('2026-12-06T23:30:00.000Z'))).toBe(
       '2026-12-13T12:00:00.000Z',
     );
+  });
+
+  it('counts whole days since you wrote', () => {
+    const now = Date.parse('2026-12-07T10:00:00.000Z');
+    expect(daysSince('2026-12-01T11:00:00.000Z', now)).toBe(5);
+    expect(daysSince('2026-12-08T10:00:00.000Z', now)).toBe(0);
   });
 });
