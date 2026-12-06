@@ -3,9 +3,10 @@ import { expect, test } from '@playwright/test';
 import { runSql } from './db';
 
 /**
- * People Intelligence in a real browser (M7): find people for a job, keep one, write a message
- * and copy it. The company website is a fake one in e2e/fixtures/sites/nordlicht.test, which the
- * API reads from files in this test run, so no real site is ever opened.
+ * People Intelligence in a real browser (M7): find people for a job, keep one, write a saved
+ * message (Outreach), copy it and note that you sent it. The company website is a fake one in
+ * e2e/fixtures/sites/nordlicht.test, which the API reads from files in this test run, so no real
+ * site is ever opened.
  */
 
 let count = 0;
@@ -38,7 +39,7 @@ async function accountWithJob(page: Page): Promise<string> {
   return jobId;
 }
 
-async function discoverKeepDraftCopy(page: Page) {
+async function discoverKeepWriteCopy(page: Page) {
   // Only the app itself may be asked for anything: never the fake company site.
   const outside: string[] = [];
   page.on('request', (request) => {
@@ -66,10 +67,15 @@ async function discoverKeepDraftCopy(page: Page) {
   await anna.getByRole('button', { name: 'Keep: add to my contacts for this job' }).click();
   await expect(anna.getByText('Kept', { exact: true })).toBeVisible();
 
-  // Draft: built only from the account's own facts, with where the details came from.
-  await anna.getByRole('button', { name: /Draft message/ }).click();
-  await expect(page.getByText('Message to Anna Weber')).toBeVisible();
-  await expect(page.getByText(/Where I found your details/)).toBeVisible();
+  // Write: Outreach is on for admins. A saved message starts from the template, built only from
+  // the account's own facts, with where the details came from.
+  await anna.getByRole('button', { name: /Write a message/ }).click();
+  await expect(page.getByRole('heading', { name: 'New message to Anna Weber' })).toBeVisible();
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Message to Anna Weber', exact: true }),
+  ).toBeVisible();
+  await expect(page.getByText(/Where I found your details/).first()).toBeVisible();
 
   // Copy: the message lands on the clipboard; nothing is sent.
   await page.getByRole('button', { name: 'Copy', exact: true }).click();
@@ -80,6 +86,11 @@ async function discoverKeepDraftCopy(page: Page) {
   expect(copied).toContain('https://nordlicht.test/team');
   expect(copied).not.toContain('()');
 
+  // "I sent it" is only your note: the reminder for follow-up 1 is set, nothing is sent.
+  await page.getByRole('button', { name: /I sent it/ }).click();
+  await expect(page.getByRole('button', { name: /Write follow-up 1 of 2/ })).toBeVisible();
+  await expect(page.getByLabel('Next follow-up')).not.toHaveValue('');
+
   // It fits the screen: nothing scrolls sideways.
   const wide = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(wide).toBeLessThanOrEqual(1);
@@ -89,8 +100,8 @@ async function discoverKeepDraftCopy(page: Page) {
 test.describe('desktop', () => {
   test.skip(({ isMobile }) => isMobile, 'Desktop only');
 
-  test('People: discover, keep, draft and copy', async ({ page }) => {
-    await discoverKeepDraftCopy(page);
+  test('People: discover, keep, write, copy and note it sent', async ({ page }) => {
+    await discoverKeepWriteCopy(page);
   });
 });
 
@@ -98,7 +109,7 @@ test.describe('phone', () => {
   test.skip(({ isMobile }) => !isMobile, 'Phone only');
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test('People: discover, keep, draft and copy at 390 px', async ({ page }) => {
-    await discoverKeepDraftCopy(page);
+  test('People: discover, keep, write, copy and note it sent at 390 px', async ({ page }) => {
+    await discoverKeepWriteCopy(page);
   });
 });
