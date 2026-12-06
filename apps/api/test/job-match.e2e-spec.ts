@@ -249,10 +249,13 @@ describe('matching your resume against a job', () => {
 
     const [first, second] = await Promise.all([match(), match()]);
 
-    expect([first, second]).toEqual([
-      expect.objectContaining({ status: 'PENDING' }),
-      expect.objectContaining({ status: 'PENDING' }),
-    ]);
+    // Each answer shows the match as it is when it is read. The runner starts at once and can
+    // finish before an answer is read, so READY is as right as PENDING here.
+    for (const answer of [first, second]) {
+      expect(answer).toEqual(
+        expect.objectContaining({ status: expect.stringMatching(/^(PENDING|READY)$/) }),
+      );
+    }
     expect(await finished()).toMatchObject({ status: 'READY' });
     expect(await t.prisma.backgroundJob.count({ where: { kind: 'job-match' } })).toBe(1);
     expect(rm.previews).toHaveLength(1);
