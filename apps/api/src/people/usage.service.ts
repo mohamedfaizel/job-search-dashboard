@@ -3,15 +3,19 @@ import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../prisma/prisma.service';
 
 /** The People actions that have a limit, and how long each window lasts. */
-export type UsageKind = 'AI_IMPROVE' | 'SEARCH';
+export type UsageKind = 'AI_IMPROVE' | 'SEARCH' | 'OUTREACH_WRITE';
 
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
 
-/** Defaults; PEOPLE_AI_DAILY_LIMIT and PEOPLE_SEARCHES_PER_HOUR change them. */
+/**
+ * Defaults; PEOPLE_AI_DAILY_LIMIT, PEOPLE_SEARCHES_PER_HOUR and OUTREACH_WRITES_PER_HOUR change
+ * them. Outreach writes are starting, saving, regenerating and status or reminder changes.
+ */
 const LIMITS: Record<UsageKind, { env: string; fallback: number; windowMs: number }> = {
   AI_IMPROVE: { env: 'PEOPLE_AI_DAILY_LIMIT', fallback: 20, windowMs: DAY_MS },
   SEARCH: { env: 'PEOPLE_SEARCHES_PER_HOUR', fallback: 10, windowMs: HOUR_MS },
+  OUTREACH_WRITE: { env: 'OUTREACH_WRITES_PER_HOUR', fallback: 120, windowMs: HOUR_MS },
 };
 
 /** Start of the window `now` is in: midnight UTC for a day, the full hour for an hour. */

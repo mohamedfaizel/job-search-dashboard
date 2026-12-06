@@ -7,6 +7,8 @@ import { ContactInsightService } from './contact-insight.service';
 import { ContactStore } from './contact-store.service';
 import { ContactsService } from './contacts.service';
 import { FixtureSiteReader, testSitesDir } from './fixture-site-reader';
+import { OutreachThreadService } from './outreach/outreach-thread.service';
+import { OutreachResolver } from './outreach/outreach.resolver';
 import { OutreachService } from './outreach.service';
 import { PeopleSearchService } from './people-search.service';
 import { PeopleResolver } from './people.resolver';
@@ -38,6 +40,8 @@ import { UsageService } from './usage.service';
     ContactsService,
     ContactInsightService,
     OutreachService,
+    OutreachThreadService,
+    OutreachResolver,
     UsageService,
     SiteCache,
     BlockKeys,

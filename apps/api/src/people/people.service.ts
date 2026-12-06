@@ -5,6 +5,7 @@ import { Prisma } from '../generated/prisma/client';
 import { CronLockService } from '../prisma/cron-lock.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SettingsService } from '../settings/settings.service';
+import { SENT_STATES } from './outreach/outreach-rules';
 import { canUsePeople } from './people-access';
 import { ACTIVE_APPLICATION, retentionCutoff } from './retention';
 import { SiteCache } from './site-cache.service';
@@ -56,6 +57,33 @@ export class PeopleService {
     }
   }
 
+  /**
+   * True when this account may use Outreach (saved messages, follow-ups): People must be on for
+   * them, and the separate Outreach switch must include them too (D1).
+   */
+  async outreachEnabledFor(userId: number): Promise<boolean> {
+    const [setting, user] = await Promise.all([
+      this.settings.get(),
+      this.prisma.user.findUnique({
+        where: { id: userId },
+        select: { role: true, peopleAllowed: true },
+      }),
+    ]);
+    if (!user) return false;
+    return (
+      canUsePeople(setting.peopleRollout, user.role, user.peopleAllowed) &&
+      canUsePeople(setting.outreachRollout, user.role, user.peopleAllowed)
+    );
+  }
+
+  /** Every Outreach query and mutation calls this first, except deleting a thread. */
+  async assertOutreachEnabled(userId: number): Promise<void> {
+    await this.assertEnabled(userId);
+    if (!(await this.outreachEnabledFor(userId))) {
+      throw apiError(ForbiddenException, 'OUTREACH_DISABLED', 'Outreach is not on for you');
+    }
+  }
+
   /** Once a day, in one process only. */
   @Cron(CronExpression.EVERY_DAY_AT_3AM)
   async dailySweep(): Promise<void> {
@@ -71,7 +99,9 @@ export class PeopleService {
    * - an application of their own user on one of their jobs is active, or ended less than 90
    *   days ago (the clock starts when it ends);
    * - their email address wrote to their user in the last 90 days (a reply seen by Gmail
-   *   import, M1): a replied conversation is kept 90 days after the last reply.
+   *   import, M1): a replied conversation is kept 90 days after the last reply;
+   * - a message to them has a follow-up reminder still to come, or they replied (you said so)
+   *   in the last 90 days.
    * Their proof, email checks and job links go with them (cascade). Old search records go too.
    * Safe to run twice: it only deletes what is past the cutoff. One grouped query per batch of
    * 500 decides which are held (L9). "Do not contact" entries stay until the user removes them.
@@ -92,6 +122,7 @@ export class PeopleService {
       const held = await this.held(
         rows.map((row) => row.id),
         cutoff,
+        now,
       );
       const ids = rows.map((row) => row.id).filter((id) => !held.has(id));
       if (ids.length > 0) {
@@ -114,10 +145,12 @@ export class PeopleService {
    * Of these contacts, the ones an application or a recent reply still holds. Only the contact's
    * OWN user counts: another user's application or mail never keeps your contacts.
    */
-  private async held(ids: number[], cutoff: Date): Promise<Set<number>> {
+  private async held(ids: number[], cutoff: Date, now: Date): Promise<Set<number>> {
     const active = Prisma.join(ACTIVE_APPLICATION.map((status) => Prisma.sql`${status}`));
+    const waiting = Prisma.join(SENT_STATES.map((status) => Prisma.sql`${status}`));
     // Prisma keeps DateTime as UTC without a zone; the ISO text cast the same way matches it.
     const since = Prisma.sql`CAST(${cutoff.toISOString()} AS timestamp(3))`;
+    const today = Prisma.sql`CAST(${now.toISOString()} AS timestamp(3))`;
     const rows = await this.prisma.$queryRaw<{ id: number }[]>`
       SELECT c."id" FROM "Contact" c
       WHERE c."id" IN (${Prisma.join(ids)})
@@ -138,6 +171,14 @@ export class PeopleService {
                 AND m."receivedAt" >= ${since}
                 AND strpos(lower(m."fromAddress"), c."email") > 0
             )
+          )
+          OR EXISTS (
+            SELECT 1 FROM "OutreachThread" t
+            WHERE t."contactId" = c."id" AND t."userId" = c."userId"
+              AND (
+                (t."status"::text IN (${waiting}) AND t."followUpAt" >= ${today})
+                OR t."repliedAt" >= ${since}
+              )
           )
         )`;
     return new Set(rows.map((row) => row.id));

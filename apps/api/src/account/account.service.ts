@@ -61,6 +61,8 @@ const MY_DATA = {
     peopleUsage: true,
     // People you said are different people ("Keep separate").
     contactSeparations: true,
+    // Messages you prepared to people, every saved version, and their history.
+    outreachThreads: { include: { messages: true, events: { omit: { dedupeKey: true } } } },
   },
 } as const;
 

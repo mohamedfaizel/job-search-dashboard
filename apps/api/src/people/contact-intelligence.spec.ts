@@ -268,6 +268,21 @@ describe('contactInsight', () => {
     expect(got.roleRelevance).toBe('MEDIUM');
     expect(got.evidenceConfidence).toBe('LOW');
   });
+
+  it('uses your correction of their role for this job, and says so first (S8)', () => {
+    const proof = teamProof();
+    const lead = input({
+      roleKind: 'HIRING_LEAD',
+      title: 'Engineering Manager Web',
+      evidence: [proof],
+    });
+    expect(contactInsight(lead, NOW).roleRelevance).toBe('HIGH');
+    const recruiter = contactInsight({ ...lead, roleKindByUser: 'RECRUITER' }, NOW);
+    expect(recruiter.roleDetail).toBe('RECRUITER');
+    expect(recruiter.reasons.map((r) => r.code)).toEqual(['YOU_SAID', 'RECRUITER']);
+    const otherTeam = contactInsight({ ...lead, roleKindByUser: 'OTHER' }, NOW);
+    expect(otherTeam.roleRelevance).toBe('LOW');
+  });
 });
 
 describe('recommendedIds', () => {

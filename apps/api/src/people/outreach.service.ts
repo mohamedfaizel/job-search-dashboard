@@ -5,11 +5,13 @@ import { apiError } from '../common/api-error';
 import { factCheck } from '../insights/fact-check';
 import { achievementLines } from '../insights/prompt';
 import { PrismaService } from '../prisma/prisma.service';
-import type { DraftLanguage, DraftTarget, MyFacts } from './outreach-draft';
+import { syncSentThread } from './outreach/thread-events';
+import type { Draft, DraftLanguage, DraftTarget, MyFacts } from './outreach-draft';
 import {
   dropNewLinks,
   dropUnknownClaims,
   factsText,
+  followUpDraft,
   improvePrompt,
   readImproved,
   templateDraft,
@@ -99,27 +101,52 @@ export class OutreachService {
   /**
    * "I sent it" (or undo). Only a note of the date; nothing is sent. Writing to someone is
    * activity (M1): the 90 days of the contact start again, so a person you just wrote to is not
-   * deleted a few days later.
+   * deleted a few days later. The person's first message thread is marked sent too, so the
+   * follow-up reminders know about it.
    */
   async markSent(userId: number, input: OutreachDraftInput, sent: boolean): Promise<Date | null> {
     await this.people.assertEnabled(userId);
     const link = await this.link(userId, input);
     const sentAt = sent ? new Date() : null;
-    await this.prisma.$transaction([
-      this.prisma.contactJob.update({
+    await this.prisma.$transaction(async (tx) => {
+      await tx.contactJob.update({
         where: { contactId_jobId: { contactId: input.contactId, jobId: input.jobId } },
         data: { sentAt, ...(sent && link.state === 'NEW' ? { state: 'KEPT' } : {}) },
-      }),
-      ...(sentAt
-        ? [
-            this.prisma.contact.updateMany({
-              where: { id: input.contactId, userId },
-              data: { lastActivityAt: sentAt },
-            }),
-          ]
-        : []),
-    ]);
+      });
+      if (sentAt) {
+        await tx.contact.updateMany({
+          where: { id: input.contactId, userId },
+          data: { lastActivityAt: sentAt },
+        });
+      }
+      await syncSentThread(tx, {
+        userId,
+        contactId: input.contactId,
+        jobId: input.jobId,
+        roleKind: link.roleKindByUser ?? link.roleKind,
+        hasEmail: link.contact.email !== null,
+        language: draftLanguage(input.language, link.job.language),
+        sentAt,
+        linkSentAt: link.sentAt,
+      });
+    });
     return sentAt;
+  }
+
+  /**
+   * The template text for one step of a saved message: step 0 is the first message, 1 and 2
+   * are follow-ups that refer to it. Built only from your own facts, like `draft`.
+   */
+  async templateFor(
+    userId: number,
+    input: OutreachDraftInput,
+    step: number,
+    firstSubject = '',
+  ): Promise<Draft> {
+    const ctx = await this.context(userId, input);
+    return step === 0
+      ? templateDraft(ctx.me, ctx.target, ctx.language)
+      : followUpDraft(ctx.me, ctx.target, ctx.language, step, firstSubject);
   }
 
   private async link(userId: number, input: OutreachDraftInput) {
@@ -249,7 +276,10 @@ export class OutreachService {
 }
 
 /** The language you picked, else the ad's: German ads get German drafts, others English. */
-function draftLanguage(picked: string | undefined, adLanguage: string | null): DraftLanguage {
+export function draftLanguage(
+  picked: string | undefined,
+  adLanguage: string | null,
+): DraftLanguage {
   if (picked === 'de' || picked === 'en') return picked;
   return adLanguage === 'de' ? 'de' : 'en';
 }

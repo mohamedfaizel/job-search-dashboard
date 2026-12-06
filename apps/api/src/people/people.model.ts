@@ -19,6 +19,7 @@ import {
 import { ApplicationStatus } from '../generated/prisma/enums';
 // Registers ApplicationStatus with GraphQL (shared with the jobs module).
 import '../jobs/models/enums';
+import { OutreachThreadSummaryModel } from './outreach/outreach.model';
 
 registerEnumType(ContactRoleKind, { name: 'ContactRoleKind' });
 registerEnumType(ContactJobState, { name: 'ContactJobState' });
@@ -80,6 +81,7 @@ export enum ContactReasonCode {
   GENERAL = 'GENERAL',
   OLD_EVIDENCE = 'OLD_EVIDENCE',
   UNCHECKED = 'UNCHECKED',
+  YOU_SAID = 'YOU_SAID',
 }
 registerEnumType(ContactReasonCode, { name: 'ContactReasonCode' });
 
@@ -184,6 +186,12 @@ export class JobContactModel {
   @Field(() => ContactRoleKind)
   roleKind!: ContactRoleKind;
 
+  @Field(() => ContactRoleKind, {
+    nullable: true,
+    description: 'Your correction of their role for this job; null = what the proof says',
+  })
+  roleKindByUser!: ContactRoleKind | null;
+
   @Field(() => ContactJobState)
   state!: ContactJobState;
 
@@ -230,6 +238,11 @@ export class JobContactModel {
 
   @Field({ description: 'Gold "Recommended" mark: at most 2 per job' })
   recommended!: boolean;
+
+  @Field(() => [OutreachThreadSummaryModel], {
+    description: 'Your messages to them about this job; empty when Outreach is off',
+  })
+  threads!: OutreachThreadSummaryModel[];
 
   @Field(() => Date, {
     nullable: true,
@@ -465,6 +478,12 @@ export class ContactJobDetailModel {
   @Field(() => ContactRoleKind)
   roleKind!: ContactRoleKind;
 
+  @Field(() => ContactRoleKind, {
+    nullable: true,
+    description: 'Your correction of their role for this job; null = what the proof says',
+  })
+  roleKindByUser!: ContactRoleKind | null;
+
   @Field(() => RoleDetail)
   roleDetail!: RoleDetail;
 
@@ -485,6 +504,11 @@ export class ContactJobDetailModel {
 
   @Field(() => Date, { nullable: true })
   sentAt!: Date | null;
+
+  @Field(() => [OutreachThreadSummaryModel], {
+    description: 'Your messages to them about this job; empty when Outreach is off',
+  })
+  threads!: OutreachThreadSummaryModel[];
 }
 
 /** One person across all your jobs: shared proof, and relevance per job. */

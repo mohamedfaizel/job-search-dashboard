@@ -46,6 +46,11 @@ export class AppSettingsModel {
   })
   peopleRollout!: PeopleRollout;
 
+  @Field(() => PeopleRollout, {
+    description: 'Who can use Outreach (saved messages, follow-ups); People must be on too',
+  })
+  outreachRollout!: PeopleRollout;
+
   @Field({ description: 'SCHEDULER_ENABLED=false in .env keeps the scheduler off anyway' })
   schedulerOffInEnv!: boolean;
 
@@ -108,6 +113,11 @@ export class UpdateAppSettingsInput {
   @IsOptional()
   @IsIn(Object.values(PeopleRollout))
   peopleRollout?: PeopleRollout;
+
+  @Field(() => PeopleRollout, { nullable: true })
+  @IsOptional()
+  @IsIn(Object.values(PeopleRollout))
+  outreachRollout?: PeopleRollout;
 }
 
 @ObjectType('Invite')

@@ -130,7 +130,19 @@
     "CONTACT_BLOCK_IMPOSSIBLE": "Diese Person hat keinen Namen und keine E-Mail, die gesperrt werden könnten. Lösche sie stattdessen.",
     "CONTACT_EMAIL_INVALID": "Gib eine E-Mail-Adresse ein, z. B. anna@acme.de.",
     "AI_KEY_MISSING": "Füge zuerst deinen Claude-, OpenAI- oder Gemini-API-Schlüssel unter Einstellungen › API-Schlüssel hinzu.",
-    "AI_CALL_FAILED": "Der KI-Anbieter hat nicht geantwortet: {reason}"
+    "AI_CALL_FAILED": "Der KI-Anbieter hat nicht geantwortet: {reason}",
+    "OUTREACH_DISABLED": "Outreach ist für dein Konto noch nicht eingeschaltet.",
+    "OUTREACH_NOT_FOUND": "Diese Nachricht gibt es nicht mehr.",
+    "OUTREACH_PURPOSE_NOT_ALLOWED": "Diese Art Nachricht passt noch nicht. Eine Empfehlung braucht deine Zeile, woher du die Person kennst; ein Nachfassen braucht eine Bewerbung; ein Dank braucht ein Vorstellungsgespräch.",
+    "OUTREACH_CHANNEL_NOT_ALLOWED": "Diese Nachricht kann nicht auf diesem Weg gehen. Für E-Mail braucht es die veröffentlichte Adresse.",
+    "OUTREACH_BAD_STATUS_CHANGE": "Dieser Schritt passt nicht zum jetzigen Stand der Nachricht.",
+    "OUTREACH_NOTHING_TO_UNDO": "Es gibt nichts rückgängig zu machen.",
+    "OUTREACH_TOO_LONG": "Diese Nachricht ist zu lang: höchstens {max} Zeichen.",
+    "OUTREACH_EMPTY": "Schreib zuerst eine Nachricht.",
+    "OUTREACH_DATE_INVALID": "Wähle ein Datum, das nicht in der Zukunft liegt.",
+    "FOLLOW_UP_DATE_INVALID": "Wähle ein Erinnerungsdatum 1 bis 60 Tage ab heute.",
+    "FOLLOW_UP_LIMIT": "Du hast schon {max} Mal nachgefasst. Das reicht für diese Person.",
+    "OUTREACH_LIMIT": "Du hast die Grenze von {limit} erreicht. Bitte versuche es später erneut."
   },
   "Account": {
     "title": "Konto",
