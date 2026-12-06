@@ -2092,6 +2092,7 @@
       "foundOnPage": "{count, plural, =0 {nobody found} one {# person} other {# people}}",
       "page": {
         "JOB_AD": "Job ad",
+        "JOB_PAGE": "Full job page",
         "HOME": "Home page",
         "ROBOTS": "robots.txt",
         "WEBSITE": "Company website",
@@ -2109,6 +2110,9 @@
         "label": "Company website:",
         "none": "not known",
         "typedByYou": "typed by you",
+        "found": "found by the search",
+        "rightTip": "Right website: keep it for this company",
+        "wrongTip": "Wrong website: forget it. You can type the right one with Change",
         "change": "Change",
         "add": "Add",
         "editTip": "The website the search reads. What you type is saved for you only.",

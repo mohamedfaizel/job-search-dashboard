@@ -2092,6 +2092,7 @@
       "foundOnPage": "{count, plural, =0 {niemand gefunden} one {# Person} other {# Personen}}",
       "page": {
         "JOB_AD": "Anzeige",
+        "JOB_PAGE": "Volle Stellenseite",
         "HOME": "Startseite",
         "ROBOTS": "robots.txt",
         "WEBSITE": "Firmen-Website",
@@ -2109,6 +2110,9 @@
         "label": "Firmen-Website:",
         "none": "nicht bekannt",
         "typedByYou": "von dir eingegeben",
+        "found": "von der Suche gefunden",
+        "rightTip": "Richtige Website: für diese Firma behalten",
+        "wrongTip": "Falsche Website: vergessen. Mit Ändern kannst du die richtige eingeben",
         "change": "Ändern",
         "add": "Hinzufügen",
         "editTip": "Die Website, die die Suche liest. Was du eingibst, gilt nur für dich.",

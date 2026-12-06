@@ -180,6 +180,8 @@ export interface JobPeople {
   jobId: string;
   website: string | null;
   websiteIsYours: boolean;
+  /** Found by the search (from the job page); waits for your tick or X. */
+  websiteFound: boolean;
   search: {
     status: PeopleSearchStatus;
     error: string | null;
@@ -202,6 +204,7 @@ const JOB_PEOPLE_FIELDS = /* GraphQL */ `
   jobId
   website
   websiteIsYours
+  websiteFound
   search { status error finishedAt pages { source url found skipped } }
   contacts {
     id name title email roleKind state roleRelevance evidenceConfidence freshness freshnessDays
@@ -281,6 +284,11 @@ export const FIND_PEOPLE = /* GraphQL */ `
 export const SET_COMPANY_WEBSITE = /* GraphQL */ `
   mutation SetCompanyWebsite($jobId: ID!, $website: String!) {
     setCompanyWebsite(jobId: $jobId, website: $website) { ${JOB_PEOPLE_FIELDS} }
+  }
+`;
+export const REJECT_FOUND_WEBSITE = /* GraphQL */ `
+  mutation RejectFoundWebsite($jobId: ID!) {
+    rejectFoundWebsite(jobId: $jobId) { ${JOB_PEOPLE_FIELDS} }
   }
 `;
 export const SET_CONTACT_STATE = /* GraphQL */ `
@@ -531,6 +539,17 @@ export function useSetCompanyWebsite(jobId: string) {
       website,
     });
     return res.setCompanyWebsite;
+  });
+}
+
+/** "Wrong website": forgets the one the search found, and it does not look again. */
+export function useRejectFoundWebsite(jobId: string) {
+  return useTabMutation<null>(jobId, async () => {
+    const res = await graphqlClient.request<{ rejectFoundWebsite: JobPeople }>(
+      REJECT_FOUND_WEBSITE,
+      { jobId },
+    );
+    return res.rejectFoundWebsite;
   });
 }
 
