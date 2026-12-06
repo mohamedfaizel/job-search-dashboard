@@ -1,11 +1,13 @@
 import { Args, ID, Int, Mutation, Query, Resolver } from '@nestjs/graphql';
 import type { SessionUser } from '../auth/auth.decorators';
 import { CurrentUser } from '../auth/auth.decorators';
+import { ContactInsightService } from './contact-insight.service';
 import { ContactsService } from './contacts.service';
 import { OutreachService } from './outreach.service';
 import { PeopleSearchService } from './people-search.service';
 import {
   AddContactInput,
+  ContactDetailModel,
   ImprovedDraftModel,
   JobContactModel,
   JobPeopleCountModel,
@@ -27,6 +29,7 @@ export class PeopleResolver {
     private readonly search: PeopleSearchService,
     private readonly contacts: ContactsService,
     private readonly outreach: OutreachService,
+    private readonly insight: ContactInsightService,
   ) {}
 
   @Query(() => OutreachDraftModel, {
@@ -139,6 +142,16 @@ export class PeopleResolver {
   })
   peopleEnabled(@CurrentUser() user: SessionUser): Promise<boolean> {
     return this.people.enabledFor(user.id);
+  }
+
+  @Query(() => ContactDetailModel, {
+    description: 'One of your contacts across all your jobs: shared proof, relevance per job',
+  })
+  contactDetail(
+    @CurrentUser() user: SessionUser,
+    @Args('contactId', { type: () => Int }) contactId: number,
+  ): Promise<ContactDetailModel> {
+    return this.insight.detail(user.id, contactId);
   }
 
   @Query(() => JobPeopleModel, { description: 'The People tab of one of your jobs' })

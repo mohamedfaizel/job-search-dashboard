@@ -11,15 +11,11 @@ import { PrismaService } from '../prisma/prisma.service';
 import { siteOrigin } from './company-pages';
 import type { SearchedPage } from './company-site.service';
 import { CompanySiteService } from './company-site.service';
+import { ContactInsightService, insightModel } from './contact-insight.service';
+import { contactInsight, recommendedIds } from './contact-intelligence';
 import type { FoundContact } from './contact-store.service';
 import { ContactStore } from './contact-store.service';
-import {
-  evidenceConfidence,
-  freshness,
-  roleKindFromTitle,
-  roleRank,
-  roleRelevance,
-} from './indicators';
+import { roleKindFromTitle, roleRank } from './indicators';
 import { adLines, contactsFromAd } from './job-ad-contacts';
 import { nameKey } from './name-key';
 import type {
@@ -28,7 +24,7 @@ import type {
   JobPeopleModel,
   SetContactStateInput,
 } from './people.model';
-import { FreshnessLevel, IndicatorLevel } from './people.model';
+import { IndicatorLevel } from './people.model';
 import { PeopleService } from './people.service';
 import { quoteFound } from './quote';
 import { ACTIVE_APPLICATION, keptUntil } from './retention';
@@ -55,6 +51,9 @@ const MAX_WEBSITE_LENGTH = 2000;
 
 type LinkRow = Prisma.ContactJobGetPayload<{ include: typeof CONTACT_INCLUDE }>;
 
+/** The job fields the reasons need. */
+type InsightJob = { id: string; title: string; skills: string[]; description: string | null };
+
 /**
  * Finding people for one job (the People tab). "Find people" saves a background job; the
  * runner reads the sources and saves what it finds, and the page polls `jobPeople`. This step
@@ -71,6 +70,7 @@ export class PeopleSearchService implements OnModuleInit {
     private readonly sites: CompanySiteService,
     private readonly reader: SiteReader,
     private readonly usage: UsageService,
+    private readonly insight: ContactInsightService,
   ) {}
 
   onModuleInit(): void {
@@ -287,13 +287,18 @@ export class PeopleSearchService implements OnModuleInit {
         include: CONTACT_INCLUDE,
       }),
     ]);
-    const [contacts, job] = await Promise.all([
-      this.toModels(userId, links, now),
-      this.prisma.job.findUniqueOrThrow({
-        where: { id: jobId },
-        select: { companyId: true, company: { select: { domain: true } } },
-      }),
-    ]);
+    const job = await this.prisma.job.findUniqueOrThrow({
+      where: { id: jobId },
+      select: {
+        id: true,
+        title: true,
+        skills: true,
+        description: true,
+        companyId: true,
+        company: { select: { domain: true } },
+      },
+    });
+    const contacts = await this.toModels(userId, links, job, now);
     const website = await this.websiteFor(userId, job.companyId, job.company.domain);
     return {
       jobId,
@@ -303,7 +308,7 @@ export class PeopleSearchService implements OnModuleInit {
         ...search,
         pages: Array.isArray(search.pages) ? (search.pages as unknown as SearchedPage[]) : [],
       },
-      contacts: contacts.sort(byBestFirst),
+      contacts,
     };
   }
 
@@ -375,39 +380,41 @@ export class PeopleSearchService implements OnModuleInit {
     return job;
   }
 
-  private async toModels(userId: number, links: LinkRow[], now: Date): Promise<JobContactModel[]> {
+  private async toModels(
+    userId: number,
+    links: LinkRow[],
+    job: InsightJob,
+    now: Date,
+  ): Promise<JobContactModel[]> {
     if (links.length === 0) return [];
-    const keys = [...new Set(links.map((l) => l.contact.nameKey))];
     const jobIds = [...new Set(links.flatMap((l) => l.contact.jobs.map((j) => j.jobId)))];
-    const ids = links.map((l) => l.contact.id);
-    const [sameNames, active, apart] = await Promise.all([
-      this.prisma.contact.findMany({
-        where: { userId, nameKey: { in: keys } },
-        select: { id: true, nameKey: true },
-        orderBy: { id: 'asc' },
-      }),
+    const [sameNames, active] = await Promise.all([
+      this.insight.sameNames(
+        userId,
+        links.map((l) => l.contact),
+      ),
       this.prisma.application.findMany({
         where: { userId, jobId: { in: jobIds }, status: { in: ACTIVE_APPLICATION } },
         select: { jobId: true },
       }),
-      // Pairs you said are different people ("Keep separate", L1).
-      this.prisma.contactSeparate.findMany({
-        where: { userId, OR: [{ contactId: { in: ids } }, { otherId: { in: ids } }] },
-        select: { contactId: true, otherId: true },
-      }),
     ]);
-    const separate = new Set(apart.map((p) => `${p.contactId}:${p.otherId}`));
-    const together = (a: number, b: number) =>
-      a !== b && !separate.has(`${Math.min(a, b)}:${Math.max(a, b)}`);
-    const idsByName = new Map<string, number[]>();
-    for (const row of sameNames) {
-      idsByName.set(row.nameKey, [...(idsByName.get(row.nameKey) ?? []), row.id]);
-    }
     const activeJobs = new Set(active.map((a) => a.jobId));
 
-    return links.map(({ contact, roleKind, state, sentAt }) => {
-      const newest = contact.evidence[0]?.readAt ?? contact.lastActivityAt;
-      const fresh = freshness(newest, now);
+    const models = links.map(({ contact, roleKind, state, sentAt }): JobContactModel => {
+      const insight = insightModel(
+        contactInsight(
+          {
+            name: contact.name,
+            title: contact.title,
+            roleKind,
+            evidence: contact.evidence,
+            lastActivityAt: contact.lastActivityAt,
+            job,
+          },
+          now,
+        ),
+      );
+      const same = sameNames.get(contact.id) ?? [];
       const held = contact.jobs.some((j) => activeJobs.has(j.jobId));
       return {
         id: contact.id,
@@ -416,30 +423,34 @@ export class PeopleSearchService implements OnModuleInit {
         email: contact.email,
         roleKind,
         state,
-        roleRelevance: IndicatorLevel[roleRelevance(roleKind)],
-        evidenceConfidence: IndicatorLevel[evidenceConfidence(contact.evidence)],
-        freshness: FreshnessLevel[fresh.level],
-        freshnessDays: fresh.days,
+        ...insight,
         evidence: contact.evidence,
         emailChecks: contact.emailChecks,
         otherJobs: Math.max(0, contact.jobs.length - 1),
-        sameNameIds: (idsByName.get(contact.nameKey) ?? []).filter((id) =>
-          together(id, contact.id),
-        ),
-        possiblySame: (idsByName.get(contact.nameKey) ?? []).filter((id) =>
-          together(id, contact.id),
-        ).length,
+        sameNameIds: same.map((s) => s.id),
+        sameNames: same,
+        possiblySame: same.length,
         keptUntil: keptUntil(contact.lastActivityAt, held),
         sentAt,
+        recommended: false,
       };
     });
+    models.sort(byBestFirst);
+    const picked = recommendedIds(models);
+    for (const model of models) model.recommended = picked.has(model.id);
+    return models;
   }
 }
 
-/** Not relevant last; then role relevance, then evidence, then the newest proof. */
+/**
+ * Not relevant last; then role relevance (for this job), the kind of role, evidence, and the
+ * newest proof. One field after another, never a sum of them.
+ */
 function byBestFirst(a: JobContactModel, b: JobContactModel): number {
   const hidden = Number(a.state === 'NOT_RELEVANT') - Number(b.state === 'NOT_RELEVANT');
   if (hidden !== 0) return hidden;
+  const relevance = LEVEL_ORDER[b.roleRelevance] - LEVEL_ORDER[a.roleRelevance];
+  if (relevance !== 0) return relevance;
   const role = roleRank(b.roleKind) - roleRank(a.roleKind);
   if (role !== 0) return role;
   const evidence = LEVEL_ORDER[b.evidenceConfidence] - LEVEL_ORDER[a.evidenceConfidence];
