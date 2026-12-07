@@ -18,6 +18,40 @@ services:
       timeout: 5s
       retries: 10
 
+  # Redis: login and page limits now, background jobs (BullMQ) later. Settings from the approved
+  # design (stage 1, one server): saved to disk every second (AOF), never drops keys when full
+  # (noeviction), 256 MB at most, password from .env. Holds counters and job ids only.
+  redis:
+    image: redis:7.4.12-alpine
+    container_name: jobsearch-redis
+    command:
+      - redis-server
+      - --requirepass
+      - ${REDIS_PASSWORD:-jobsearch}
+      - --appendonly
+      - 'yes'
+      - --appendfsync
+      - everysec
+      - --maxmemory
+      - 256mb
+      - --maxmemory-policy
+      - noeviction
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD:-jobsearch}
+    ports:
+      # 127.0.0.1: only programs on this PC (our API) can reach it. On a server it gets no
+      # published port at all: only the API and worker containers reach it.
+      - '127.0.0.1:6379:6379'
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      # redis-cli reads the password from REDISCLI_AUTH.
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
   # Optional: Resume-Matcher (github.com/srbhr/Resume-Matcher) tailors a resume to one job.
   # Only starts with `pnpm rm:up` (the "tools" profile), never with `pnpm db:up`.
   resume-matcher:
@@ -49,4 +83,5 @@ services:
 
 volumes:
   pgdata:
+  redisdata:
   resume-data:

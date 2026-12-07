@@ -2,13 +2,14 @@ import type { Server } from 'node:http';
 import type { INestApplication } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
+import { Redis } from 'ioredis';
 import { http, HttpResponse } from 'msw';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { configureApp } from '../src/configure-app';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { resolveRunMode } from '../src/run-mode';
-import { TEST_DATABASE_URL } from './env';
+import { TEST_DATABASE_URL, TEST_REDIS_URL } from './env';
 
 export interface GqlResult<T> {
   data?: T;
@@ -34,11 +35,23 @@ export interface TestApp {
   cookieFor: (role: 'ADMIN' | 'USER') => string;
 }
 
+/** Empties the tests' Redis database (only ever database 1 of TEST_REDIS_URL). */
+export async function flushTestRedis(): Promise<void> {
+  const redis = new Redis(TEST_REDIS_URL, { lazyConnect: true, maxRetriesPerRequest: 1 });
+  try {
+    await redis.connect();
+    await redis.flushdb();
+  } finally {
+    redis.disconnect();
+  }
+}
+
 /** Boots the whole API (same modules as production) against the test database. */
 export async function createTestApp(env: Record<string, string> = {}): Promise<TestApp> {
   // Set before the app boots; ConfigModule never overrides variables that already exist.
   Object.assign(process.env, {
     DATABASE_URL: TEST_DATABASE_URL,
+    REDIS_URL: TEST_REDIS_URL,
     // Tests call the scheduler directly instead of waiting for its cron.
     SCHEDULER_ENABLED: 'false',
     STILL_OPEN_CHECK_ENABLED: 'false',
@@ -46,6 +59,9 @@ export async function createTestApp(env: Record<string, string> = {}): Promise<T
     PDF_RENDERER_URL: '',
     ...env,
   });
+
+  // Each test file starts with no limit counts (pages read), like a fresh API process did.
+  await flushTestRedis();
 
   // Same modules as main.ts for the RUN_MODE a test asks for (all when none).
   const mode = resolveRunMode({ RUN_MODE: env['RUN_MODE'] ?? 'all' }, []);
