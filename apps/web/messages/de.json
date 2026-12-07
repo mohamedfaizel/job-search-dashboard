@@ -442,7 +442,9 @@
         "key": "App-Schlüssel",
         "getKey": "Hol dir deinen Schlüssel hier",
         "confirmDelete": "Diesen Schlüssel löschen? Adzuna-Suchen stoppen, bis du wieder einen hinzufügst."
-      }
+      },
+      "sources": "Jobquellen",
+      "about": "Über {name}"
     },
     "notify": {
       "heading": "Benachrichtigungen",
@@ -456,7 +458,8 @@
       "save": "Speichern",
       "saving": "Wird gespeichert…",
       "saved": "Gespeichert.",
-      "saveFailed": "Konnte nicht gespeichert werden: {error}"
+      "saveFailed": "Konnte nicht gespeichert werden: {error}",
+      "alwaysOn": "Immer an"
     },
     "mail": {
       "title": "E-Mail",
@@ -639,7 +642,8 @@
         "clearBlocked": "„Nicht kontaktieren“-Liste leeren",
         "clearBlockedTip": "Entfernt alle Einträge. Gesperrte Personen können durch eine neue Suche wieder gefunden werden.",
         "clearConfirm": "Alle {count} Einträge entfernen? Gesperrte Personen können wieder gefunden werden.",
-        "cleared": "Deine „Nicht kontaktieren“-Liste ist leer."
+        "cleared": "Deine „Nicht kontaktieren“-Liste ist leer.",
+        "more": "Alle löschen oder jemanden entsperren"
       }
     }
   },

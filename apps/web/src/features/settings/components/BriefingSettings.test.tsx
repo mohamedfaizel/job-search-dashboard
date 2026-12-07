@@ -1,27 +1,37 @@
-import { screen, within } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithData } from '../../profile/test/render';
 import { requests } from '../../profile/test/server';
 import { NotificationSettings } from './NotificationSettings';
 
 describe('Settings > Notifications > Morning briefing', () => {
-  it('changes the briefing time and saves it', async () => {
+  it('saves a new briefing time by itself when you leave the box', async () => {
     const user = userEvent.setup();
     renderWithData(<NotificationSettings />);
-    const box = within(await screen.findByRole('group', { name: 'Morning briefing' }));
-    expect(box.getByLabelText(/Send me one summary every morning/)).toBeChecked();
-    const at = box.getByLabelText('At');
+    expect(await screen.findByRole('checkbox', { name: 'Morning briefing' })).toBeChecked();
+    const at = screen.getByLabelText('At');
     expect(at).toHaveValue('07:30');
-    expect(box.queryByRole('button', { name: 'Save briefing' })).not.toBeInTheDocument();
 
     await user.clear(at);
     await user.type(at, '08:15');
-    await user.click(box.getByRole('button', { name: 'Save briefing' }));
+    await user.tab();
 
     expect(requests).toContainEqual({
       operation: 'SetBriefing',
       variables: { input: { on: true, at: '08:15' } },
     });
-    expect(await box.findByText('Saved.')).toBeVisible();
+    expect(await screen.findByText('Saved.')).toBeVisible();
+  });
+
+  it('saves at once when you switch it off, and keeps the time', async () => {
+    const user = userEvent.setup();
+    renderWithData(<NotificationSettings />);
+    await user.click(await screen.findByRole('checkbox', { name: 'Morning briefing' }));
+
+    expect(requests).toContainEqual({
+      operation: 'SetBriefing',
+      variables: { input: { on: false, at: '07:30' } },
+    });
+    expect(screen.getByLabelText('At')).toBeDisabled();
   });
 });

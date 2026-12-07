@@ -1,0 +1,84 @@
+import type { ReactNode } from 'react';
+import { useId } from 'react';
+import { InfoTip } from '../../../components/InfoTip';
+
+/**
+ * A checkbox drawn as an on/off switch (black and gold when on). It stays a real checkbox, so
+ * keyboards and screen readers use it like one.
+ */
+export const switchClass =
+  "relative h-5 w-9 shrink-0 cursor-pointer appearance-none rounded-full bg-slate-300 transition-colors before:absolute before:top-0.5 before:left-0.5 before:h-4 before:w-4 before:rounded-full before:bg-white before:transition-transform before:content-[''] checked:bg-slate-900 checked:before:translate-x-4 checked:before:bg-brand-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 disabled:cursor-default disabled:opacity-60";
+
+/**
+ * One setting on one line: its name, an ⓘ with the long text, and the switch on the right.
+ * `extra` sits between the name and the switch (a "Fit from 75%" box, a time).
+ */
+export function SwitchRow({
+  label,
+  tip,
+  checked,
+  disabled,
+  onChange,
+  extra,
+}: {
+  label: string;
+  tip?: string;
+  checked: boolean;
+  disabled?: boolean;
+  onChange: (on: boolean) => void;
+  extra?: ReactNode;
+}) {
+  const id = useId();
+  return (
+    <div className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 py-1.5 text-sm text-slate-800">
+      <span className="flex min-w-0 flex-1 items-center gap-1.5">
+        <label htmlFor={id}>{label}</label>
+        {tip && <InfoTip label={label} text={tip} />}
+      </span>
+      {extra}
+      <input
+        id={id}
+        type="checkbox"
+        checked={checked}
+        disabled={disabled}
+        onChange={(event) => {
+          onChange(event.target.checked);
+        }}
+        className={switchClass}
+      />
+    </div>
+  );
+}
+
+/** A card's title line: the title, its ⓘ, and anything on the right (a button, a status). */
+export function CardTitle({
+  id,
+  title,
+  tip,
+  children,
+}: {
+  id: string;
+  title: string;
+  tip?: string;
+  children?: ReactNode;
+}) {
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <h2 id={id} className="text-base font-semibold text-slate-900">
+        {title}
+      </h2>
+      {tip && <InfoTip label={title} text={tip} />}
+      <span className="flex-1" />
+      {children}
+    </div>
+  );
+}
+
+/**
+ * A key row's parts. On a computer: name, status, the box or extra info, icon buttons, all on
+ * one line. On a phone the box or extra info drops to its own full-width line, so nothing is
+ * squeezed.
+ */
+export const rowName = 'flex min-w-0 flex-1 items-center gap-1.5 sm:w-56 sm:flex-none';
+export const rowMiddle =
+  'order-last flex w-full min-w-0 flex-wrap items-center gap-2 sm:order-none sm:w-auto sm:flex-1';

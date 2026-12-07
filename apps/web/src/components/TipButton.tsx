@@ -64,3 +64,38 @@ export function SwapIcon() {
     </svg>
   );
 }
+
+/**
+ * Like TipButton, but a link that opens another site in a new tab ("Get your key here" as ↗).
+ * The tooltip is its name for screen readers too.
+ */
+export function TipLink({
+  tip,
+  href,
+  children,
+}: {
+  tip: string;
+  href: string;
+  children: ReactNode;
+}) {
+  const tipId = useId();
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noreferrer"
+      aria-label={tip}
+      aria-describedby={tipId}
+      className={`group relative inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-slate-300 bg-white ${TONES.plain}`}
+    >
+      <span aria-hidden="true">{children}</span>
+      <span
+        id={tipId}
+        role="tooltip"
+        className="pointer-events-none absolute right-0 bottom-full z-20 mb-1.5 hidden rounded bg-slate-900 px-2 py-1 text-xs font-semibold whitespace-nowrap text-white shadow group-hover:block group-focus-visible:block"
+      >
+        {tip}
+      </span>
+    </a>
+  );
+}

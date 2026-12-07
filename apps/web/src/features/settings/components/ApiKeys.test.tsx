@@ -8,7 +8,7 @@ import { SettingsPage } from '../SettingsPage';
 /** One key's card, found by its heading ("JobsPipe token", "Claude API key"…). */
 async function card(name: string) {
   const heading = await screen.findByRole('heading', { name });
-  return within(heading.closest('div.rounded-md') as HTMLElement);
+  return within(heading.closest('[data-key-row]') as HTMLElement);
 }
 
 describe('Settings > API keys', () => {
@@ -47,6 +47,26 @@ describe('Settings > API keys', () => {
     expect(await screen.findByRole('status')).toHaveTextContent('Works · 412 credits left');
   });
 
+  it('opens the box with ✎ Replace, and ✕ closes it again without saving', async () => {
+    apiKeys.push({
+      kind: 'JOBHUNTER',
+      last4: 'a9F2',
+      model: null,
+      credits: null,
+      updatedAt: '2026-11-08T12:00:00.000Z',
+    });
+    const user = userEvent.setup();
+    renderWithData(<SettingsPage />);
+    const jobHunter = await card('JobsPipe token');
+    await user.click(await jobHunter.findByRole('button', { name: 'Replace' }));
+    await user.type(jobHunter.getByLabelText('JobsPipe token'), 'jp_new');
+    await user.click(jobHunter.getByRole('button', { name: 'Cancel' }));
+
+    expect(jobHunter.queryByLabelText('JobsPipe token')).not.toBeInTheDocument();
+    expect(jobHunter.getByRole('button', { name: 'Replace' })).toBeVisible();
+    expect(requests.map((r) => r.operation)).not.toContain('SaveApiKey');
+  });
+
   it('deletes a token only after you confirm', async () => {
     apiKeys.push({
       kind: 'JOBHUNTER',
@@ -82,7 +102,9 @@ describe('Settings > API keys > AI', () => {
     renderWithData(<SettingsPage />);
     const claude = await card('Claude API key');
     expect(screen.getByRole('radio', { name: 'Claude' })).toBeChecked();
-    expect(screen.getByText('Copy-and-open buttons open Claude.')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'AI' })).toHaveAccessibleDescription(
+      /Copy-and-open buttons open Claude\./,
+    );
 
     await user.type(claude.getByLabelText('Claude API key'), 'sk-ant-secret-Zx9q');
     await user.type(claude.getByLabelText('Model'), 'claude-haiku-5-5');
@@ -140,7 +162,9 @@ describe('Settings > API keys > AI', () => {
     expect(me.aiProvider).toBe('OPENAI');
     const openai = await card('OpenAI API key');
     expect(openai.getByLabelText('Model')).toHaveAttribute('placeholder', 'gpt-5-mini');
-    expect(screen.getByText('Copy-and-open buttons open ChatGPT.')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'AI' })).toHaveAccessibleDescription(
+      /Copy-and-open buttons open ChatGPT\./,
+    );
   });
 
   it('offers Gemini with its free key and where to get one', async () => {
@@ -157,7 +181,9 @@ describe('Settings > API keys > AI', () => {
     const gemini = await card('Gemini API key');
     expect(gemini.getByLabelText('Model')).toHaveAttribute('placeholder', 'gemini-3.8-flash');
     expect(gemini.getByText(/aistudio\.google\.com/)).toBeVisible();
-    expect(screen.getByText('Copy-and-open buttons open Gemini.')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'AI' })).toHaveAccessibleDescription(
+      /Copy-and-open buttons open Gemini\./,
+    );
   });
 
   it('shows Resume-Matcher under the AI key', async () => {
@@ -176,14 +202,22 @@ describe('Settings > Notifications', () => {
       name: /Tell me when a scheduled search finds new jobs/,
     });
     expect(box).toBeChecked();
+    // No Save button: a new Fit % saves by itself, and so does the switch.
     await user.selectOptions(screen.getByLabelText('A job fits me from'), '70');
-    await user.click(screen.getByRole('button', { name: 'Save' }));
 
     expect(await screen.findByText('Saved.')).toBeVisible();
     expect(requests).toContainEqual({
       operation: 'UpdateNotificationSettings',
       variables: { input: { notifyNewMatches: PROFILE.notifyNewMatches, matchFitMin: 70 } },
     });
+
+    await user.click(box);
+    expect(requests).toContainEqual({
+      operation: 'UpdateNotificationSettings',
+      variables: { input: { notifyNewMatches: false, matchFitMin: 70 } },
+    });
+    expect(screen.getByLabelText('A job fits me from')).toBeDisabled();
+    expect(screen.getByText('Always on')).toBeVisible();
   });
 
   it('asks the admin for a token and shows a lent one without any part of it', async () => {
@@ -194,7 +228,10 @@ describe('Settings > Notifications', () => {
 
     expect(await screen.findByText('From the admin')).toBeVisible();
     expect(screen.getByText('Limit: 500 credits · 0 used')).toBeVisible();
-    expect(screen.getByText('(hidden)')).toBeVisible();
+    // The first ⓘ is the lent key's; your own token's card sits folded below it.
+    expect(
+      screen.getAllByRole('button', { name: 'About JobsPipe token' })[0],
+    ).toHaveAccessibleDescription(/\(hidden\)/);
 
     await user.click(screen.getByRole('button', { name: 'Give back to the pool' }));
     expect(requests).toContainEqual({ operation: 'GivePoolKeyBack', variables: {} });

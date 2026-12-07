@@ -442,7 +442,9 @@
         "key": "App key",
         "getKey": "Get your key here",
         "confirmDelete": "Delete this key? Adzuna searches stop until you add one again."
-      }
+      },
+      "sources": "Job sources",
+      "about": "About {name}"
     },
     "notify": {
       "heading": "Notifications",
@@ -456,7 +458,8 @@
       "save": "Save",
       "saving": "Saving…",
       "saved": "Saved.",
-      "saveFailed": "Could not save: {error}"
+      "saveFailed": "Could not save: {error}",
+      "alwaysOn": "Always on"
     },
     "mail": {
       "title": "Email",
@@ -639,7 +642,8 @@
         "clearBlocked": "Clear \"do not contact\" list",
         "clearBlockedTip": "Removes every entry. People you blocked can be found again by a new search.",
         "clearConfirm": "Remove all {count} entries? People you blocked can be found again.",
-        "cleared": "Your \"do not contact\" list is empty."
+        "cleared": "Your \"do not contact\" list is empty.",
+        "more": "Delete all, or unblock someone"
       }
     }
   },
