@@ -24,7 +24,7 @@ export interface LinkedInSearchUsage {
   limit: number;
 }
 
-export interface LinkedInSearch extends LinkedInSearchUsage {
+export interface BraveFound extends LinkedInSearchUsage {
   people: LinkedInPerson[];
 }
 
@@ -51,6 +51,14 @@ export const LINKEDIN_SEARCH_USAGE = /* GraphQL */ `
   }
 `;
 
+/**
+ * The server's answer. Type names after "LinkedIn:" stay short or start with another word:
+ * Gitleaks reads "LinkedIn: <14 letters>" as a LinkedIn client id and stops CI.
+ */
+interface FindAnswer {
+  findPeopleOnLinkedIn: BraveFound;
+}
+
 export const linkedInUsageKey = ['people', 'linkedInUsage'] as const;
 
 /** "Today: 3 / 10" before you search. */
@@ -72,12 +80,8 @@ export function useFindPeopleOnLinkedIn(jobId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async () =>
-      (
-        await graphqlClient.request<{ findPeopleOnLinkedIn: LinkedInSearch }>(
-          FIND_PEOPLE_ON_LINKEDIN,
-          { jobId },
-        )
-      ).findPeopleOnLinkedIn,
+      (await graphqlClient.request<FindAnswer>(FIND_PEOPLE_ON_LINKEDIN, { jobId }))
+        .findPeopleOnLinkedIn,
     onSuccess: ({ left, limit }) => {
       queryClient.setQueryData<LinkedInSearchUsage>(linkedInUsageKey, { left, limit });
     },

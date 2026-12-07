@@ -110,7 +110,7 @@ export {
   useWatchSuggestions,
   watchSuggestionsKey,
 } from './api/alertJobs';
-export type { LinkedInPerson, LinkedInSearch, LinkedInSearchUsage } from './api/linkedInSearch';
+export type { LinkedInPerson, BraveFound, LinkedInSearchUsage } from './api/linkedInSearch';
 export {
   contactFromSearch,
   linkedInUsageKey,

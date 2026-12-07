@@ -1,0 +1,3 @@
+# False positives Gitleaks found in old commits (fingerprint = commit:file:rule:line).
+# A TypeScript type name after "findPeopleOnLinkedIn:" looked like a LinkedIn client id.
+1d801e88790e95550659a8c466c1addff0ed27e3:packages/data/src/api/linkedInSearch.ts:linkedin-client-id:76
