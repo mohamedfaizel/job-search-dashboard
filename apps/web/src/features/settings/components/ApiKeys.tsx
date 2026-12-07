@@ -58,7 +58,10 @@ export function ApiKeys() {
           <JSearchKey saved={keys.data.find((key) => key.kind === 'JSEARCH') ?? null} />
           <AdzunaKey saved={keys.data.find((key) => key.kind === 'ADZUNA') ?? null} />
           <AiKeys keys={keys.data} />
-          <PeopleFinder saved={keys.data.find((key) => key.kind === 'HUNTER') ?? null} />
+          <PeopleFinder
+            saved={keys.data.find((key) => key.kind === 'HUNTER') ?? null}
+            brave={keys.data.find((key) => key.kind === 'BRAVE') ?? null}
+          />
         </>
       )}
     </section>
@@ -152,11 +155,20 @@ export function AdzunaKey({ saved, nested = false }: { saved: ApiKey | null; nes
 /** Hunter's API page, where each user gets their own key (50 credits a month at no cost). */
 const HUNTER_SIGNUP = 'https://hunter.io/api';
 
+/** Brave's dashboard, where each user gets their own Search key ($5 credit a month). */
+const BRAVE_SIGNUP = 'https://api-dashboard.search.brave.com/app/keys';
+
 /**
- * People finder: the free sources always run; Hunter.io only with your own key. Shown only when
- * People is switched on for you.
+ * People finder: the free sources always run; Hunter.io and Brave only with your own keys.
+ * Shown only when People is switched on for you.
  */
-export function PeopleFinder({ saved }: { saved: ApiKey | null }) {
+export function PeopleFinder({
+  saved,
+  brave = null,
+}: {
+  saved: ApiKey | null;
+  brave?: ApiKey | null;
+}) {
   const t = useTranslations('Settings.keys.people');
   const enabled = usePeopleEnabled();
   if (enabled.data !== true) return null;
@@ -181,6 +193,16 @@ export function PeopleFinder({ saved }: { saved: ApiKey | null }) {
         confirmDelete={t('hunter.confirmDelete')}
         saved={saved}
         link={{ href: HUNTER_SIGNUP, label: t('hunter.getKey') }}
+      />
+      <KeyCard
+        kind="BRAVE"
+        name={t('brave.name')}
+        hint={t('brave.hint')}
+        testHint={t('brave.testHint')}
+        paste={t('brave.paste')}
+        confirmDelete={t('brave.confirmDelete')}
+        saved={brave}
+        link={{ href: BRAVE_SIGNUP, label: t('brave.getKey') }}
       />
     </div>
   );

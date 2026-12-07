@@ -3,6 +3,7 @@ import {
   dueOutreach,
   peopleSearchLinks,
   useFindPeople,
+  useFindPeopleOnLinkedIn,
   useJobPeople,
   useKeepContactsSeparate,
   useOutreachEnabled,
@@ -18,6 +19,7 @@ import { useErrorText } from '../../../i18n/useErrorText';
 import { AddContactForm } from './AddContactForm';
 import { ContactCard } from './ContactCard';
 import { DraftPanel } from './DraftPanel';
+import { FindButton, LinkedInResults, NoKeyNote, useHasBraveKey } from './FindOnLinkedIn';
 import { IndicatorLegend } from './Indicators';
 import { PersonView } from './PersonView';
 import { ThreadPanel } from './ThreadPanel';
@@ -181,9 +183,18 @@ function WebsiteRow({ people }: { people: JobPeople }) {
  * "Not the right people?": ready LinkedIn and Google searches that open in your own browser.
  * The app never reads those sites; you find the person and add them with the link.
  */
-function SearchYourself({ companyName, onAdd }: { companyName: string; onAdd: () => void }) {
+function SearchYourself({
+  companyName,
+  onAdd,
+  find,
+}: {
+  companyName: string;
+  onAdd: () => void;
+  find: ReturnType<typeof useFindPeopleOnLinkedIn>;
+}) {
   const t = useTranslations('Jobs.people.yourself');
   const links = peopleSearchLinks(companyName);
+  const hasKey = useHasBraveKey();
   const link = (href: string, label: string, tip: string, gold: boolean) => (
     <Hint tip={tip}>
       <a
@@ -206,12 +217,15 @@ function SearchYourself({ companyName, onAdd }: { companyName: string; onAdd: ()
       <p className="font-semibold text-slate-900">{t('title')}</p>
       <p className="text-xs text-slate-600">{t('text', { company: companyName })}</p>
       <div className="flex flex-wrap items-center gap-2">
-        {link(links.linkedin, t('linkedin'), t('linkedinTip'), true)}
+        <FindButton find={find} hasKey={hasKey} />
+        {/* Gold goes to the main way: Find automatically once you have a Brave key. */}
+        {link(links.linkedin, t('linkedin'), t('linkedinTip'), !hasKey)}
         {link(links.google, t('google'), t('googleTip'), false)}
         <button type="button" className={BUTTON} title={t('addTip')} onClick={onAdd}>
           + {t('add')}
         </button>
       </div>
+      {!hasKey && <NoKeyNote />}
       <p className="text-xs text-slate-500">{t('appNeverReads')}</p>
     </section>
   );
@@ -295,6 +309,8 @@ export function PeoplePanel({
   if (active && !opened) setOpened(true);
   const query = useJobPeople(jobId, opened);
   const find = useFindPeople(jobId);
+  // Kept here so the Brave results stay while "Add person" is open.
+  const findOnLinkedIn = useFindPeopleOnLinkedIn(jobId);
   const [adding, setAdding] = useState(false);
   const [legend, setLegend] = useState(false);
   const [separate, setSeparate] = useState<ReadonlySet<number>>(new Set());
@@ -526,11 +542,13 @@ export function PeoplePanel({
       {!searching && !adding && (
         <SearchYourself
           companyName={people.companyName}
+          find={findOnLinkedIn}
           onAdd={() => {
             setAdding(true);
           }}
         />
       )}
+      {!searching && <LinkedInResults jobId={jobId} find={findOnLinkedIn} />}
 
       {status === 'DONE' && people.search && people.search.pages.length > 0 && (
         <details className="text-xs text-slate-600">
