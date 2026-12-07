@@ -1,14 +1,17 @@
 import type { Application } from '@jobsearch/data';
 import { useTranslations } from 'next-intl';
+import { useEffect, useRef, useState } from 'react';
 
 export type StatCardKey =
-  'total' | 'SAVED' | 'APPLIED' | 'INTERVIEWING' | 'OFFER' | 'REJECTED' | 'hidden';
+  'total' | 'SAVED' | 'APPLIED' | 'INTERVIEWING' | 'OFFER' | 'REJECTED' | 'skipped' | 'hidden';
 
 interface Props {
   /** Jobs matching the current search and filters, whatever their status. */
   total: number | undefined;
   applications: Application[] | undefined;
   hiddenCount: number | undefined;
+  /** Jobs your skip rules held back (the Skipped filter). */
+  skippedCount?: number | undefined;
   /** The card whose jobs the table shows now, if any. */
   active: StatCardKey | null;
   onSelect: (key: StatCardKey) => void;
@@ -21,24 +24,33 @@ interface Props {
   className?: string;
 }
 
-const CARDS: { key: StatCardKey; dot: string }[] = [
-  { key: 'total', dot: 'bg-brand-500' },
-  { key: 'SAVED', dot: 'bg-sky-500' },
-  { key: 'APPLIED', dot: 'bg-amber-500' },
-  { key: 'INTERVIEWING', dot: 'bg-emerald-500' },
-  { key: 'OFFER', dot: 'bg-teal-500' },
-  { key: 'REJECTED', dot: 'bg-rose-500' },
-  { key: 'hidden', dot: 'bg-slate-400' },
-];
+/** The order of the switch. "new" is the New chip, a view of All jobs. */
+const ORDER = [
+  'total',
+  'new',
+  'SAVED',
+  'APPLIED',
+  'INTERVIEWING',
+  'OFFER',
+  'REJECTED',
+  'skipped',
+  'hidden',
+] as const;
+type Item = (typeof ORDER)[number];
+
+/** Always in the switch, even at 0. Hidden always waits under More (unless you are in it). */
+const ALWAYS: readonly Item[] = ['total'];
+const UNDER_MORE: readonly Item[] = ['hidden'];
 
 /**
- * A slim strip of counts above the table, like tabs. Each one is a button that shows its jobs
- * in the table. On a phone the strip scrolls sideways instead of wrapping.
+ * One small switch above the table: All jobs, then only the statuses that have jobs. The ones at
+ * 0 and Hidden wait under "More ▾", so the line stays short. On a phone it scrolls sideways.
  */
 export function StatCards({
   total,
   applications,
   hiddenCount,
+  skippedCount,
   active,
   onSelect,
   newCount = 0,
@@ -47,65 +59,117 @@ export function StatCards({
   className = '',
 }: Props) {
   const t = useTranslations('Jobs.cards');
-  const value = (key: StatCardKey) => {
+  const [moreOpen, setMoreOpen] = useState(false);
+  const moreRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!moreOpen) return;
+    // A click anywhere else, or Esc, closes the More list.
+    const onDown = (event: MouseEvent) => {
+      if (!moreRef.current?.contains(event.target as Node)) setMoreOpen(false);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMoreOpen(false);
+    };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [moreOpen]);
+
+  const value = (key: Item): number | undefined => {
     if (key === 'total') return total;
+    if (key === 'new') return newCount;
     if (key === 'hidden') return hiddenCount;
+    if (key === 'skipped') return skippedCount;
     return applications?.filter((a) => a.status === key).length;
   };
+  const pressed = (key: Item) => (key === 'new' ? newOnly : active === key);
+  const items = ORDER.filter((key) => key !== 'new' || onToggleNew);
+  const inSwitch = (key: Item) =>
+    pressed(key) || ALWAYS.includes(key) || (!UNDER_MORE.includes(key) && (value(key) ?? 0) > 0);
+  const shown = items.filter(inSwitch);
+  const more = items.filter((key) => !inSwitch(key));
 
-  const pill = (pressed: boolean) =>
-    `flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-[13px] whitespace-nowrap transition focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:outline-none ${
-      pressed
-        ? 'border-slate-900 bg-slate-900 text-white'
-        : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-slate-900'
-    }`;
-  const newChip = onToggleNew && (
-    <button
-      key="new"
-      type="button"
-      aria-pressed={newOnly}
-      title={t('newHint')}
-      onClick={onToggleNew}
-      className={pill(newOnly)}
-    >
-      <span aria-hidden="true" className="h-2 w-2 rounded-full bg-blue-500" />
-      {t('new')}
-      <span className={`font-semibold tabular-nums ${newOnly ? 'text-white' : 'text-slate-900'}`}>
-        {newCount}
-      </span>
-    </button>
+  const select = (key: Item) => {
+    setMoreOpen(false);
+    if (key === 'new') onToggleNew?.();
+    else onSelect(key);
+  };
+  const label = (key: Item) => (
+    <>
+      {t(key)}
+      <span className="font-semibold tabular-nums">{value(key) ?? '–'}</span>
+    </>
   );
 
   return (
-    <div
-      role="group"
-      aria-label={t('label')}
-      className={`flex gap-1.5 overflow-x-auto pb-1 md:flex-wrap md:pb-0 ${className}`}
-    >
-      {CARDS.flatMap(({ key, dot }) => {
-        const pressed = active === key;
-        const card = (
+    <div className={`flex min-w-0 items-center gap-1.5 ${className}`}>
+      <div
+        role="group"
+        aria-label={t('label')}
+        className="flex min-w-0 overflow-x-auto rounded-lg border border-slate-300 bg-white"
+      >
+        {shown.map((key, index) => (
           <button
             key={key}
             type="button"
-            aria-pressed={pressed}
+            aria-pressed={pressed(key)}
+            title={t(`${key}Hint`)}
             onClick={() => {
-              onSelect(key);
+              select(key);
             }}
-            className={pill(pressed)}
+            className={`flex shrink-0 items-center gap-1.5 px-2.5 py-1 text-[13px] whitespace-nowrap focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:outline-none focus-visible:ring-inset ${
+              index > 0 ? 'border-l border-slate-200' : ''
+            } ${
+              pressed(key)
+                ? 'bg-slate-900 font-medium text-brand-400'
+                : 'text-slate-700 hover:bg-slate-50 hover:text-slate-900'
+            }`}
           >
-            <span aria-hidden="true" className={`h-2 w-2 rounded-full ${dot}`} />
-            {t(key)}
-            <span
-              className={`font-semibold tabular-nums ${pressed ? 'text-white' : 'text-slate-900'}`}
-            >
-              {value(key) ?? '–'}
-            </span>
+            {label(key)}
           </button>
-        );
-        // The New chip sits right after "All jobs": part of it.
-        return key === 'total' ? [card, newChip].filter(Boolean) : [card];
-      })}
+        ))}
+      </div>
+      {more.length > 0 && (
+        <div ref={moreRef} className="relative shrink-0">
+          <button
+            type="button"
+            aria-expanded={moreOpen}
+            aria-haspopup="menu"
+            title={t('moreHint')}
+            onClick={() => {
+              setMoreOpen((open) => !open);
+            }}
+            className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-[13px] whitespace-nowrap text-slate-700 hover:bg-slate-50"
+          >
+            {t('more')} <span aria-hidden="true">▾</span>
+          </button>
+          {moreOpen && (
+            <div
+              role="menu"
+              aria-label={t('more')}
+              className="absolute left-0 z-30 mt-1 min-w-44 rounded-lg border border-slate-200 bg-white py-1 shadow-lg"
+            >
+              {more.map((key) => (
+                <button
+                  key={key}
+                  type="button"
+                  role="menuitem"
+                  title={t(`${key}Hint`)}
+                  onClick={() => {
+                    select(key);
+                  }}
+                  className="flex w-full items-center justify-between gap-4 px-3 py-1.5 text-left text-[13px] text-slate-700 hover:bg-slate-50"
+                >
+                  {label(key)}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

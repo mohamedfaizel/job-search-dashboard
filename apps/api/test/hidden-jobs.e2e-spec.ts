@@ -81,6 +81,32 @@ describe('hidden jobs', () => {
     expect((await t.asUser(COUNT)).data).toEqual({ hiddenJobCount: 0 });
   });
 
+  it('keeps jobs your rules skipped in their own Skipped list, with the reason', async () => {
+    await t.asUser(HIDE, { id: ids['Data Analyst'] });
+    await t.asUser(HIDE, { id: ids['Backend Engineer'] });
+    // A rule hid this one (the alert import does this): it has a reason.
+    await t.prisma.hiddenJob.updateMany({
+      where: { jobId: ids['Data Analyst']! },
+      data: { reason: 'EXCLUDED_TITLE' },
+    });
+
+    expect(await titles(t.asUser)).toEqual(['Frontend Engineer']);
+    expect(await titles(t.asUser, { hidden: true })).toEqual(['Backend Engineer']);
+    expect(await titles(t.asUser, { skipped: true })).toEqual(['Data Analyst']);
+    expect((await t.asUser(COUNT)).data).toEqual({ hiddenJobCount: 1 });
+
+    const res = await t.asUser<{ jobsPage: { items: { skipReason: string | null }[] } }>(
+      `query ($filter: JobFilterInput) { jobsPage(filter: $filter) { items { skipReason } } }`,
+      { filter: { skipped: true } },
+    );
+    expect(res.data!.jobsPage.items).toEqual([{ skipReason: 'EXCLUDED_TITLE' }]);
+
+    // Bring back: the job is on your list again, with no reason.
+    await t.asUser(UNHIDE, { id: ids['Data Analyst'] });
+    expect(await titles(t.asUser, { skipped: true })).toEqual([]);
+    expect(await titles(t.asUser)).toEqual(['Data Analyst', 'Frontend Engineer']);
+  });
+
   it('says when the job does not exist, and needs a login', async () => {
     const missing = await t.asUser(HIDE, { id: 'nope' });
     expect(missing.errors?.[0]?.message).toBe('Job nope not found');

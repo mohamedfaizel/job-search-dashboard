@@ -1207,7 +1207,18 @@
       "REJECTED": "Rejected",
       "hidden": "Hidden",
       "new": "New",
-      "newHint": "Jobs imported since your last visit"
+      "newHint": "Jobs imported since your last visit",
+      "totalHint": "All jobs still to act on",
+      "SAVEDHint": "Jobs you saved",
+      "APPLIEDHint": "Jobs you applied to",
+      "INTERVIEWINGHint": "Jobs with an interview",
+      "OFFERHint": "Jobs with an offer",
+      "REJECTEDHint": "Jobs that said no",
+      "skipped": "Skipped",
+      "skippedHint": "Jobs from your alert emails that your rules held back (title words, German level). Bring one back any time.",
+      "hiddenHint": "Jobs you hid yourself",
+      "more": "More",
+      "moreHint": "Statuses with no jobs, and your hidden jobs"
     },
     "quick": {
       "label": "Quick filters",
@@ -1222,7 +1233,8 @@
         "d3": "Posted: last 3 days",
         "d7": "Posted: last week",
         "d30": "Posted: last month"
-      }
+      },
+      "postedHint": "Shows the jobs posted in this time. 3 days is the default."
     },
     "toolbar": {
       "search": "Search jobs",
@@ -1340,18 +1352,14 @@
       "fromAlert": "From your {board} job alert email",
       "looking": "Looking for full ad…",
       "lookingTip": "The email had only the title and link. The app looks for the full ad in free sources every hour.",
-      "openAd": "Open the job ad"
+      "openAd": "Open the job ad",
+      "skippedHint": "Why your rules skipped this job",
+      "skippedTitle": "Title word",
+      "skippedGerman": "Needs fluent German"
     },
     "queue": {
-      "heading": "Apply queue ({count})",
-      "open": "Open Apply queue, {count, plural, =0 {nothing queued} one {# job} other {# jobs}}",
-      "openHint": "Apply queue: write and fill in your applications",
-      "maximize": "Make it bigger",
-      "restore": "Make it smaller",
-      "close": "Close",
       "empty": "Nothing in your queue yet. Add jobs from the table or a job's Apply tab, and they show up here.",
       "showInTable": "Show only these in the table",
-      "showAllJobs": "Show all jobs again",
       "openPage": "Open queue page ↗",
       "markAll": "Mark all Applied",
       "moveUp": "Move {title} up",
@@ -1359,14 +1367,12 @@
       "moveDown": "Move {title} down",
       "moveDownHint": "Move down: apply for it later",
       "openJob": "Open the job description",
-      "at": "at {company}",
       "ready": "Ready",
       "needsReply": "Needs {ai}’s reply",
       "kit": "Kit ↗",
       "kitLabel": "Apply kit for {title}",
       "posting": "Posting ↗",
       "postingLabel": "Posting for {title}",
-      "applied": "Applied",
       "appliedLabel": "Mark {title} Applied",
       "remove": "Remove {title} from the queue",
       "copyPrompt": "Copy prompt for Claude in Chrome",
@@ -1374,8 +1380,6 @@
       "promptBox": "Prompt for the Apply queue",
       "changeError": "Could not change the queue: {error}",
       "jobs": "{count, plural, one {# job} other {# jobs}}",
-      "waiting": "{count, plural, one {# job has} other {# jobs have}} no {ai} reply yet, so the forms would miss your cover letter and answers. One {ai} chat writes them all.",
-      "waitingMore": "{count, plural, one {# job has} other {# jobs have}} no {ai} reply yet, so the forms would miss your cover letter and answers. One {ai} chat writes them all (the first {now} now, then the rest).",
       "copied": "Prompt for {jobs} copied. Paste it into {ai}, then copy {ai}’s whole reply.",
       "copyFailed": "Could not copy. Select the prompt below instead.",
       "savedReplies": "Saved {ai}’s replies for {done} of {total} jobs.",
@@ -1419,7 +1423,20 @@
       "keyResumePage": "Resume page",
       "keyNoneWritten": "The AI provider did not answer, so no kit was written. Try again later, or use the copy prompt.",
       "keyError": "Could not start writing: {error}",
-      "rowWriting": "Writing…"
+      "rowWriting": "Writing…",
+      "noKey": "No key, or the limit is reached?",
+      "noKeyMore": "No key? One chat writes the first {now}, then the rest.",
+      "copyHint": "Copies one prompt for these jobs and opens the {ai} chat",
+      "pasteHint": "Reads {ai}’s reply from your clipboard and saves each job’s part",
+      "markAllHint": "Marks every job in the queue as Applied",
+      "stepWrite": "Cover letter and answers",
+      "stepApply": "Apply, one by one",
+      "stepChrome": "Or let Claude in Chrome fill the forms",
+      "missing": "{count} of {total} missing",
+      "kitHint": "Open the apply kit",
+      "postingHint": "Open the job ad",
+      "appliedHint": "I applied: mark it as Applied",
+      "removeHint": "Take it out of the queue"
     },
     "copy": {
       "copied": "Copied. {hint}",
@@ -2084,8 +2101,6 @@
       "openSettings": "Open Settings › API keys ↗"
     },
     "infoLabel": "About this page",
-    "skippedChip": "Skipped by your rules · {count}",
-    "skippedHint": "Jobs from your alert emails that fail your saved searches' rules (skip words, German level). They wait under Hidden for 60 days (change it in Settings › Account), in case a rule was too strict.",
     "oneClick": {
       "title": "Jobs that need one click",
       "badge": "{count, plural, one {# job needs} other {# jobs need}} one click",
@@ -2576,7 +2591,11 @@
           "OTHER": "Nothing was sent."
         }
       }
-    }
+    },
+    "skippedTitle": "Skipped by your rules",
+    "skippedIntro": "Jobs from your alert emails that broke one of your rules: a word in “Skip titles with”, or an ad that needs fluent German. They wait here 60 days (change it in Settings › Account). Press the eye to bring one back.",
+    "skippedEdit": "Edit the rules in your saved searches ›",
+    "noSkipped": "No skipped jobs match."
   },
   "Tracker": {
     "title": "Tracker",
@@ -4063,5 +4082,14 @@
     "line": "{n}. {title} · {company}\n   Job ad: {url}\n   Add: {add}",
     "lineLink": "{n}. Job ad: {url}\n   Add: {add}",
     "about": "About Claude in Chrome"
+  },
+  "QuickPanel": {
+    "title": "Quick panel",
+    "close": "Close the Quick panel",
+    "open": "Open the Quick panel, {count, plural, =0 {nothing to do} one {# thing to do} other {# things to do}}",
+    "openHint": "Quick panel: {oneClick} need one click · {queued} in your Apply queue",
+    "oneClick": "One click",
+    "queue": "Apply queue",
+    "noOneClick": "No job needs a click right now. Jobs from your alert emails that no source could read show up here."
   }
 }

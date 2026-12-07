@@ -38,6 +38,7 @@ const JOB_FIELDS = /* GraphQL */ `
     fitScore
     fitEstimate
     applyScore
+    skipReason
     createdAt
   }
 `;

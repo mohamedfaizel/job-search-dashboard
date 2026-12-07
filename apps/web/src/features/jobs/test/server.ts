@@ -728,9 +728,25 @@ const handlers = [
   api.query('JobsPage', ({ variables }) => {
     requests.push({ operation: 'JobsPage', variables });
     const filter = variables['filter'] as
-      | { hidden?: boolean; applicationStatuses?: ApplicationStatus[]; createdAfter?: string }
+      | {
+          hidden?: boolean;
+          skipped?: boolean;
+          applicationStatuses?: ApplicationStatus[];
+          createdAfter?: string;
+        }
       | undefined;
     const createdAfter = filter?.createdAfter;
+    // The Skipped view: two jobs your rules held back, one for each reason.
+    if (filter?.skipped) {
+      const skippedRows = JOBS.slice(0, 2).map((job, i) => ({
+        ...job,
+        description: undefined,
+        skipReason: i === 0 ? 'EXCLUDED_TITLE' : 'GERMAN_LEVEL',
+      }));
+      return HttpResponse.json({
+        data: { jobsPage: { items: skippedRows, total: 2, page: 1, pageSize: 25 } },
+      });
+    }
     const showHidden = filter?.hidden ?? false;
     const statuses = filter?.applicationStatuses ?? [];
     const items = JOBS.filter(

@@ -116,3 +116,35 @@ export function QuickFilters({
     </div>
   );
 }
+
+/**
+ * The gold "Posted: last 3 days" pill next to the status switch on a computer. It sets the same
+ * filter as the Posted column. 3 days is the default; "any time" shows every job.
+ */
+export function PostedSelect({
+  postedWithinDays,
+  onPostedWithin,
+}: {
+  postedWithinDays: number | null;
+  onPostedWithin: (days: number | null) => void;
+}) {
+  const t = useTranslations('Jobs.quick');
+  return (
+    <select
+      aria-label={t('posted')}
+      title={t('postedHint')}
+      value={postedWithinDays === null ? '' : String(postedWithinDays)}
+      onChange={(event) => {
+        onPostedWithin(event.target.value ? Number(event.target.value) : null);
+      }}
+      className="rounded-full border border-amber-600 bg-brand-50 py-1 pr-7 pl-3 text-[13px] font-semibold text-slate-900"
+    >
+      {POSTED_WITHIN.map((days) => (
+        <option key={days} value={days}>
+          {t(`within.d${String(days)}`)}
+        </option>
+      ))}
+      <option value="">{t('anyTime')}</option>
+    </select>
+  );
+}

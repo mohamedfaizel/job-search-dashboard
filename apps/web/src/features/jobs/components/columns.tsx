@@ -281,6 +281,11 @@ export function JobCell({ job }: { job: Job }) {
               {t('expired')}
             </Badge>
           )}
+          {job.skipReason && (
+            <Badge tone="gray" title={t('skippedHint')}>
+              {t(job.skipReason === 'GERMAN_LEVEL' ? 'skippedGerman' : 'skippedTitle')}
+            </Badge>
+          )}
           {queued !== undefined && (
             <Badge tone="purple" title={t('queueHint', { n: queued })}>
               {t('queue', { n: queued })}

@@ -34,12 +34,23 @@ function forUser(userId: number) {
     matches: { where: { userId }, select: { status: true, score: true } },
     fits: { where: { userId }, select: { score: true, estimate: true } },
     jobResumes: { where: { userId }, select: { score: true } },
+    hiddenBy: { where: { userId }, select: { reason: true } },
   } satisfies Prisma.JobInclude;
 }
 type JobForUser = Prisma.JobGetPayload<{ include: ReturnType<typeof forUser> }>;
 
+/**
+ * Which hidden jobs a page shows. A rule-skipped job is a hidden job with a reason: it shows only
+ * in the Skipped view, the ones you hid yourself only in Hidden, and neither in the normal list.
+ */
+function hiddenWhere(userId: number, filter: JobFilterInput | undefined): Prisma.JobWhereInput {
+  if (filter?.skipped) return { hiddenBy: { some: { userId, reason: { not: null } } } };
+  if (filter?.hidden) return { hiddenBy: { some: { userId, reason: null } } };
+  return { NOT: { hiddenBy: { some: { userId } } } };
+}
+
 /** The job as one user sees it: no application row means they haven't acted on it. */
-function withStatus({ applications, matches, fits, jobResumes, ...job }: JobForUser) {
+function withStatus({ applications, matches, fits, jobResumes, hiddenBy, ...job }: JobForUser) {
   const match = matches[0];
   return {
     ...job,
@@ -49,6 +60,7 @@ function withStatus({ applications, matches, fits, jobResumes, ...job }: JobForU
     fitScore: fits[0]?.score ?? null,
     fitEstimate: fits[0]?.estimate ?? false,
     applyScore: jobResumes[0]?.score ?? null,
+    skipReason: hiddenBy[0]?.reason ?? null,
   };
 }
 
@@ -143,13 +155,8 @@ export class JobsService implements OnApplicationBootstrap {
    * are left out, or only those.
    */
   async findPage(userId: number, { filter, sort, page, pageSize }: JobsArgs): Promise<JobPage> {
-    const hiddenByMe = { hiddenBy: { some: { userId } } } satisfies Prisma.JobWhereInput;
     const where: Prisma.JobWhereInput = {
-      AND: [
-        listedFor(userId),
-        buildWhere(filter, userId),
-        filter?.hidden ? hiddenByMe : { NOT: hiddenByMe },
-      ],
+      AND: [listedFor(userId), buildWhere(filter, userId), hiddenWhere(userId, filter)],
     };
     // Fit scores are worked out again here when your resume, removed terms or the jobs changed.
     await this.fit.ensureFresh(userId);
@@ -481,7 +488,8 @@ export class JobsService implements OnApplicationBootstrap {
   }
 
   hiddenCount(userId: number): Promise<number> {
-    return this.prisma.hiddenJob.count({ where: { userId } });
+    // Jobs your rules skipped have their own Skipped count (alertJobs.skipped).
+    return this.prisma.hiddenJob.count({ where: { userId, reason: null } });
   }
 
   /** Moves one user's application for a job. NONE removes it from their tracker. */

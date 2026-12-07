@@ -10,6 +10,7 @@ import { useEffect, useId, useRef } from 'react';
 export function SidePanel({
   title,
   note,
+  wide = false,
   closeLabel,
   onClose,
   children,
@@ -17,6 +18,8 @@ export function SidePanel({
   title: string;
   /** A short line next to the title. */
   note?: string;
+  /** A wider panel (34rem instead of 26rem), for lists with buttons on each row. */
+  wide?: boolean;
   closeLabel: string;
   onClose: () => void;
   children: ReactNode;
@@ -51,7 +54,9 @@ export function SidePanel({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="absolute inset-y-0 right-0 flex w-full flex-col border-l border-slate-200 bg-white shadow-2xl sm:w-[26rem]"
+        className={`absolute inset-y-0 right-0 flex w-full flex-col border-l border-slate-200 bg-white shadow-2xl ${
+          wide ? 'sm:w-[34rem]' : 'sm:w-[26rem]'
+        }`}
       >
         <div className="flex items-center gap-2 border-b border-slate-200 px-4 py-3">
           <h2 id={titleId} className="text-base font-semibold text-slate-900">

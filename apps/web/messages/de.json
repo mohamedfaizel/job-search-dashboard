@@ -1207,7 +1207,18 @@
       "REJECTED": "Abgesagt",
       "hidden": "Ausgeblendet",
       "new": "Neu",
-      "newHint": "Seit deinem letzten Besuch importierte Jobs"
+      "newHint": "Seit deinem letzten Besuch importierte Jobs",
+      "totalHint": "Alle Jobs, die noch offen sind",
+      "SAVEDHint": "Jobs, die du gemerkt hast",
+      "APPLIEDHint": "Jobs, auf die du dich beworben hast",
+      "INTERVIEWINGHint": "Jobs mit Vorstellungsgespräch",
+      "OFFERHint": "Jobs mit Angebot",
+      "REJECTEDHint": "Jobs mit Absage",
+      "skipped": "Übersprungen",
+      "skippedHint": "Jobs aus deinen Job-Alert-E-Mails, die deine Regeln zurückgehalten haben (Wörter im Titel, Deutschniveau). Du kannst jeden zurückholen.",
+      "hiddenHint": "Jobs, die du selbst ausgeblendet hast",
+      "more": "Mehr",
+      "moreHint": "Status ohne Jobs und deine ausgeblendeten Jobs"
     },
     "quick": {
       "label": "Schnellfilter",
@@ -1222,7 +1233,8 @@
         "d3": "Veröffentlicht: letzte 3 Tage",
         "d7": "Veröffentlicht: letzte Woche",
         "d30": "Veröffentlicht: letzter Monat"
-      }
+      },
+      "postedHint": "Zeigt die Jobs, die in dieser Zeit veröffentlicht wurden. Standard sind 3 Tage."
     },
     "toolbar": {
       "search": "Jobs suchen",
@@ -1340,18 +1352,14 @@
       "fromAlert": "Aus deiner {board}-Job-Alert-E-Mail",
       "looking": "Suche volle Anzeige…",
       "lookingTip": "Die E-Mail hatte nur Titel und Link. Die App sucht jede Stunde in freien Quellen nach der vollen Anzeige.",
-      "openAd": "Stellenanzeige öffnen"
+      "openAd": "Stellenanzeige öffnen",
+      "skippedHint": "Warum deine Regeln diesen Job übersprungen haben",
+      "skippedTitle": "Wort im Titel",
+      "skippedGerman": "Fließend Deutsch nötig"
     },
     "queue": {
-      "heading": "Bewerbungsliste ({count})",
-      "open": "Bewerbungs-Warteschlange öffnen, {count, plural, =0 {nichts vorgemerkt} one {# Job} other {# Jobs}}",
-      "openHint": "Bewerbungs-Warteschlange: Bewerbungen schreiben und ausfüllen",
-      "maximize": "Größer machen",
-      "restore": "Kleiner machen",
-      "close": "Schließen",
       "empty": "Noch nichts in deiner Warteschlange. Füge Jobs aus der Tabelle oder dem Tab Bewerben eines Jobs hinzu, dann erscheinen sie hier.",
       "showInTable": "Nur diese in der Tabelle zeigen",
-      "showAllJobs": "Wieder alle Jobs zeigen",
       "openPage": "Listenseite öffnen ↗",
       "markAll": "Alle als Beworben markieren",
       "moveUp": "{title} nach oben",
@@ -1359,14 +1367,12 @@
       "moveDown": "{title} nach unten",
       "moveDownHint": "Nach unten: später bewerben",
       "openJob": "Die Stellenbeschreibung öffnen",
-      "at": "bei {company}",
       "ready": "Bereit",
       "needsReply": "Braucht {ai}s Antwort",
       "kit": "Kit ↗",
       "kitLabel": "Bewerbungskit für {title}",
       "posting": "Anzeige ↗",
       "postingLabel": "Anzeige für {title}",
-      "applied": "Beworben",
       "appliedLabel": "{title} als Beworben markieren",
       "remove": "{title} aus der Liste nehmen",
       "copyPrompt": "Prompt für Claude in Chrome kopieren",
@@ -1374,8 +1380,6 @@
       "promptBox": "Prompt für die Bewerbungsliste",
       "changeError": "Die Liste konnte nicht geändert werden: {error}",
       "jobs": "{count, plural, one {# Job} other {# Jobs}}",
-      "waiting": "{count, plural, one {# Job hat} other {# Jobs haben}} noch keine Antwort von {ai}, also würden in den Formularen dein Anschreiben und deine Antworten fehlen. Ein {ai}-Chat schreibt sie alle.",
-      "waitingMore": "{count, plural, one {# Job hat} other {# Jobs haben}} noch keine Antwort von {ai}, also würden in den Formularen dein Anschreiben und deine Antworten fehlen. Ein {ai}-Chat schreibt sie alle (jetzt die ersten {now}, dann den Rest).",
       "copied": "Prompt für {jobs} kopiert. Füge ihn in {ai} ein und kopiere dann {ai}s ganze Antwort.",
       "copyFailed": "Kopieren ging nicht. Markiere stattdessen den Prompt unten.",
       "savedReplies": "{ai}s Antworten für {done} von {total} Jobs gespeichert.",
@@ -1419,7 +1423,20 @@
       "keyResumePage": "Lebenslauf-Seite",
       "keyNoneWritten": "Der AI-Anbieter hat nicht geantwortet, daher wurde kein Kit geschrieben. Versuch es später noch einmal oder nutze den Prompt.",
       "keyError": "Konnte nicht starten: {error}",
-      "rowWriting": "Schreibt…"
+      "rowWriting": "Schreibt…",
+      "noKey": "Kein Schlüssel oder Limit erreicht?",
+      "noKeyMore": "Kein Schlüssel? Ein Chat schreibt zuerst {now}, dann den Rest.",
+      "copyHint": "Kopiert einen Prompt für diese Jobs und öffnet den {ai}-Chat",
+      "pasteHint": "Liest die Antwort von {ai} aus der Zwischenablage und speichert den Teil jedes Jobs",
+      "markAllHint": "Markiert jeden Job in der Warteschlange als beworben",
+      "stepWrite": "Anschreiben und Antworten",
+      "stepApply": "Bewerben, einer nach dem anderen",
+      "stepChrome": "Oder Claude in Chrome füllt die Formulare aus",
+      "missing": "{count} von {total} fehlen",
+      "kitHint": "Bewerbungs-Kit öffnen",
+      "postingHint": "Stellenanzeige öffnen",
+      "appliedHint": "Ich habe mich beworben: als beworben markieren",
+      "removeHint": "Aus der Warteschlange nehmen"
     },
     "copy": {
       "copied": "Kopiert. {hint}",
@@ -2084,8 +2101,6 @@
       "openSettings": "Einstellungen › API-Schlüssel öffnen ↗"
     },
     "infoLabel": "Über diese Seite",
-    "skippedChip": "Von deinen Regeln übersprungen · {count}",
-    "skippedHint": "Jobs aus deinen Alert-E-Mails, die die Regeln deiner gespeicherten Suchen nicht erfüllen (Ausschlusswörter, Deutschniveau). Sie warten 60 Tage unter Ausgeblendet (änderbar in Einstellungen › Konto), falls eine Regel zu streng war.",
     "oneClick": {
       "title": "Jobs, die einen Klick brauchen",
       "badge": "{count, plural, one {# Job braucht} other {# Jobs brauchen}} einen Klick",
@@ -2576,7 +2591,11 @@
           "OTHER": "Nichts wurde gesendet."
         }
       }
-    }
+    },
+    "skippedTitle": "Von deinen Regeln übersprungen",
+    "skippedIntro": "Jobs aus deinen Job-Alert-E-Mails, die gegen eine deiner Regeln verstoßen: ein Wort aus „Titel überspringen mit“ oder eine Anzeige, die fließend Deutsch verlangt. Sie bleiben hier 60 Tage (änderbar in Einstellungen › Konto). Mit dem Auge holst du einen zurück.",
+    "skippedEdit": "Regeln in deinen gespeicherten Suchen ändern ›",
+    "noSkipped": "Keine übersprungenen Jobs passen."
   },
   "Tracker": {
     "title": "Tracker",
@@ -4063,5 +4082,14 @@
     "line": "{n}. {title} · {company}\n   Anzeige: {url}\n   Hinzufügen: {add}",
     "lineLink": "{n}. Anzeige: {url}\n   Hinzufügen: {add}",
     "about": "Über Claude in Chrome"
+  },
+  "QuickPanel": {
+    "title": "Schnellleiste",
+    "close": "Schnellleiste schließen",
+    "open": "Schnellleiste öffnen, {count, plural, =0 {nichts zu tun} one {# Aufgabe} other {# Aufgaben}}",
+    "openHint": "Schnellleiste: {oneClick} brauchen einen Klick · {queued} in deiner Bewerbungs-Warteschlange",
+    "oneClick": "Ein Klick",
+    "queue": "Warteschlange",
+    "noOneClick": "Gerade braucht kein Job einen Klick. Hier erscheinen Jobs aus deinen Job-Alert-E-Mails, die keine Quelle lesen konnte."
   }
 }

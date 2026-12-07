@@ -19,10 +19,7 @@ export function OneClickPanel() {
   const list = jobs.data?.batch ?? [];
 
   return (
-    <section
-      aria-label={t('title')}
-      className="space-y-2 rounded-lg border border-slate-200 bg-white p-3 text-sm"
-    >
+    <section aria-label={t('title')} className="space-y-2 text-sm">
       <div className="flex flex-wrap items-center gap-2">
         <span className="rounded-full bg-slate-900 px-2.5 py-0.5 text-xs font-semibold text-brand-400">
           {t('badge', { count: total })}

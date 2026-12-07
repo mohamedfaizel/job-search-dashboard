@@ -142,11 +142,20 @@ export class JobFilterInput {
 
   @Field({
     nullable: true,
-    description: 'True lists only the jobs you hid. Otherwise hidden jobs are left out.',
+    description:
+      'True lists only the jobs you hid yourself. Otherwise hidden jobs are left out (also the ones your rules skipped).',
   })
   @IsOptional()
   @IsBoolean()
   hidden?: boolean;
+
+  @Field({
+    nullable: true,
+    description: 'True lists only the jobs your skip rules held back (title words, German level)',
+  })
+  @IsOptional()
+  @IsBoolean()
+  skipped?: boolean;
 
   @Field({
     nullable: true,

@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { HttpResponse } from 'msw';
 import { Intl } from '@/test/intl';
 import { location, router } from '@/test/navigation';
+import { QuickPanel } from '../../components/QuickPanel';
 import { JobsDashboard } from './JobsDashboard';
 import { JOBS, makeJob } from './test/fixtures';
 import {
@@ -27,6 +28,7 @@ function renderDashboard(locale: 'en' | 'de' = 'en') {
   render(
     <Intl locale={locale}>
       <DataProvider store={makeStore()} queryClient={queryClient}>
+        <QuickPanel />
         <JobsDashboard />
       </DataProvider>
     </Intl>,
@@ -40,10 +42,27 @@ const lastJobsPageVariables = () =>
 
 const card = (name: RegExp) => screen.getByRole('button', { name });
 
-/** The Apply queue is a chat-style window: open it from its round button first. */
+/** Picks a status from the switch, or from "More ▾" when it waits there (0 jobs, or Hidden). */
+async function pickCard(user: ReturnType<typeof userEvent.setup>, name: RegExp) {
+  const inSwitch = screen.queryByRole('button', { name });
+  if (inSwitch) {
+    await user.click(inSwitch);
+    return;
+  }
+  await user.click(screen.getByRole('button', { name: 'More' }));
+  await user.click(screen.getByRole('menuitem', { name }));
+}
+
+/** The Apply queue is a tab of the Quick panel: open the panel, then the tab. */
 async function openQueue(user: ReturnType<typeof userEvent.setup>, count: number) {
-  await user.click(await screen.findByRole('button', { name: /^Open Apply queue/ }));
-  return screen.findByRole('region', { name: `Apply queue (${String(count)})` });
+  await user.click(await screen.findByRole('button', { name: /^Open the Quick panel/ }));
+  const panel = await screen.findByRole('dialog', { name: 'Quick panel' });
+  const tab = within(panel).getByRole('tab', { name: /Apply queue/ });
+  await waitFor(() => {
+    expect(tab).toHaveTextContent(`Apply queue${String(count)}`);
+  });
+  await user.click(tab);
+  return within(panel).getByRole('tabpanel');
 }
 
 describe('JobsDashboard', () => {
@@ -99,7 +118,7 @@ describe('JobsDashboard', () => {
       'placeholder',
       'Jobtitel oder Firma',
     );
-    expect(screen.getByRole('button', { name: 'Veröffentlicht filtern' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Veröffentlicht filtern/ })).toBeInTheDocument();
     expect(screen.getByText('1–2 von 2')).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Job (Firma) filtern' }));
@@ -528,20 +547,32 @@ describe('JobsDashboard', () => {
     expect(screen.queryByText('No jobs yet')).not.toBeInTheDocument();
   });
 
-  it('shows the New chip with 0 on your first visit, and a chip for every status', async () => {
+  it('shows All jobs, puts statuses with no jobs under More, and opens one from there', async () => {
+    const user = userEvent.setup();
     renderDashboard();
     await screen.findByRole('button', { name: 'Senior Frontend Engineer' });
-    expect(within(card(/^New/)).getByText('0')).toBeInTheDocument();
-    for (const name of [
-      /^All jobs/,
-      /^Saved/,
-      /^Applied/,
-      /^Interviewing/,
-      /^Offer/,
-      /^Rejected/,
-    ]) {
-      expect(card(name)).toBeInTheDocument();
+    expect(card(/^All jobs/)).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.queryByRole('button', { name: /^Interviewing/ })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'More' }));
+    const menu = screen.getByRole('menu', { name: 'More' });
+    expect(within(menu).getByRole('menuitem', { name: /^New/ })).toHaveTextContent('New0');
+    for (const name of [/^Saved/, /^Applied/, /^Interviewing/, /^Offer/, /^Rejected/, /^Hidden/]) {
+      expect(within(menu).getByRole('menuitem', { name })).toBeInTheDocument();
     }
+    // Esc closes it; a click outside too.
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'More' }));
+    await user.click(document.body);
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+
+    // A picked status moves into the switch, pressed.
+    await pickCard(user, /^Offer/);
+    expect(card(/^Offer/)).toHaveAttribute('aria-pressed', 'true');
+    // The New chip is a view of All jobs: it shows only while it has jobs or is on.
+    await pickCard(user, /^New/);
+    expect(card(/^New/)).toHaveAttribute('aria-pressed', 'true');
   });
 
   describe('saved settings', () => {
@@ -750,7 +781,7 @@ describe('JobsDashboard', () => {
     renderDashboard();
     await screen.findByRole('button', { name: 'Senior Frontend Engineer' });
 
-    await user.click(card(/^Applied/));
+    await pickCard(user, /^Applied/);
     await waitFor(() => {
       expect(lastJobsPageVariables()).toMatchObject({
         filter: { applicationStatuses: ['APPLIED'], hideExpired: true },
@@ -910,10 +941,11 @@ describe('JobsDashboard', () => {
     });
     expect(screen.getByRole('button', { name: 'Backend Developer' })).toBeInTheDocument();
 
+    await user.click(screen.getByRole('button', { name: 'More' }));
     await waitFor(() => {
-      expect(within(card(/^Hidden/)).getByText('1')).toBeInTheDocument();
+      expect(screen.getByRole('menuitem', { name: /^Hidden/ })).toHaveTextContent('Hidden1');
     });
-    await user.click(card(/^Hidden/));
+    await user.click(screen.getByRole('menuitem', { name: /^Hidden/ }));
 
     expect(screen.getByRole('heading', { name: 'Hidden jobs' })).toBeInTheDocument();
     expect(lastJobsPageVariables()).toMatchObject({ filter: { hidden: true } });
@@ -929,15 +961,32 @@ describe('JobsDashboard', () => {
     expect(screen.getByRole('heading', { name: 'My Jobs' })).toBeInTheDocument();
   });
 
-  it('opens Hidden jobs from the "Skipped by your rules" chip', async () => {
+  it('lists the jobs your rules skipped under Skipped, with why, and a link to the rules', async () => {
     alertSkipped.count = 3;
     const user = userEvent.setup();
     renderDashboard();
-    const chip = await screen.findByRole('button', { name: 'Skipped by your rules · 3' });
-    expect(chip).toHaveAttribute('title', expect.stringContaining('60 days'));
-    await user.click(chip);
+    const skipped = await screen.findByRole('button', { name: /^Skipped/ });
+    expect(skipped).toHaveTextContent('Skipped3');
+    expect(skipped).toHaveAttribute('title', expect.stringContaining('held back'));
+    await user.click(skipped);
+
+    expect(screen.getByRole('heading', { name: 'Skipped by your rules' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Edit the rules/ })).toHaveAttribute(
+      'href',
+      '/jobs/add',
+    );
+    await waitFor(() => {
+      expect(lastJobsPageVariables()).toMatchObject({ filter: { skipped: true } });
+    });
+    // Skipped lists them however old: the Posted filter is not sent.
+    expect(lastJobsPageVariables()?.['filter']).not.toHaveProperty('postedAfter');
+    expect(await screen.findByText('Title word')).toBeInTheDocument();
+    expect(screen.getByText('Needs fluent German')).toBeInTheDocument();
+
+    // Hidden and Skipped never show together.
+    await pickCard(user, /^Hidden/);
     expect(screen.getByRole('heading', { name: 'Hidden jobs' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Skipped by your rules/ })).not.toBeInTheDocument();
+    expect(lastJobsPageVariables()).toMatchObject({ filter: { hidden: true } });
   });
 
   it('lists link-only alert jobs with a "Get it now" link each', async () => {
@@ -952,7 +1001,13 @@ describe('JobsDashboard', () => {
     }
     const user = userEvent.setup();
     renderDashboard();
-    const panel = await screen.findByRole('region', { name: 'Jobs that need one click' });
+    // They live in the Quick panel's first tab, not on the page.
+    await screen.findByRole('button', { name: 'Senior Frontend Engineer' });
+    expect(screen.queryByText('12 jobs need one click')).not.toBeInTheDocument();
+    await user.click(
+      await screen.findByRole('button', { name: 'Open the Quick panel, 12 things to do' }),
+    );
+    const panel = screen.getByRole('tabpanel', { name: 'One click' });
     expect(within(panel).getByText('12 jobs need one click')).toBeVisible();
     const links = within(panel).getAllByRole('link', { name: /^Get it now/ });
     expect(links).toHaveLength(10);
@@ -1043,8 +1098,10 @@ describe('JobsDashboard', () => {
     );
     await user.click(screen.getByRole('checkbox', { name: 'Remote' }));
     await user.click(screen.getByRole('checkbox', { name: 'Germany' }));
-    await user.click(screen.getByRole('button', { name: 'Filter Posted' }));
-    await user.click(screen.getByRole('radio', { name: 'Last 3 days' }));
+    // The table opens on the last 3 days; a week is your own choice, so it counts as a filter.
+    await user.click(screen.getByRole('button', { name: /^Filter Posted/ }));
+    expect(screen.getByRole('radio', { name: 'Last 3 days' })).toBeChecked();
+    await user.click(screen.getByRole('radio', { name: 'Last week' }));
     await user.click(screen.getByRole('button', { name: 'Filter Scores' }));
     await user.click(screen.getByRole('button', { name: '≥ 70%' }));
     expect(screen.getByRole('spinbutton', { name: 'Lowest Fit %' })).toHaveValue(70);
@@ -1064,7 +1121,18 @@ describe('JobsDashboard', () => {
     await user.click(screen.getByRole('button', { name: 'Clear all' }));
     expect(screen.queryByText('4 filters active')).toBeNull();
     expect(screen.getByRole('button', { name: 'Filter Scores' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Filter Posted' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Filter Posted/ })).toBeInTheDocument();
+    const posted = screen.getByRole('combobox', { name: 'Posted' });
+    expect(posted).toHaveDisplayValue('Posted: last 3 days');
+    // "Any time" from the gold pill sends no Posted filter at all.
+    await user.selectOptions(posted, 'Posted: any time');
+    await waitFor(() => {
+      expect(lastJobsPageVariables()?.['filter']).not.toHaveProperty('postedAfter');
+    });
+    await user.selectOptions(posted, 'Posted: last week');
+    await waitFor(() => {
+      expect(lastJobsPageVariables()?.['filter']).toHaveProperty('postedAfter');
+    });
   });
 
   it('types a Fit % of your own, and clears it from the panel', async () => {
@@ -1391,8 +1459,7 @@ describe('JobsDashboard', () => {
     const user = userEvent.setup();
     renderDashboard();
     await screen.findByRole('button', { name: 'Senior Frontend Engineer' });
-    expect(screen.queryByRole('region', { name: /Apply queue/ })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /^Open Apply queue/ })).toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: 'Quick panel' })).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('checkbox', { name: 'Select all jobs on this page' }));
     const bar = screen.getByRole('region', { name: 'Selected jobs' });
@@ -1403,7 +1470,7 @@ describe('JobsDashboard', () => {
       variables: { jobIds: ['job-1', 'job-2'] },
     });
     const queue = await openQueue(user, 2);
-    expect(queue).toHaveTextContent('2 jobs have no Claude reply yet');
+    expect(queue).toHaveTextContent('2 of 2 missing');
 
     // One Claude chat writes the replies for both, and pasting it back saves each.
     const open = vi.spyOn(window, 'open').mockReturnValue(null);
@@ -1445,13 +1512,11 @@ describe('JobsDashboard', () => {
     await user.click(
       within(queue).getByRole('button', { name: 'Remove Backend Developer from the queue' }),
     );
-    expect(await screen.findByRole('region', { name: 'Apply queue (1)' })).toBeInTheDocument();
+    expect(await screen.findByRole('tab', { name: /^Apply queue\s*1$/ })).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Mark all Applied' }));
+    await user.click(within(queue).getByRole('button', { name: '✓ Mark all Applied' }));
     await waitFor(() => {
-      expect(screen.getByRole('region', { name: 'Apply queue (0)' })).toHaveTextContent(
-        'Nothing in your queue yet',
-      );
+      expect(screen.getByRole('tabpanel')).toHaveTextContent('Nothing in your queue yet');
     });
     expect(requests).toContainEqual({
       operation: 'UpdateJobStatus',
@@ -1498,15 +1563,10 @@ describe('JobsDashboard', () => {
     renderDashboard();
     const queue = await openQueue(user, 2);
 
-    await user.click(within(queue).getByRole('button', { name: 'Senior Frontend Engineer' }));
-    const dialog = screen.getByRole('dialog', { name: 'Senior Frontend Engineer' });
-    // Already on the page: no extra request.
-    expect(requests.some((r) => r.operation === 'Job')).toBe(false);
-    await user.click(within(dialog).getByRole('button', { name: 'Close' }));
-
+    // The panel closes and the job opens through /jobs?job=…, on any page.
     await user.click(within(queue).getByRole('button', { name: 'Platform Engineer' }));
-    expect(await screen.findByRole('dialog', { name: 'Platform Engineer' })).toBeInTheDocument();
-    expect(requests).toContainEqual({ operation: 'Job', variables: { id: OFF_PAGE_JOB_ID } });
+    expect(router.push).toHaveBeenCalledWith(`/jobs?job=${OFF_PAGE_JOB_ID}`);
+    expect(screen.queryByRole('dialog', { name: 'Quick panel' })).not.toBeInTheDocument();
   });
 
   it('opens the job a notification links to (/jobs?job=…) and tidies the URL', async () => {
@@ -1579,8 +1639,8 @@ describe('JobsDashboard', () => {
     });
     expect(await within(backendRow()).findByText('Queue #1')).toBeInTheDocument();
 
-    // The window can show only the queued jobs in the table.
-    await user.click(within(queue).getByRole('button', { name: 'Show only these in the table' }));
+    // The panel can show only the queued jobs in the table.
+    await user.click(within(queue).getByRole('checkbox', { name: 'Show only these in the table' }));
     await waitFor(() => {
       expect(lastJobsPageVariables()).toMatchObject({ filter: { inApplyQueue: true } });
     });
