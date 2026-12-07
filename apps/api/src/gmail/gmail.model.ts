@@ -17,6 +17,12 @@ export class GmailAccountModel {
 
   @Field(() => String, { nullable: true, description: 'Why the last check failed, if it did.' })
   lastError!: string | null;
+
+  @Field(() => GraphQLISODateTime, {
+    nullable: true,
+    description: 'When you allowed sending from this address (gmail.send), or null',
+  })
+  sendGrantedAt!: Date | null;
 }
 
 @ObjectType('MailSuggestion')

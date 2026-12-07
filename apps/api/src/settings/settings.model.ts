@@ -51,6 +51,11 @@ export class AppSettingsModel {
   })
   outreachRollout!: PeopleRollout;
 
+  @Field(() => PeopleRollout, {
+    description: 'Who can send approved outreach emails with Gmail; starts OFF, needs Outreach',
+  })
+  gmailSendRollout!: PeopleRollout;
+
   @Field(() => Int, {
     description: 'AI jobs one user may have running at once, across every worker',
   })
@@ -132,6 +137,11 @@ export class UpdateAppSettingsInput {
   @IsOptional()
   @IsIn(Object.values(PeopleRollout))
   outreachRollout?: PeopleRollout;
+
+  @Field(() => PeopleRollout, { nullable: true })
+  @IsOptional()
+  @IsIn(Object.values(PeopleRollout))
+  gmailSendRollout?: PeopleRollout;
 
   @Field(() => Int, { nullable: true })
   @IsOptional()

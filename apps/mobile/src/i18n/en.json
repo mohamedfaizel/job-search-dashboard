@@ -150,7 +150,17 @@
     "OUTREACH_LIMIT": "You reached the limit of {limit}. Please try again later.",
     "AI_ANSWER_INVALID": "The AI answer was not in the right shape. Your draft is kept; try again.",
     "ROLLOUT_LOCKED": "This step is locked for now. The server owner must unlock it first.",
-    "ALLOWLIST_FULL": "The list is full: at most {max} chosen accounts. Take one off first."
+    "ALLOWLIST_FULL": "The list is full: at most {max} chosen accounts. Take one off first.",
+    "GMAIL_SEND_OFF": "Sending with Gmail is not switched on for you.",
+    "GMAIL_SEND_NOT_ALLOWED": "Allow sending for this Gmail address first (Settings › Email).",
+    "SEND_NOT_EMAIL": "Only email messages can be sent with Gmail.",
+    "SEND_OLD_VERSION": "A newer version of this message exists. Check and send the newest one.",
+    "CONTACT_NO_EMAIL": "This person has no email address to send to.",
+    "CONTACT_BLOCKED": "This person is on your \"do not contact\" list.",
+    "SEND_NOT_ALLOWED": "This message can't be sent now.",
+    "SEND_TOO_EARLY": "Send a follow-up at least {days} days after your last mail.",
+    "SEND_DAILY_LIMIT": "You reached {limit} mails today. Please send more tomorrow.",
+    "SEND_NOT_UNKNOWN": "This mail is not waiting for your answer any more."
   },
   "Account": {
     "title": "Account",

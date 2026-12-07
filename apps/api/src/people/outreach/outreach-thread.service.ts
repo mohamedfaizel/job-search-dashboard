@@ -308,6 +308,36 @@ export class OutreachThreadService {
     const dated = to === 'SENT' || to === 'FOLLOW_UP_SENT' || to === 'REPLIED';
     const at = dated && input.at ? input.at : now;
     await this.takeWrite(userId);
+    await this.changeStatus(
+      userId,
+      { threadId: input.threadId, status: to, messageId: input.messageId },
+      at,
+      now,
+    );
+    return this.thread(userId, input.threadId);
+  }
+
+  /**
+   * Gmail sent this message version (G2): the same as your "I sent it", step 0 or a follow-up.
+   * Safe to repeat: a version already marked sent changes nothing.
+   */
+  async recordSent(userId: number, messageId: number, at: Date): Promise<void> {
+    const message = await this.prisma.outreachMessage.findFirst({
+      where: { id: messageId, userId },
+      select: { threadId: true, step: true, sentAt: true },
+    });
+    if (!message || message.sentAt) return;
+    const status = message.step === 0 ? 'SENT' : 'FOLLOW_UP_SENT';
+    await this.changeStatus(userId, { threadId: message.threadId, status, messageId }, at, at);
+  }
+
+  private async changeStatus(
+    userId: number,
+    input: { threadId: number; status: UserStatus; messageId?: number | undefined },
+    at: Date,
+    now: Date,
+  ): Promise<void> {
+    const to = input.status;
     await this.locked(userId, input.threadId, async (tx, thread) => {
       if (!validEventDate(at, thread.createdAt, now)) {
         throw apiError(
@@ -345,7 +375,6 @@ export class OutreachThreadService {
       await this.addEvent(tx, thread, EVENT_FOR[to], at, data);
       await touch(tx, userId, thread.contactId, now);
     });
-    return this.thread(userId, input.threadId);
   }
 
   /** Set or clear the reminder date: from tomorrow up to 60 days ahead, while one is left. */

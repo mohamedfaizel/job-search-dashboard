@@ -150,7 +150,17 @@
     "OUTREACH_LIMIT": "Du hast die Grenze von {limit} erreicht. Bitte versuche es später erneut.",
     "AI_ANSWER_INVALID": "Die Antwort der KI hatte nicht die richtige Form. Dein Entwurf bleibt; versuche es erneut.",
     "ROLLOUT_LOCKED": "Dieser Schritt ist vorerst gesperrt. Der Server-Betreiber muss ihn zuerst freischalten.",
-    "ALLOWLIST_FULL": "Die Liste ist voll: höchstens {max} ausgewählte Konten. Nimm zuerst eines heraus."
+    "ALLOWLIST_FULL": "Die Liste ist voll: höchstens {max} ausgewählte Konten. Nimm zuerst eines heraus.",
+    "GMAIL_SEND_OFF": "Senden mit Gmail ist für dich nicht eingeschaltet.",
+    "GMAIL_SEND_NOT_ALLOWED": "Erlaube zuerst das Senden für diese Gmail-Adresse (Einstellungen › E-Mail).",
+    "SEND_NOT_EMAIL": "Nur E-Mail-Nachrichten können mit Gmail gesendet werden.",
+    "SEND_OLD_VERSION": "Es gibt eine neuere Version dieser Nachricht. Prüfe und sende die neueste.",
+    "CONTACT_NO_EMAIL": "Diese Person hat keine E-Mail-Adresse.",
+    "CONTACT_BLOCKED": "Diese Person steht auf deiner „Nicht kontaktieren“-Liste.",
+    "SEND_NOT_ALLOWED": "Diese Nachricht kann jetzt nicht gesendet werden.",
+    "SEND_TOO_EARLY": "Sende eine Nachfassung frühestens {days} Tage nach deiner letzten Mail.",
+    "SEND_DAILY_LIMIT": "Du hast heute {limit} Mails gesendet. Bitte sende morgen weitere.",
+    "SEND_NOT_UNKNOWN": "Diese Mail wartet nicht mehr auf deine Antwort."
   },
   "Account": {
     "title": "Konto",

@@ -45,7 +45,9 @@ const MY_DATA = {
     tableSettings: true,
     apiKeys: { select: { kind: true, last4: true, model: true, createdAt: true } },
     poolKey: { select: { assignedAt: true } },
-    gmailAccounts: { select: { email: true, connectedAt: true, lastSyncAt: true } },
+    gmailAccounts: {
+      select: { email: true, connectedAt: true, lastSyncAt: true, sendGrantedAt: true },
+    },
     googleCalendar: { select: { email: true, connectedAt: true } },
     pushTokens: { select: { createdAt: true } },
     sessions: { select: { createdAt: true, expiresAt: true } },
@@ -63,6 +65,8 @@ const MY_DATA = {
     contactSeparations: true,
     // Messages you prepared to people, every saved version, and their history.
     outreachThreads: { include: { messages: true, events: { omit: { dedupeKey: true } } } },
+    // Mails you approved for sending with Gmail (G2): to whom, when, and how it went.
+    sendAttempts: { omit: { userId: true } },
   },
 } as const;
 

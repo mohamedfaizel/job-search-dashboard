@@ -19,6 +19,7 @@ describe('queueFor', () => {
     expect(queueFor({ kind: 'tailor', lane: RM_LANE })).toBe('resume-matcher');
     expect(queueFor({ kind: 'apply-kits', lane: null })).toBe('ai');
     expect(queueFor({ kind: 'people-search', lane: null })).toBe('ai');
+    expect(queueFor({ kind: 'gmail-send', lane: null })).toBe('email');
     expect(queueFor({ kind: 'fan-out:gmail-replies', lane: null })).toBe('sync');
     expect(queueFor({ kind: 'weekly-report', lane: null })).toBe('system');
     expect(isAiJob({ kind: 'apply-kits', lane: null })).toBe(true);

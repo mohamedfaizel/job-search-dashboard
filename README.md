@@ -331,6 +331,8 @@ One-time setup (free):
 
 Refresh tokens are stored encrypted (AES-256-GCM). Opening this to the public later needs Google's verification for the Gmail read-only scope.
 
+**Sending outreach emails (off by default).** An admin can switch on **Gmail sending** (`gmailSendRollout`: Off, Admins, chosen accounts; Everyone stays locked like People). Then a user allows sending for an address they already connected: a separate Google sign-in that asks only for `.../auth/gmail.send`, so add that scope on the consent screen too. Nothing goes out unless the user approves that exact message version, and one approval sends at most once. The limits are 20 mails a day, 2 minutes apart, and follow-ups only after 7 days. Turning sending off works at once and keeps reading connected. Public users need Google's verification for the send scope as well. The send screens come in a later step, after the mockup is approved.
+
 ### Interviews into Google Calendar (optional)
 
 Uses the same Google client as Gmail. In the Google Cloud project also enable the **Google Calendar API** and add the scope `.../auth/calendar.events` on the consent screen; no new redirect URI is needed. Then each user presses **Connect Google Calendar** on **Settings > Gmail & Calendar**. Every interview date set on a job's _Interview_ tab becomes a one-hour event (job link, ad link and your interview prep), moves with the date and is removed when you clear it. Without a connected calendar the _Interview_ tab offers an _Add to Google Calendar_ link instead.

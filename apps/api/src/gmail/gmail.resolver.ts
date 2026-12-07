@@ -45,6 +45,16 @@ export class GmailResolver {
     return this.gmail.undoAuto(user.id, notificationId);
   }
 
+  @Mutation(() => Boolean, {
+    description: 'Stops sending from this Gmail address at once; reading stays connected.',
+  })
+  stopGmailSending(
+    @CurrentUser() user: SessionUser,
+    @Args('id', { type: () => Int }) id: number,
+  ): Promise<boolean> {
+    return this.gmail.stopSending(user.id, id);
+  }
+
   @Mutation(() => Boolean, { description: 'Removes a Gmail account and its pending suggestions.' })
   disconnectGmail(
     @CurrentUser() user: SessionUser,
