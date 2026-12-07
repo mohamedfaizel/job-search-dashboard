@@ -1700,6 +1700,8 @@ const APP_SETTINGS_FIELDS = `
   poolWaitHours
   peopleRollout
   outreachRollout
+  aiRunningPerUser
+  waitingJobsPerUser
   schedulerOffInEnv
   stillOpenOffInEnv
 `;

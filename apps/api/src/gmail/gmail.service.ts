@@ -1,3 +1,4 @@
+import type { OnModuleInit } from '@nestjs/common';
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Cron } from '@nestjs/schedule';
@@ -9,6 +10,7 @@ import type { NotificationData } from '../notifications/notifications.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { CronLockService } from '../prisma/cron-lock.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { SchedulesService } from '../queue/schedules.service';
 import { classifyMail, clearMailKind, suggestedStatus } from './classify';
 import { AccessRevokedError, GmailClient } from './gmail.client';
 import type { GmailStatusModel, GmailSyncResultModel, MailSuggestionModel } from './gmail.model';
@@ -41,8 +43,11 @@ const WAITING_FOR_REPLY: ApplicationStatus[] = [
  * Reads employer replies from your connected Gmail accounts (read-only) and suggests tracker
  * changes. It never changes a status by itself: you approve or dismiss each suggestion.
  */
+/** The hourly check's per-user job with BullMQ (one small job per user and hour). */
+export const GMAIL_FAN_OUT = 'fan-out:gmail-replies';
+
 @Injectable()
-export class GmailService {
+export class GmailService implements OnModuleInit {
   private readonly logger = new Logger(GmailService.name);
 
   constructor(
@@ -52,7 +57,29 @@ export class GmailService {
     private readonly jobs: JobsService,
     private readonly config: ConfigService,
     private readonly notifications: NotificationsService,
+    private readonly schedules: SchedulesService,
   ) {}
+
+  /** With BullMQ the hourly check runs one job per user, so one slow mailbox holds up nobody. */
+  onModuleInit(): void {
+    this.schedules.fanOut({
+      cron: `${GmailService.name}.${this.syncEveryone.name}`,
+      kind: GMAIL_FAN_OUT,
+      users: () => this.syncUsers(),
+      run: async (userId) => {
+        await this.syncUser(userId);
+      },
+    });
+  }
+
+  /** Who the hourly check reads: everyone with Gmail, unless it is switched off. */
+  private async syncUsers(): Promise<number[]> {
+    if (this.config.get<string>('GMAIL_SYNC_ENABLED') === 'false' || !this.client.configured) {
+      return [];
+    }
+    const accounts = await this.prisma.gmailAccount.findMany({ select: { userId: true } });
+    return [...new Set(accounts.map((account) => account.userId))];
+  }
 
   /** The key that scrambles stored refresh tokens: GMAIL_TOKEN_KEY, else the login secret. */
   private get key(): Buffer {

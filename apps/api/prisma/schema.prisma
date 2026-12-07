@@ -1032,28 +1032,33 @@ enum SignupMode {
 /// The server's settings that admins change in the app. One row (id 1), made the first time it
 /// is read, with its starting values from .env (ALLOW_SIGNUP, DAILY_CREDIT_CAP).
 model AppSetting {
-  id               Int           @id @default(1)
-  signupMode       SignupMode    @default(OPEN)
+  id                 Int           @id @default(1)
+  signupMode         SignupMode    @default(OPEN)
   /// Per user and day: saved searches that run on their own stop before going over it.
-  dailyCreditCap   Int           @default(100)
+  dailyCreditCap     Int           @default(100)
   /// The most saved searches one user can keep.
-  maxSavedSearches Int           @default(10)
+  maxSavedSearches   Int           @default(10)
   /// Off pauses every saved search's schedule (SCHEDULER_ENABLED=false in .env wins).
-  schedulerOn      Boolean       @default(true)
+  schedulerOn        Boolean       @default(true)
   /// Off stops the nightly "still open?" check (STILL_OPEN_CHECK_ENABLED=false in .env wins).
-  stillOpenOn      Boolean       @default(true)
+  stillOpenOn        Boolean       @default(true)
   /// Key pool: a user's first token request gets a free key at once, without an admin.
-  poolAutoApprove  Boolean       @default(true)
+  poolAutoApprove    Boolean       @default(true)
   /// Key pool: how many credits each user may spend with a lent key.
-  poolKeyLimit     Int           @default(500)
+  poolKeyLimit       Int           @default(500)
   /// Key pool: hours a user waits after asking before the server gives the key (0 = at once).
-  poolWaitHours    Int           @default(24)
+  poolWaitHours      Int           @default(24)
   /// Who can use People Intelligence (finding hiring managers and recruiters).
-  peopleRollout    PeopleRollout @default(ADMINS)
+  peopleRollout      PeopleRollout @default(ADMINS)
   /// Who can use Outreach (saved message drafts, follow-ups). Separate from peopleRollout, so
   /// People can open to more users while Outreach stays with admins.
-  outreachRollout  PeopleRollout @default(ADMINS)
-  updatedAt        DateTime      @updatedAt
+  outreachRollout    PeopleRollout @default(ADMINS)
+  /// AI jobs (apply kits, tailoring, matches, people searches) one user may have running at
+  /// once, across every worker. Enforced when a worker claims a job.
+  aiRunningPerUser   Int           @default(2)
+  /// AI jobs one user may have waiting; one more is refused with TOO_MANY_JOBS.
+  waitingJobsPerUser Int           @default(20)
+  updatedAt          DateTime      @updatedAt
 }
 
 /// A sign-up link an admin made: /signup?invite=<token>. Works in every mode except CLOSED.
@@ -1191,12 +1196,21 @@ model BackgroundJob {
   /// When the handler's onDead finished for a DEAD job. Null while it still has to run (a crash
   /// in the middle of it): a later sweep runs it again, so it runs at least once.
   deadHandledAt DateTime?
+  /// QUEUE_DRIVER=bullmq: when the relay last added it to BullMQ (job id bj-<id>). Null = not
+  /// yet, or to be added again (a retry, an expired lease, a rebuild). Unused by the Postgres driver.
+  publishedAt   DateTime?
+  /// QUEUE_DRIVER=bullmq: the BullMQ queue it went to (ai, resume-matcher, sync, email, system).
+  queue         String?
+  /// 1 = someone clicked, 5 = follow-ups, 10 = night runs and batches. Lower runs first.
+  priority      Int                 @default(1)
   createdAt     DateTime            @default(now())
   updatedAt     DateTime            @updatedAt
 
   @@index([status, runAt])
   @@index([status, lockedUntil])
   @@index([kind, userId, createdAt])
+  @@index([status, publishedAt])
+  @@index([userId, status])
 }
 
 /// Who can use People Intelligence. It starts with admins only, then everyone after the owner says so.
