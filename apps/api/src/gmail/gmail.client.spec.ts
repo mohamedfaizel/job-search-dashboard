@@ -1,6 +1,6 @@
 import type { ConfigService } from '@nestjs/config';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { AccessRevokedError, GmailClient } from './gmail.client';
+import { AccessRevokedError, GmailClient, SEND_SCOPES, SendError } from './gmail.client';
 
 const settings: Record<string, string> = {
   GOOGLE_CLIENT_ID: 'id',
@@ -127,5 +127,46 @@ describe('GmailClient', () => {
     vi.stubGlobal('fetch', fetchMock);
     await make().revoke('r');
     expect(String(fetchMock.mock.calls[0]?.[0])).toContain('/revoke');
+  });
+
+  it('asks for sending on its own: gmail.send and nothing to read', () => {
+    const url = new URL(make().authUrl('send.state', SEND_SCOPES));
+    expect(url.searchParams.get('scope')).toContain('gmail.send');
+    expect(url.searchParams.get('scope')).not.toContain('gmail.readonly');
+  });
+
+  it('sends a raw mail and returns its id', async () => {
+    const fetchMock = vi.fn().mockReturnValueOnce(reply({ id: 'g1' }));
+    vi.stubGlobal('fetch', fetchMock);
+    expect(await make().sendMail('access', 'To: a@b.de\r\n\r\nHi')).toBe('g1');
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe('https://gmail.googleapis.com/gmail/v1/users/me/messages/send');
+    const body = JSON.parse(init.body as string) as { raw: string };
+    expect(Buffer.from(body.raw, 'base64url').toString()).toBe('To: a@b.de\r\n\r\nHi');
+  });
+
+  it('tells a sure refusal (4xx) from an unknown result (5xx, no connection)', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockReturnValueOnce(reply({}, 400)));
+    await expect(make().sendMail('a', 'x')).rejects.toMatchObject({ refused: true });
+    vi.stubGlobal('fetch', vi.fn().mockReturnValueOnce(reply({}, 503)));
+    await expect(make().sendMail('a', 'x')).rejects.toMatchObject({ refused: false });
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValueOnce(new Error('reset')));
+    const lost = make().sendMail('a', 'x');
+    await expect(lost).rejects.toBeInstanceOf(SendError);
+    await expect(lost).rejects.toMatchObject({ refused: false });
+    vi.stubGlobal('fetch', vi.fn().mockReturnValueOnce(reply({})));
+    expect(await make().sendMail('a', 'x')).toBe('');
+  });
+
+  it('looks for a sent mail by its Message-ID', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockReturnValueOnce(reply({ messages: [{ id: 'g9' }] }))
+      .mockReturnValueOnce(reply({}));
+    vi.stubGlobal('fetch', fetchMock);
+    expect(await make().findSent('a', '<jsh.1@gmail.com>')).toBe('g9');
+    const url = new URL((fetchMock.mock.calls[0] as [string])[0]);
+    expect(url.searchParams.get('q')).toBe('in:sent rfc822msgid:<jsh.1@gmail.com>');
+    expect(await make().findSent('a', '<x@y>')).toBeNull();
   });
 });

@@ -201,6 +201,7 @@ model User {
   contacts           Contact[]
   contactJobs        ContactJob[]
   suppressions       ContactSuppression[]
+  sendAttempts       OutreachSendAttempt[]
   peopleSearches     PeopleSearch[]
   companyWebsites    CompanyWebsite[]
   contactSeparations ContactSeparate[]
@@ -937,19 +938,25 @@ enum SuggestionState {
 
 /// A Gmail account one user connected (read-only). A user can connect several.
 model GmailAccount {
-  id              Int              @id @default(autoincrement())
-  user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id              Int                   @id @default(autoincrement())
+  user            User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
   userId          Int
   email           String
   /// Encrypted with AES-256-GCM (gmail/token-crypto.ts). Never returned by the API.
   refreshToken    String
-  connectedAt     DateTime         @default(now())
+  connectedAt     DateTime              @default(now())
   lastSyncAt      DateTime?
   /// Why the last check failed (for example "access was revoked"), or null when it worked.
   lastError       String?
   /// When job alert emails were last read, so each run only reads new ones.
   alertsCheckedAt DateTime?
+  /// Sending (G1): a separate Google sign-in that asked only for gmail.send. Encrypted like
+  /// refreshToken and never returned. Null = this address may not send from the app.
+  sendToken       String?
+  /// When you allowed sending. Cleared, with sendToken, when you turn sending off.
+  sendGrantedAt   DateTime?
   suggestions     MailSuggestion[]
+  sendAttempts    OutreachSendAttempt[]
 
   @@unique([userId, email])
 }
@@ -1062,6 +1069,8 @@ model AppSetting {
   aiRunningPerUser   Int           @default(2)
   /// AI jobs one user may have waiting; one more is refused with TOO_MANY_JOBS.
   waitingJobsPerUser Int           @default(20)
+  /// Who may send approved outreach emails with Gmail (G1). Starts Off; also needs Outreach.
+  gmailSendRollout   PeopleRollout @default(OFF)
   updatedAt          DateTime      @updatedAt
 }
 
@@ -1562,18 +1571,18 @@ enum OutreachEventType {
 /// The unique key stops a second intro of the same kind to the same person for the same job.
 /// Deleted with the person (90-day retention, "Do not contact", account deletion).
 model OutreachThread {
-  id            Int               @id @default(autoincrement())
-  user          User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id            Int                   @id @default(autoincrement())
+  user          User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
   userId        Int
   /// Both columns: the database makes sure the person belongs to the same user.
-  contact       Contact           @relation(fields: [contactId, userId], references: [id, userId], onDelete: Cascade)
+  contact       Contact               @relation(fields: [contactId, userId], references: [id, userId], onDelete: Cascade)
   contactId     Int
   /// The person must be linked to this job.
-  link          ContactJob        @relation(fields: [contactId, jobId], references: [contactId, jobId], onDelete: Cascade)
+  link          ContactJob            @relation(fields: [contactId, jobId], references: [contactId, jobId], onDelete: Cascade)
   jobId         String
   purpose       OutreachPurpose
   channel       OutreachChannel
-  status        OutreachStatus    @default(DRAFTED)
+  status        OutreachStatus        @default(DRAFTED)
   /// "en" or "de".
   language      String
   /// Referral requests only: how you know them, in your own words (at most 300 characters).
@@ -1581,15 +1590,16 @@ model OutreachThread {
   /// When to remind you to follow up. Nothing is sent then.
   followUpAt    DateTime?
   /// Follow-ups you sent (at most 2).
-  followUpCount Int               @default(0)
+  followUpCount Int                   @default(0)
   sentAt        DateTime?
   repliedAt     DateTime?
   /// Replied, no response or cancelled.
   closedAt      DateTime?
   messages      OutreachMessage[]
   events        OutreachEvent[]
-  createdAt     DateTime          @default(now())
-  updatedAt     DateTime          @updatedAt
+  sendAttempts  OutreachSendAttempt[]
+  createdAt     DateTime              @default(now())
+  updatedAt     DateTime              @updatedAt
 
   @@unique([userId, contactId, jobId, purpose])
   /// Lets messages and events point at (id, userId), so they can never name another user's thread.
@@ -1602,25 +1612,78 @@ model OutreachThread {
 
 /// One saved version of a message. Step 0 is the first message, 1 and 2 are follow-ups.
 model OutreachMessage {
-  id         Int            @id @default(autoincrement())
-  thread     OutreachThread @relation(fields: [threadId, userId], references: [id, userId], onDelete: Cascade)
-  threadId   Int
-  userId     Int
-  step       Int
-  revision   Int
-  subject    String         @default("")
-  body       String
+  id          Int                  @id @default(autoincrement())
+  thread      OutreachThread       @relation(fields: [threadId, userId], references: [id, userId], onDelete: Cascade)
+  threadId    Int
+  userId      Int
+  step        Int
+  revision    Int
+  subject     String               @default("")
+  body        String
   /// GDPR Art. 14: where their details came from and how to object. Kept apart so it is never lost.
-  sourceLine String
-  origin     OutreachOrigin
+  sourceLine  String
+  origin      OutreachOrigin
   /// Sentences the fact check removed from an AI version.
-  removed    Json           @default("[]")
-  aiProvider AiProvider?
+  removed     Json                 @default("[]")
+  aiProvider  AiProvider?
   /// Set on the version you said you sent.
-  sentAt     DateTime?
-  createdAt  DateTime       @default(now())
+  sentAt      DateTime?
+  createdAt   DateTime             @default(now())
+  /// Set when you approved sending this exact version with Gmail.
+  sendAttempt OutreachSendAttempt?
 
   @@unique([threadId, step, revision])
+  /// Lets a send attempt point at (id, userId), so it can never name another user's message.
+  @@unique([id, userId])
+}
+
+enum GmailSendStatus {
+  /// Approved; waiting in the email queue.
+  QUEUED
+  /// Set just before the Gmail call. A job that finds this never sends again (G2).
+  SENDING
+  SENT
+  /// The call started but we don't know if Gmail sent it: look in Sent, or ask you.
+  UNKNOWN
+  /// Gmail refused it, or a check failed before the call: nothing was sent.
+  FAILED
+}
+
+/// One approved Gmail send of one message version (G2). Unique per version, so one approval can
+/// never send twice. Deleted with the thread, the Gmail address or the account.
+model OutreachSendAttempt {
+  id         Int             @id @default(autoincrement())
+  user       User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId     Int
+  thread     OutreachThread  @relation(fields: [threadId, userId], references: [id, userId], onDelete: Cascade)
+  threadId   Int
+  message    OutreachMessage @relation(fields: [messageId, userId], references: [id, userId], onDelete: Cascade)
+  messageId  Int             @unique
+  account    GmailAccount    @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  accountId  Int
+  /// The address you approved. Sending stops if the contact's address changed since.
+  toAddress  String
+  /// sha256 of to, subject, body and source line: sending stops if the text changed.
+  textHash   String
+  /// Our own Message-ID header, so the app can find the mail in Sent (G2).
+  mailId     String          @unique
+  status     GmailSendStatus @default(QUEUED)
+  /// Gmail's id once we know it was sent.
+  gmailId    String?
+  /// Why it failed or stopped (an error code, never mail text).
+  errorCode  String?
+  /// "Send again" after Unknown: each try gets a new Message-ID.
+  tries      Int             @default(1)
+  approvedAt DateTime
+  sendingAt  DateTime?
+  sentAt     DateTime?
+  createdAt  DateTime        @default(now())
+  updatedAt  DateTime        @updatedAt
+
+  @@unique([messageId, userId])
+  /// The 20-a-day and 2-minute checks count by this.
+  @@index([userId, sendingAt])
+  @@index([threadId])
 }
 
 /// What happened in a thread, with its date, for the history timeline.

@@ -1,6 +1,13 @@
 import { Args, Int, Mutation, Query, Resolver } from '@nestjs/graphql';
 import type { SessionUser } from '../../auth/auth.decorators';
 import { CurrentUser } from '../../auth/auth.decorators';
+import {
+  ApproveSendInput,
+  GmailSendingModel,
+  ResolveSendInput,
+  SendAttemptModel,
+} from './gmail-send.model';
+import { GmailSendService } from './gmail-send.service';
 import { OutreachThreadService } from './outreach-thread.service';
 import {
   ImproveOutreachInput,
@@ -17,11 +24,50 @@ import {
 
 /**
  * Saved messages and follow-ups (People Phase 2.2 and 2.3). Each operation checks on the server
- * that People and Outreach are on for you, except deleting a thread. Nothing is ever sent.
+ * that People and Outreach are on for you, except deleting a thread. Nothing is sent unless
+ * Gmail sending is on and you approve that exact version.
  */
 @Resolver()
 export class OutreachResolver {
-  constructor(private readonly threads: OutreachThreadService) {}
+  constructor(
+    private readonly threads: OutreachThreadService,
+    private readonly gmailSend: GmailSendService,
+  ) {}
+
+  @Query(() => GmailSendingModel, {
+    description: 'Can you send with Gmail now (all switches on), and how many mails are left today',
+  })
+  gmailSending(@CurrentUser() user: SessionUser): Promise<GmailSendingModel> {
+    return this.gmailSend.sending(user.id);
+  }
+
+  @Query(() => [SendAttemptModel], { description: 'Gmail sends in one thread, newest first' })
+  outreachSendAttempts(
+    @CurrentUser() user: SessionUser,
+    @Args('threadId', { type: () => Int }) threadId: number,
+  ): Promise<SendAttemptModel[]> {
+    return this.gmailSend.attempts(user.id, threadId);
+  }
+
+  @Mutation(() => SendAttemptModel, {
+    description: 'Send this exact version with Gmail: you checked it. Never sends it twice.',
+  })
+  approveOutreachSend(
+    @CurrentUser() user: SessionUser,
+    @Args('input') input: ApproveSendInput,
+  ): Promise<SendAttemptModel> {
+    return this.gmailSend.approve(user.id, input);
+  }
+
+  @Mutation(() => SendAttemptModel, {
+    description: 'A send with an unknown result: WAS_SENT, or SEND_AGAIN (your choice)',
+  })
+  resolveOutreachSend(
+    @CurrentUser() user: SessionUser,
+    @Args('input') input: ResolveSendInput,
+  ): Promise<SendAttemptModel> {
+    return this.gmailSend.resolve(user.id, input.attemptId, input.action);
+  }
 
   @Query(() => OutreachThreadModel, { description: 'One of your message threads' })
   outreachThread(

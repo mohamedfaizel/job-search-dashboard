@@ -7,6 +7,11 @@ const USERINFO_URL = 'https://openidconnect.googleapis.com/v1/userinfo';
 const GMAIL_URL = 'https://gmail.googleapis.com/gmail/v1/users/me';
 /** Read-only: the app can never send, change or delete mail. */
 const SCOPES = ['openid', 'email', 'https://www.googleapis.com/auth/gmail.readonly'];
+/**
+ * Sending (G1): asked separately, only when you click "Allow sending". gmail.send can send mail
+ * and nothing else: it can't read, change or delete any.
+ */
+export const SEND_SCOPES = ['openid', 'email', 'https://www.googleapis.com/auth/gmail.send'];
 /** Google Calendar: add, move and remove the interview events the app made. Nothing else. */
 export const CALENDAR_SCOPES = [
   'openid',
@@ -122,6 +127,19 @@ export function mailText(payload: MessagePart | undefined): string {
 
 /** Google said the refresh token no longer works (access revoked, or the account is gone). */
 export class AccessRevokedError extends Error {}
+
+/**
+ * Gmail did not take a mail. `refused` is true when Gmail answered with a 4xx: then nothing was
+ * sent for sure. Otherwise (a 5xx, a timeout, a lost connection) it may have been sent (G2).
+ */
+export class SendError extends Error {
+  constructor(
+    message: string,
+    readonly refused: boolean,
+  ) {
+    super(message);
+  }
+}
 
 interface TokenReply {
   access_token?: string;
@@ -251,6 +269,37 @@ export class GmailClient {
       found.push(...batch);
     }
     return found;
+  }
+
+  /** Sends one mail (`raw` is the whole RFC 2822 message). Returns Gmail's id for it. */
+  async sendMail(accessToken: string, raw: string): Promise<string> {
+    let reply: Response;
+    try {
+      reply = await fetch(`${GMAIL_URL}/messages/send`, {
+        method: 'POST',
+        headers: { authorization: `Bearer ${accessToken}`, 'content-type': 'application/json' },
+        body: JSON.stringify({ raw: Buffer.from(raw, 'utf8').toString('base64url') }),
+        signal: AbortSignal.timeout(30_000),
+      });
+    } catch (error) {
+      throw new SendError(`Gmail could not be reached: ${String(error)}`, false);
+    }
+    if (!reply.ok) {
+      const refused = reply.status >= 400 && reply.status < 500;
+      throw new SendError(`Gmail answered ${reply.status}`, refused);
+    }
+    const body = (await reply.json()) as { id?: string };
+    return body.id ?? '';
+  }
+
+  /** Gmail's id of the mail in Sent with this Message-ID header, or null (needs reading access). */
+  async findSent(accessToken: string, mailId: string): Promise<string | null> {
+    const query = `in:sent rfc822msgid:${mailId}`;
+    const list = await this.get<ListReply>(
+      accessToken,
+      `/messages?${new URLSearchParams({ q: query, maxResults: '1' }).toString()}`,
+    );
+    return list.messages?.[0]?.id ?? null;
   }
 
   /** Tells Google to forget the access. Best effort: the account is removed here either way. */

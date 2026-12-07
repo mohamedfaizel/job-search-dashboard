@@ -31,6 +31,9 @@ export const QUEUE_NAMES = Object.keys(QUEUES) as QueueName[];
 /** Job kinds that use the user's AI key: per-user permits and the waiting cap apply. */
 const AI_KINDS = new Set(['apply-kits', 'people-search']);
 
+/** Gmail sending (G2): one at a time per worker; the job itself keeps one at a time per user. */
+const EMAIL_KINDS = new Set(['gmail-send']);
+
 /** Kinds whose name starts with this are per-user fan-out jobs of a timed task. */
 export const FAN_OUT_PREFIX = 'fan-out:';
 
@@ -38,6 +41,7 @@ export const FAN_OUT_PREFIX = 'fan-out:';
 export function queueFor(job: { kind: string; lane: string | null }): QueueName {
   if (job.lane === RM_LANE) return 'resume-matcher';
   if (AI_KINDS.has(job.kind)) return 'ai';
+  if (EMAIL_KINDS.has(job.kind)) return 'email';
   if (job.kind.startsWith(FAN_OUT_PREFIX)) return 'sync';
   return 'system';
 }

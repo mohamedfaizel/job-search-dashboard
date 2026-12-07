@@ -80,6 +80,9 @@ const COVERAGE: Record<string, Coverage> = {
   Notification: { cases: ['notifications', 'undoAutopilot', 'undoMailAuto'] },
   OutreachEvent: { cases: ['outreachThread', 'undoOutreachStatus'] },
   OutreachMessage: { cases: ['outreachRevisions', 'regenerateOutreachDraft'] },
+  OutreachSendAttempt: {
+    cases: ['outreachSendAttempts', 'approveOutreachSend', 'resolveOutreachSend'],
+  },
   OutreachThread: { cases: ['outreachThread', 'setOutreachStatus', 'deleteOutreachThread'] },
   PeopleSearch: { cases: ['jobPeople a-only', 'findPeople a-only'] },
   PeopleUsage: { serverOnly: 'a usage counter; only the server reads it to apply limits' },
@@ -220,8 +223,17 @@ describe('multi-user isolation', () => {
     // People and Outreach on for allowlisted accounts, so B reaches the people calls at all.
     await t.prisma.appSetting.upsert({
       where: { id: 1 },
-      create: { id: 1, peopleRollout: 'ALLOWLIST', outreachRollout: 'ALLOWLIST' },
-      update: { peopleRollout: 'ALLOWLIST', outreachRollout: 'ALLOWLIST' },
+      create: {
+        id: 1,
+        peopleRollout: 'ALLOWLIST',
+        outreachRollout: 'ALLOWLIST',
+        gmailSendRollout: 'ALLOWLIST',
+      },
+      update: {
+        peopleRollout: 'ALLOWLIST',
+        outreachRollout: 'ALLOWLIST',
+        gmailSendRollout: 'ALLOWLIST',
+      },
     });
     const cookie = `session=${t.app.get(JwtService).sign({ sub: B, role: 'USER' })}`;
     asB = async <T>(query: string, variables?: Record<string, unknown>) => {
@@ -358,7 +370,7 @@ describe('multi-user isolation', () => {
       },
     });
     ids['thread'] = thread.id;
-    await p.outreachMessage.create({
+    const message = await p.outreachMessage.create({
       data: {
         threadId: thread.id,
         userId: A,
@@ -372,6 +384,28 @@ describe('multi-user isolation', () => {
     await p.outreachEvent.create({
       data: { threadId: thread.id, userId: A, type: 'CREATED', at: now },
     });
+    ids['message'] = message.id;
+    ids['sendAttempt'] = (
+      await p.outreachSendAttempt.create({
+        data: {
+          userId: A,
+          threadId: thread.id,
+          messageId: message.id,
+          accountId: gmail.id,
+          toAddress: 'a.secret.to@x.de',
+          textHash: 'a-secret-hash',
+          mailId: '<a.secret.mail@x.de>',
+          status: 'UNKNOWN',
+          approvedAt: now,
+        },
+      })
+    ).id;
+    // B may send from their own address: the refusal must come from A's ids, not a missing grant.
+    ids['bGmail'] = (
+      await p.gmailAccount.create({
+        data: { userId: B, email: 'b@x.de', refreshToken: 'x', sendToken: 'x', sendGrantedAt: now },
+      })
+    ).id;
     await p.peopleSearch.create({ data: { userId: A, jobId: 'shared' } });
     await p.peopleUsage.create({ data: { userId: A, kind: 'search', window: now } });
     await p.poolKey.create({
@@ -624,6 +658,19 @@ describe('multi-user isolation', () => {
       m('regenerateOutreachDraft', `threadId: ${id('thread')}, step: 0`),
     );
     await asUserB('startFollowUpDraft', m('startFollowUpDraft', `threadId: ${id('thread')}`));
+    await asUserB('outreachSendAttempts', q('outreachSendAttempts', `threadId: ${id('thread')}`));
+    await asUserB(
+      'approveOutreachSend',
+      m(
+        'approveOutreachSend',
+        `input: { messageId: ${id('message')}, accountId: ${id('bGmail')} }`,
+      ),
+    );
+    await asUserB(
+      'resolveOutreachSend',
+      m('resolveOutreachSend', `input: { attemptId: ${id('sendAttempt')}, action: "WAS_SENT" }`),
+    );
+    await asUserB('stopGmailSending', m('stopGmailSending', `id: ${id('gmail')}`));
     await asUserB('deleteOutreachThread', m('deleteOutreachThread', `threadId: ${id('thread')}`));
     await asUserB(
       'startOutreach',

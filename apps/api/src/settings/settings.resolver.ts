@@ -48,13 +48,17 @@ export class SettingsResolver {
     return this.toModel(await this.settings.update(changes));
   }
 
-  /** People for everyone, and Outreach beyond admins, need PEOPLE_EVERYONE_UNLOCKED=true. */
+  /**
+   * People and Gmail sending for everyone, and Outreach beyond admins, need
+   * PEOPLE_EVERYONE_UNLOCKED=true.
+   */
   private refuseLocked(changes: UpdateAppSettingsInput): void {
     if (this.settings.peopleUnlocked) return;
-    const people = changes.peopleRollout && isLockedRollout('people', changes.peopleRollout);
-    const outreach =
-      changes.outreachRollout && isLockedRollout('outreach', changes.outreachRollout);
-    if (people || outreach) {
+    const locked =
+      (changes.peopleRollout && isLockedRollout('people', changes.peopleRollout)) ||
+      (changes.outreachRollout && isLockedRollout('outreach', changes.outreachRollout)) ||
+      (changes.gmailSendRollout && isLockedRollout('gmail', changes.gmailSendRollout));
+    if (locked) {
       throw apiError(
         BadRequestException,
         'ROLLOUT_LOCKED',

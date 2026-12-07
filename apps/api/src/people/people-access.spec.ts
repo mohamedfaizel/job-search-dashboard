@@ -30,6 +30,8 @@ describe('rollout lock', () => {
     expect(isLockedRollout('outreach', 'ALLOWLIST')).toBe(true);
     expect(isLockedRollout('outreach', 'EVERYONE')).toBe(true);
     expect(isLockedRollout('outreach', 'ADMINS')).toBe(false);
+    expect(isLockedRollout('gmail', 'EVERYONE')).toBe(true);
+    expect(isLockedRollout('gmail', 'ALLOWLIST')).toBe(false);
   });
 
   it('steps a saved locked value down until unlocked', () => {
@@ -37,5 +39,6 @@ describe('rollout lock', () => {
     expect(effectiveRollout('outreach', 'EVERYONE', false)).toBe('ADMINS');
     expect(effectiveRollout('outreach', 'OFF', false)).toBe('OFF');
     expect(effectiveRollout('people', 'EVERYONE', true)).toBe('EVERYONE');
+    expect(effectiveRollout('gmail', 'EVERYONE', false)).toBe('ALLOWLIST');
   });
 });

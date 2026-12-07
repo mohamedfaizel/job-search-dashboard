@@ -7,6 +7,7 @@ import { CronLockService } from '../prisma/cron-lock.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SettingsService } from '../settings/settings.service';
 import { SENT_STATES } from './outreach/outreach-rules';
+import type { RolloutKind } from './people-access';
 import { canUsePeople, effectiveRollout } from './people-access';
 import { ACTIVE_APPLICATION, retentionCutoff } from './retention';
 import { SiteCache } from './site-cache.service';
@@ -33,25 +34,24 @@ export class PeopleService {
 
   /** The rollout that applies now: a locked step saved earlier counts as the step below it. */
   private rollout(
-    kind: 'people' | 'outreach',
-    setting: { peopleRollout: PeopleRollout; outreachRollout: PeopleRollout },
+    kind: RolloutKind,
+    setting: {
+      peopleRollout: PeopleRollout;
+      outreachRollout: PeopleRollout;
+      gmailSendRollout: PeopleRollout;
+    },
   ): PeopleRollout {
-    const saved = kind === 'people' ? setting.peopleRollout : setting.outreachRollout;
+    const saved = {
+      people: setting.peopleRollout,
+      outreach: setting.outreachRollout,
+      gmail: setting.gmailSendRollout,
+    }[kind];
     return effectiveRollout(kind, saved, this.settings.peopleUnlocked);
   }
 
   /** True when this account may use People Intelligence under the current rollout. */
   async enabledFor(userId: number): Promise<boolean> {
-    const [setting, user] = await Promise.all([
-      this.settings.get(),
-      this.prisma.user.findUnique({
-        where: { id: userId },
-        select: { role: true, peopleAllowed: true },
-      }),
-    ]);
-    return user
-      ? canUsePeople(this.rollout('people', setting), user.role, user.peopleAllowed)
-      : false;
+    return this.allowedFor(userId, ['people']);
   }
 
   /**
@@ -74,6 +74,18 @@ export class PeopleService {
    * them, and the separate Outreach switch must include them too (D1).
    */
   async outreachEnabledFor(userId: number): Promise<boolean> {
+    return this.allowedFor(userId, ['people', 'outreach']);
+  }
+
+  /**
+   * Gmail sending (G1): People, Outreach and the Gmail send switch must all be on for you. The
+   * switch starts Off, so nobody can send until an admin turns it on.
+   */
+  async gmailSendEnabledFor(userId: number): Promise<boolean> {
+    return this.allowedFor(userId, ['people', 'outreach', 'gmail']);
+  }
+
+  private async allowedFor(userId: number, kinds: RolloutKind[]): Promise<boolean> {
     const [setting, user] = await Promise.all([
       this.settings.get(),
       this.prisma.user.findUnique({
@@ -82,13 +94,11 @@ export class PeopleService {
       }),
     ]);
     if (!user) return false;
-    return (
-      canUsePeople(this.rollout('people', setting), user.role, user.peopleAllowed) &&
-      canUsePeople(this.rollout('outreach', setting), user.role, user.peopleAllowed)
+    return kinds.every((kind) =>
+      canUsePeople(this.rollout(kind, setting), user.role, user.peopleAllowed),
     );
   }
 
-  /** Every Outreach query and mutation calls this first, except deleting a thread. */
   async assertOutreachEnabled(userId: number): Promise<void> {
     await this.assertEnabled(userId);
     if (!(await this.outreachEnabledFor(userId))) {

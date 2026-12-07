@@ -90,7 +90,14 @@ export class GmailService implements OnModuleInit {
     const accounts = await this.prisma.gmailAccount.findMany({
       where: { userId },
       orderBy: { connectedAt: 'asc' },
-      select: { id: true, email: true, connectedAt: true, lastSyncAt: true, lastError: true },
+      select: {
+        id: true,
+        email: true,
+        connectedAt: true,
+        lastSyncAt: true,
+        lastError: true,
+        sendGrantedAt: true,
+      },
     });
     return { configured: this.client.configured, accounts };
   }
@@ -111,6 +118,42 @@ export class GmailService implements OnModuleInit {
       create: { userId, email, refreshToken: encrypted ?? '' },
       update: { ...(encrypted ? { refreshToken: encrypted } : {}), lastError: null },
     });
+  }
+
+  /**
+   * "Allow sending" (G1) came back from Google: keep the send-only token on the address you
+   * already connected for reading. Returns false when that address is not connected here.
+   */
+  async allowSending(userId: number, email: string, sendToken: string | null): Promise<boolean> {
+    const account = await this.prisma.gmailAccount.findUnique({
+      where: { userId_email: { userId, email } },
+      select: { id: true, sendToken: true },
+    });
+    if (!account) return false;
+    // Google sends a refresh token only on a first consent: without one keep the old one.
+    const token = sendToken ? encryptToken(sendToken, this.key) : account.sendToken;
+    if (!token) throw new Error('Google sent no refresh token for sending');
+    await this.prisma.gmailAccount.update({
+      where: { id: account.id },
+      data: { sendToken: token, sendGrantedAt: new Date() },
+    });
+    return true;
+  }
+
+  /**
+   * Turns sending off for one address at once: the app forgets the send token, so no queued
+   * mail can go out (the send job checks it). Reading stays connected. We don't revoke at Google
+   * here: that would end reading too, because Google revokes the whole grant of the app.
+   */
+  async stopSending(userId: number, accountId: number): Promise<boolean> {
+    const { count } = await this.prisma.gmailAccount.updateMany({
+      where: { id: accountId, userId },
+      data: { sendToken: null, sendGrantedAt: null },
+    });
+    if (count === 0) {
+      throw apiError(NotFoundException, 'GMAIL_ACCOUNT_NOT_FOUND', 'Gmail account not found');
+    }
+    return true;
   }
 
   async disconnect(userId: number, accountId: number): Promise<boolean> {
