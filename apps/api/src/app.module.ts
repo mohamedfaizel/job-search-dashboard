@@ -14,6 +14,7 @@ import { AuthModule } from './auth/auth.module';
 import { BriefingModule } from './briefing/briefing.module';
 import { CalendarModule } from './calendar/calendar.module';
 import { formatApiError } from './common/api-error';
+import { LimitsModule } from './common/limits/limits.module';
 import { queryLimits } from './common/query-limits';
 import { GmailModule } from './gmail/gmail.module';
 import { HealthModule } from './health/health.module';
@@ -59,6 +60,8 @@ import { SyncModule } from './sync/sync.module';
       validationRules: queryLimits(),
     }),
     PrismaModule,
+    // Login, sign-up and page-reading limits in Redis, shared by every API copy.
+    LimitsModule,
     // Durable background jobs (BackgroundJob table), run by JobRunnerService.
     OutboxModule,
     SettingsModule,

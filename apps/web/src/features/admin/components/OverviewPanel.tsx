@@ -117,12 +117,23 @@ function useHealthText() {
           })
         : t('idle');
     }
+    if (service === 'REDIS') return redisText(check, t);
     if (state === 'OK') return t(service === 'GMAIL' ? 'setUp' : 'running');
     if (service === 'DATABASE') return t('dbDown');
     if (service === 'PDF_MAKER') return t(state === 'OFF' ? 'pdfOff' : 'pdfDown');
     if (service === 'RESUME_MATCHER') return t(state === 'OFF' ? 'rmOff' : 'rmDown');
     return t('gmailOff');
   };
+}
+
+/** Redis memory above this share shows a warning: when full, new counts and jobs are refused. */
+const REDIS_NEARLY_FULL = 80;
+
+function redisText(check: HealthCheck, t: (key: string, values?: { percent: number }) => string) {
+  if (check.state !== 'OK') return t('redisDown');
+  const percent = check.memoryPercent;
+  if (percent === null) return t('running');
+  return t(percent >= REDIS_NEARLY_FULL ? 'redisFull' : 'redisMemory', { percent });
 }
 
 function HealthRow({ check }: { check: HealthCheck }) {

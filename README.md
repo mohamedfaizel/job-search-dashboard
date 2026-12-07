@@ -101,7 +101,7 @@ paste it in **Settings > API keys** (see below).
 ### 4. Run everything
 
 ```bash
-pnpm db:up                                 # start PostgreSQL in Docker
+pnpm db:up                                 # start PostgreSQL and Redis in Docker
 pnpm --filter @jobsearch/api db:deploy     # create the tables (first time, and after pulling new migrations)
 pnpm dev                                   # start the api and the web app
 ```
@@ -190,8 +190,9 @@ protect your credits, a scheduled run is skipped when it could push your total t
 `DAILY_CREDIT_CAP` (default 100 per user, in `.env`). A scheduled search uses its owner's token; the card says why, and the header shows today's usage.
 Scheduled runs are tagged in _Import history_.
 
-**Without Docker:** install PostgreSQL 16 natively (keep port 5432), skip `pnpm db:up`, and point
-`.env` at it with the password you chose during setup:
+**Without Docker:** install PostgreSQL 16 and Redis 7 natively (keep ports 5432 and 6379), skip
+`pnpm db:up`, and point `.env` at them with the passwords you chose during setup (`REDIS_URL`,
+see `.env.example`):
 
 ```bash
 DATABASE_URL=postgresql://postgres:YOUR_PASSWORD@localhost:5432/jobsearch
@@ -541,7 +542,7 @@ Until the secret exists, the scan step skips itself.
 | `pnpm lint`                                 | Lint the whole repo                                |
 | `pnpm typecheck`                            | Type-check every app                               |
 | `pnpm format`                               | Format all files with Prettier                     |
-| `pnpm db:up`/`down`                         | Start or stop PostgreSQL                           |
+| `pnpm db:up`/`down`                         | Start or stop PostgreSQL and Redis                 |
 | `pnpm rm:up`/`down`                         | Start or stop Resume-Matcher                       |
 | `pnpm pdf:up`/`down`                        | Start or stop the PDF renderer                     |
 | `pnpm --filter @jobsearch/api start:worker` | Background jobs only, after a build (`RUN_MODE`)   |

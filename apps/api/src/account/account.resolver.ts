@@ -1,9 +1,9 @@
 import { Args, Context, Mutation, Query, Resolver } from '@nestjs/graphql';
 import type { Request, Response } from 'express';
-import { AuthLimits } from '../auth/attempt-limiter';
 import type { SessionUser } from '../auth/auth.decorators';
 import { CurrentUser } from '../auth/auth.decorators';
 import { SESSION_COOKIE, sessionCookieOptions } from '../auth/session';
+import { LimitsService } from '../common/limits/limits.service';
 import { DeleteMyAccountInput } from './account.model';
 import { AccountService } from './account.service';
 
@@ -12,13 +12,14 @@ interface GqlContext {
   res: Response;
 }
 
-/** The password check counts like a login try, so a stolen cookie can't be used to guess it. */
-const limits = new AuthLimits(process.env['NODE_ENV'] !== 'test');
-
 /** Settings › Account. Everything here is about the logged-in user only. */
 @Resolver()
 export class AccountResolver {
-  constructor(private readonly account: AccountService) {}
+  constructor(
+    private readonly account: AccountService,
+    /** The password check counts like a login try, so a stolen cookie can't be used to guess it. */
+    private readonly limits: LimitsService,
+  ) {}
 
   @Query(() => String, {
     description: 'All your data as JSON text (my-data.json). No files, keys or passwords',
@@ -42,9 +43,9 @@ export class AccountResolver {
     @Args('input') input: DeleteMyAccountInput,
     @Context() ctx: GqlContext,
   ): Promise<boolean> {
-    const key = limits.logIn(ctx.req?.ip ?? 'unknown', input.email);
+    const login = await this.limits.logIn(ctx.req?.ip ?? 'unknown', input.email);
     await this.account.deleteMyAccount(user.id, input.email, input.password);
-    limits.loggedIn(key);
+    await this.limits.loggedIn(login);
     // Every login row went with the account; this clears the cookie in this browser too.
     const { httpOnly, sameSite, secure, path } = sessionCookieOptions();
     ctx.res.clearCookie(SESSION_COOKIE, { httpOnly, sameSite, secure, path });

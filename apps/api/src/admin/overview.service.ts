@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { LimitsRedis } from '../common/limits/limits-redis';
 import { PdfRendererClient } from '../documents/pdf-renderer.client';
 import { GmailClient } from '../gmail/gmail.client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -14,7 +15,14 @@ const check = (
   service: HealthService,
   state: HealthState,
   extra: Partial<HealthCheckModel> = {},
-): HealthCheckModel => ({ service, state, offInEnv: false, nextRunAt: null, ...extra });
+): HealthCheckModel => ({
+  service,
+  state,
+  offInEnv: false,
+  nextRunAt: null,
+  memoryPercent: null,
+  ...extra,
+});
 
 /**
  * Admin › Overview: how many people use the app, imports this week, and whether the parts of
@@ -28,6 +36,7 @@ export class OverviewService {
     private readonly pdf: PdfRendererClient,
     private readonly matcher: ResumeMatcherClient,
     private readonly gmail: GmailClient,
+    private readonly redis: LimitsRedis,
   ) {}
 
   async overview(now = new Date()): Promise<AdminOverviewModel> {
@@ -84,8 +93,9 @@ export class OverviewService {
 
   /** Each part of the server, checked now. Never throws: a part that fails is DOWN. */
   async health(): Promise<HealthCheckModel[]> {
-    const [database, pdf, matcher, scheduler, stillOpen] = await Promise.all([
+    const [database, redis, pdf, matcher, scheduler, stillOpen] = await Promise.all([
       this.database(),
+      this.redisHealth(),
       this.pdfMaker(),
       this.resumeMatcher(),
       this.scheduler(),
@@ -94,7 +104,12 @@ export class OverviewService {
     const gmail = this.gmail.configured
       ? check(HealthService.GMAIL, HealthState.OK)
       : check(HealthService.GMAIL, HealthState.OFF, { offInEnv: true });
-    return [database, pdf, matcher, gmail, scheduler, stillOpen];
+    return [database, redis, pdf, matcher, gmail, scheduler, stillOpen];
+  }
+
+  private async redisHealth(): Promise<HealthCheckModel> {
+    const { ok, memoryPercent } = await this.redis.health();
+    return check(HealthService.REDIS, ok ? HealthState.OK : HealthState.DOWN, { memoryPercent });
   }
 
   private async database(): Promise<HealthCheckModel> {

@@ -8,6 +8,8 @@ export enum HealthService {
   GMAIL = 'GMAIL',
   SCHEDULER = 'SCHEDULER',
   STILL_OPEN = 'STILL_OPEN',
+  /** Login and page limits now; background jobs from the BullMQ PR on. */
+  REDIS = 'REDIS',
 }
 registerEnumType(HealthService, { name: 'HealthService' });
 
@@ -37,6 +39,12 @@ export class HealthCheckModel {
     description: 'Scheduler: when the next saved search is due',
   })
   nextRunAt!: Date | null;
+
+  @Field(() => Int, {
+    nullable: true,
+    description: 'Redis: how full its memory is, in percent (null when it has no limit)',
+  })
+  memoryPercent!: number | null;
 }
 
 @ObjectType()

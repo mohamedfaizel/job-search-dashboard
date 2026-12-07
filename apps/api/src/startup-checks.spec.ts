@@ -16,13 +16,24 @@ describe('checkProductionSecrets', () => {
     }).not.toThrow();
   });
 
-  it('allows production with a strong password, or with no URL set', () => {
+  it('stops production with the example Redis password or no REDIS_URL', () => {
     const strong = 'postgresql://jobsearch:s3cret-Long@db:5432/jobsearch';
+    const bad = [undefined, ' ', 'redis://:jobsearch@redis:6379', 'rediss://app:jobsearch@r:6380'];
+    for (const REDIS_URL of bad) {
+      expect(() => {
+        checkProductionSecrets({ NODE_ENV: 'production', DATABASE_URL: strong, REDIS_URL });
+      }).toThrow(/REDIS_URL/);
+    }
+  });
+
+  it('allows production with strong passwords', () => {
+    const strong = 'postgresql://jobsearch:s3cret-Long@db:5432/jobsearch';
+    const REDIS_URL = 'redis://:An0ther-Long@redis:6379';
     expect(() => {
-      checkProductionSecrets({ NODE_ENV: 'production', DATABASE_URL: strong });
+      checkProductionSecrets({ NODE_ENV: 'production', DATABASE_URL: strong, REDIS_URL });
     }).not.toThrow();
     expect(() => {
-      checkProductionSecrets({ NODE_ENV: 'production' });
+      checkProductionSecrets({ NODE_ENV: 'production', REDIS_URL });
     }).not.toThrow();
   });
 });

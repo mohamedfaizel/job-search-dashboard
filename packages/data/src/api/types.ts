@@ -1414,7 +1414,7 @@ export interface Invite {
 }
 
 export type HealthService =
-  'DATABASE' | 'PDF_MAKER' | 'RESUME_MATCHER' | 'GMAIL' | 'SCHEDULER' | 'STILL_OPEN';
+  'DATABASE' | 'REDIS' | 'PDF_MAKER' | 'RESUME_MATCHER' | 'GMAIL' | 'SCHEDULER' | 'STILL_OPEN';
 
 /** One part of the server on Admin › Overview. */
 export interface HealthCheck {
@@ -1425,6 +1425,8 @@ export interface HealthCheck {
   offInEnv: boolean;
   /** Scheduler: when the next saved search is due. */
   nextRunAt: string | null;
+  /** Redis: how full its memory is, in percent (null when it has no limit or is down). */
+  memoryPercent: number | null;
 }
 
 /** Admin › Overview: counts over every account, and server health. */
