@@ -703,6 +703,18 @@ describe('apply kits', () => {
       expect(await failedNotes()).toHaveLength(1);
     });
 
+    it('keeps why the AI failed, as a safe code, when no kit was written', async () => {
+      await setUp();
+      await saveAiKey(t.gql);
+      status = 503;
+      await kits.queue(1, jobs());
+      await runner().drain();
+
+      const job = await bgJob();
+      expect(job.status).toBe('DEAD');
+      expect(job.lastError).toMatch(/^[A-Z]+_BUSY_503: no apply kit written \(NONE_WRITTEN\)$/);
+    });
+
     it('ends DONE with a note when some kits failed', async () => {
       await setUp();
       await saveAiKey(t.gql);

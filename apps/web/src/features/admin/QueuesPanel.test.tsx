@@ -46,6 +46,35 @@ function renderQueues() {
 }
 
 describe('Admin › Queues', () => {
+  it('says why jobs were given up, in words, and explains the failed count', async () => {
+    queuesState.data.failed = [
+      { id: 1, kind: 'apply-kits', queue: 'ai', code: 'GEMINI_BUSY_503', failedAt: ago(60) },
+      { id: 2, kind: 'apply-kits', queue: 'ai', code: 'AI_ERROR_400', failedAt: ago(60) },
+      { id: 3, kind: 'apply-kits', queue: 'ai', code: 'AI_LIMIT', failedAt: ago(60) },
+      { id: 4, kind: 'apply-kits', queue: 'ai', code: 'KEY_REFUSED', failedAt: ago(60) },
+      { id: 5, kind: 'x', queue: 'ai', code: 'AI_UNREACHABLE', failedAt: ago(60) },
+      { id: 6, kind: 'x', queue: 'ai', code: 'AI_ERROR', failedAt: ago(60) },
+      { id: 7, kind: 'x', queue: 'ai', code: 'NONE_WRITTEN', failedAt: ago(60) },
+      { id: 8, kind: 'x', queue: 'ai', code: 'WHATEVER_ELSE', failedAt: ago(60) },
+    ];
+    renderQueues();
+    await userEvent.setup().click(await screen.findByRole('tab', { name: 'Queues' }));
+    expect(await screen.findByText(/Gemini was busy \(503\)/)).toBeInTheDocument();
+    for (const text of [
+      /error \(400\)/,
+      /limit was reached/,
+      /key was refused/,
+      /could not be reached/,
+      /could not answer/,
+      /No kit could be written/,
+    ]) {
+      expect(screen.getByText(text)).toBeInTheDocument();
+    }
+    expect(screen.getAllByTitle('Number of jobs that failed in the last 24 hours.')).toHaveLength(
+      3,
+    );
+  });
+
   it('shows workers, lag and counts per queue, with no user data', async () => {
     renderQueues();
     await userEvent.setup().click(await screen.findByRole('tab', { name: 'Queues' }));
