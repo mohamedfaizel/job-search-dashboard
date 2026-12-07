@@ -8,6 +8,7 @@ import { InfoTip } from '@/components/InfoTip';
 import { timeAgo } from '@/components/NotificationBell';
 import { TipButton } from '@/components/TipButton';
 import { useErrorText } from '@/i18n/useErrorText';
+import { StatStrip } from './StatStrip';
 
 const QUEUE_KEYS = ['ai', 'resume-matcher', 'sync', 'email', 'system'] as const;
 const COLUMNS = ['waiting', 'running', 'delayed', 'failed'] as const;
@@ -47,9 +48,12 @@ export function QueuesPanel() {
         aria-labelledby="queues-heading"
         className="overflow-x-auto rounded-lg border border-slate-200 bg-white p-4"
       >
-        <h2 id="queues-heading" className="text-base font-semibold text-slate-900">
-          {t('tableHeading')}
-        </h2>
+        <div className="flex items-center gap-1.5">
+          <h2 id="queues-heading" className="text-base font-semibold text-slate-900">
+            {t('tableHeading')}
+          </h2>
+          <InfoTip label={t('tableHeading')} text={t('note')} />
+        </div>
         <table className="mt-2 w-full min-w-[28rem] text-sm">
           <thead>
             <tr className="text-left text-xs text-slate-600">
@@ -87,7 +91,7 @@ export function QueuesPanel() {
                         : 'text-slate-800'
                     }`}
                   >
-                    {column === 'failed' ? (
+                    {column === 'failed' && row.failed > 0 ? (
                       <TipText tip={t('failedCountTip')}>{row[column]}</TipText>
                     ) : (
                       row[column]
@@ -100,7 +104,6 @@ export function QueuesPanel() {
         </table>
       </section>
       <Failed jobs={q.failed} />
-      <p className="text-xs text-slate-600">{t('note')}</p>
     </div>
   );
 }
@@ -145,26 +148,7 @@ function Summary({ q }: { q: AdminQueues }) {
       bad: q.workers === 0,
     },
   ];
-  return (
-    <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-      {stats.map((stat) => (
-        <div
-          key={stat.label}
-          className={`flex flex-col gap-1 rounded-lg border bg-white p-4 ${
-            stat.bad ? 'border-red-300' : 'border-slate-200'
-          }`}
-        >
-          <dt className="text-xs text-slate-600">{stat.label}</dt>
-          <dd
-            className={`text-2xl font-bold tabular-nums ${stat.bad ? 'text-red-700' : 'text-slate-900'}`}
-          >
-            {stat.value}
-          </dd>
-          <dd className="text-xs text-slate-600">{stat.note}</dd>
-        </div>
-      ))}
-    </dl>
-  );
+  return <StatStrip stats={stats} />;
 }
 
 function lagText(seconds: number, t: (key: string, values?: { count: number }) => string) {
@@ -200,13 +184,16 @@ function Failed({ jobs }: { jobs: FailedJob[] }) {
           {jobs.map((job) => (
             <li
               key={job.id}
-              className="flex items-center gap-3 border-t border-slate-100 py-2.5 text-sm first:border-t-0"
+              className="flex items-center gap-3 border-t border-slate-100 py-2 text-sm first:border-t-0"
             >
               <div className="min-w-0 flex-1">
-                <b className="block truncate font-medium text-slate-900">{job.kind}</b>
-                <span className="block truncate text-xs text-slate-600">
-                  {queueName(job.queue, t)} · <code>{job.code}</code> · {failedReason(job.code, t)}{' '}
-                  · {timeAgo(job.failedAt, locale)}
+                <span className="flex flex-wrap items-baseline gap-x-2">
+                  <b className="font-medium text-slate-900">{job.kind}</b>
+                  <span className="text-slate-800">{failedReason(job.code, t)}</span>
+                </span>
+                <span className="block truncate text-xs text-slate-500">
+                  {queueName(job.queue, t)} · <code>{job.code}</code> ·{' '}
+                  {timeAgo(job.failedAt, locale)}
                 </span>
               </div>
               <TipButton

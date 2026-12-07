@@ -70,8 +70,9 @@ describe('Admin › Queues', () => {
     ]) {
       expect(screen.getByText(text)).toBeInTheDocument();
     }
+    // Only a count above 0 is red and has the tip; zeros stay plain.
     expect(screen.getAllByTitle('Number of jobs that failed in the last 24 hours.')).toHaveLength(
-      3,
+      1,
     );
   });
 
