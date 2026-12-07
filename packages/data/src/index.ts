@@ -76,6 +76,24 @@ export {
   useSyncGmail,
 } from './api/gmail';
 export {
+  GMAIL_SEND_CONNECT_URL,
+  SEND_POLL_MS,
+  gmailSendKeys,
+  sendStillMoving,
+  useAdminGmailSending,
+  useApproveOutreachSend,
+  useGmailSending,
+  useOutreachSendAttempts,
+  useResolveOutreachSend,
+  useStopGmailSending,
+} from './api/gmailSend';
+export type {
+  AdminGmailSending,
+  GmailSendStatus,
+  GmailSending,
+  OutreachSendAttempt,
+} from './api/gmailSend';
+export {
   alertJobsKey,
   useAddJobFromPage,
   alertSetupKey,

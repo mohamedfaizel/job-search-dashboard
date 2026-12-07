@@ -1087,6 +1087,7 @@ export const GMAIL_STATUS = /* GraphQL */ `
         connectedAt
         lastSyncAt
         lastError
+        sendGrantedAt
       }
     }
   }
@@ -1702,6 +1703,7 @@ const APP_SETTINGS_FIELDS = `
   poolWaitHours
   peopleRollout
   outreachRollout
+  gmailSendRollout
   aiRunningPerUser
   waitingJobsPerUser
   schedulerOffInEnv
