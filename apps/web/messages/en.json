@@ -3673,7 +3673,13 @@
       "count": "{count} of {max} chosen",
       "full": "The list is full. Take someone off to add another.",
       "addedBy": "Added by {name}, {date}",
-      "added": "Added {date}"
+      "added": "Added {date}",
+      "gmailHeading": "Gmail sending",
+      "gmailIntro": "Who may send outreach emails from their own Gmail. Starts Off. It also needs Outreach, and each person allows sending per address in Settings. Limits per person: 20 a day, 2 minutes apart.",
+      "gmailAllowed": "Accounts with sending allowed",
+      "gmailSentToday": "Emails sent today, all users",
+      "gmailUnknown": "Unknown, waiting for the user",
+      "gmailPrivacy": "Admins see counts only, never who got an email or what it said."
     },
     "queues": {
       "loading": "Loading…",

@@ -3673,7 +3673,13 @@
       "count": "{count} von {max} ausgewählt",
       "full": "Die Liste ist voll. Nimm jemanden heraus, um ein weiteres Konto hinzuzufügen.",
       "addedBy": "Hinzugefügt von {name}, {date}",
-      "added": "Hinzugefügt {date}"
+      "added": "Hinzugefügt {date}",
+      "gmailHeading": "Senden über Gmail",
+      "gmailIntro": "Wer Kontakt-E-Mails über das eigene Gmail senden darf. Startet aus. Braucht auch Outreach, und jede Person erlaubt das Senden pro Adresse in den Einstellungen. Grenzen pro Person: 20 am Tag, 2 Minuten Abstand.",
+      "gmailAllowed": "Konten mit erlaubtem Senden",
+      "gmailSentToday": "Heute gesendete E-Mails, alle Nutzer",
+      "gmailUnknown": "Unklar, wartet auf die Person",
+      "gmailPrivacy": "Admins sehen nur Zahlen, nie wer eine E-Mail bekam oder was darin stand."
     },
     "queues": {
       "loading": "Wird geladen…",
