@@ -201,6 +201,12 @@ TEST_DATABASE_URL=postgresql://postgres:YOUR_PASSWORD@localhost:5432/jobsearch_t
 
 `db:deploy` creates the database if it doesn't exist yet.
 
+**Background jobs:** every job is saved in PostgreSQL first. With `QUEUE_DRIVER=bullmq` (the
+default in `.env.example`) the workers get them through BullMQ queues in Redis, which hold job
+ids only. **Admin › Queues** shows the workers, how long the oldest job waits and given-up jobs.
+To move an existing server from the old postgres runner: stop the workers, build, run
+`queue:cutover`, then start them with `QUEUE_DRIVER=bullmq`. To go back, set `postgres` again.
+
 ### Install the app on your computer or phone (PWA)
 
 The web app is a Progressive Web App: a browser can install it like a normal app, with its own
@@ -531,21 +537,23 @@ Until the secret exists, the scan step skips itself.
 
 ## Scripts
 
-| Command                                     | What it does                                       |
-| ------------------------------------------- | -------------------------------------------------- |
-| `pnpm dev`                                  | Run every app in watch mode                        |
-| `pnpm build`                                | Build every app                                    |
-| `pnpm test`                                 | Run all unit and component tests                   |
-| `pnpm test:coverage`                        | Tests plus a coverage report                       |
-| `pnpm test:e2e`                             | API tests against PostgreSQL                       |
-| `pnpm --filter @jobsearch/web test:browser` | First login in a real browser (after `pnpm build`) |
-| `pnpm lint`                                 | Lint the whole repo                                |
-| `pnpm typecheck`                            | Type-check every app                               |
-| `pnpm format`                               | Format all files with Prettier                     |
-| `pnpm db:up`/`down`                         | Start or stop PostgreSQL and Redis                 |
-| `pnpm rm:up`/`down`                         | Start or stop Resume-Matcher                       |
-| `pnpm pdf:up`/`down`                        | Start or stop the PDF renderer                     |
-| `pnpm --filter @jobsearch/api start:worker` | Background jobs only, after a build (`RUN_MODE`)   |
+| Command                                      | What it does                                       |
+| -------------------------------------------- | -------------------------------------------------- |
+| `pnpm dev`                                   | Run every app in watch mode                        |
+| `pnpm build`                                 | Build every app                                    |
+| `pnpm test`                                  | Run all unit and component tests                   |
+| `pnpm test:coverage`                         | Tests plus a coverage report                       |
+| `pnpm test:e2e`                              | API tests against PostgreSQL                       |
+| `pnpm --filter @jobsearch/web test:browser`  | First login in a real browser (after `pnpm build`) |
+| `pnpm lint`                                  | Lint the whole repo                                |
+| `pnpm typecheck`                             | Type-check every app                               |
+| `pnpm format`                                | Format all files with Prettier                     |
+| `pnpm db:up`/`down`                          | Start or stop PostgreSQL and Redis                 |
+| `pnpm rm:up`/`down`                          | Start or stop Resume-Matcher                       |
+| `pnpm pdf:up`/`down`                         | Start or stop the PDF renderer                     |
+| `pnpm --filter @jobsearch/api start:worker`  | Background jobs only, after a build (`RUN_MODE`)   |
+| `pnpm --filter @jobsearch/api queue:cutover` | Switch background jobs to BullMQ, after a build    |
+| `pnpm --filter @jobsearch/api queue:rebuild` | Refill BullMQ from Postgres after Redis lost data  |
 
 Run a script for one app with a filter, for example `pnpm --filter @jobsearch/web test`.
 

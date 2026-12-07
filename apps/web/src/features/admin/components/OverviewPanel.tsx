@@ -118,6 +118,7 @@ function useHealthText() {
         : t('idle');
     }
     if (service === 'REDIS') return redisText(check, t);
+    if (service === 'WORKERS') return t(state === 'OK' ? 'running' : 'workersDown');
     if (state === 'OK') return t(service === 'GMAIL' ? 'setUp' : 'running');
     if (service === 'DATABASE') return t('dbDown');
     if (service === 'PDF_MAKER') return t(state === 'OFF' ? 'pdfOff' : 'pdfDown');

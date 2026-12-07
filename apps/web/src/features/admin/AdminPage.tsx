@@ -1,6 +1,6 @@
 'use client';
 
-import { useAdminConversations, useKeyPool, useMe } from '@jobsearch/data';
+import { useAdminConversations, useAdminQueues, useKeyPool, useMe } from '@jobsearch/data';
 import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import type { KeyboardEvent } from 'react';
@@ -11,9 +11,19 @@ import { LimitsPanel } from './components/LimitsPanel';
 import { MessagesPanel } from './components/MessagesPanel';
 import { OverviewPanel } from './components/OverviewPanel';
 import { PeopleRolloutPanel } from './components/PeopleRolloutPanel';
+import { QueuesPanel } from './components/QueuesPanel';
 import { UsersPanel } from './components/UsersPanel';
 
-const TABS = ['overview', 'users', 'messages', 'access', 'people', 'limits', 'keys'] as const;
+const TABS = [
+  'overview',
+  'users',
+  'messages',
+  'access',
+  'people',
+  'limits',
+  'queues',
+  'keys',
+] as const;
 type Tab = (typeof TABS)[number];
 
 /**
@@ -35,6 +45,8 @@ export function AdminPage() {
   // The Messages tab shows how many messages wait for an answer.
   const conversations = useAdminConversations(me?.role === 'ADMIN');
   const unanswered = conversations.data?.reduce((sum, c) => sum + c.unread, 0) ?? 0;
+  // A red dot on Queues when no worker runs or jobs are stuck.
+  const queuesAlarm = useAdminQueues(me?.role === 'ADMIN').data?.alarm ?? false;
   if (!me) return null;
 
   // Arrow keys move between tabs, like any tab list.
@@ -88,6 +100,15 @@ export function AdminPage() {
                     <span className="sr-only">{t('tabs.waiting', { count: unanswered })}</span>
                   </>
                 )}
+                {id === 'queues' && queuesAlarm && (
+                  <>
+                    <span
+                      aria-hidden
+                      className="ml-1.5 inline-block h-2 w-2 rounded-full bg-red-600"
+                    />
+                    <span className="sr-only">{t('tabs.alarm')}</span>
+                  </>
+                )}
                 {id === 'keys' && waiting > 0 && (
                   <span className="ml-1.5 rounded-full bg-brand-400 px-1.5 text-xs font-bold text-slate-900">
                     {waiting}
@@ -103,6 +124,7 @@ export function AdminPage() {
             {tab === 'access' && <AccessPanel />}
             {tab === 'people' && <PeopleRolloutPanel meId={me.id} />}
             {tab === 'limits' && <LimitsPanel />}
+            {tab === 'queues' && <QueuesPanel />}
             {tab === 'keys' && <KeyPoolPanel />}
           </div>
         </>

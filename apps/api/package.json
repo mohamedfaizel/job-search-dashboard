@@ -8,6 +8,8 @@
     "build": "nest build",
     "start": "node dist/main.js",
     "start:worker": "node dist/worker.js",
+    "queue:cutover": "node dist/queue-cli.js cutover",
+    "queue:rebuild": "node dist/queue-cli.js rebuild",
     "test": "vitest run --project unit",
     "test:coverage": "vitest run --project unit --coverage",
     "test:watch": "vitest",

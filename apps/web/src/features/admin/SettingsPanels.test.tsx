@@ -24,6 +24,7 @@ const overview: AdminOverview = {
   health: [
     { service: 'DATABASE', state: 'OK', offInEnv: false, nextRunAt: null, memoryPercent: null },
     { service: 'REDIS', state: 'OK', offInEnv: false, nextRunAt: null, memoryPercent: 12 },
+    { service: 'WORKERS', state: 'DOWN', offInEnv: false, nextRunAt: null, memoryPercent: null },
     { service: 'PDF_MAKER', state: 'OK', offInEnv: false, nextRunAt: null, memoryPercent: null },
     {
       service: 'RESUME_MATCHER',
@@ -220,6 +221,7 @@ describe('Admin › Overview', () => {
     expect(row('Scheduled searches').getByText(/On · next run/)).toBeInTheDocument();
     expect(row('“Still open?” check').getByText('Off on the Limits tab')).toBeInTheDocument();
     expect(row('Redis').getByText('Running · 12% of its memory used')).toBeInTheDocument();
+    expect(row('Background workers').getByText(/see the Queues tab/)).toBeInTheDocument();
 
     // The chart's numbers, for screen readers too.
     const week = within(screen.getByRole('region', { name: 'Last 7 days' }));
@@ -304,6 +306,8 @@ describe('Admin › Limits', () => {
     expect(screen.getByRole('tab', { name: 'Overview' })).toHaveAttribute('aria-selected', 'true');
     await user.keyboard('{ArrowLeft}');
     expect(screen.getByRole('tab', { name: 'Key pool' })).toHaveAttribute('aria-selected', 'true');
+    await user.keyboard('{ArrowLeft}');
+    expect(screen.getByRole('tab', { name: 'Queues' })).toHaveAttribute('aria-selected', 'true');
     await user.keyboard('{ArrowLeft}');
     expect(screen.getByRole('tab', { name: 'Limits' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByRole('tab', { name: 'Limits' })).toHaveFocus();

@@ -11,6 +11,8 @@ import {
 import { AdminService } from './admin.service';
 import { AdminOverviewModel } from './overview.model';
 import { OverviewService } from './overview.service';
+import { AdminQueuesModel } from './queues.model';
+import { QueuesService } from './queues.service';
 
 /** Admin pages. Every call here is for admins only. */
 @Roles('ADMIN')
@@ -19,6 +21,7 @@ export class AdminResolver {
   constructor(
     private readonly service: AdminService,
     private readonly overview: OverviewService,
+    private readonly queuesService: QueuesService,
   ) {}
 
   @Query(() => AdminOverviewModel, {
@@ -65,5 +68,22 @@ export class AdminResolver {
     @Args('input') input: DeleteUserInput,
   ): Promise<number> {
     return this.service.remove(admin.id, input.userId, input.confirmEmail);
+  }
+
+  @Query(() => AdminQueuesModel, {
+    description: 'Background job queues: counts, lag, workers, given-up jobs (admins only)',
+  })
+  adminQueues(): Promise<AdminQueuesModel> {
+    return this.queuesService.queues();
+  }
+
+  @Mutation(() => Boolean, { description: 'Puts a given-up background job back in the queue' })
+  retryFailedJob(@Args('id', { type: () => Int }) id: number): Promise<boolean> {
+    return this.queuesService.retry(id);
+  }
+
+  @Mutation(() => Boolean, { description: 'Deletes a given-up background job' })
+  removeFailedJob(@Args('id', { type: () => Int }) id: number): Promise<boolean> {
+    return this.queuesService.remove(id);
   }
 }

@@ -1,4 +1,4 @@
-import type { KeyPool, Notifications, User } from '@jobsearch/data';
+import type { AdminQueues, KeyPool, Notifications, User } from '@jobsearch/data';
 import { API_URL } from '@jobsearch/data';
 import { HttpResponse } from 'msw';
 import { graphql } from 'msw/graphql';
@@ -23,6 +23,22 @@ export const savedLocales: string[] = [];
 export const bell: Notifications = { items: [], unread: 0 };
 
 /** The fake API's Key pool (Admin › Key pool). Tests change it; `sent` records each change. */
+/** Admin › Queues as the API answers it; tests change it, and see retry/remove calls in `sent`. */
+export const queuesState: { data: AdminQueues; sent: { operation: string; id: unknown }[] } = {
+  data: {
+    driver: 'bullmq',
+    redisOk: true,
+    redisMemory: 12,
+    lagSeconds: 0,
+    workers: 1,
+    lastBeatAt: null,
+    alarm: false,
+    queues: [],
+    failed: [],
+  },
+  sent: [],
+};
+
 export const keyPool: { pool: KeyPool; sent: { operation: string; variables: unknown }[] } = {
   pool: {
     free: 0,
@@ -104,6 +120,15 @@ export const server = setupServer(
     return HttpResponse.json({ data: { finishOnboarding: session.user } });
   }),
   api.query('KeyPool', () => HttpResponse.json({ data: { keyPool: keyPool.pool } })),
+  api.query('AdminQueues', () => HttpResponse.json({ data: { adminQueues: queuesState.data } })),
+  api.mutation('RetryFailedJob', ({ variables }) => {
+    queuesState.sent.push({ operation: 'RetryFailedJob', id: variables['id'] });
+    return HttpResponse.json({ data: { retryFailedJob: true } });
+  }),
+  api.mutation('RemoveFailedJob', ({ variables }) => {
+    queuesState.sent.push({ operation: 'RemoveFailedJob', id: variables['id'] });
+    return HttpResponse.json({ data: { removeFailedJob: true } });
+  }),
   poolChange('ApproveKeyRequest', 'approveKeyRequest'),
   poolChange('DenyKeyRequest', 'denyKeyRequest'),
   poolChange('TakeBackPoolKey', 'takeBackPoolKey'),

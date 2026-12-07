@@ -3357,9 +3357,11 @@
       "access": "Registrierung & Zugang",
       "people": "Personen",
       "limits": "Grenzen",
+      "queues": "Warteschlangen",
       "keys": "Schlüssel-Pool",
       "messages": "Nachrichten",
-      "waiting": ", {count} warten"
+      "waiting": ", {count} warten",
+      "alarm": "Problem mit Hintergrundaufträgen"
     },
     "access": {
       "modeHeading": "Wer kann ein Konto erstellen?",
@@ -3444,6 +3446,7 @@
       "service": {
         "DATABASE": "Datenbank",
         "REDIS": "Redis",
+        "WORKERS": "Hintergrund-Worker",
         "PDF_MAKER": "PDF-Ersteller",
         "RESUME_MATCHER": "Resume-Matcher",
         "GMAIL": "Gmail",
@@ -3466,7 +3469,8 @@
         "offLimits": "Auf dem Tab Grenzen ausgeschaltet",
         "redisMemory": "Läuft · {percent} % des Speichers belegt",
         "redisFull": "Läuft · {percent} % des Speichers belegt, fast voll: maxmemory erhöhen",
-        "redisDown": "Nicht erreichbar: mit pnpm db:up starten und REDIS_URL in .env prüfen. Anmelden geht weiter; das Lesen von Jobseiten ist pausiert."
+        "redisDown": "Nicht erreichbar: mit pnpm db:up starten und REDIS_URL in .env prüfen. Anmelden geht weiter; das Lesen von Jobseiten ist pausiert.",
+        "workersDown": "Seit einer Minute kein Worker oder ein Auftrag wartet über 5 Minuten: siehe Tab Warteschlangen."
       },
       "mark": {
         "OK": "OK",
@@ -3577,6 +3581,61 @@
       "privacy": "Du wählst nur, wer es nutzen darf. Die Personen oder Nachrichten anderer siehst du nie.",
       "outreachHeading": "Outreach: gespeicherte Nachrichten und Nachfassen",
       "outreachIntro": "Wer Nachrichten an Personen speichern, Versionen behalten und Erinnerungen zum Nachfassen in der Glocke bekommen kann. Dafür ist auch People nötig. Die App sendet nie selbst."
+    },
+    "queues": {
+      "loading": "Wird geladen…",
+      "alarmWorkers": "Seit über einer Minute hat sich kein Worker gemeldet, Hintergrundaufträge laufen also nicht. Starte einen mit pnpm dev oder auf einem Server mit pnpm --filter @jobsearch/api start:worker.",
+      "alarmLag": "Ein Auftrag wartet seit über 5 Minuten. Prüfe, ob die Worker laufen und Redis erreichbar ist.",
+      "driver": "Antrieb",
+      "driverNote": "QUEUE_DRIVER in der .env",
+      "postgres": "Postgres",
+      "bullmq": "BullMQ",
+      "redis": "Redis",
+      "redisOk": "Läuft",
+      "redisDown": "Aus",
+      "redisMemory": "{percent} % des Speichers belegt",
+      "redisNote": "Enthält nur Auftragsnummern, nie Daten",
+      "lag": "Ältester wartender Auftrag",
+      "lagNote": "So lange wartet der älteste fällige Auftrag schon",
+      "seconds": "{count} s",
+      "minutes": "{count} Min.",
+      "hours": "{count} Std.",
+      "workers": "Worker",
+      "lastBeat": "zuletzt gemeldet {when}",
+      "noBeat": "keiner in der letzten Minute",
+      "tableHeading": "Warteschlangen",
+      "queue": "Warteschlange",
+      "column": {
+        "waiting": "Wartend",
+        "running": "Läuft",
+        "delayed": "Später",
+        "failed": "Fehlgeschlagen (24 Std.)"
+      },
+      "columnTip": {
+        "waiting": "Jetzt fällig, noch nicht gestartet.",
+        "running": "Ein Worker arbeitet gerade daran.",
+        "delayed": "Wartet auf einen späteren Zeitpunkt: einen neuen Versuch, ein Nachfass-Datum oder bis die Person wieder dran ist.",
+        "failed": "In den letzten 24 Stunden nach allen Versuchen aufgegeben. Sie stehen unten."
+      },
+      "queueName": {
+        "ai": "KI",
+        "resume-matcher": "Resume-Matcher",
+        "sync": "Importe und Mails",
+        "email": "E-Mail-Versand",
+        "system": "Geplante Aufgaben"
+      },
+      "queueTip": {
+        "ai": "Bewerbungspakete und Personensuchen mit dem eigenen Schlüssel jeder Person. Höchstens 2 gleichzeitig pro Person (Tab Limits).",
+        "resume-matcher": "Anpassungen und Abgleiche. Einer nach dem anderen für den ganzen Server, da sie sich einen KI-Schlüssel teilen.",
+        "sync": "Ein Auftrag pro Person für den stündlichen Gmail-Abgleich und ähnliche Importe.",
+        "email": "E-Mails über Gmail senden (kommt später).",
+        "system": "Geplante Aufgaben, Nachfassen und Aufräumen."
+      },
+      "failedHeading": "Aufgegebene Aufträge",
+      "noFailed": "In den letzten 24 Stunden wurde kein Auftrag aufgegeben.",
+      "retry": "Von vorn neu versuchen",
+      "remove": "Diesen Auftrag entfernen",
+      "note": "Nur Zahlen: Diese Seite zeigt nie, wem ein Auftrag gehört oder was er enthält. Sie prüft alle 15 Sekunden neu."
     }
   },
   "Site": {

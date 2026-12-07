@@ -3357,9 +3357,11 @@
       "access": "Sign-up & access",
       "people": "People",
       "limits": "Limits",
+      "queues": "Queues",
       "keys": "Key pool",
       "messages": "Messages",
-      "waiting": ", {count} waiting"
+      "waiting": ", {count} waiting",
+      "alarm": "Problem with background jobs"
     },
     "access": {
       "modeHeading": "Who can make an account?",
@@ -3444,6 +3446,7 @@
       "service": {
         "DATABASE": "Database",
         "REDIS": "Redis",
+        "WORKERS": "Background workers",
         "PDF_MAKER": "PDF maker",
         "RESUME_MATCHER": "Resume-Matcher",
         "GMAIL": "Gmail",
@@ -3466,7 +3469,8 @@
         "offLimits": "Off on the Limits tab",
         "redisMemory": "Running · {percent}% of its memory used",
         "redisFull": "Running · {percent}% of its memory used, nearly full: raise its maxmemory",
-        "redisDown": "Not reachable: start it with pnpm db:up and check REDIS_URL in .env. Logins still work; reading job pages is paused."
+        "redisDown": "Not reachable: start it with pnpm db:up and check REDIS_URL in .env. Logins still work; reading job pages is paused.",
+        "workersDown": "No worker for a minute, or a job waiting over 5 minutes: see the Queues tab."
       },
       "mark": {
         "OK": "OK",
@@ -3577,6 +3581,61 @@
       "privacy": "You only choose who may use it. You never see anyone's people or messages.",
       "outreachHeading": "Outreach: saved messages and follow-ups",
       "outreachIntro": "Who can save messages to people, keep versions, and get follow-up reminders in the bell. It needs People too. The app never sends anything."
+    },
+    "queues": {
+      "loading": "Loading…",
+      "alarmWorkers": "No worker has checked in for over a minute, so background jobs are not running. Start one with pnpm dev, or pnpm --filter @jobsearch/api start:worker on a server.",
+      "alarmLag": "A job has waited over 5 minutes. Check that the workers run and that Redis is reachable.",
+      "driver": "Engine",
+      "driverNote": "QUEUE_DRIVER in .env",
+      "postgres": "Postgres",
+      "bullmq": "BullMQ",
+      "redis": "Redis",
+      "redisOk": "Running",
+      "redisDown": "Down",
+      "redisMemory": "{percent}% of its memory used",
+      "redisNote": "Holds job ids only, never data",
+      "lag": "Oldest waiting job",
+      "lagNote": "How long the oldest job that is due has waited",
+      "seconds": "{count} s",
+      "minutes": "{count} min",
+      "hours": "{count} h",
+      "workers": "Workers",
+      "lastBeat": "last check-in {when}",
+      "noBeat": "none in the last minute",
+      "tableHeading": "Queues",
+      "queue": "Queue",
+      "column": {
+        "waiting": "Waiting",
+        "running": "Running",
+        "delayed": "Later",
+        "failed": "Failed (24 h)"
+      },
+      "columnTip": {
+        "waiting": "Due now and not started yet.",
+        "running": "A worker is on it right now.",
+        "delayed": "Waiting for a later time: a retry, a follow-up date or a user’s turn.",
+        "failed": "Given up after all tries in the last 24 hours. They are listed below."
+      },
+      "queueName": {
+        "ai": "AI",
+        "resume-matcher": "Resume-Matcher",
+        "sync": "Imports and mail",
+        "email": "Email sending",
+        "system": "Timed tasks"
+      },
+      "queueTip": {
+        "ai": "Apply kits and people searches, with each user’s own key. At most 2 run per user at once (Limits tab).",
+        "resume-matcher": "Tailoring and matches. One at a time for the whole server, as it shares one AI key.",
+        "sync": "One job per user for the hourly Gmail check and similar imports.",
+        "email": "Sending emails from Gmail (coming later).",
+        "system": "Timed tasks, follow-ups and clean-ups."
+      },
+      "failedHeading": "Given-up jobs",
+      "noFailed": "No job was given up in the last 24 hours.",
+      "retry": "Try again from the start",
+      "remove": "Remove this job",
+      "note": "Counts only: this page never shows whose job it is or what is in it. It checks again every 15 seconds."
     }
   },
   "Site": {

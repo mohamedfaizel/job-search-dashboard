@@ -1754,6 +1754,46 @@ export const CANCEL_INVITE = /* GraphQL */ `
   }
 `;
 
+export const ADMIN_QUEUES = /* GraphQL */ `
+  query AdminQueues {
+    adminQueues {
+      driver
+      redisOk
+      redisMemory
+      lagSeconds
+      workers
+      lastBeatAt
+      alarm
+      queues {
+        queue
+        waiting
+        running
+        delayed
+        failed
+      }
+      failed {
+        id
+        kind
+        queue
+        code
+        failedAt
+      }
+    }
+  }
+`;
+
+export const RETRY_FAILED_JOB = /* GraphQL */ `
+  mutation RetryFailedJob($id: Int!) {
+    retryFailedJob(id: $id)
+  }
+`;
+
+export const REMOVE_FAILED_JOB = /* GraphQL */ `
+  mutation RemoveFailedJob($id: Int!) {
+    removeFailedJob(id: $id)
+  }
+`;
+
 export const ADMIN_OVERVIEW = /* GraphQL */ `
   query AdminOverview {
     adminOverview {

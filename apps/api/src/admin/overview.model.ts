@@ -10,6 +10,8 @@ export enum HealthService {
   STILL_OPEN = 'STILL_OPEN',
   /** Login and page limits now; background jobs from the BullMQ PR on. */
   REDIS = 'REDIS',
+  /** Background workers: a heartbeat in the last 60 s and no job waiting over 5 minutes. */
+  WORKERS = 'WORKERS',
 }
 registerEnumType(HealthService, { name: 'HealthService' });
 
