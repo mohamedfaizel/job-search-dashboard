@@ -22,7 +22,7 @@ docs in `node_modules/next/dist/docs/` before writing Next.js code.
 
 Run from the repo root. Node 24 and pnpm 10.
 
-- `pnpm dev`: everything in watch mode. `pnpm db:up`: PostgreSQL in Docker.
+- `pnpm dev`: everything in watch mode. `pnpm db:up`: PostgreSQL and Redis in Docker.
 - `pnpm format:check`, `pnpm lint`, `pnpm typecheck`: the same checks CI runs.
 - `pnpm test` (unit), `pnpm test:e2e` (API against a real database, needs `TEST_DATABASE_URL`),
   `pnpm --filter @jobsearch/web test:browser` (Playwright, run `pnpm build` first).
@@ -33,11 +33,15 @@ Run from the repo root. Node 24 and pnpm 10.
 ## Rules that are easy to miss
 
 - **Design first.** The owner approves a mockup before any feature work starts.
-- **Background work** goes through the outbox (`apps/api/src/outbox`, ADR-001): enqueue with
-  `OutboxService`, run with `JobRunnerService.register(kind, handler)`. Delivery is
-  **at least once**, so every handler must be safe to repeat. Never claim at-most-once. Payloads
-  hold ids, never secrets. No in-memory queues or `running` flags, no Redis or BullMQ, no
-  microservices. Crons that must run once use `CronLockService`.
+- **Background work** goes through the outbox (`apps/api/src/outbox`, ADR-001 and
+  `docs/adr/ADR-002-redis-bullmq.md`): enqueue with `OutboxService`, run with
+  `JobRunnerService.register(kind, handler)`. Postgres is the truth; BullMQ on Redis only carries
+  job ids (`QUEUE_DRIVER=postgres|bullmq`, both tested in CI). Pick the queue in `queueFor()`.
+  Delivery is **at least once**, so every handler must be safe to repeat. Never claim
+  at-most-once. Payloads hold ids, never secrets. No in-memory queues or `running` flags, no
+  microservices, free BullMQ only (no Pro). Timed tasks stay `@Cron` methods guarded by
+  `CronLockService`; with BullMQ they become job schedulers by themselves
+  (`src/queue/schedules.service.ts`), and long per-user loops use its `fanOut`.
 - **Per-user data.** Every user-owned row has `userId` with `onDelete: Cascade`, every query
   filters by the signed-in user, and new personal data is added to the account export
   (`account/account.service.ts`, `MY_DATA`) and deletion. Admins see counts, never users' data.
