@@ -14,6 +14,7 @@ import {
   chromeJobs,
   watchSuggestions,
   hiddenIds,
+  deletedIds,
   interviewPrep,
   interviewAt,
   tableSettings,
@@ -44,6 +45,7 @@ afterEach(() => {
   server.resetHandlers();
   requests.length = 0;
   hiddenIds.clear();
+  deletedIds.clear();
   alertSkipped.count = 0;
   chromeJobs.length = 0;
   watchSuggestions.length = 0;

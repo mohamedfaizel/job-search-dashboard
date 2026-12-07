@@ -1119,6 +1119,25 @@
     "intro": "Search, filter and track the jobs you imported. Click a title for details.",
     "hiddenIntro": "Only you don’t see these. Unhide a job to put it back in your table, or click “All jobs” to go back.",
     "jobName": "{title} at {company}",
+    "delete": {
+      "titleOne": "Delete “{title}” at {company}?",
+      "titleMany": "Delete {count, plural, one {# job} other {# jobs}}?",
+      "checking": "Checking what goes with it…",
+      "checkFailed": "Could not check what goes with it: {error}",
+      "alsoDeletes": "This also deletes, for you:",
+      "tracked": "{count, plural, one {Tracker status of # job, with its steps} other {Tracker status of # jobs, with their steps}}",
+      "kits": "{count, plural, one {# apply kit (resume and cover letter)} other {# apply kits (resume and cover letter)}}",
+      "contacts": "{count, plural, one {Link to # People contact (the person stays)} other {Links to # People contacts (the people stay)}}",
+      "messages": "{count, plural, one {# outreach message for this job} other {# outreach messages for these jobs}}",
+      "extras": "Fit scores, interview prep and notes for {count, plural, one {it} other {them}}",
+      "untouched": "{count, plural, one {You never acted on this job.} other {You never acted on these jobs.}} Nothing else goes with {count, plural, one {it} other {them}}.",
+      "keep": "Keep",
+      "keepHint": "Keep the jobs",
+      "confirm": "Delete",
+      "confirmHint": "Delete the jobs and the data listed",
+      "doneOne": "Job deleted. It won't come back in your searches.",
+      "doneMany": "{count, plural, one {# job} other {# jobs}} deleted. They won't come back in your searches."
+    },
     "undo": {
       "hidOne": "Hid “{title}” at {company}.",
       "hidMany": "Hid {count, plural, one {# job} other {# jobs}}.",
@@ -1139,6 +1158,8 @@
       "hint": "Fit % updates by itself when your resume or the jobs change. Click to work it out again now"
     },
     "selection": {
+      "delete": "Delete",
+      "deleteHint": "Delete the selected jobs for good",
       "label": "Selected jobs",
       "count": "{count} selected",
       "save": "Save",
@@ -1148,6 +1169,7 @@
       "clear": "Clear selection"
     },
     "errors": {
+      "delete": "Could not delete: {error}",
       "load": "Could not load jobs: {error}",
       "hide": "Could not change that: {error}",
       "queue": "Could not add to the Apply queue: {error}",
@@ -1284,6 +1306,12 @@
       }
     },
     "row": {
+      "deleteLabel": "Delete {job}",
+      "deleteHint": "Delete this job",
+      "deleteAsk": "Delete for good?",
+      "deleteYes": "Yes, delete",
+      "deleteNo": "No, keep it",
+      "delete": "Delete",
       "jobs": "Jobs",
       "new": "New",
       "newHint": "Imported since your last visit",
@@ -1426,6 +1454,9 @@
       "failedShort": "Could not copy: select the text instead"
     },
     "popup": {
+      "deleteLabel": "Delete this job",
+      "deleteHint": "Delete this job for good",
+      "delete": "Delete job",
       "tabs": {
         "fit": "Fit",
         "apply": "Apply",

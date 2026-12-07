@@ -13,6 +13,7 @@ import {
 import { useFormatter, useTranslations } from 'use-intl';
 import { colors } from '../lib/theme';
 import { useErrorText } from '../lib/useErrorText';
+import { DeleteJob } from './DeleteJob';
 import { FitPill, placeOf } from './JobRow';
 import { PeopleTab } from './people/PeopleTab';
 import { StatusPicker } from './StatusPicker';
@@ -132,6 +133,8 @@ export function JobDetails({ id }: { id: string }) {
           {data.description ?? t('noAd')}
         </Text>
       </View>
+
+      <DeleteJob jobId={data.id} />
     </ScrollView>
   );
 }

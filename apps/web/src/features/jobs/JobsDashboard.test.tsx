@@ -1201,6 +1201,154 @@ describe('JobsDashboard', () => {
     });
   });
 
+  describe('deleting jobs', () => {
+    const deletes = () => requests.filter((r) => r.operation === 'DeleteJobs');
+
+    it('asks in the row for an untouched job, waits for Undo, then deletes it', async () => {
+      const user = userEvent.setup();
+      renderDashboard();
+      await screen.findByRole('button', { name: 'Senior Frontend Engineer' });
+
+      await user.click(screen.getByRole('button', { name: /^Delete Senior Frontend Engineer/ }));
+      expect(screen.getByText('Delete for good?')).toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'No, keep it' }));
+      expect(screen.queryByText('Delete for good?')).not.toBeInTheDocument();
+
+      await user.click(screen.getByRole('button', { name: /^Delete Senior Frontend Engineer/ }));
+      await user.click(screen.getByRole('button', { name: 'Yes, delete' }));
+      expect(screen.getByRole('status')).toHaveTextContent(
+        "Job deleted. It won't come back in your searches.",
+      );
+      // Gone from the table at once, but only sent when the Undo time is over.
+      expect(screen.queryByRole('button', { name: 'Senior Frontend Engineer' })).toBeNull();
+      expect(deletes()).toHaveLength(0);
+
+      await user.click(screen.getByRole('button', { name: 'Undo' }));
+      expect(await screen.findByRole('button', { name: 'Senior Frontend Engineer' })).toBeVisible();
+      expect(deletes()).toHaveLength(0);
+
+      await user.click(screen.getByRole('button', { name: /^Delete Senior Frontend Engineer/ }));
+      await user.click(screen.getByRole('button', { name: 'Yes, delete' }));
+      // Closing the note sends the delete now.
+      await user.click(screen.getByRole('button', { name: 'Dismiss' }));
+      await waitFor(() => {
+        expect(deletes()).toEqual([{ operation: 'DeleteJobs', variables: { ids: ['job-1'] } }]);
+      });
+    });
+
+    it('sends the delete by itself after 10 seconds', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      try {
+        const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime.bind(vi) });
+        renderDashboard();
+        await screen.findByRole('button', { name: 'Senior Frontend Engineer' });
+        await user.click(screen.getByRole('button', { name: /^Delete Senior Frontend Engineer/ }));
+        await user.click(screen.getByRole('button', { name: 'Yes, delete' }));
+
+        vi.advanceTimersByTime(10_000);
+        await waitFor(() => {
+          expect(deletes()).toHaveLength(1);
+        });
+        expect(screen.queryByRole('status')).toBeNull();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('lists what goes with a job you worked on, and deletes it at once', async () => {
+      const user = userEvent.setup();
+      renderDashboard();
+      await user.click(await screen.findByRole('button', { name: /^Delete Backend Developer/ }));
+
+      const dialog = await screen.findByRole('alertdialog', {
+        name: 'Delete “Backend Developer” at Beta GmbH?',
+      });
+      expect(await within(dialog).findByText('This also deletes, for you:')).toBeVisible();
+      expect(dialog).toHaveTextContent('Tracker status of 1 job, with its steps');
+      expect(dialog).toHaveTextContent('1 apply kit (resume and cover letter)');
+
+      await user.click(within(dialog).getByRole('button', { name: '✓ Delete' }));
+      await waitFor(() => {
+        expect(deletes()).toEqual([{ operation: 'DeleteJobs', variables: { ids: ['job-2'] } }]);
+      });
+      expect(screen.queryByRole('alertdialog')).toBeNull();
+      expect(screen.queryByText(/Job deleted/)).toBeNull();
+    });
+
+    it('deletes ticked jobs after asking, and Keep does nothing', async () => {
+      const user = userEvent.setup();
+      renderDashboard();
+      await screen.findByRole('button', { name: 'Senior Frontend Engineer' });
+      const selectAll = () =>
+        user.click(screen.getByRole('checkbox', { name: 'Select all jobs on this page' }));
+      const deleteTicked = () =>
+        user.click(
+          within(screen.getByRole('region', { name: 'Selected jobs' })).getByRole('button', {
+            name: 'Delete',
+          }),
+        );
+
+      await selectAll();
+      await deleteTicked();
+      let dialog = await screen.findByRole('alertdialog', { name: 'Delete 2 jobs?' });
+      await within(dialog).findByText('This also deletes, for you:');
+      await user.click(within(dialog).getByRole('button', { name: '✕ Keep' }));
+      expect(screen.queryByRole('alertdialog')).toBeNull();
+      expect(deletes()).toHaveLength(0);
+
+      await selectAll();
+      await deleteTicked();
+      dialog = await screen.findByRole('alertdialog', { name: 'Delete 2 jobs?' });
+      await within(dialog).findByText('This also deletes, for you:');
+      await user.click(within(dialog).getByRole('button', { name: '✓ Delete' }));
+      await waitFor(() => {
+        expect(deletes()).toEqual([
+          { operation: 'DeleteJobs', variables: { ids: ['job-1', 'job-2'] } },
+        ]);
+      });
+    });
+
+    it('deletes from the job popup, with Undo for an untouched job', async () => {
+      const user = userEvent.setup();
+      renderDashboard();
+      await user.click(await screen.findByRole('button', { name: 'Senior Frontend Engineer' }));
+      const popup = screen.getByRole('dialog', { name: 'Senior Frontend Engineer' });
+      await user.click(within(popup).getByRole('button', { name: 'Delete this job' }));
+
+      const dialog = await screen.findByRole('alertdialog');
+      expect(
+        await within(dialog).findByText('You never acted on this job. Nothing else goes with it.'),
+      ).toBeVisible();
+      await user.click(within(dialog).getByRole('button', { name: '✓ Delete' }));
+      expect(screen.getByRole('status')).toHaveTextContent('Job deleted.');
+      expect(deletes()).toHaveLength(0);
+    });
+
+    it('says when it cannot check or cannot delete', async () => {
+      server.use(
+        api.query('JobDeleteImpact', () =>
+          HttpResponse.json({ errors: [{ message: 'down' }], data: null }),
+        ),
+        api.mutation('DeleteJobs', () =>
+          HttpResponse.json({ errors: [{ message: 'no database' }], data: null }),
+        ),
+      );
+      const user = userEvent.setup();
+      renderDashboard();
+      await user.click(await screen.findByRole('button', { name: /^Delete Backend Developer/ }));
+      const dialog = await screen.findByRole('alertdialog');
+      expect(await within(dialog).findByText(/Could not check what goes with it/)).toBeVisible();
+      expect(within(dialog).getByRole('button', { name: '✓ Delete' })).toBeDisabled();
+      await user.keyboard('{Escape}');
+      expect(screen.queryByRole('alertdialog')).toBeNull();
+
+      await user.click(screen.getByRole('button', { name: /^Delete Senior Frontend Engineer/ }));
+      await user.click(screen.getByRole('button', { name: 'Yes, delete' }));
+      await user.click(screen.getByRole('button', { name: 'Dismiss' }));
+      expect(await screen.findByRole('alert')).toHaveTextContent('Could not delete: no database');
+    });
+  });
+
   it('asks "Did you apply?" after you open a posting from the Apply kit', async () => {
     const user = userEvent.setup();
     renderDashboard();

@@ -1119,6 +1119,25 @@
     "intro": "Durchsuche, filtere und verfolge die Jobs, die du importiert hast. Klick auf einen Titel für Details.",
     "hiddenIntro": "Nur du siehst diese nicht mehr. Blende einen Job wieder ein, um ihn zurück in deine Tabelle zu holen, oder klick auf „Alle Jobs“, um zurückzugehen.",
     "jobName": "{title} bei {company}",
+    "delete": {
+      "titleOne": "„{title}“ bei {company} löschen?",
+      "titleMany": "{count, plural, one {# Stelle} other {# Stellen}} löschen?",
+      "checking": "Prüfe, was mit gelöscht wird…",
+      "checkFailed": "Prüfen ging nicht: {error}",
+      "alsoDeletes": "Damit wird für dich auch gelöscht:",
+      "tracked": "{count, plural, one {Tracker-Status von # Stelle, mit Verlauf} other {Tracker-Status von # Stellen, mit Verlauf}}",
+      "kits": "{count, plural, one {# Bewerbungsmappe (Lebenslauf und Anschreiben)} other {# Bewerbungsmappen (Lebenslauf und Anschreiben)}}",
+      "contacts": "{count, plural, one {Verknüpfung zu # Kontakt in People (die Person bleibt)} other {Verknüpfungen zu # Kontakten in People (die Personen bleiben)}}",
+      "messages": "{count, plural, one {# Kontaktnachricht zu dieser Stelle} other {# Kontaktnachrichten zu diesen Stellen}}",
+      "extras": "Fit-Werte, Interview-Vorbereitung und Notizen dazu",
+      "untouched": "{count, plural, one {Mit dieser Stelle hast du nichts gemacht.} other {Mit diesen Stellen hast du nichts gemacht.}} Sonst wird nichts gelöscht.",
+      "keep": "Behalten",
+      "keepHint": "Die Stellen behalten",
+      "confirm": "Löschen",
+      "confirmHint": "Die Stellen und die genannten Daten löschen",
+      "doneOne": "Stelle gelöscht. Sie kommt in deinen Suchen nicht wieder.",
+      "doneMany": "{count, plural, one {# Stelle} other {# Stellen}} gelöscht. Sie kommen in deinen Suchen nicht wieder."
+    },
     "undo": {
       "hidOne": "„{title}“ bei {company} ausgeblendet.",
       "hidMany": "{count, plural, one {# Job} other {# Jobs}} ausgeblendet.",
@@ -1139,6 +1158,8 @@
       "hint": "Fit % aktualisiert sich von selbst, wenn sich dein Lebenslauf oder die Jobs ändern. Klick, um es jetzt neu zu berechnen"
     },
     "selection": {
+      "delete": "Löschen",
+      "deleteHint": "Die ausgewählten Stellen endgültig löschen",
       "label": "Ausgewählte Jobs",
       "count": "{count} ausgewählt",
       "save": "Merken",
@@ -1148,6 +1169,7 @@
       "clear": "Auswahl aufheben"
     },
     "errors": {
+      "delete": "Löschen ging nicht: {error}",
       "load": "Jobs konnten nicht geladen werden: {error}",
       "hide": "Das konnte nicht geändert werden: {error}",
       "queue": "Konnte nicht zur Bewerbungsliste hinzugefügt werden: {error}",
@@ -1284,6 +1306,12 @@
       }
     },
     "row": {
+      "deleteLabel": "{job} löschen",
+      "deleteHint": "Diese Stelle löschen",
+      "deleteAsk": "Endgültig löschen?",
+      "deleteYes": "Ja, löschen",
+      "deleteNo": "Nein, behalten",
+      "delete": "Löschen",
       "jobs": "Jobs",
       "new": "Neu",
       "newHint": "Seit deinem letzten Besuch importiert",
@@ -1426,6 +1454,9 @@
       "failedShort": "Kopieren nicht möglich: markiere den Text stattdessen"
     },
     "popup": {
+      "deleteLabel": "Diese Stelle löschen",
+      "deleteHint": "Diese Stelle endgültig löschen",
+      "delete": "Stelle löschen",
       "tabs": {
         "fit": "Fit",
         "apply": "Bewerben",

@@ -15,7 +15,7 @@ import type { JobFormat } from '../useJobFormat';
 import { useJobFormat } from '../useJobFormat';
 import type { BadgeTone } from './Badge';
 import { Badge } from './Badge';
-import { BookmarkIcon, ExternalLinkIcon, EyeIcon, EyeSlashIcon } from './icons';
+import { BookmarkIcon, ExternalLinkIcon, EyeIcon, EyeSlashIcon, TrashIcon } from './icons';
 import { scoreTone } from './MatchPanel';
 import { StatusSelect } from './StatusSelect';
 import { isExpired } from './StillOpen';
@@ -38,6 +38,17 @@ export interface RowActions {
   peopleCounts?: ReadonlyMap<string, number> | undefined;
   /** Opens the job on its People tab. */
   openPeople?: ((job: Job) => void) | undefined;
+  /** The bin button: none while the table has no delete. */
+  rowDelete?: RowDelete | undefined;
+}
+
+/** Deleting one row: the bin asks, and an untouched job asks right in its row with ✓/✕. */
+export interface RowDelete {
+  ask: (job: Job) => void;
+  /** The row asking "Delete for good?" now, if any. */
+  askingId: string | null;
+  confirm: (job: Job) => void;
+  cancel: () => void;
 }
 
 /** The ticked rows, for actions on several jobs at once. */
@@ -624,7 +635,7 @@ const ICON_BUTTON =
  * `withText` adds the words next to the icons, for the phone cards.
  */
 export function ActionsCell({ job, withText = false }: { job: Job; withText?: boolean }) {
-  const { setStatus, toggleHidden, showingHidden = false } = useRowActions();
+  const { setStatus, toggleHidden, showingHidden = false, rowDelete } = useRowActions();
   const f = useJobFormat();
   const t = useTranslations('Jobs.row');
   const name = f.jobName(job);
@@ -637,6 +648,34 @@ export function ActionsCell({ job, withText = false }: { job: Job; withText?: bo
       ? t('savedHint')
       : t('saveHint');
   const wide = withText ? 'w-auto gap-1.5 px-2 text-xs font-medium text-slate-600' : '';
+
+  if (rowDelete?.askingId === job.id) {
+    return (
+      <div className="flex items-center justify-end gap-1">
+        <span className="text-xs font-medium whitespace-nowrap text-red-700">{t('deleteAsk')}</span>
+        <button
+          type="button"
+          aria-label={t('deleteYes')}
+          title={t('deleteYes')}
+          onClick={() => {
+            rowDelete.confirm(job);
+          }}
+          className={`${ICON_BUTTON} bg-red-600 text-white hover:bg-red-700 hover:text-white`}
+        >
+          ✓
+        </button>
+        <button
+          type="button"
+          aria-label={t('deleteNo')}
+          title={t('deleteNo')}
+          onClick={rowDelete.cancel}
+          className={`${ICON_BUTTON} ring-1 ring-slate-200`}
+        >
+          ✕
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div className="flex items-center justify-end gap-0.5">
@@ -666,6 +705,20 @@ export function ActionsCell({ job, withText = false }: { job: Job; withText?: bo
         {showingHidden ? <EyeIcon /> : <EyeSlashIcon />}
         {withText && t(showingHidden ? 'unhide' : 'hide')}
       </button>
+      {rowDelete && (
+        <button
+          type="button"
+          aria-label={t('deleteLabel', { job: name })}
+          title={t('deleteHint')}
+          onClick={() => {
+            rowDelete.ask(job);
+          }}
+          className={`${ICON_BUTTON} ${wide} hover:text-red-600`}
+        >
+          <TrashIcon />
+          {withText && t('delete')}
+        </button>
+      )}
       {job.url ? (
         <a
           href={job.url}
