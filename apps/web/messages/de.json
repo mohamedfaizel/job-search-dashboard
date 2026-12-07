@@ -3502,7 +3502,9 @@
       "keys": "Schlüssel-Pool",
       "messages": "Nachrichten",
       "waiting": ", {count} warten",
-      "alarm": "Problem mit Hintergrundaufträgen"
+      "alarm": "Problem mit Hintergrundaufträgen",
+      "failed": ", {count} in den letzten 24 Stunden aufgegeben",
+      "asking": ", {count} bitten um einen Schlüssel"
     },
     "access": {
       "modeHeading": "Wer kann ein Konto erstellen?",
@@ -3733,7 +3735,28 @@
       "gmailAllowed": "Konten mit erlaubtem Senden",
       "gmailSentToday": "Heute gesendete E-Mails, alle Nutzer",
       "gmailUnknown": "Unklar, wartet auf die Person",
-      "gmailPrivacy": "Admins sehen nur Zahlen, nie wer eine E-Mail bekam oder was darin stand."
+      "gmailPrivacy": "Admins sehen nur Zahlen, nie wer eine E-Mail bekam oder was darin stand.",
+      "stepShort": {
+        "OFF": "Aus",
+        "ADMINS": "Admins",
+        "ALLOWLIST": "Admins + ausgewählte",
+        "EVERYONE": "Alle"
+      },
+      "stepTip": {
+        "OFF": "Niemand kann es nutzen.",
+        "ADMINS": "Nur Admins, zum Testen.",
+        "ALLOWLIST": "Admins und die unten angehakten Konten.",
+        "EVERYONE": "Jedes Konto."
+      },
+      "who": "Wer kann es nutzen",
+      "tableLabel": "Wer People, Outreach und Gmail-Versand nutzen kann",
+      "peopleSub": "People-Tab bei jedem Job",
+      "outreachSub": "Nachrichten und Nachfassen · braucht People",
+      "gmailSub": "20 am Tag, 2 Minuten Abstand · braucht Outreach",
+      "offKeeps": "Bei Aus bleiben gespeicherte Personen, bis ihre 90 Tage enden.",
+      "find": "Hinzufügen",
+      "findPlaceholder": "Nach Name oder E-Mail suchen",
+      "more": "{count} weitere: Namen eingeben, um sie zu finden."
     },
     "queues": {
       "loading": "Wird geladen…",

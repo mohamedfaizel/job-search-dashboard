@@ -202,6 +202,12 @@ describe('Admin › People', () => {
     await user.click(people.getByRole('radio', { name: /Admins and chosen accounts/ }));
     expect(await screen.findByText('These ticked accounts can use People now.')).toBeVisible();
 
+    // Typing a name that nobody has hides Anna; typing hers shows her again.
+    const find = screen.getByPlaceholderText('Find by name or email');
+    await user.type(find, 'zzz');
+    expect(screen.queryByRole('button', { name: 'Allow People for Anna' })).toBeNull();
+    await user.clear(find);
+    await user.type(find, 'ann');
     await user.click(screen.getByRole('button', { name: 'Allow People for Anna' }));
     expect(await screen.findByText('Allowed')).toBeVisible();
     expect(screen.getByText(/^Added by Mohamed, .*2026$/)).toBeVisible();
