@@ -1770,6 +1770,7 @@ export const ADMIN_OVERVIEW = /* GraphQL */ `
         state
         offInEnv
         nextRunAt
+        memoryPercent
       }
     }
   }

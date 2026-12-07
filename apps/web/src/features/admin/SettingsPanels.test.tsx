@@ -22,12 +22,19 @@ const overview: AdminOverview = {
     imports: [4, 7, 3, 9, 12, 6, 8][i] ?? 0,
   })),
   health: [
-    { service: 'DATABASE', state: 'OK', offInEnv: false, nextRunAt: null },
-    { service: 'PDF_MAKER', state: 'OK', offInEnv: false, nextRunAt: null },
-    { service: 'RESUME_MATCHER', state: 'DOWN', offInEnv: false, nextRunAt: null },
-    { service: 'GMAIL', state: 'OFF', offInEnv: true, nextRunAt: null },
-    { service: 'SCHEDULER', state: 'OK', offInEnv: false, nextRunAt: day(-1) },
-    { service: 'STILL_OPEN', state: 'OFF', offInEnv: false, nextRunAt: null },
+    { service: 'DATABASE', state: 'OK', offInEnv: false, nextRunAt: null, memoryPercent: null },
+    { service: 'REDIS', state: 'OK', offInEnv: false, nextRunAt: null, memoryPercent: 12 },
+    { service: 'PDF_MAKER', state: 'OK', offInEnv: false, nextRunAt: null, memoryPercent: null },
+    {
+      service: 'RESUME_MATCHER',
+      state: 'DOWN',
+      offInEnv: false,
+      nextRunAt: null,
+      memoryPercent: null,
+    },
+    { service: 'GMAIL', state: 'OFF', offInEnv: true, nextRunAt: null, memoryPercent: null },
+    { service: 'SCHEDULER', state: 'OK', offInEnv: false, nextRunAt: day(-1), memoryPercent: null },
+    { service: 'STILL_OPEN', state: 'OFF', offInEnv: false, nextRunAt: null, memoryPercent: null },
   ],
 };
 const sent: { operation: string; input: unknown }[] = [];
@@ -210,6 +217,7 @@ describe('Admin › Overview', () => {
     expect(row('Gmail').getByText(/add GOOGLE_CLIENT_ID/)).toBeInTheDocument();
     expect(row('Scheduled searches').getByText(/On · next run/)).toBeInTheDocument();
     expect(row('“Still open?” check').getByText('Off on the Limits tab')).toBeInTheDocument();
+    expect(row('Redis').getByText('Running · 12% of its memory used')).toBeInTheDocument();
 
     // The chart's numbers, for screen readers too.
     const week = within(screen.getByRole('region', { name: 'Last 7 days' }));
@@ -273,5 +281,37 @@ describe('Admin › Limits', () => {
     expect(
       within(screen.getByRole('tabpanel')).getByText(/Changes save on their own/),
     ).toBeInTheDocument();
+  });
+});
+
+describe('Admin › Overview › Redis', () => {
+  const redisRow = async (memoryPercent: number | null, state: 'OK' | 'DOWN' = 'OK') => {
+    const at = overview.health.findIndex((c) => c.service === 'REDIS');
+    overview.health[at] = {
+      service: 'REDIS',
+      state,
+      offInEnv: false,
+      nextRunAt: null,
+      memoryPercent,
+    };
+    renderPage();
+    const health = within(await screen.findByRole('region', { name: 'Server health' }));
+    return within((await health.findByText('Redis')).closest('li') as HTMLElement);
+  };
+
+  it('warns when its memory is nearly full', async () => {
+    const row = await redisRow(85);
+    expect(row.getByText(/85% of its memory used, nearly full/)).toBeInTheDocument();
+  });
+
+  it('says Running when it has no memory limit', async () => {
+    const row = await redisRow(null);
+    expect(row.getByText('Running')).toBeInTheDocument();
+  });
+
+  it('says what still works when it is down', async () => {
+    const row = await redisRow(null, 'DOWN');
+    expect(row.getByText(/Logins still work; reading job pages is paused/)).toBeInTheDocument();
+    expect(row.getByRole('img', { name: 'Problem' })).toBeInTheDocument();
   });
 });
