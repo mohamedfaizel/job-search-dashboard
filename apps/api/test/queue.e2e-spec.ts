@@ -284,31 +284,39 @@ describe('BullMQ driver (QUEUE_DRIVER=bullmq)', () => {
 
   it('a crashed job’s permit frees when its lease ends; a permit wait uses no attempt', async () => {
     const runner = t.app.get(JobRunnerService);
-    // Two RUNNING AI jobs: one live, one whose worker crashed (lease over).
-    await row(t, {
-      kind: AI_KIND,
-      status: 'RUNNING',
-      lockedBy: 'w:1',
-      lockedUntil: new Date(Date.now() + 60_000),
-    });
-    const crashed = await row(t, {
-      kind: AI_KIND,
-      status: 'RUNNING',
-      lockedBy: 'w:2',
-      lockedUntil: new Date(Date.now() + 60_000),
-    });
-    const next = await row(t, { kind: AI_KIND, runAt: new Date(Date.now() - 1_000) });
-    const waiting = await runner.claimById(next.id, 2);
-    expect(waiting && 'retryAt' in waiting).toBe(true);
-    expect(
-      (await t.prisma.backgroundJob.findUniqueOrThrow({ where: { id: next.id } })).attempts,
-    ).toBe(0);
-    await t.prisma.backgroundJob.update({
-      where: { id: crashed.id },
-      data: { lockedUntil: new Date(Date.now() - 1) },
-    });
-    const claimed = await runner.claimById(next.id, 2);
-    expect(claimed && 'job' in claimed ? claimed.job.attempts : 0).toBe(1);
+    // The workers must not run these rows while we claim by hand: one could take `next` first,
+    // or run the crashed job again once its lease ends and hold the permit we expect to free.
+    for (const app of apps) await app.app.get(QueueRegistry).pause();
+    try {
+      // Two RUNNING AI jobs: one live, one whose worker crashed (lease over).
+      await row(t, {
+        kind: AI_KIND,
+        status: 'RUNNING',
+        lockedBy: 'w:1',
+        lockedUntil: new Date(Date.now() + 60_000),
+      });
+      const crashed = await row(t, {
+        kind: AI_KIND,
+        status: 'RUNNING',
+        lockedBy: 'w:2',
+        lockedUntil: new Date(Date.now() + 60_000),
+      });
+      const next = await row(t, { kind: AI_KIND, runAt: new Date(Date.now() - 1_000) });
+      const waiting = await runner.claimById(next.id, 2);
+      expect(waiting && 'retryAt' in waiting).toBe(true);
+      expect(
+        (await t.prisma.backgroundJob.findUniqueOrThrow({ where: { id: next.id } })).attempts,
+      ).toBe(0);
+      await t.prisma.backgroundJob.update({
+        where: { id: crashed.id },
+        data: { lockedUntil: new Date(Date.now() - 1) },
+      });
+      const claimed = await runner.claimById(next.id, 2);
+      expect(claimed && 'job' in claimed ? claimed.job.attempts : 0).toBe(1);
+    } finally {
+      await t.prisma.backgroundJob.deleteMany();
+      for (const app of apps) app.app.get(QueueRegistry).resume();
+    }
   });
 
   it('the 21st waiting AI job is refused with TOO_MANY_JOBS', async () => {
@@ -382,6 +390,15 @@ describe('BullMQ driver (QUEUE_DRIVER=bullmq)', () => {
     );
     await sleep(2_100);
     await system.removeJobScheduler('Test.tick');
+    // A tick that already started runs to the end: count only once none is waiting or running,
+    // else a run can be in `fired` before its job shows as completed.
+    await vi.waitFor(
+      async () => {
+        const counts = await system.getJobCounts('waiting', 'active', 'prioritized');
+        if (Object.values(counts).some((n) => n > 0)) throw new Error('ticks still running');
+      },
+      { timeout: 3_000, interval: 50 },
+    );
     const jobs = await system.getJobs(['completed']);
     for (const job of jobs)
       if ((job.data as { target?: string }).target === 'Test.tick') ticks.push(job.timestamp);
