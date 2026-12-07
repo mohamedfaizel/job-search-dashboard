@@ -3475,6 +3475,7 @@
     }
   },
   "Admin": {
+    "about": "Über {name}",
     "title": "Admin",
     "intro": "Nur Admins sehen diese Seite. Du siehst Zahlen, nie die Jobs, Lebensläufe oder Schlüssel anderer.",
     "notAdmin": "Nur Admins können diese Seite öffnen.",
@@ -3669,7 +3670,8 @@
       "autoApprove": "Schlüssel bei der ersten Anfrage von selbst vergeben",
       "autoApproveHint": "Nach der Wartezeit unten bekommt ein neuer Nutzer von selbst einen Schlüssel (solange freie da sind). Spätere Anfragen gibst du selbst frei.",
       "limit": "Limit pro Nutzer",
-      "limitHint": "Credits. Wird beim ersten Schlüssel automatisch gesetzt. Ist es erreicht, stoppen Imports, bis du es erhöhst.",
+      "limitUnit": "Credits",
+      "limitHint": "Wird beim ersten Schlüssel automatisch gesetzt. Ist es erreicht, stoppen Imports, bis du es erhöhst.",
       "noRequests": "Keine Anfragen offen.",
       "user": "Nutzer",
       "requested": "Angefragt",

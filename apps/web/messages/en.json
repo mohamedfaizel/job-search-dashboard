@@ -3475,6 +3475,7 @@
     }
   },
   "Admin": {
+    "about": "About {name}",
     "title": "Admin",
     "intro": "Only admins see this page. You see counts, never other users’ jobs, resumes or keys.",
     "notAdmin": "Only admins can open this page.",
@@ -3669,7 +3670,8 @@
       "autoApprove": "Give keys out by themselves to a user’s first request",
       "autoApproveHint": "After the wait below, a first-time user gets a key by itself (while free keys are left). Later requests you approve yourself.",
       "limit": "Limit per user",
-      "limitHint": "credits. Set automatically on a user’s first key. When it is used up, imports stop until you raise it.",
+      "limitUnit": "credits",
+      "limitHint": "Set automatically on a user’s first key. When it is used up, imports stop until you raise it.",
       "noRequests": "No requests waiting.",
       "user": "User",
       "requested": "Requested",

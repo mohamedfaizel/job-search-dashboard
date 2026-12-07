@@ -4,6 +4,7 @@ import type { AdminUser } from '@jobsearch/data';
 import { useAdminUsers, useSetUserDisabled, useSetUserRole } from '@jobsearch/data';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
+import { InfoTip } from '@/components/InfoTip';
 import { useErrorText } from '@/i18n/useErrorText';
 import { DeleteUserDialog } from './DeleteUserDialog';
 
@@ -65,9 +66,12 @@ export function UsersPanel({ meId }: { meId: number }) {
 
   return (
     <div className="space-y-3">
-      <h2 className="text-base font-semibold text-slate-900">
-        {t('heading', { count: users.data.length })}
-      </h2>
+      <div className="flex items-center gap-1.5">
+        <h2 className="text-base font-semibold text-slate-900">
+          {t('heading', { count: users.data.length })}
+        </h2>
+        <InfoTip label={t('heading', { count: users.data.length })} text={t('note')} />
+      </div>
       <div className="flex flex-wrap items-center gap-2">
         {/* Its own full-width row on a phone; next to the filters on a wider screen. */}
         <label className="flex w-full min-w-0 sm:w-auto sm:max-w-sm sm:flex-1">
@@ -151,7 +155,6 @@ export function UsersPanel({ meId }: { meId: number }) {
           </ul>
         </>
       )}
-      <p className="text-xs text-slate-600">{t('note')}</p>
       {deleting && (
         <DeleteUserDialog
           user={deleting}

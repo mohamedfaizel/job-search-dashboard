@@ -16,6 +16,7 @@ import { InfoTip } from '@/components/InfoTip';
 import { timeAgo } from '@/components/NotificationBell';
 import { SwapIcon, TipButton } from '@/components/TipButton';
 import { useErrorText } from '@/i18n/useErrorText';
+import { StatStrip } from './StatStrip';
 
 const CARD = 'rounded-lg border border-slate-200 bg-white p-4 sm:p-5';
 type Filter = 'ALL' | PoolKey['status'];
@@ -40,13 +41,15 @@ export function KeyPoolPanel() {
   const p = pool.data;
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Count value={p.free} label={t('free')} tone="border-t-emerald-600" />
-        <Count value={p.assigned} label={t('assigned')} tone="border-t-indigo-700" />
-        <Count value={p.empty} label={t('empty')} tone="border-t-slate-400" />
-        <Count value={p.requests.length} label={t('waiting')} tone="border-t-brand-400" />
-      </div>
-      <p className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-slate-800">
+      <StatStrip
+        stats={[
+          { label: t('free'), value: String(p.free) },
+          { label: t('assigned'), value: String(p.assigned) },
+          { label: t('empty'), value: String(p.empty) },
+          { label: t('waiting'), value: String(p.requests.length) },
+        ]}
+      />
+      <p className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs text-slate-800">
         <span
           aria-hidden="true"
           className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-slate-900 text-xs font-bold text-brand-400"
@@ -61,20 +64,12 @@ export function KeyPoolPanel() {
   );
 }
 
-function Count({ value, label, tone }: { value: number; label: string; tone: string }) {
-  return (
-    <div className={`rounded-lg border border-t-4 border-slate-200 bg-white px-4 py-3 ${tone}`}>
-      <b className="block text-2xl leading-tight font-bold text-slate-900">{value}</b>
-      <span className="text-sm text-slate-600">{label}</span>
-    </div>
-  );
-}
-
 /** Hours an admin can pick for the wait; 0 gives the key at once. */
 const WAIT_CHOICES = [0, 24, 48];
 
 function Requests({ pool }: { pool: KeyPool }) {
   const t = useTranslations('Admin.keys');
+  const admin = useTranslations('Admin');
   const locale = useLocale();
   const errorText = useErrorText();
   const settings = useUpdateAppSettings();
@@ -99,17 +94,17 @@ function Requests({ pool }: { pool: KeyPool }) {
 
   return (
     <section aria-labelledby="pool-requests" className={CARD}>
-      <h2 id="pool-requests" className="flex items-center gap-2 font-semibold text-slate-900">
+      <h2 id="pool-requests" className="mb-2 flex items-center gap-2 font-semibold text-slate-900">
         {t('requests')}
         {pool.requests.length > 0 && (
           <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-800">
             {t('waitingChip', { count: pool.requests.length })}
           </span>
         )}
+        <InfoTip label={t('requests')} text={t('requestsHint')} />
       </h2>
-      <p className="mb-3 text-sm text-slate-600">{t('requestsHint')}</p>
 
-      <div className="mb-3 flex items-start gap-3">
+      <div className="mb-2 flex items-center gap-3">
         <button
           type="button"
           role="switch"
@@ -119,7 +114,7 @@ function Requests({ pool }: { pool: KeyPool }) {
           onClick={() => {
             settings.mutate({ poolAutoApprove: !pool.autoApprove });
           }}
-          className={`relative mt-0.5 h-6 w-11 shrink-0 rounded-full transition-colors disabled:opacity-60 ${
+          className={`relative h-6 w-11 shrink-0 rounded-full transition-colors disabled:opacity-60 ${
             pool.autoApprove ? 'bg-slate-900' : 'bg-slate-300'
           }`}
         >
@@ -130,14 +125,12 @@ function Requests({ pool }: { pool: KeyPool }) {
             }`}
           />
         </button>
-        <div>
-          <span id={autoId} className="block text-sm font-semibold text-slate-900">
-            {t('autoApprove')}
-          </span>
-          <span className="text-xs text-slate-600">{t('autoApproveHint')}</span>
-        </div>
+        <span id={autoId} className="text-sm font-semibold text-slate-900">
+          {t('autoApprove')}
+        </span>
+        <InfoTip label={admin('about', { name: t('autoApprove') })} text={t('autoApproveHint')} />
       </div>
-      <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1">
+      <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2">
         <label htmlFor={waitId} className="text-sm font-semibold text-slate-900">
           {t('wait')}
         </label>
@@ -159,9 +152,8 @@ function Requests({ pool }: { pool: KeyPool }) {
             </option>
           ))}
         </select>
-        <span className="w-full text-xs text-slate-600">{t('waitHint')}</span>
-      </div>
-      <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1">
+        <InfoTip label={admin('about', { name: t('wait') })} text={t('waitHint')} />
+        <span aria-hidden="true" className="mx-1 hidden h-5 w-px bg-slate-200 sm:block" />
         <label htmlFor={limitId} className="text-sm font-semibold text-slate-900">
           {t('limit')}
         </label>
@@ -180,7 +172,8 @@ function Requests({ pool }: { pool: KeyPool }) {
           }}
           className="h-8 w-24 rounded-md border border-slate-300 px-2 text-right text-sm"
         />
-        <span className="text-xs text-slate-600">{t('limitHint')}</span>
+        <span className="text-xs text-slate-600">{t('limitUnit')}</span>
+        <InfoTip label={admin('about', { name: t('limit') })} text={t('limitHint')} />
       </div>
 
       {pool.requests.length === 0 ? (
@@ -369,10 +362,10 @@ function Keys({ pool }: { pool: KeyPool }) {
 
   return (
     <section aria-labelledby="pool-keys" className={CARD}>
-      <h2 id="pool-keys" className="font-semibold text-slate-900">
+      <h2 id="pool-keys" className="mb-2 flex items-center gap-2 font-semibold text-slate-900">
         {t('keys', { count: pool.keys.length })}
+        <InfoTip label={t('keys', { count: pool.keys.length })} text={t('keysHint')} />
       </h2>
-      <p className="mb-3 text-sm text-slate-600">{t('keysHint')}</p>
       <AddKeys />
       <div className="mb-2 flex flex-wrap gap-1.5">
         {filters.map(([id, label]) => (
