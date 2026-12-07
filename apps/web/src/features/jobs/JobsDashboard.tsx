@@ -15,6 +15,8 @@ import {
   setPostedWithinDays,
   setSearch,
   setShowHidden,
+  setShowSkipped,
+  useAlertJobs,
   toggleFilterValue,
   toJobsPageArgs,
   useAppDispatch,
@@ -42,16 +44,13 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { InfoTip } from '@/components/InfoTip';
 import { WhatsNewCard } from '@/features/welcome/WhatsNewCard';
 import { useErrorText } from '../../i18n/useErrorText';
-import { ApplyQueuePanel } from './components/ApplyQueuePanel';
 import { DEFAULT_HIDDEN_COLUMNS, MENU_COLUMNS } from './components/columns';
 import { ColumnsMenu } from './components/ColumnsMenu';
 import type { TabRequest } from './components/JobDetailsDialog';
 import { JobDetailsDialog } from './components/JobDetailsDialog';
 import { JobsTable } from './components/JobsTable';
-import { OneClickPanel } from './components/OneClickPanel';
 import { Pagination } from './components/Pagination';
-import { QuickFilters } from './components/QuickFilters';
-import { SkippedChip } from './components/SkippedChip';
+import { PostedSelect, QuickFilters } from './components/QuickFilters';
 import type { StatCardKey } from './components/StatCards';
 import { StatCards } from './components/StatCards';
 import { Toolbar } from './components/Toolbar';
@@ -161,7 +160,10 @@ export function JobsDashboard() {
   const confirmFailed =
     confirmApplied.isError && getErrorCode(confirmApplied.error)?.code !== 'JOB_NOT_FOUND';
   const askingIds = useMemo(() => new Set(applying.pending.map((p) => p.id)), [applying.pending]);
-  const showingHidden = tableState.showHidden;
+  // Skipped is a kind of Hidden (a rule put it away), so it works the same: bring back, no Posted filter.
+  const showingSkipped = tableState.showSkipped;
+  const showingHidden = tableState.showHidden || showingSkipped;
+  const skippedCount = useAlertJobs().data?.skipped;
   const columnChoices = useMemo(
     () => MENU_COLUMNS.map((column) => ({ ...column, label: t(`columns.${column.id}`) })),
     [t],
@@ -178,6 +180,7 @@ export function JobsDashboard() {
       newOnly: false,
       queueOnly: false,
       showHidden: false,
+      showSkipped: false,
       sort: null,
       page: 1,
       pageSize: 1,
@@ -203,6 +206,7 @@ export function JobsDashboard() {
     (applications.data?.length ?? 0) > 0;
 
   const emptyText = () => {
+    if (showingSkipped) return t('noSkipped');
     if (showingHidden) return t('noHidden');
     return allTracked ? t('allTracked') : t('noJobs');
   };
@@ -280,15 +284,17 @@ export function JobsDashboard() {
   // Which card matches what the table shows now: none when the Status column filter picks
   // something the cards don't cover, such as two statuses at once.
   const statuses = tableState.filters.applicationStatuses ?? [];
-  const activeCard: StatCardKey | null = showingHidden
-    ? 'hidden'
-    : statuses.length === 0
-      ? tableState.newOnly || tableState.queueOnly
-        ? null
-        : 'total'
-      : statuses.length === 1 && STATUS_CARDS.includes(statuses[0] as StatCardKey)
-        ? (statuses[0] as StatCardKey)
-        : null;
+  const activeCard: StatCardKey | null = showingSkipped
+    ? 'skipped'
+    : showingHidden
+      ? 'hidden'
+      : statuses.length === 0
+        ? tableState.newOnly || tableState.queueOnly
+          ? null
+          : 'total'
+        : statuses.length === 1 && STATUS_CARDS.includes(statuses[0] as StatCardKey)
+          ? (statuses[0] as StatCardKey)
+          : null;
 
   /** Shows the card's jobs in the table. Clicking the card that is on goes back to all jobs. */
   const selectCard = (key: StatCardKey) => {
@@ -298,7 +304,9 @@ export function JobsDashboard() {
     dispatch(setNewOnly(false));
     dispatch(setQueueOnly(false));
     dispatch(setShowHidden(target === 'hidden'));
-    const values = target === 'total' || target === 'hidden' ? [] : [target];
+    dispatch(setShowSkipped(target === 'skipped'));
+    const values =
+      target === 'total' || target === 'hidden' || target === 'skipped' ? [] : [target];
     dispatch(setFilterValues({ key: 'applicationStatuses', values }));
   };
 
@@ -329,24 +337,24 @@ export function JobsDashboard() {
           to their own line and scroll sideways. */}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <h1 id="job-posts-heading" className="text-xl font-semibold tracking-tight text-slate-900">
-          {showingHidden ? t('hiddenTitle') : t('title')}
+          {showingSkipped ? t('skippedTitle') : showingHidden ? t('hiddenTitle') : t('title')}
         </h1>
         <StatCards
           className="order-last w-full md:order-none md:w-auto md:min-w-0 md:flex-1"
           total={foundQuery.data?.total}
           applications={applications.data}
           hiddenCount={hiddenCount.data}
+          skippedCount={skippedCount}
           active={activeCard}
           onSelect={selectCard}
           newCount={newSince === null ? 0 : newCountQuery.data?.total}
           newOnly={tableState.newOnly}
           onToggleNew={showingHidden ? undefined : () => dispatch(setNewOnly(!tableState.newOnly))}
         />
-        {!showingHidden && (
-          <SkippedChip
-            onOpen={() => {
-              selectCard('hidden');
-            }}
+        {!isPhone && !showingHidden && (
+          <PostedSelect
+            postedWithinDays={tableState.postedWithinDays}
+            onPostedWithin={(days) => dispatch(setPostedWithinDays(days))}
           />
         )}
         <div className="ml-auto flex items-center gap-2">
@@ -376,9 +384,18 @@ export function JobsDashboard() {
           {!showingHidden && <InfoTip label={t('infoLabel')} text={t('intro')} />}
         </div>
       </div>
-      {showingHidden && <p className="text-sm text-slate-600">{t('hiddenIntro')}</p>}
+      {showingSkipped && (
+        <p className="text-sm text-slate-600">
+          {t('skippedIntro')}{' '}
+          <Link href="/jobs/add" className="font-medium text-slate-900 underline">
+            {t('skippedEdit')}
+          </Link>
+        </p>
+      )}
+      {showingHidden && !showingSkipped && (
+        <p className="text-sm text-slate-600">{t('hiddenIntro')}</p>
+      )}
       {!showingHidden && <WhatsNewCard />}
-      {!showingHidden && <OneClickPanel />}
       {!showingHidden && <WatchSuggestions />}
 
       {lastChange && (
@@ -456,14 +473,6 @@ export function JobsDashboard() {
             </li>
           ))}
         </ul>
-      )}
-
-      {!showingHidden && (
-        <ApplyQueuePanel
-          onOpenJob={setOpenJobId}
-          queueOnly={tableState.queueOnly}
-          onToggleQueueOnly={() => dispatch(setQueueOnly(!tableState.queueOnly))}
-        />
       )}
 
       {/* On a computer the search box and the filters sit in the table's header. */}

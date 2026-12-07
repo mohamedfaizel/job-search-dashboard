@@ -85,7 +85,7 @@ export function WriteWithKey({
       : null;
 
   return (
-    <div className={waiting > 0 ? 'space-y-2 border-t border-amber-800/20 pt-2' : 'space-y-2'}>
+    <div className="space-y-2">
       {waiting > 0 && (
         <div className="flex flex-wrap items-center gap-2">
           <button

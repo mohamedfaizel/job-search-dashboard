@@ -1,6 +1,8 @@
 import {
   clearAll,
   countActiveFilters,
+  DEFAULT_POSTED_DAYS,
+  setShowSkipped,
   cycleSort,
   initialJobsTableState,
   jobsTableSlice,
@@ -21,6 +23,9 @@ import {
 } from './jobsTableSlice';
 
 const reduce = jobsTableSlice.reducer;
+
+/** The table with no "Posted" filter, for tests about the other parts. */
+const anyTime = { ...initialJobsTableState, postedWithinDays: null };
 
 describe('jobsTable slice', () => {
   it('toggles filter values on and off', () => {
@@ -65,12 +70,12 @@ describe('jobsTable slice', () => {
   });
 
   it('leaves out expired postings, and jobs you applied to unless a status is picked', () => {
-    expect(toJobsPageArgs(initialJobsTableState).filter).toEqual({
+    expect(toJobsPageArgs(anyTime).filter).toEqual({
       hideExpired: true,
       hideApplied: true,
     });
     const applied = reduce(
-      initialJobsTableState,
+      anyTime,
       toggleFilterValue({ key: 'applicationStatuses', value: 'APPLIED' }),
     );
     expect(toJobsPageArgs(applied).filter).toEqual({
@@ -115,7 +120,7 @@ describe('jobsTable slice', () => {
       expect(back).toEqual({
         filters: { workplaces: ['REMOTE'] },
         sort: { field: 'SALARY', direction: 'ASC' },
-        postedWithinDays: null,
+        postedWithinDays: 3,
         minFit: 70,
         pageSize: 25,
         columns: { salary: false },
@@ -142,7 +147,7 @@ describe('jobsTable slice', () => {
         JSON.stringify({
           filters: { workplaces: ['REMOTE', 3], nope: ['x'], cities: 'Berlin' },
           sort: { field: 'NOPE', direction: 'UP' },
-          postedWithinDays: -2,
+          postedDays: -2,
           minFit: 500,
           pageSize: 'big',
           columns: { salary: false, match: 'yes' },
@@ -151,7 +156,7 @@ describe('jobsTable slice', () => {
       expect(back).toEqual({
         filters: { workplaces: ['REMOTE'] },
         sort: initialJobsTableState.sort,
-        postedWithinDays: null,
+        postedWithinDays: 3,
         minFit: null,
         pageSize: 25,
         columns: { salary: false },
@@ -174,14 +179,14 @@ describe('jobsTable slice', () => {
   });
 
   it('builds query arguments, leaving out empty parts', () => {
-    expect(toJobsPageArgs(initialJobsTableState)).toEqual({
+    expect(toJobsPageArgs(anyTime)).toEqual({
       page: 1,
       pageSize: 25,
       filter: { hideExpired: true, hideApplied: true },
       sort: { field: 'POSTED_AT', direction: 'DESC' },
     });
 
-    let state = reduce(initialJobsTableState, setSearch('  frontend '));
+    let state = reduce(anyTime, setSearch('  frontend '));
     state = reduce(state, toggleFilterValue({ key: 'workplaces', value: 'REMOTE' }));
     state = reduce(state, cycleSort('POSTED_AT'));
     expect(toJobsPageArgs(state)).toEqual({
@@ -222,10 +227,41 @@ describe('jobsTable slice', () => {
       expect(toJobsPageArgs(state).filter).toMatchObject({
         postedAfter: '2026-10-26T10:00:00.000Z',
       });
-      expect(countActiveFilters(state)).toBe(1);
-      expect(reduce(state, clearAll()).postedWithinDays).toBeNull();
+      // 3 days is the default: not counted, and Clear all goes back to it.
+      expect(countActiveFilters(state)).toBe(0);
+      const week = reduce(state, setPostedWithinDays(7));
+      expect(countActiveFilters(week)).toBe(1);
+      expect(reduce(week, clearAll()).postedWithinDays).toBe(3);
+      expect(countActiveFilters(reduce(state, setPostedWithinDays(null)))).toBe(1);
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it('opens on the last 3 days, and remembers "any time" or another choice', () => {
+    expect(initialJobsTableState.postedWithinDays).toBe(DEFAULT_POSTED_DAYS);
+    const any = reduce(initialJobsTableState, setPostedWithinDays(null));
+    expect(parseSavedSettings(toSavedSettings(any))?.postedWithinDays).toBeNull();
+    const week = reduce(initialJobsTableState, setPostedWithinDays(7));
+    expect(parseSavedSettings(toSavedSettings(week))?.postedWithinDays).toBe(7);
+    // Saved before 3 days was the default: null there meant "nothing chosen", so 3 days now.
+    expect(parseSavedSettings('{"postedWithinDays":null}')?.postedWithinDays).toBe(3);
+    expect(parseSavedSettings('{"postedWithinDays":14}')?.postedWithinDays).toBe(14);
+  });
+
+  it('shows only the skipped jobs, never together with Hidden, and of any age', () => {
+    let state = reduce(initialJobsTableState, setPage(2));
+    state = reduce(state, setShowSkipped(true));
+    const args = toJobsPageArgs(state);
+    expect(args).toMatchObject({ page: 1, filter: { skipped: true } });
+    expect(args.filter).not.toHaveProperty('postedAfter');
+    expect(args.filter).not.toHaveProperty('hidden');
+
+    state = reduce(state, setShowHidden(true));
+    expect(state.showSkipped).toBe(false);
+    expect(toJobsPageArgs(state).filter).toMatchObject({ hidden: true });
+    state = reduce(state, setShowSkipped(true));
+    expect(state.showHidden).toBe(false);
+    expect(reduce(state, setShowSkipped(false)).showSkipped).toBe(false);
   });
 });

@@ -45,7 +45,9 @@ export class JobsResolver {
     return this.jobs.startJobsVisit(user.id);
   }
 
-  @Query(() => Int, { description: 'How many jobs you have hidden' })
+  @Query(() => Int, {
+    description: 'How many jobs you hid yourself (rule-skipped jobs are not counted)',
+  })
   hiddenJobCount(@CurrentUser() user: SessionUser): Promise<number> {
     return this.jobs.hiddenCount(user.id);
   }

@@ -164,6 +164,13 @@ export class Job {
   })
   applyScore!: number | null;
 
+  @Field(() => String, {
+    nullable: true,
+    description:
+      'Why your skip rules held this job back ("EXCLUDED_TITLE", "GERMAN_LEVEL"). Null when no rule skipped it',
+  })
+  skipReason!: string | null;
+
   @Field(() => GraphQLISODateTime)
   createdAt!: Date;
 

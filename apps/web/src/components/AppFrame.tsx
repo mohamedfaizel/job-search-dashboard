@@ -26,6 +26,7 @@ import {
   TrackerIcon,
 } from './NavIcons';
 import { NotificationBell } from './NotificationBell';
+import { QuickPanel } from './QuickPanel';
 import { ServerDown } from './ServerDown';
 
 interface NavItem {
@@ -239,6 +240,7 @@ function TopBar({ user, pathname, loggingOut, onLogOut, children }: TopBarProps)
               <AddIcon className="h-4 w-4" />
               {t('addJobs')}
             </Link>
+            <QuickPanel />
             <NotificationBell />
             <Link
               href="/settings"

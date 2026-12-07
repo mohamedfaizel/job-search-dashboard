@@ -92,6 +92,8 @@ export interface Job {
   fitEstimate: boolean;
   /** Apply kit score (0-100): the Fit % of the resume Claude wrote for this job. Null until a reply is saved. */
   applyScore: number | null;
+  /** Why your skip rules held it back ("EXCLUDED_TITLE", "GERMAN_LEVEL"); null when none did. */
+  skipReason?: string | null;
   /** When the job was imported or added: after your last visit, it is New. */
   createdAt: string;
 }
@@ -133,6 +135,8 @@ export interface JobFilterInput {
   postedAfter?: string;
   /** True lists only the jobs you hid; otherwise they are left out. */
   hidden?: boolean;
+  /** True lists only the jobs your skip rules held back. */
+  skipped?: boolean;
   /** Leave out jobs whose posting our still-open check found closed. */
   hideExpired?: boolean;
   /** Leave out the jobs you marked Applied. */
