@@ -442,7 +442,9 @@
         "key": "App-Schlüssel",
         "getKey": "Hol dir deinen Schlüssel hier",
         "confirmDelete": "Diesen Schlüssel löschen? Adzuna-Suchen stoppen, bis du wieder einen hinzufügst."
-      }
+      },
+      "sources": "Jobquellen",
+      "about": "Über {name}"
     },
     "notify": {
       "heading": "Benachrichtigungen",
@@ -456,7 +458,8 @@
       "save": "Speichern",
       "saving": "Wird gespeichert…",
       "saved": "Gespeichert.",
-      "saveFailed": "Konnte nicht gespeichert werden: {error}"
+      "saveFailed": "Konnte nicht gespeichert werden: {error}",
+      "alwaysOn": "Immer an"
     },
     "mail": {
       "title": "E-Mail",
@@ -483,7 +486,7 @@
       "autoHint": "Eine eindeutige Absage setzt die Stelle auf Abgesagt, eine eindeutige Einladung auf Im Gespräch. Die Glocke sagt es dir, mit Rückgängig. Alles Unklare wartet auf deine Antwort.",
       "autoSaved": "Gespeichert.",
       "alerts": "Jobs aus Job-Alert-E-Mails hinzufügen",
-      "alertsHint": "Liest stündlich die Job-Alerts, die StepStone, LinkedIn, Indeed und andere dir mailen. Jeder Job bekommt seine volle Anzeige aus einer kostenlosen Quelle (Karriereseite der Firma, Arbeitsagentur, Arbeitnow oder Adzuna mit deinem Schlüssel). Jobs, die die Regeln deiner gespeicherten Suchen nicht erfüllen, warten 30 Tage unter Ausgeblendet.",
+      "alertsHint": "Liest stündlich die Job-Alerts, die StepStone, LinkedIn, Indeed und andere dir mailen. Jeder Job bekommt seine volle Anzeige aus einer kostenlosen Quelle (Karriereseite der Firma, Arbeitsagentur, Arbeitnow oder Adzuna mit deinem Schlüssel). Jobs, die die Regeln deiner gespeicherten Suchen nicht erfüllen, warten 60 Tage unter Ausgeblendet (änderbar in Einstellungen › Konto).",
       "alertSenders": "Alert-Absender",
       "alertSendersHint": "Hake die Jobbörsen an, deren Alert-E-Mails gelesen werden. Die Zahl sagt, wie viele deiner Jobs von dort kamen.",
       "alertSender": "{name} · {count}",
@@ -639,7 +642,8 @@
         "clearBlocked": "„Nicht kontaktieren“-Liste leeren",
         "clearBlockedTip": "Entfernt alle Einträge. Gesperrte Personen können durch eine neue Suche wieder gefunden werden.",
         "clearConfirm": "Alle {count} Einträge entfernen? Gesperrte Personen können wieder gefunden werden.",
-        "cleared": "Deine „Nicht kontaktieren“-Liste ist leer."
+        "cleared": "Deine „Nicht kontaktieren“-Liste ist leer.",
+        "more": "Alle löschen oder jemanden entsperren"
       }
     }
   },
@@ -2589,7 +2593,7 @@
       }
     },
     "skippedTitle": "Von deinen Regeln übersprungen",
-    "skippedIntro": "Jobs aus deinen Job-Alert-E-Mails, die gegen eine deiner Regeln verstoßen: ein Wort aus „Titel überspringen mit“ oder eine Anzeige, die fließend Deutsch verlangt. Sie bleiben hier 30 Tage. Mit dem Auge holst du einen zurück.",
+    "skippedIntro": "Jobs aus deinen Job-Alert-E-Mails, die gegen eine deiner Regeln verstoßen: ein Wort aus „Titel überspringen mit“ oder eine Anzeige, die fließend Deutsch verlangt. Sie bleiben hier 60 Tage (änderbar in Einstellungen › Konto). Mit dem Auge holst du einen zurück.",
     "skippedEdit": "Regeln in deinen gespeicherten Suchen ändern ›",
     "noSkipped": "Keine übersprungenen Jobs passen."
   },
@@ -3224,6 +3228,8 @@
     "NOT_A_PAGE": "Der Link ist keine Webseite (zum Beispiel ein PDF).",
     "NO_JOB_INFO": "Diese Seite hat keine eingebauten Job-Infos. Speichere deinen Claude-, OpenAI- oder Gemini-Schlüssel unter Einstellungen › API-Schlüssel, damit die App sie lesen kann.",
     "NO_JOB_FOUND": "Auf dieser Seite wurde keine Stellenanzeige gefunden.",
+    "DELETE_TOO_MANY": "Lösch höchstens 500 Jobs auf einmal.",
+    "CLEANUP_DAYS": "Wähl eine der angebotenen Tageszahlen.",
     "TOO_MANY_PAGES": "Zu viele Links in dieser Stunde. Versuch es später noch einmal.",
     "LIMITS_UNAVAILABLE": "Das Lesen von Seiten ist kurz pausiert. Versuch es in einer Minute noch einmal.",
     "TOO_MANY_JOBS": "Du hast schon viele Aufträge in der Warteschlange. Versuch es wieder, wenn einige fertig sind.",

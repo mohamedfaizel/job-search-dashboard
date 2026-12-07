@@ -442,7 +442,9 @@
         "key": "App key",
         "getKey": "Get your key here",
         "confirmDelete": "Delete this key? Adzuna searches stop until you add one again."
-      }
+      },
+      "sources": "Job sources",
+      "about": "About {name}"
     },
     "notify": {
       "heading": "Notifications",
@@ -456,7 +458,8 @@
       "save": "Save",
       "saving": "Saving…",
       "saved": "Saved.",
-      "saveFailed": "Could not save: {error}"
+      "saveFailed": "Could not save: {error}",
+      "alwaysOn": "Always on"
     },
     "mail": {
       "title": "Email",
@@ -483,7 +486,7 @@
       "autoHint": "A clear rejection marks the job Rejected, a clear interview invitation marks it Interviewing. The bell tells you, with Undo. Anything unclear waits for your answer.",
       "autoSaved": "Saved.",
       "alerts": "Add jobs from job alert emails",
-      "alertsHint": "Reads the job alerts StepStone, LinkedIn, Indeed and others email you, every hour. Each job gets its full ad from a free source (the company's career page, Arbeitsagentur, Arbeitnow, or Adzuna with your key). Jobs that fail your saved searches' rules wait under Hidden for 30 days.",
+      "alertsHint": "Reads the job alerts StepStone, LinkedIn, Indeed and others email you, every hour. Each job gets its full ad from a free source (the company's career page, Arbeitsagentur, Arbeitnow, or Adzuna with your key). Jobs that fail your saved searches' rules wait under Hidden for 60 days (change it in Settings › Account).",
       "alertSenders": "Alert senders",
       "alertSendersHint": "Tick the boards whose alert emails to read. The number is how many of your jobs came from them.",
       "alertSender": "{name} · {count}",
@@ -639,7 +642,8 @@
         "clearBlocked": "Clear \"do not contact\" list",
         "clearBlockedTip": "Removes every entry. People you blocked can be found again by a new search.",
         "clearConfirm": "Remove all {count} entries? People you blocked can be found again.",
-        "cleared": "Your \"do not contact\" list is empty."
+        "cleared": "Your \"do not contact\" list is empty.",
+        "more": "Delete all, or unblock someone"
       }
     }
   },
@@ -2589,7 +2593,7 @@
       }
     },
     "skippedTitle": "Skipped by your rules",
-    "skippedIntro": "Jobs from your alert emails that broke one of your rules: a word in “Skip titles with”, or an ad that needs fluent German. They wait here 30 days. Press the eye to bring one back.",
+    "skippedIntro": "Jobs from your alert emails that broke one of your rules: a word in “Skip titles with”, or an ad that needs fluent German. They wait here 60 days (change it in Settings › Account). Press the eye to bring one back.",
     "skippedEdit": "Edit the rules in your saved searches ›",
     "noSkipped": "No skipped jobs match."
   },
@@ -3224,6 +3228,8 @@
     "NOT_A_PAGE": "The link is not a web page (for example a PDF).",
     "NO_JOB_INFO": "This page has no built-in job info. Save your Claude, OpenAI or Gemini key in Settings › API keys so the app can read it.",
     "NO_JOB_FOUND": "No job ad found on this page.",
+    "DELETE_TOO_MANY": "Delete at most 500 jobs at a time.",
+    "CLEANUP_DAYS": "Choose one of the offered numbers of days.",
     "TOO_MANY_PAGES": "Too many links this hour. Try again later.",
     "LIMITS_UNAVAILABLE": "Page reading is paused for a moment. Try again in a minute.",
     "TOO_MANY_JOBS": "You have many jobs waiting already. Try again when some are done.",

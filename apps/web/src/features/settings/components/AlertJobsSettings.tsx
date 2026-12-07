@@ -8,8 +8,11 @@ import {
 import { useFormatter, useTranslations } from 'next-intl';
 import { useId } from 'react';
 import { InfoTip } from '../../../components/InfoTip';
+import { AgainIcon } from '../../../components/RowIcons';
+import { TipButton } from '../../../components/TipButton';
 import { useErrorText } from '../../../i18n/useErrorText';
 import { ChipCheckbox } from '../../add-jobs/components/Field';
+import { SwitchRow } from './SettingRow';
 
 /**
  * Settings › Gmail: add the jobs in job alert emails to Job posts. One switch, then the boards
@@ -31,24 +34,18 @@ export function AlertJobsSettings() {
   const reminder =
     (setReminder.isPending ? setReminder.variables : undefined) ?? alerts.data.chromeReminder;
   return (
-    <div className="space-y-2 border-t border-slate-100 pt-3">
-      <label className="flex items-start gap-2 text-sm text-slate-800">
-        <input
-          type="checkbox"
-          checked={on}
-          disabled={setOn.isPending}
-          onChange={(event) => {
-            setOn.mutate(event.target.checked);
-          }}
-          className="mt-0.5 h-4 w-4 rounded border-slate-300"
-        />
-        <span>
-          {t('alerts')} <InfoTip label={t('alerts')} text={t('alertsHint')} />
-          <span className="block text-xs text-slate-600">{t('alertsReadOnly')}</span>
-        </span>
-      </label>
+    <div className="space-y-1">
+      <SwitchRow
+        label={t('alerts')}
+        tip={`${t('alertsHint')} ${t('alertsReadOnly')}`}
+        checked={on}
+        disabled={setOn.isPending}
+        onChange={(next) => {
+          setOn.mutate(next);
+        }}
+      />
       {on && (
-        <div className="space-y-2 pl-6">
+        <div className="space-y-1 pb-1">
           <div className="flex flex-wrap items-center gap-1.5">
             <span id={sendersId} className="text-xs font-semibold text-slate-700">
               {t('alertSenders')}
@@ -68,33 +65,7 @@ export function AlertJobsSettings() {
                 />
               ))}
             </div>
-          </div>
-          <label className="flex items-start gap-2 text-sm text-slate-800">
-            <input
-              type="checkbox"
-              checked={reminder}
-              disabled={setReminder.isPending}
-              onChange={(event) => {
-                setReminder.mutate(event.target.checked);
-              }}
-              className="mt-0.5 h-4 w-4 rounded border-slate-300"
-            />
-            <span>
-              {t('chromeReminder')}{' '}
-              <InfoTip label={t('chromeReminder')} text={t('chromeReminderHint')} />
-            </span>
-          </label>
-          <div className="flex flex-wrap items-center gap-3">
-            <button
-              type="button"
-              disabled={check.isPending}
-              onClick={() => {
-                check.mutate();
-              }}
-              className="rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-60"
-            >
-              {check.isPending ? t('alertsChecking') : t('alertsCheck')}
-            </button>
+            <span className="flex-1" />
             {alerts.data.checkedAt && (
               <span className="text-xs text-slate-600">
                 {t('alertsLastChecked', {
@@ -105,6 +76,16 @@ export function AlertJobsSettings() {
                 })}
               </span>
             )}
+            <TipButton
+              tip={check.isPending ? t('alertsChecking') : t('alertsCheck')}
+              tone="plain"
+              disabled={check.isPending}
+              onClick={() => {
+                check.mutate();
+              }}
+            >
+              <AgainIcon />
+            </TipButton>
           </div>
           {check.data && (
             <p role="status" className="text-xs text-emerald-700">
@@ -122,6 +103,17 @@ export function AlertJobsSettings() {
             </p>
           ))}
         </div>
+      )}
+      {on && (
+        <SwitchRow
+          label={t('chromeReminder')}
+          tip={t('chromeReminderHint')}
+          checked={reminder}
+          disabled={setReminder.isPending}
+          onChange={(next) => {
+            setReminder.mutate(next);
+          }}
+        />
       )}
       {error && (
         <p role="alert" className="text-xs text-red-700">

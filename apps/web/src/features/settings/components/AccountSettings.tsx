@@ -9,6 +9,9 @@ import {
 } from '@jobsearch/data';
 import { useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState } from 'react';
+import { InfoTip } from '@/components/InfoTip';
+import { DownloadIcon } from '@/components/RowIcons';
+import { TipButton } from '@/components/TipButton';
 import { useErrorText } from '@/i18n/useErrorText';
 import { PeopleDataCard } from './PeopleDataCard';
 
@@ -38,34 +41,33 @@ export function AccountSettings({
   const [asking, setAsking] = useState(false);
 
   return (
-    <div className="space-y-4">
-      <section
-        aria-labelledby="my-data-title"
-        className="space-y-3 rounded-lg border border-slate-200 bg-white p-4"
-      >
-        <h2 id="my-data-title" className="text-base font-semibold text-slate-900">
-          ⬇ {t('download.title')}
-        </h2>
-        <p className="text-sm text-slate-600">{t('download.intro')}</p>
-        <ul className="list-disc space-y-1 pl-5 text-sm text-slate-600">
-          <li>{t('download.inside')}</li>
-          <li>{t('download.notInside')}</li>
-        </ul>
-        <button
-          type="button"
-          title={t('download.tooltip')}
-          disabled={download.isPending}
-          onClick={() => {
-            download.mutate(undefined, {
-              onSuccess: (text) => {
-                saveFile(text, MY_DATA_FILE);
-              },
-            });
-          }}
-          className="rounded-md bg-slate-900 px-3 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-60"
-        >
-          {download.isPending ? t('download.working') : `⬇ ${t('download.button')}`}
-        </button>
+    // One card, one line per thing you can do; the long texts sit in the ⓘ tips.
+    <div className="divide-y divide-slate-100 rounded-lg border border-slate-200 bg-white px-4 py-1">
+      <section aria-labelledby="my-data-title" className="py-2">
+        <div className="flex min-h-9 items-center gap-1.5">
+          <h2 id="my-data-title" className="text-sm font-semibold text-slate-900">
+            {t('download.title')}
+          </h2>
+          <InfoTip
+            label={t('download.title')}
+            text={`${t('download.intro')} ${t('download.inside')} ${t('download.notInside')}`}
+          />
+          <span className="flex-1" />
+          <TipButton
+            tip={download.isPending ? t('download.working') : t('download.button')}
+            tone="plain"
+            disabled={download.isPending}
+            onClick={() => {
+              download.mutate(undefined, {
+                onSuccess: (text) => {
+                  saveFile(text, MY_DATA_FILE);
+                },
+              });
+            }}
+          >
+            <DownloadIcon />
+          </TipButton>
+        </div>
         {download.isError && (
           <p role="alert" className="text-sm text-red-700">
             {errorText(download.error)}
@@ -75,25 +77,26 @@ export function AccountSettings({
 
       <PeopleDataCard />
 
-      <section
-        aria-labelledby="delete-me-title"
-        className="space-y-3 rounded-lg border border-red-200 bg-red-50/40 p-4"
-      >
-        <h2 id="delete-me-title" className="text-base font-semibold text-red-800">
-          🗑 {t('delete.title')}
-        </h2>
-        <p className="text-sm text-slate-700">{t('delete.intro')}</p>
-        <button
-          type="button"
-          disabled={lastAdmin}
-          title={lastAdmin ? t('delete.lastAdmin') : t('delete.tooltip')}
-          onClick={() => {
-            setAsking(true);
-          }}
-          className="rounded-md border border-red-300 bg-white px-3 py-2 text-sm font-medium text-red-700 hover:bg-red-50 disabled:border-slate-200 disabled:text-slate-400 disabled:hover:bg-white"
-        >
-          {t('delete.button')}
-        </button>
+      <section aria-labelledby="delete-me-title" className="py-2">
+        <div className="flex min-h-9 items-center gap-1.5">
+          <h2 id="delete-me-title" className="text-sm font-semibold text-slate-900">
+            {t('delete.title')}
+          </h2>
+          <InfoTip label={t('delete.title')} text={t('delete.intro')} />
+          <span className="flex-1" />
+          {/* A red text button, not an icon: it must never be clicked by mistake. */}
+          <button
+            type="button"
+            disabled={lastAdmin}
+            title={lastAdmin ? t('delete.lastAdmin') : t('delete.tooltip')}
+            onClick={() => {
+              setAsking(true);
+            }}
+            className="rounded-md border border-red-300 bg-white px-2.5 py-1 text-xs font-semibold text-red-700 hover:bg-red-50 disabled:border-slate-200 disabled:text-slate-400 disabled:hover:bg-white"
+          >
+            {t('delete.button')}
+          </button>
+        </div>
         {lastAdmin && <p className="text-xs text-slate-600">{t('delete.lastAdmin')}</p>}
       </section>
 

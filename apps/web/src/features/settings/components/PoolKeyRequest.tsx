@@ -8,11 +8,13 @@ import {
 import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { useState } from 'react';
+import { InfoTip } from '../../../components/InfoTip';
 import { timeAgo } from '../../../components/NotificationBell';
 import { TipButton } from '../../../components/TipButton';
 import { useErrorText } from '../../../i18n/useErrorText';
+import { rowMiddle, rowName } from './SettingRow';
 
-const box = 'space-y-2 rounded-md border p-3 text-sm';
+const box = 'space-y-1.5 rounded-md border p-2.5 text-xs';
 
 /**
  * The JobHunter part of Settings › API keys: your own token, or one lent by the admins from the
@@ -208,38 +210,31 @@ function Lent({ state }: { state: MyPoolKey }) {
   const t = useTranslations('Settings.keys');
   const giveBack = useGivePoolKeyBack();
   return (
-    <div className="space-y-3 rounded-md border border-slate-200 p-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <h3 className="font-semibold text-slate-900">{t('jobhunter.name')}</h3>
-        <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700">
-          {t('pool.fromAdmin')}
-        </span>
-      </div>
-      <div className={`${box} border-emerald-200 bg-emerald-50/60`}>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="font-mono text-slate-500">
-            <span aria-hidden="true">•••••••••••• </span>
-            <span className="font-sans text-xs">{t('pool.hidden')}</span>
-          </span>
-          <span className="text-xs text-slate-600">
-            {t('pool.usage', { limit: state.limit, used: state.used })}
-          </span>
-        </div>
-        <p>{t('pool.approvedText')}</p>
-      </div>
-      <div className="flex items-center gap-2">
-        <TipButton
-          tip={t('pool.giveBack')}
-          tone="no"
-          disabled={giveBack.isPending}
-          onClick={() => {
-            giveBack.mutate();
-          }}
-        >
-          ✕
-        </TipButton>
-        <span className="text-xs text-slate-600">{t('pool.giveBackHint')}</span>
-      </div>
+    // One line like the other keys: the lent key itself is never shown, not even a part.
+    <div data-key-row className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5">
+      <span className={rowName}>
+        <h3 className="text-sm font-semibold text-slate-900">{t('jobhunter.name')}</h3>
+        <InfoTip
+          label={t('about', { name: t('jobhunter.name') })}
+          text={`${t('pool.approvedText')} ${t('pool.hidden')} ${t('pool.giveBackHint')}`}
+        />
+      </span>
+      <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium whitespace-nowrap text-emerald-700">
+        {t('pool.fromAdmin')}
+      </span>
+      <span className={`${rowMiddle} text-xs text-slate-600`}>
+        {t('pool.usage', { limit: state.limit, used: state.used })}
+      </span>
+      <TipButton
+        tip={t('pool.giveBack')}
+        tone="no"
+        disabled={giveBack.isPending}
+        onClick={() => {
+          giveBack.mutate();
+        }}
+      >
+        ✕
+      </TipButton>
     </div>
   );
 }

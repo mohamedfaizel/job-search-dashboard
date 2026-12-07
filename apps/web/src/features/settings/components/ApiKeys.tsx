@@ -14,13 +14,18 @@ import { useTranslations } from 'next-intl';
 import type { KeyboardEvent, ReactNode } from 'react';
 import { useId, useState } from 'react';
 import { InfoTip } from '../../../components/InfoTip';
+import { BinIcon, OutIcon, PencilIcon, PlayIcon } from '../../../components/RowIcons';
+import { TipButton, TipLink } from '../../../components/TipButton';
 import { useErrorText } from '../../../i18n/useErrorText';
 import { AI_CHATS } from '../../../lib/ai-chat';
 import { noteAiResult } from '../../../lib/ai-status';
 import { JobHunterKey } from './PoolKeyRequest';
 import { ResumeMatcherStatus } from './ResumeMatcherStatus';
+import { rowMiddle, rowName } from './SettingRow';
 
-const card = 'space-y-4 rounded-lg border border-slate-200 bg-white p-5';
+const card = 'rounded-lg border border-slate-200 bg-white px-5 py-3';
+/** A small grey group title over a few key rows: "JOB SOURCES", "AI", "PEOPLE FINDER". */
+const groupTitle = 'text-xs font-bold tracking-wide text-slate-600 uppercase';
 const button =
   'rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-60';
 
@@ -40,11 +45,12 @@ export function ApiKeys() {
 
   return (
     <section aria-labelledby="keys-heading" className={card}>
-      <div>
-        <h2 id="keys-heading" className="text-lg font-semibold text-slate-900">
+      {/* One line per key: the long help text sits in the ⓘ tips, so the page stays short. */}
+      <div className="flex items-center gap-1.5 pb-1">
+        <h2 id="keys-heading" className="text-base font-semibold text-slate-900">
           {t('heading')}
         </h2>
-        <p className="text-sm text-slate-600">{t('intro')}</p>
+        <InfoTip label={t('about', { name: t('heading') })} text={t('intro')} />
       </div>
       {keys.isPending ? (
         <p className="text-sm text-slate-600">{t('loading')}</p>
@@ -53,16 +59,21 @@ export function ApiKeys() {
           {t('loadFailed', { error: errorText(keys.error) })}
         </p>
       ) : (
-        <>
-          <JobHunterKeys saved={keys.data.find((key) => key.kind === 'JOBHUNTER') ?? null} />
-          <JSearchKey saved={keys.data.find((key) => key.kind === 'JSEARCH') ?? null} />
-          <AdzunaKey saved={keys.data.find((key) => key.kind === 'ADZUNA') ?? null} />
+        <div className="divide-y divide-slate-100">
+          <div>
+            <h3 className={`${groupTitle} pt-2`}>{t('sources')}</h3>
+            <div className="divide-y divide-slate-100">
+              <JobHunterKeys saved={keys.data.find((key) => key.kind === 'JOBHUNTER') ?? null} />
+              <JSearchKey saved={keys.data.find((key) => key.kind === 'JSEARCH') ?? null} />
+              <AdzunaKey saved={keys.data.find((key) => key.kind === 'ADZUNA') ?? null} />
+            </div>
+          </div>
           <AiKeys keys={keys.data} />
           <PeopleFinder
             saved={keys.data.find((key) => key.kind === 'HUNTER') ?? null}
             brave={keys.data.find((key) => key.kind === 'BRAVE') ?? null}
           />
-        </>
+        </div>
       )}
     </section>
   );
@@ -173,37 +184,39 @@ export function PeopleFinder({
   const enabled = usePeopleEnabled();
   if (enabled.data !== true) return null;
   return (
-    <div className="space-y-3">
-      <div>
-        <h3 className="font-semibold text-slate-900">{t('heading')}</h3>
-        <p className="text-sm text-slate-600">{t('intro')}</p>
-      </div>
-      <p className="flex items-center gap-2 text-sm text-slate-700">
-        <span aria-hidden className="text-emerald-700">
-          ✓
+    <div className="pt-2">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <span className="flex items-center gap-1.5">
+          <h3 className={groupTitle}>{t('heading')}</h3>
+          <InfoTip label={t('heading')} text={t('intro')} />
         </span>
-        {t('free')}
-      </p>
-      <KeyCard
-        kind="HUNTER"
-        name={t('hunter.name')}
-        hint={t('hunter.hint')}
-        testHint={t('hunter.testHint')}
-        paste={t('hunter.paste')}
-        confirmDelete={t('hunter.confirmDelete')}
-        saved={saved}
-        link={{ href: HUNTER_SIGNUP, label: t('hunter.getKey') }}
-      />
-      <KeyCard
-        kind="BRAVE"
-        name={t('brave.name')}
-        hint={t('brave.hint')}
-        testHint={t('brave.testHint')}
-        paste={t('brave.paste')}
-        confirmDelete={t('brave.confirmDelete')}
-        saved={brave}
-        link={{ href: BRAVE_SIGNUP, label: t('brave.getKey') }}
-      />
+        <p className="flex items-center gap-1.5 text-xs text-emerald-800">
+          <span aria-hidden>✓</span>
+          {t('free')}
+        </p>
+      </div>
+      <div className="divide-y divide-slate-100">
+        <KeyCard
+          kind="HUNTER"
+          name={t('hunter.name')}
+          hint={t('hunter.hint')}
+          testHint={t('hunter.testHint')}
+          paste={t('hunter.paste')}
+          confirmDelete={t('hunter.confirmDelete')}
+          saved={saved}
+          link={{ href: HUNTER_SIGNUP, label: t('hunter.getKey') }}
+        />
+        <KeyCard
+          kind="BRAVE"
+          name={t('brave.name')}
+          hint={t('brave.hint')}
+          testHint={t('brave.testHint')}
+          paste={t('brave.paste')}
+          confirmDelete={t('brave.confirmDelete')}
+          saved={brave}
+          link={{ href: BRAVE_SIGNUP, label: t('brave.getKey') }}
+        />
+      </div>
     </div>
   );
 }
@@ -223,40 +236,40 @@ function JSearchUsage({ saved }: { saved: ApiKey }) {
   const valid = /^\d+$/.test(value.trim()) && number >= 1 && number <= 10_000_000;
 
   return (
-    <div className="space-y-2">
-      <div>
-        <div className="flex justify-between text-xs text-slate-600">
-          <span>{t('used')}</span>
-          <span className="font-semibold tabular-nums text-slate-900">
-            {used} / {limit}
-          </span>
-        </div>
+    <>
+      <span className="flex items-center gap-2 text-xs text-slate-600">
         <div
           role="progressbar"
           aria-label={t('used')}
           aria-valuemin={0}
           aria-valuemax={limit}
           aria-valuenow={used}
-          className="mt-1 h-2 overflow-hidden rounded-full bg-slate-200"
+          className="h-1.5 w-24 overflow-hidden rounded-full bg-slate-200"
         >
           <span
             className={`block h-full ${saved.limitReached ? 'bg-red-500' : 'bg-brand-400'}`}
             style={{ width: `${share}%` }}
           />
         </div>
-      </div>
+        <span>
+          <b className="tabular-nums text-slate-900">
+            {used} / {limit}
+          </b>{' '}
+          {t('used')}
+        </span>
+      </span>
       {saved.limitReached && (
-        <p role="alert" className="rounded-md bg-red-50 p-2 text-xs text-red-800">
+        <p role="alert" className="basis-full rounded-md bg-red-50 p-2 text-xs text-red-800">
           {t('usedUp')}
         </p>
       )}
       {almost && (
-        <p className="rounded-md bg-amber-50 p-2 text-xs text-amber-900">
+        <p className="order-last basis-full rounded-md bg-amber-50 p-2 text-xs text-amber-900">
           {t('almost', { used, limit, left: limit - used })}
         </p>
       )}
       <form
-        className="flex flex-wrap items-center gap-2 text-sm"
+        className="flex flex-wrap items-center gap-2 text-xs"
         onSubmit={(event) => {
           event.preventDefault();
           if (valid) setLimit.mutate({ kind: 'JSEARCH', limit: number });
@@ -273,7 +286,7 @@ function JSearchUsage({ saved }: { saved: ApiKey }) {
           onChange={(event) => {
             setValue(event.target.value);
           }}
-          className="w-28 rounded-md border border-slate-300 px-2 py-1 text-sm tabular-nums aria-[invalid=true]:border-red-500"
+          className="w-20 rounded-md border border-slate-300 px-2 py-0.5 text-sm tabular-nums aria-[invalid=true]:border-red-500"
         />
         <InfoTip label={t('limit')} text={t('limitHint')} />
         {String(limit) !== value.trim() && (
@@ -283,11 +296,11 @@ function JSearchUsage({ saved }: { saved: ApiKey }) {
         )}
       </form>
       {setLimit.isError && (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className="basis-full text-sm text-red-700">
           {t('limitFailed', { error: errorText(setLimit.error) })}
         </p>
       )}
-    </div>
+    </>
   );
 }
 
@@ -303,16 +316,18 @@ export function AiKeys({ keys, matcher = true }: { keys: ApiKey[]; matcher?: boo
   const provider = me?.aiProvider ?? 'ANTHROPIC';
 
   return (
-    <div className="space-y-3 rounded-md border border-slate-200 p-4">
-      <div>
-        <h3 className="font-semibold text-slate-900">{t('heading')}</h3>
-        <p className="text-sm text-slate-600">{t('intro')}</p>
-      </div>
+    <div className="pt-2">
+      {/* Your AI is a switch in the group title; its long text sits in the ⓘ. */}
       <div className="flex flex-wrap items-center gap-2">
-        <span id="ai-pick" className="text-sm font-medium text-slate-800">
+        <h3 className={groupTitle}>{t('heading')}</h3>
+        <span id="ai-pick" className="sr-only">
           {t('pick')}
         </span>
-        <div role="radiogroup" aria-labelledby="ai-pick" className="flex flex-wrap gap-1">
+        <div
+          role="radiogroup"
+          aria-labelledby="ai-pick"
+          className="flex overflow-hidden rounded-md border border-slate-300"
+        >
           {PROVIDERS.map((option) => (
             <button
               key={option}
@@ -323,29 +338,32 @@ export function AiKeys({ keys, matcher = true }: { keys: ApiKey[]; matcher?: boo
               onClick={() => {
                 if (option !== provider) pick.mutate(option);
               }}
-              className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50 aria-checked:border-slate-900 aria-checked:bg-slate-900 aria-checked:text-white"
+              className="border-l border-slate-300 bg-white px-2 py-1 text-xs whitespace-nowrap text-slate-700 first:border-l-0 sm:px-3 sm:text-sm hover:bg-slate-50 aria-checked:bg-slate-900 aria-checked:font-semibold aria-checked:text-brand-400"
             >
               {t(option)}
             </button>
           ))}
         </div>
-        <span className="text-xs text-slate-600">
-          {t('chatOpens', { chat: AI_CHATS[provider].name })}
-        </span>
+        <InfoTip
+          label={t('heading')}
+          text={`${t('intro')} ${t('chatOpens', { chat: AI_CHATS[provider].name })}`}
+        />
       </div>
-      {/* key= starts a fresh card for the other provider, with its own form state. */}
-      <KeyCard
-        key={provider}
-        kind={provider}
-        name={t(`keyName.${provider}`)}
-        hint={t(`hint.${provider}`)}
-        testHint={t('testHint')}
-        paste={t('paste')}
-        confirmDelete={t('confirmDelete')}
-        saved={keys.find((key) => key.kind === provider) ?? null}
-        models={MODELS[provider]}
-      />
-      {matcher && <ResumeMatcherStatus />}
+      <div className="divide-y divide-slate-100">
+        {/* key= starts a fresh card for the other provider, with its own form state. */}
+        <KeyCard
+          key={provider}
+          kind={provider}
+          name={t(`keyName.${provider}`)}
+          hint={t(`hint.${provider}`)}
+          testHint={t('testHint')}
+          paste={t('paste')}
+          confirmDelete={t('confirmDelete')}
+          saved={keys.find((key) => key.kind === provider) ?? null}
+          models={MODELS[provider]}
+        />
+        {matcher && <ResumeMatcherStatus />}
+      </div>
     </div>
   );
 }
@@ -388,7 +406,7 @@ function KeyForm({
   onSave: () => void;
   children: ReactNode;
 }) {
-  const className = 'flex flex-wrap items-center gap-2';
+  const className = 'flex min-w-0 flex-1 flex-wrap items-center gap-2';
   if (!nested) {
     return (
       <form
@@ -461,73 +479,159 @@ export function KeyCard({
       }
     : undefined;
 
+  const tips = `${hint}${saved ? ` ${testHint}` : ''}`;
+  const form = showForm && (
+    <KeyForm nested={nested} label={name} onSave={submit}>
+      <label htmlFor={inputId} className="sr-only">
+        {second === undefined ? name : paste}
+      </label>
+      <input
+        id={inputId}
+        type="password"
+        autoComplete="off"
+        spellCheck={false}
+        placeholder={paste}
+        value={value}
+        onChange={(event) => {
+          setValue(event.target.value);
+        }}
+        onKeyDown={enterSaves}
+        className="w-40 min-w-0 flex-1 rounded-md border border-slate-300 px-2.5 py-1 font-mono text-sm"
+      />
+      {second !== undefined && (
+        <>
+          <label htmlFor={secondId} className="sr-only">
+            {second}
+          </label>
+          <input
+            id={secondId}
+            type="password"
+            autoComplete="off"
+            spellCheck={false}
+            placeholder={second}
+            value={secondValue}
+            onChange={(event) => {
+              setSecondValue(event.target.value);
+            }}
+            onKeyDown={enterSaves}
+            className="w-40 min-w-0 flex-1 rounded-md border border-slate-300 px-2.5 py-1 font-mono text-sm"
+          />
+        </>
+      )}
+      {/* ✓ saves. A real submit button, so Enter in the box saves too. */}
+      <button
+        type={nested ? 'button' : 'submit'}
+        onClick={nested ? submit : undefined}
+        disabled={save.isPending || empty}
+        aria-label={save.isPending ? t('saving') : t('save')}
+        title={t('save')}
+        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-slate-300 bg-white text-base font-bold text-emerald-700 hover:border-emerald-300 hover:bg-emerald-50 disabled:opacity-50"
+      >
+        <span aria-hidden="true">✓</span>
+      </button>
+      {editing && (
+        <TipButton
+          tip={t('cancel')}
+          tone="no"
+          onClick={() => {
+            setEditing(false);
+            setValue('');
+            setSecondValue('');
+            setModel(saved?.model ?? '');
+            save.reset();
+          }}
+        >
+          ✕
+        </TipButton>
+      )}
+      {models && <ModelBox id={modelId} models={models} value={model} onChange={setModel} />}
+    </KeyForm>
+  );
+
   return (
-    <div className="space-y-3 rounded-md border border-slate-200 p-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <h3 className="font-semibold text-slate-900">{name}</h3>
+    <div data-key-row className="space-y-2 py-2.5">
+      {/* One line: name and ⓘ, status, the box or extra info, then the icon buttons. */}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <span className={rowName}>
+          <h3 className="text-sm font-semibold text-slate-900">{name}</h3>
+          <InfoTip label={t('about', { name })} text={tips} />
+        </span>
         {saved ? (
-          <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700">
+          <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium whitespace-nowrap text-emerald-700">
             {saved.credits === null
               ? `✓ ${t('saved')}`
               : `✓ ${t('saved')} · ${t('credits', { count: saved.credits })}`}
           </span>
         ) : (
-          <span className="rounded-full bg-red-50 px-2 py-0.5 text-xs font-medium text-red-700">
+          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium whitespace-nowrap text-slate-700">
             {t('notSet')}
           </span>
         )}
-        {saved && !editing && (
-          // A saved key is never shown again, not even its last letters: the badge says it is set.
-          <div className="ml-auto flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              className={button}
-              disabled={test.isPending}
-              onClick={() => {
-                test.mutate(kind, {
-                  // The job popup turns its AI parts off (or on again) from this result.
-                  onSuccess: (result) => {
-                    if (models) noteAiResult(result.ok, result.error);
-                  },
-                });
-              }}
-            >
-              {test.isPending ? t('testing') : t('test')}
-            </button>
-            <button
-              type="button"
-              className={button}
-              onClick={() => {
-                setEditing(true);
-                test.reset();
-              }}
-            >
-              {t('replace')}
-            </button>
-            <button
-              type="button"
-              className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm text-red-700 hover:bg-red-50"
-              aria-label={t('deleteLabel', { name })}
-              onClick={() => {
-                setConfirming(true);
-              }}
-            >
-              {t('delete')}
-            </button>
-          </div>
-        )}
+        <div className={rowMiddle}>
+          {form}
+          {models && saved && !editing && (
+            <SavedModel kind={kind} saved={saved} models={models} id={modelId} />
+          )}
+          {children}
+        </div>
+        <div className="ml-auto flex items-center gap-1.5">
+          {saved && !editing && (
+            // A saved key is never shown again, not even its last letters: the badge says it is set.
+            <>
+              <TipButton
+                tip={test.isPending ? t('testing') : t('test')}
+                tone="plain"
+                disabled={test.isPending}
+                onClick={() => {
+                  test.mutate(kind, {
+                    // The job popup turns its AI parts off (or on again) from this result.
+                    onSuccess: (result) => {
+                      if (models) noteAiResult(result.ok, result.error);
+                    },
+                  });
+                }}
+              >
+                <PlayIcon />
+              </TipButton>
+              <TipButton
+                tip={t('replace')}
+                tone="plain"
+                onClick={() => {
+                  setEditing(true);
+                  test.reset();
+                }}
+              >
+                <PencilIcon />
+              </TipButton>
+              <TipButton
+                tip={t('deleteLabel', { name })}
+                tone="no"
+                onClick={() => {
+                  setConfirming(true);
+                }}
+              >
+                <BinIcon />
+              </TipButton>
+            </>
+          )}
+          {link && (
+            <TipLink tip={link.label} href={link.href}>
+              <OutIcon />
+            </TipLink>
+          )}
+        </div>
       </div>
 
       {confirming && saved && (
         <div
           role="alertdialog"
           aria-label={t('delete')}
-          className="flex flex-wrap items-center gap-2 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800"
+          className="flex flex-wrap items-center gap-2 rounded-md border border-red-200 bg-red-50 p-2.5 text-sm text-red-800"
         >
           <span className="flex-1">{confirmDelete}</span>
           <button
             type="button"
-            className="rounded-md bg-red-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-red-700"
+            className="rounded-md bg-red-600 px-3 py-1 text-sm font-medium text-white hover:bg-red-700"
             disabled={remove.isPending}
             onClick={() => {
               remove.mutate(kind, {
@@ -539,84 +643,16 @@ export function KeyCard({
           >
             {t('delete')}
           </button>
-          <button
-            type="button"
-            className={button}
+          <TipButton
+            tip={t('cancel')}
+            tone="plain"
             onClick={() => {
               setConfirming(false);
             }}
           >
-            {t('cancel')}
-          </button>
+            ✕
+          </TipButton>
         </div>
-      )}
-
-      {showForm && (
-        <KeyForm nested={nested} label={name} onSave={submit}>
-          <label htmlFor={inputId} className="sr-only">
-            {second === undefined ? name : paste}
-          </label>
-          <input
-            id={inputId}
-            type="password"
-            autoComplete="off"
-            spellCheck={false}
-            placeholder={paste}
-            value={value}
-            onChange={(event) => {
-              setValue(event.target.value);
-            }}
-            onKeyDown={enterSaves}
-            className="min-w-0 flex-1 rounded-md border border-slate-300 px-3 py-1.5 font-mono text-sm"
-          />
-          {second !== undefined && (
-            <>
-              <label htmlFor={secondId} className="sr-only">
-                {second}
-              </label>
-              <input
-                id={secondId}
-                type="password"
-                autoComplete="off"
-                spellCheck={false}
-                placeholder={second}
-                value={secondValue}
-                onChange={(event) => {
-                  setSecondValue(event.target.value);
-                }}
-                onKeyDown={enterSaves}
-                className="min-w-0 flex-1 rounded-md border border-slate-300 px-3 py-1.5 font-mono text-sm"
-              />
-            </>
-          )}
-          <button
-            type={nested ? 'button' : 'submit'}
-            onClick={nested ? submit : undefined}
-            disabled={save.isPending || empty}
-            className="rounded-md bg-slate-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-60"
-          >
-            {save.isPending ? t('saving') : t('save')}
-          </button>
-          {editing && (
-            <button
-              type="button"
-              className={button}
-              onClick={() => {
-                setEditing(false);
-                setValue('');
-                setSecondValue('');
-                setModel(saved?.model ?? '');
-                save.reset();
-              }}
-            >
-              {t('cancel')}
-            </button>
-          )}
-          {models && <ModelBox id={modelId} models={models} value={model} onChange={setModel} />}
-        </KeyForm>
-      )}
-      {models && saved && !editing && (
-        <SavedModel kind={kind} saved={saved} models={models} id={modelId} />
       )}
 
       {save.isError && (
@@ -641,23 +677,6 @@ export function KeyCard({
           {t('testFailed', { error: errorText(test.error) })}
         </p>
       )}
-      {children}
-      <p className="text-xs text-slate-600">
-        {hint} {saved && testHint}
-        {link && (
-          <>
-            {' '}
-            <a
-              href={link.href}
-              target="_blank"
-              rel="noreferrer"
-              className="font-medium text-slate-900 underline"
-            >
-              {link.label}
-            </a>
-          </>
-        )}
-      </p>
     </div>
   );
 }
@@ -676,8 +695,8 @@ function ModelBox({
 }) {
   const t = useTranslations('Settings.keys.ai');
   return (
-    <span className="flex w-full flex-wrap items-center gap-2">
-      <label htmlFor={id} className="text-sm text-slate-700">
+    <span className="flex min-w-0 flex-1 items-center gap-2 sm:flex-none">
+      <label htmlFor={id} className="text-xs text-slate-600">
         {t('model')}
       </label>
       <input
@@ -690,14 +709,15 @@ function ModelBox({
         onChange={(event) => {
           onChange(event.target.value);
         }}
-        className="min-w-0 flex-1 rounded-md border border-slate-300 px-3 py-1.5 font-mono text-sm sm:max-w-xs"
+        className="min-w-0 flex-1 rounded-md border border-slate-300 px-2 py-0.5 font-mono text-xs sm:w-48 sm:flex-none"
       />
       <datalist id={`${id}-list`}>
         {[models.default, ...models.more].map((option) => (
           <option key={option} value={option} />
         ))}
       </datalist>
-      <span id={`${id}-hint`} className="text-xs text-slate-600">
+      {/* The placeholder shows the default; the full sentence is for screen readers. */}
+      <span id={`${id}-hint`} className="sr-only">
         {t('modelHint', { model: models.default })}
       </span>
     </span>
