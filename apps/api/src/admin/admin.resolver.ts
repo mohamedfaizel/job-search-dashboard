@@ -9,6 +9,7 @@ import {
   SetUserRoleInput,
 } from './admin.model';
 import { AdminService } from './admin.service';
+import { AdminGmailSendingModel } from './gmail-sending.model';
 import { AdminOverviewModel } from './overview.model';
 import { OverviewService } from './overview.service';
 import { AdminQueuesModel } from './queues.model';
@@ -68,6 +69,13 @@ export class AdminResolver {
     @Args('input') input: DeleteUserInput,
   ): Promise<number> {
     return this.service.remove(admin.id, input.userId, input.confirmEmail);
+  }
+
+  @Query(() => AdminGmailSendingModel, {
+    description: 'Gmail sending counts: accounts allowed, sent today, unknown (admins only)',
+  })
+  adminGmailSending(): Promise<AdminGmailSendingModel> {
+    return this.service.gmailSending();
   }
 
   @Query(() => AdminQueuesModel, {

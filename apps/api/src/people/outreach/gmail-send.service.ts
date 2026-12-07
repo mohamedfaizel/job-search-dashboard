@@ -37,8 +37,21 @@ export const SEND_DAILY_LIMIT = 20;
 export const SEND_GAP_MS = 2 * 60_000;
 /** G3: an approval older than this sends nothing; approve again. */
 export const APPROVAL_MAX_AGE_MS = 24 * 60 * 60_000;
-/** One plain address: no name, no list, no line break (no extra recipients by a trick). */
-const PLAIN_EMAIL = /^[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;<>"]+$/;
+/** Characters that could add a name, a list or a line break (extra recipients by a trick). */
+const NOT_IN_ADDRESS = /[\s,;<>"]/;
+
+/**
+ * One plain address: one @, something before it, and a dot inside the part after it. Checked
+ * without a backtracking pattern so a long odd address can't slow the server down.
+ */
+export function isPlainEmail(value: string): boolean {
+  if (NOT_IN_ADDRESS.test(value)) return false;
+  const at = value.indexOf('@');
+  if (at < 1 || at !== value.lastIndexOf('@')) return false;
+  const domain = value.slice(at + 1);
+  const dot = domain.lastIndexOf('.');
+  return dot > 0 && dot < domain.length - 1;
+}
 
 const ATTEMPT_FIELDS = {
   id: true,
@@ -70,7 +83,7 @@ const TooMany = class extends HttpException {
   }
 };
 
-function startOfUtcDay(date: Date): Date {
+export function startOfUtcDay(date: Date): Date {
   return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
 }
 
@@ -493,7 +506,7 @@ export class GmailSendService implements OnModuleInit {
       throw apiError(BadRequestException, 'SEND_OLD_VERSION', 'Send the newest version');
     }
     const to = thread.contact.email?.trim().toLowerCase() ?? '';
-    if (!PLAIN_EMAIL.test(to)) {
+    if (!isPlainEmail(to)) {
       throw apiError(BadRequestException, 'CONTACT_NO_EMAIL', 'This person has no email address');
     }
     if (await this.blocked(userId, thread.contact)) {
