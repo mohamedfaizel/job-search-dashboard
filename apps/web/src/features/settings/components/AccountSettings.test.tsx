@@ -29,8 +29,8 @@ describe('Settings › Account', () => {
     const user = userEvent.setup();
     renderWithData(<SettingsPage />);
     await user.click(screen.getByRole('tab', { name: 'Account' }));
-    expect(await screen.findByRole('region', { name: '⬇ Download my data' })).toBeVisible();
-    expect(screen.getByRole('region', { name: '🗑 Delete my account' })).toBeVisible();
+    expect(await screen.findByRole('region', { name: 'Download my data' })).toBeVisible();
+    expect(screen.getByRole('region', { name: 'Delete my account' })).toBeVisible();
   });
 
   it('downloads my-data.json', async () => {
@@ -42,7 +42,7 @@ describe('Settings › Account', () => {
     const user = userEvent.setup();
     renderWithData(<AccountSettings goAway={vi.fn()} />);
 
-    await user.click(screen.getByRole('button', { name: '⬇ Download my-data.json' }));
+    await user.click(screen.getByRole('button', { name: 'Download my-data.json' }));
 
     await waitFor(() => {
       expect(click).toHaveBeenCalled();
@@ -134,8 +134,17 @@ describe('Settings › Account', () => {
     renderWithData(<AccountSettings goAway={vi.fn()} />);
 
     const card = await screen.findByRole('region', { name: 'People you keep' });
+    // Delete all and the "do not contact" list sit behind ⋯.
+    await userEvent.click(
+      within(card).getByRole('button', { name: 'Delete all, or unblock someone' }),
+    );
     expect(card).toHaveTextContent('8 people on 6 jobs.');
     expect(card).toHaveTextContent('1 entry is on your "do not contact" list.');
+
+    // ✕ backs out of the question; nothing is deleted.
+    await user.click(within(card).getByRole('button', { name: 'Delete all people' }));
+    await user.click(within(card).getByRole('button', { name: 'Cancel' }));
+    expect(card).not.toHaveTextContent('Delete all 8 people and their proof now?');
 
     await user.click(within(card).getByRole('button', { name: 'Delete all people' }));
     expect(card).toHaveTextContent('Delete all 8 people and their proof now?');
@@ -158,7 +167,7 @@ describe('Settings › Account', () => {
       ),
     );
     renderWithData(<AccountSettings goAway={vi.fn()} />);
-    expect(await screen.findByRole('region', { name: '⬇ Download my data' })).toBeVisible();
+    expect(await screen.findByRole('region', { name: 'Download my data' })).toBeVisible();
     expect(screen.queryByRole('region', { name: 'People you keep' })).not.toBeInTheDocument();
   });
 
@@ -174,6 +183,10 @@ describe('Settings › Account', () => {
     );
     renderWithData(<AccountSettings goAway={vi.fn()} />);
     const card = await screen.findByRole('region', { name: 'People you keep' });
+    // Delete all and the "do not contact" list sit behind ⋯.
+    await userEvent.click(
+      within(card).getByRole('button', { name: 'Delete all, or unblock someone' }),
+    );
     expect(card).toHaveTextContent('3 people on 2 jobs.');
     expect(within(card).getByRole('button', { name: 'Delete all people' })).toBeEnabled();
   });
@@ -202,6 +215,10 @@ describe('Settings › Account', () => {
     const user = userEvent.setup();
     renderWithData(<AccountSettings goAway={vi.fn()} />);
     const card = await screen.findByRole('region', { name: 'People you keep' });
+    // Delete all and the "do not contact" list sit behind ⋯.
+    await userEvent.click(
+      within(card).getByRole('button', { name: 'Delete all, or unblock someone' }),
+    );
     expect(card).toHaveTextContent('pseudonymous, not anonymous');
 
     await user.type(within(card).getByLabelText('Email to unblock'), 'anna@acme.de');

@@ -11,7 +11,8 @@ describe('ResumeMatcherStatus', () => {
     renderWithData(<ResumeMatcherStatus />);
 
     expect(await screen.findByText('Running')).toBeInTheDocument();
-    expect(screen.getByText('Resume-Matcher is running.')).toBeInTheDocument();
+    // "It is running" is what the chip says, so there is no extra sentence for it.
+    expect(screen.queryByText('Resume-Matcher is running.')).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Test AI connection' }));
 
     expect(
@@ -51,7 +52,6 @@ describe('ResumeMatcherStatus', () => {
     renderWithData(<ResumeMatcherStatus />, 'de');
 
     expect(await screen.findByText('Läuft')).toBeInTheDocument();
-    expect(screen.getByText('Resume-Matcher läuft.')).toBeInTheDocument();
     expect(
       await screen.findByText('Dein Lebenslauf wurde noch nicht an Resume-Matcher gesendet.'),
     ).toBeInTheDocument();

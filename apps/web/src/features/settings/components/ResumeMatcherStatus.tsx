@@ -7,9 +7,13 @@ import {
   useTestAiConnection,
 } from '@jobsearch/data';
 import { useTranslations } from 'next-intl';
+import { InfoTip } from '../../../components/InfoTip';
+import { AgainIcon, PlayIcon } from '../../../components/RowIcons';
+import { TipButton } from '../../../components/TipButton';
 import { useErrorText } from '../../../i18n/useErrorText';
 import { markKeyFailed, noteAiResult } from '../../../lib/ai-status';
 import { useMatcherText } from '../../../lib/matcher-text';
+import { rowMiddle, rowName } from './SettingRow';
 
 /**
  * Shows whether Resume-Matcher, which scores jobs against your resume with your AI key, is
@@ -27,46 +31,37 @@ export function ResumeMatcherStatus() {
   const isAdmin = useMe().data?.role === 'ADMIN';
   const text = useMatcherText();
 
+  const label = status.isPending
+    ? t('checking')
+    : ready
+      ? t('running')
+      : isAdmin
+        ? t('notRunning')
+        : t('unavailable');
+
   return (
-    <section
-      aria-labelledby="rm-status-title"
-      className="space-y-3 rounded-lg border border-slate-200 bg-white p-4"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="rm-status-title" className="text-base font-semibold text-slate-900">
-          Resume-Matcher
-        </h2>
+    <section data-key-row aria-labelledby="rm-status-title" className="space-y-1.5 py-2.5">
+      {/* One line, like a key: name and ⓘ, status, your resume's state, then ▶ Test AI. */}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <span className={rowName}>
+          <h3 id="rm-status-title" className="text-sm font-semibold text-slate-900">
+            Resume-Matcher
+          </h3>
+          <InfoTip label="Resume-Matcher" text={`${t('intro')} ${t('testHint')}`} />
+        </span>
         <span
-          className={`rounded-full px-2 py-0.5 text-xs font-medium ${
-            ready ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'
+          className={`rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap ${
+            ready ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-700'
           }`}
         >
-          {status.isPending
-            ? t('checking')
-            : ready
-              ? t('running')
-              : isAdmin
-                ? t('notRunning')
-                : t('unavailable')}
+          {label}
         </span>
-      </div>
-      <p className="text-sm text-slate-600">{t('intro')}</p>
-      {status.isError ? (
-        <p role="alert" className="text-sm text-red-700">
-          {t('checkFailed', { error: errorText(status.error) })}
-        </p>
-      ) : (
-        status.data && (
-          <Sentence
-            text={text.status(status.data, isAdmin)}
-            detail={text.detail(status.data.error)}
-          />
-        )
-      )}
-      {ready && (
-        <div className="flex flex-wrap items-center gap-3">
-          <button
-            type="button"
+        <div className={rowMiddle}>{ready && <MatcherResumePanel />}</div>
+        {ready && (
+          <TipButton
+            tip={testAi.isPending ? t('testing') : t('test')}
+            tone="plain"
+            disabled={testAi.isPending}
             onClick={() => {
               testAi.mutate(undefined, {
                 // The job popup turns its AI parts off (or on again) from this result.
@@ -76,15 +71,25 @@ export function ResumeMatcherStatus() {
                 },
               });
             }}
-            disabled={testAi.isPending}
-            className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
           >
-            {testAi.isPending ? t('testing') : t('test')}
-          </button>
-          <span className="text-xs text-slate-600">{t('testHint')}</span>
-        </div>
+            <PlayIcon />
+          </TipButton>
+        )}
+      </div>
+      {status.isError ? (
+        <p role="alert" className="text-sm text-red-700">
+          {t('checkFailed', { error: errorText(status.error) })}
+        </p>
+      ) : (
+        // "It is running" says nothing the chip doesn't, so only other news gets a line.
+        status.data &&
+        (!ready || status.data.error) && (
+          <Sentence
+            text={text.status(status.data, isAdmin)}
+            detail={text.detail(status.data.error)}
+          />
+        )
       )}
-      {ready && <MatcherResumePanel />}
       {/* aria-live reads the result out to screen readers when it arrives. */}
       <div aria-live="polite">
         {aiResult && (
@@ -112,54 +117,51 @@ function MatcherResumePanel() {
   const text = useMatcherText();
 
   return (
-    <div className="space-y-2 border-t border-slate-100 pt-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <h3 className="text-sm font-medium text-slate-900">{t('yourResume')}</h3>
-        {state && (
-          <span
-            className={`rounded-full px-2 py-0.5 text-xs font-medium ${
-              state === 'READY'
-                ? 'bg-emerald-50 text-emerald-700'
-                : state === 'FAILED'
-                  ? 'bg-red-50 text-red-700'
-                  : 'bg-amber-50 text-amber-800'
-            }`}
-          >
-            {t(`states.${state}`)}
-          </span>
-        )}
-      </div>
-      <div aria-live="polite">
+    <>
+      {state && (
+        <span
+          className={`rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap ${
+            state === 'READY'
+              ? 'bg-emerald-50 text-emerald-700'
+              : state === 'FAILED'
+                ? 'bg-red-50 text-red-700'
+                : 'bg-amber-50 text-amber-800'
+          }`}
+        >
+          <span className="sr-only">{t('yourResume')}: </span>
+          {t(`states.${state}`)}
+        </span>
+      )}
+      <div aria-live="polite" className="min-w-0 flex-1 text-xs">
         {syncing ? (
-          <p className="text-sm text-slate-700">{t('sending')}</p>
+          <p className="text-slate-700">{t('sending')}</p>
         ) : resume.isError ? (
-          <p className="text-sm text-red-700">{errorText(resume.error)}</p>
+          <p className="text-red-700">{errorText(resume.error)}</p>
         ) : (
           resume.data && (
             <Sentence
-              className={state === 'FAILED' ? 'text-red-700' : 'text-slate-700'}
+              className={state === 'FAILED' ? 'text-red-700' : 'text-slate-600'}
               text={text.resume(resume.data)}
               detail={text.detail(resume.data.error)}
+              small
             />
           )
         )}
-        {sync.isError && !syncing && (
-          <p className="text-sm text-red-700">{errorText(sync.error)}</p>
-        )}
+        {sync.isError && !syncing && <p className="text-red-700">{errorText(sync.error)}</p>}
       </div>
       {state && state !== 'NO_FILE' && (
-        <button
-          type="button"
+        <TipButton
+          tip={state === 'NOT_SENT' ? t('send') : t('sendAgain')}
+          tone="plain"
+          disabled={syncing}
           onClick={() => {
             sync.mutate();
           }}
-          disabled={syncing}
-          className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
         >
-          {state === 'NOT_SENT' ? t('send') : t('sendAgain')}
-        </button>
+          <AgainIcon />
+        </TipButton>
       )}
-    </div>
+    </>
   );
 }
 
@@ -168,13 +170,15 @@ function Sentence({
   text,
   detail,
   className = 'text-slate-700',
+  small = false,
 }: {
   text: string;
   detail: string | null;
   className?: string;
+  small?: boolean;
 }) {
   return (
-    <div className={`text-sm ${className}`}>
+    <div className={`${small ? 'text-xs' : 'text-sm'} ${className}`}>
       <p>{text}</p>
       {detail && <p className="mt-0.5 break-words text-xs opacity-80">{detail}</p>}
     </div>

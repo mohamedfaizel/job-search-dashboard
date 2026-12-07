@@ -8,9 +8,11 @@ import {
 } from '@jobsearch/data';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
+import { TipButton } from '../../../components/TipButton';
 import { useErrorText } from '../../../i18n/useErrorText';
 import { AlertJobsSettings } from './AlertJobsSettings';
 import { GmailSendControls, SendResultNote, sendCameBackWith } from './GmailSendControls';
+import { CardTitle, SwitchRow } from './SettingRow';
 
 const RESULTS = ['connected', 'denied', 'error', 'not-configured'] as const;
 type Result = (typeof RESULTS)[number];
@@ -54,12 +56,20 @@ export function GmailAccounts() {
   return (
     <section
       aria-labelledby="mail-title"
-      className="space-y-3 rounded-lg border border-slate-200 bg-white p-4"
+      className="space-y-2 rounded-lg border border-slate-200 bg-white px-4 py-3"
     >
-      <h2 id="mail-title" className="text-base font-semibold text-slate-900">
-        {t('title')}
-      </h2>
-      <p className="text-sm text-slate-600">{t('intro')}</p>
+      {/* Title, ⓘ and the connect button share one line; the long text sits in the ⓘ. */}
+      <CardTitle id="mail-title" title={t('title')} tip={`${t('intro')} ${t('privacy')}`}>
+        {configured && (
+          <a
+            href={GMAIL_CONNECT_URL}
+            className="rounded-md border border-slate-900 bg-white px-2.5 py-1 text-xs font-semibold text-slate-900 hover:bg-slate-50"
+          >
+            <span aria-hidden="true">+ </span>
+            {accounts.length === 0 ? t('connect') : t('connectAnother')}
+          </a>
+        )}
+      </CardTitle>
 
       {result && (
         <p
@@ -88,11 +98,8 @@ export function GmailAccounts() {
           ) : (
             <ul className="divide-y divide-slate-100 rounded-md border border-slate-200">
               {accounts.map((account) => (
-                <li
-                  key={account.id}
-                  className="flex flex-wrap items-center justify-between gap-2 p-3"
-                >
-                  <div className="min-w-0">
+                <li key={account.id} className="flex flex-wrap items-center gap-2 px-3 py-2">
+                  <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium text-slate-900">{account.email}</p>
                     <p className="text-xs text-slate-600">
                       {account.lastSyncAt
@@ -110,42 +117,35 @@ export function GmailAccounts() {
                       </p>
                     )}
                   </div>
-                  <button
-                    type="button"
+                  <GmailSendControls account={account} />
+                  <TipButton
+                    tip={t('disconnectLabel', { email: account.email })}
+                    tone="no"
                     disabled={disconnect.isPending}
                     onClick={() => {
                       disconnect.mutate(account.id);
                     }}
-                    className="rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-60"
-                    aria-label={t('disconnectLabel', { email: account.email })}
                   >
-                    {t('disconnect')}
-                  </button>
-                  <GmailSendControls account={account} />
+                    ✕
+                  </TipButton>
                 </li>
               ))}
             </ul>
           )}
 
-          <div className="flex flex-wrap items-center gap-3">
-            {configured ? (
-              <a
-                href={GMAIL_CONNECT_URL}
-                className="bg-brand-600 hover:bg-brand-700 rounded-md px-3 py-2 text-sm font-medium text-white"
-              >
-                {accounts.length === 0 ? t('connect') : t('connectAnother')}
-              </a>
-            ) : (
-              <p className="text-sm text-amber-800">
-                {isAdmin ? t('notConfigured') : t('notAvailable')}
-              </p>
-            )}
-          </div>
+          {!configured && (
+            <p className="text-sm text-amber-800">
+              {isAdmin ? t('notConfigured') : t('notAvailable')}
+            </p>
+          )}
         </>
       )}
-      {accounts.length > 0 && <AutoStatus />}
-      {accounts.length > 0 && <AlertJobsSettings />}
-      <p className="text-xs text-slate-600">{t('privacy')}</p>
+      {accounts.length > 0 && (
+        <div className="divide-y divide-slate-100">
+          <AutoStatus />
+          <AlertJobsSettings />
+        </div>
+      )}
     </section>
   );
 }
@@ -159,27 +159,23 @@ function AutoStatus() {
   if (!profile.data) return null;
   const on = (save.isPending ? save.variables : undefined) ?? profile.data.mailAutoStatus;
   return (
-    <div className="space-y-1">
-      <label className="flex items-start gap-2 text-sm text-slate-800">
-        <input
-          type="checkbox"
-          checked={on}
-          disabled={save.isPending}
-          onChange={(event) => {
-            save.mutate(event.target.checked);
-          }}
-          className="mt-0.5 h-4 w-4 rounded border-slate-300"
-        />
-        <span>
-          {t('auto')}
-          <span className="block text-xs text-slate-600">{t('autoHint')}</span>
-        </span>
-      </label>
-      {save.isSuccess && (
-        <p role="status" className="text-xs text-emerald-700">
-          {t('autoSaved')}
-        </p>
-      )}
+    <div>
+      <SwitchRow
+        label={t('auto')}
+        tip={t('autoHint')}
+        checked={on}
+        disabled={save.isPending}
+        onChange={(next) => {
+          save.mutate(next);
+        }}
+        extra={
+          save.isSuccess && (
+            <span role="status" className="text-xs text-emerald-700">
+              {t('autoSaved')}
+            </span>
+          )
+        }
+      />
       {save.error && (
         <p role="alert" className="text-xs text-red-700">
           {errorText(save.error)}

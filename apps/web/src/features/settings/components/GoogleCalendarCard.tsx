@@ -6,7 +6,9 @@ import {
 } from '@jobsearch/data';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
+import { TipButton } from '../../../components/TipButton';
 import { useErrorText } from '../../../i18n/useErrorText';
+import { CardTitle } from './SettingRow';
 
 const RESULTS = ['connected', 'denied', 'error', 'not-configured'] as const;
 type Result = (typeof RESULTS)[number];
@@ -42,17 +44,43 @@ export function GoogleCalendarCard() {
   return (
     <section
       aria-labelledby="calendar-title"
-      className="space-y-3 rounded-lg border border-slate-200 bg-white p-4"
+      className="space-y-2 rounded-lg border border-slate-200 bg-white px-4 py-3"
     >
-      <h2 id="calendar-title" className="text-base font-semibold text-slate-900">
-        {t('title')}
-      </h2>
-      <p className="text-sm text-slate-600">{t('intro')}</p>
+      {/* One line: title and ⓘ, then who is connected and ✕, or the Connect button. */}
+      <CardTitle id="calendar-title" title={t('title')} tip={`${t('intro')} ${t('privacy')}`}>
+        {status.isPending ? (
+          <span className="text-sm text-slate-600">{t('loading')}</span>
+        ) : status.isError ? null : status.data.email ? (
+          <>
+            <span className="truncate rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700">
+              {t('connectedAs', { email: status.data.email })}
+            </span>
+            <TipButton
+              tip={t('disconnect')}
+              tone="no"
+              disabled={disconnect.isPending}
+              onClick={() => {
+                disconnect.mutate();
+              }}
+            >
+              ✕
+            </TipButton>
+          </>
+        ) : status.data.configured ? (
+          <a
+            href={CALENDAR_CONNECT_URL}
+            className="rounded-md border border-slate-900 bg-white px-2.5 py-1 text-xs font-semibold text-slate-900 hover:bg-slate-50"
+          >
+            <span aria-hidden="true">+ </span>
+            {t('connect')}
+          </a>
+        ) : null}
+      </CardTitle>
 
       {result && (
         <p
           role={result === 'connected' ? 'status' : 'alert'}
-          className={`rounded-md border p-3 text-sm ${
+          className={`rounded-md border p-2.5 text-sm ${
             result === 'connected'
               ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
               : 'border-red-200 bg-red-50 text-red-800'
@@ -61,52 +89,24 @@ export function GoogleCalendarCard() {
           {t(`result.${result}`)}
         </p>
       )}
-
-      {status.isPending ? (
-        <p className="text-sm text-slate-600">{t('loading')}</p>
-      ) : status.isError ? (
+      {status.isError && (
         <p role="alert" className="text-sm text-red-700">
           {errorText(status.error)}
         </p>
-      ) : status.data.email ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-slate-200 p-3">
-          <div className="min-w-0">
-            <p className="truncate text-sm font-medium text-slate-900">
-              📅 {t('connectedAs', { email: status.data.email })}
-            </p>
-            {status.data.lastError && (
-              <p role="alert" className="text-xs text-red-700">
-                {status.data.lastError}
-              </p>
-            )}
-          </div>
-          <button
-            type="button"
-            disabled={disconnect.isPending}
-            onClick={() => {
-              disconnect.mutate();
-            }}
-            className="rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-60"
-          >
-            {t('disconnect')}
-          </button>
-        </div>
-      ) : status.data.configured ? (
-        <a
-          href={CALENDAR_CONNECT_URL}
-          className="bg-brand-600 hover:bg-brand-700 inline-block rounded-md px-3 py-2 text-sm font-medium text-white"
-        >
-          {t('connect')}
-        </a>
-      ) : (
+      )}
+      {status.data && !status.data.email && !status.data.configured && (
         <p className="text-sm text-amber-800">{isAdmin ? t('notConfigured') : t('notAvailable')}</p>
+      )}
+      {status.data?.lastError && (
+        <p role="alert" className="text-xs text-red-700">
+          {status.data.lastError}
+        </p>
       )}
       {disconnect.error && (
         <p role="alert" className="text-sm text-red-700">
           {errorText(disconnect.error)}
         </p>
       )}
-      <p className="text-xs text-slate-600">{t('privacy')}</p>
     </section>
   );
 }
