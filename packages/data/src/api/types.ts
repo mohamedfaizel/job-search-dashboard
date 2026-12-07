@@ -1355,6 +1355,10 @@ export interface AdminUser {
   importsThisMonth: number;
   /** On the People Intelligence allowlist (used while the rollout is ALLOWLIST). */
   peopleAllowed: boolean;
+  /** When an admin put it on the allowlist. */
+  peopleAllowedAt: string | null;
+  /** Which admin did. */
+  peopleAllowedByName: string | null;
 }
 
 /** Who can make a new account. */
@@ -1386,6 +1390,8 @@ export interface AppSettings {
   /** SCHEDULER_ENABLED=false in .env keeps the scheduler off whatever the switch says. */
   schedulerOffInEnv: boolean;
   stillOpenOffInEnv: boolean;
+  /** People for everyone and Outreach beyond admins stay locked until PEOPLE_EVERYONE_UNLOCKED. */
+  peopleLocked: boolean;
 }
 
 export type AppSettingsChange = Partial<

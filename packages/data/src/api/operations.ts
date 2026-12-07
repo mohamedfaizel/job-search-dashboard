@@ -1643,6 +1643,8 @@ const ADMIN_USER_FIELDS = `
   hasJobKey
   importsThisMonth
   peopleAllowed
+  peopleAllowedAt
+  peopleAllowedByName
 `;
 
 export const ADMIN_USERS = /* GraphQL */ `
@@ -1704,6 +1706,7 @@ const APP_SETTINGS_FIELDS = `
   waitingJobsPerUser
   schedulerOffInEnv
   stillOpenOffInEnv
+  peopleLocked
 `;
 
 export const APP_SETTINGS = /* GraphQL */ `

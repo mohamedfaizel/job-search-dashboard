@@ -1,7 +1,14 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { AccountEraser } from '../account/account-eraser';
 import { apiError } from '../common/api-error';
 import type { Role } from '../generated/prisma/client';
+import { NotificationsService } from '../notifications/notifications.service';
+import { ALLOWLIST_MAX } from '../people/people-access';
 import { PrismaService } from '../prisma/prisma.service';
 import type { AdminUserModel } from './admin.model';
 
@@ -14,7 +21,12 @@ const USER_FIELDS = {
   lastSeenAt: true,
   disabledAt: true,
   peopleAllowed: true,
+  peopleAllowedAt: true,
+  peopleAllowedBy: true,
 } as const;
+
+/** Bell note for an account an admin put on the People allowlist. */
+export const PEOPLE_ALLOWED = 'PEOPLE_ALLOWED';
 
 /**
  * Admin › Users. Admins manage accounts (role, on or off, delete) and see counts only: no
@@ -28,6 +40,7 @@ export class AdminService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly eraser: AccountEraser,
+    private readonly bell: NotificationsService,
   ) {}
 
   async users(): Promise<AdminUserModel[]> {
@@ -47,6 +60,7 @@ export class AdminService {
       }),
     ]);
     const withKey = new Set(keys.map((key) => key.userId));
+    const names = new Map(users.map((user) => [user.id, user.name]));
     const importCount = new Map(imports.map((row) => [row.userId, row._count._all]));
     return users.map((user) => ({
       id: user.id,
@@ -59,6 +73,9 @@ export class AdminService {
       hasJobKey: withKey.has(user.id),
       importsThisMonth: importCount.get(user.id) ?? 0,
       peopleAllowed: user.peopleAllowed,
+      peopleAllowedAt: user.peopleAllowedAt,
+      peopleAllowedByName:
+        user.peopleAllowedBy === null ? null : (names.get(user.peopleAllowedBy) ?? null),
     }));
   }
 
@@ -81,13 +98,49 @@ export class AdminService {
   }
 
   /** People Intelligence allowlist: used while the rollout is "Admins and chosen accounts". */
+  /**
+   * Puts an account on the People allowlist, or takes it off. At most 10 at once (counted under
+   * a lock, so two admins can't both add the 10th). Who added it and when are kept, and the
+   * person gets a bell note. Taken off: People hides at once; their contacts can still be seen,
+   * exported and deleted.
+   */
   async setPeopleAllowed(
     adminId: number,
     userId: number,
     allowed: boolean,
+    now = new Date(),
   ): Promise<AdminUserModel> {
-    await this.target(adminId, userId);
-    await this.prisma.user.update({ where: { id: userId }, data: { peopleAllowed: allowed } });
+    const user = await this.target(adminId, userId);
+    if (allowed === user.peopleAllowed) return this.one(userId);
+    if (!allowed) {
+      await this.prisma.user.update({
+        where: { id: userId },
+        data: { peopleAllowed: false, peopleAllowedAt: null, peopleAllowedBy: null },
+      });
+      return this.one(userId);
+    }
+    await this.prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('jsh:people-allowlist'))`;
+      const onList = await tx.user.count({ where: { peopleAllowed: true } });
+      if (onList >= ALLOWLIST_MAX) {
+        throw apiError(
+          ConflictException,
+          'ALLOWLIST_FULL',
+          `The People allowlist holds at most ${String(ALLOWLIST_MAX)} accounts`,
+          { max: ALLOWLIST_MAX },
+        );
+      }
+      await tx.user.update({
+        where: { id: userId },
+        data: { peopleAllowed: true, peopleAllowedAt: now, peopleAllowedBy: adminId },
+      });
+    });
+    await this.bell.push(
+      userId,
+      PEOPLE_ALLOWED,
+      { searchName: '', count: 1, fitMin: 0, jobs: [] },
+      `${PEOPLE_ALLOWED}:${String(userId)}:${now.toISOString()}`,
+    );
     return this.one(userId);
   }
 

@@ -33,20 +33,27 @@ export class SettingsService {
     const row = await this.prisma.appSetting.findUnique({ where: { id: ID } });
     if (row) return row;
     const cap = Number(this.config.get<string>('DAILY_CREDIT_CAP'));
-    return this.prisma.appSetting.upsert({
-      where: { id: ID },
-      update: {},
-      create: {
+    // Two first reads can race (a request and a worker). Prisma's upsert can still fail on the
+    // primary key then, so insert with ON CONFLICT DO NOTHING and read the row that won.
+    await this.prisma.appSetting.createMany({
+      data: {
         id: ID,
         signupMode: this.config.get<string>('ALLOW_SIGNUP') === 'false' ? 'CLOSED' : 'OPEN',
         ...(Number.isFinite(cap) && cap >= 0 ? { dailyCreditCap: cap } : {}),
       },
+      skipDuplicates: true,
     });
+    return this.prisma.appSetting.findUniqueOrThrow({ where: { id: ID } });
   }
 
   async update(data: Prisma.AppSettingUpdateInput): Promise<AppSetting> {
     await this.get();
     return this.prisma.appSetting.update({ where: { id: ID }, data });
+  }
+
+  /** PEOPLE_EVERYONE_UNLOCKED=true: People for everyone and Outreach beyond admins may be chosen. */
+  get peopleUnlocked(): boolean {
+    return this.config.get<string>('PEOPLE_EVERYONE_UNLOCKED') === 'true';
   }
 
   /** SCHEDULER_ENABLED=false in .env switches saved-search runs off, whatever the app says. */

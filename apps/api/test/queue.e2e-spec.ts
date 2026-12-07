@@ -169,9 +169,12 @@ describe('BullMQ driver (QUEUE_DRIVER=bullmq)', () => {
     // The relay added it to BullMQ, then stopped before saving publishedAt.
     await t.app.get(QueueRegistry).publish('system', job);
     await t.app.get(OutboxRelay).publishNow();
-    const published = await t.prisma.backgroundJob.findUniqueOrThrow({ where: { id: job.id } });
-    expect(published).toMatchObject({ status: 'QUEUED', queue: 'system' });
-    expect(published.publishedAt).not.toBeNull();
+    // Another app's relay timer may hold the row (SKIP LOCKED) and save it a moment later.
+    await vi.waitFor(async () => {
+      const published = await t.prisma.backgroundJob.findUniqueOrThrow({ where: { id: job.id } });
+      expect(published).toMatchObject({ status: 'QUEUED', queue: 'system' });
+      expect(published.publishedAt).not.toBeNull();
+    });
     // The second publish found the same BullMQ job id not yet run and left it alone.
     const queued = await t.app.get(QueueRegistry).queue('system').getJob(bullJobId(job.id));
     expect(await queued?.getState()).toMatch(/^(waiting|prioritized|delayed|active)$/);

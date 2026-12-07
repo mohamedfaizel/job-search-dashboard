@@ -3143,7 +3143,9 @@
     "FOLLOW_UP_DATE_INVALID": "Pick a reminder date 1 to 60 days from today.",
     "FOLLOW_UP_LIMIT": "You already sent {max} follow-ups. That is enough for this person.",
     "OUTREACH_LIMIT": "You reached the limit of {limit}. Please try again later.",
-    "AI_ANSWER_INVALID": "The AI answer was not in the right shape. Your draft is kept; try again."
+    "AI_ANSWER_INVALID": "The AI answer was not in the right shape. Your draft is kept; try again.",
+    "ROLLOUT_LOCKED": "This step is locked for now. The server owner must unlock it first.",
+    "ALLOWLIST_FULL": "The list is full: at most {max} chosen accounts. Take one off first."
   },
   "Notifications": {
     "bell": "Notifications",
@@ -3230,7 +3232,8 @@
     "alertWatch": "Watch {company}'s career page? It came up in {count} of your alerts.",
     "alertWatchLink": "Open suggestions",
     "weeklyAlerts": "Alerts: {count, plural, one {# job} other {# jobs}} from your job alert emails",
-    "outreachHint": "Open the message on the People tab"
+    "outreachHint": "Open the message on the People tab",
+    "peopleAllowed": "You can now use People: a job's People tab shows who is hiring there."
   },
   "Welcome": {
     "title": "Welcome, {name}!",
@@ -3580,7 +3583,13 @@
       "removeTip": "Take People away from {name}",
       "privacy": "You only choose who may use it. You never see anyone's people or messages.",
       "outreachHeading": "Outreach: saved messages and follow-ups",
-      "outreachIntro": "Who can save messages to people, keep versions, and get follow-up reminders in the bell. It needs People too. The app never sends anything."
+      "outreachIntro": "Who can save messages to people, keep versions, and get follow-up reminders in the bell. It needs People too. The app never sends anything.",
+      "locked": "Locked for now",
+      "lockedTip": "Locked for now. The server owner unlocks it with PEOPLE_EVERYONE_UNLOCKED=true in .env.",
+      "count": "{count} of {max} chosen",
+      "full": "The list is full. Take someone off to add another.",
+      "addedBy": "Added by {name}, {date}",
+      "added": "Added {date}"
     },
     "queues": {
       "loading": "Loading…",

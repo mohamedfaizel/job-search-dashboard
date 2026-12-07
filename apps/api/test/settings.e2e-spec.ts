@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { SchedulerService } from '../src/saved-searches/scheduler.service';
+import { SettingsService } from '../src/settings/settings.service';
 import type { TestApp } from './helpers';
 import { createTestApp, resetDatabase, seedTestUsers } from './helpers';
 
@@ -50,6 +51,14 @@ describe('admin: sign-up & access and limits', () => {
     });
     expect(codeOf(await t.asUser(SETTINGS))).toBe('ADMIN_ONLY');
     expect(codeOf(await t.asUser(INVITES))).toBe('ADMIN_ONLY');
+  });
+
+  it('makes the settings row once when many first reads race', async () => {
+    const settings = t.app.get(SettingsService);
+    // A request and a worker can read the settings at the same moment, before the row exists.
+    const rows = await Promise.all(Array.from({ length: 8 }, () => settings.get()));
+    expect(new Set(rows.map((row) => row.id))).toEqual(new Set([1]));
+    expect(await t.prisma.appSetting.count()).toBe(1);
   });
 
   it('changes only what is sent, and the new limit works at once', async () => {

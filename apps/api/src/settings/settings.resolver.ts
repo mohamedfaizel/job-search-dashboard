@@ -1,6 +1,9 @@
+import { BadRequestException } from '@nestjs/common';
 import { Args, Int, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { Roles } from '../auth/auth.decorators';
+import { apiError } from '../common/api-error';
 import type { AppSetting, Invite } from '../generated/prisma/client';
+import { isLockedRollout } from '../people/people-access';
 import {
   AppSettingsModel,
   CreateInviteInput,
@@ -26,6 +29,7 @@ export class SettingsResolver {
       ...row,
       schedulerOffInEnv: this.settings.schedulerOffInEnv,
       stillOpenOffInEnv: this.settings.stillOpenOffInEnv,
+      peopleLocked: !this.settings.peopleUnlocked,
     };
   }
 
@@ -40,7 +44,23 @@ export class SettingsResolver {
     const changes = Object.fromEntries(
       Object.entries(input).filter(([, value]) => value !== null && value !== undefined),
     ) as UpdateAppSettingsInput;
+    this.refuseLocked(changes);
     return this.toModel(await this.settings.update(changes));
+  }
+
+  /** People for everyone, and Outreach beyond admins, need PEOPLE_EVERYONE_UNLOCKED=true. */
+  private refuseLocked(changes: UpdateAppSettingsInput): void {
+    if (this.settings.peopleUnlocked) return;
+    const people = changes.peopleRollout && isLockedRollout('people', changes.peopleRollout);
+    const outreach =
+      changes.outreachRollout && isLockedRollout('outreach', changes.outreachRollout);
+    if (people || outreach) {
+      throw apiError(
+        BadRequestException,
+        'ROLLOUT_LOCKED',
+        'This step is locked for now (PEOPLE_EVERYONE_UNLOCKED in .env)',
+      );
+    }
   }
 
   @Query(() => [InviteModel], { description: 'Invite links not canceled, newest first' })

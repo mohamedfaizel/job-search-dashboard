@@ -57,6 +57,7 @@ export function useHeadline() {
       // Outreach notes hold only the thread's id, never the person's name.
       if (item.kind === 'OUTREACH_FOLLOW_UP') return t('outreachFollowUp');
       if (item.kind === 'OUTREACH_NO_RESPONSE') return t('outreachNoResponse');
+      if (item.kind === 'PEOPLE_ALLOWED') return t('peopleAllowed');
       const key = KEY_POOL_TEXT[item.kind];
       if (key) return t(key, { name: item.searchName, count: item.count });
       if (item.kind === 'KITS_READY') return t('kitsReady', { count: item.count });

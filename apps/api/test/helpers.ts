@@ -57,6 +57,8 @@ export async function createTestApp(env: Record<string, string> = {}): Promise<T
     STILL_OPEN_CHECK_ENABLED: 'false',
     // No PDF renderer unless a test brings its own fake one: downloads are plain PDFs.
     PDF_RENDERER_URL: '',
+    // Most People tests switch it on for everyone; people-rollout-lock.e2e-spec checks the lock.
+    PEOPLE_EVERYONE_UNLOCKED: 'true',
     ...env,
   });
 

@@ -64,4 +64,11 @@ describe('useHeadline', () => {
       'Autopilot for “Data”: 1 job queued',
     );
   });
+
+  it('tells an account it can use People now', async () => {
+    const say = await headline();
+    expect(say(notification({ id: 1, kind: 'PEOPLE_ALLOWED' }))).toBe(
+      "You can now use People: a job's People tab shows who is hiring there.",
+    );
+  });
 });

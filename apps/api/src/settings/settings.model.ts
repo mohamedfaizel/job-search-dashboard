@@ -64,6 +64,12 @@ export class AppSettingsModel {
 
   @Field({ description: 'STILL_OPEN_CHECK_ENABLED=false in .env keeps the check off anyway' })
   stillOpenOffInEnv!: boolean;
+
+  @Field({
+    description:
+      'True until PEOPLE_EVERYONE_UNLOCKED=true: People for everyone and Outreach beyond admins are refused',
+  })
+  peopleLocked!: boolean;
 }
 
 /** Only the fields you send change. */
