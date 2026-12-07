@@ -94,6 +94,12 @@ jobs:
       - name: API end-to-end tests (GraphQL + PostgreSQL, with coverage)
         run: pnpm test:e2e:coverage
 
+      # The same API tests on the BullMQ engine. Both engines stay tested until the switch is done.
+      - name: API end-to-end tests on BullMQ (QUEUE_DRIVER=bullmq)
+        run: pnpm --filter @jobsearch/api test:e2e
+        env:
+          QUEUE_DRIVER: bullmq
+
       - name: Build
         run: pnpm build
 

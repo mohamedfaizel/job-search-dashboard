@@ -665,16 +665,8 @@ describe('multi-user isolation', () => {
 
   it('a worker never acts for one user on another user’s job or thread', async () => {
     const outbox = t.app.get(OutboxService);
-    const runner = new JobRunnerService(
-      t.prisma,
-      outbox,
-      // Its own runner, as a worker process would have, running only these two kinds.
-      { get: () => undefined } as never,
-    );
-    const real: { handlers: Map<string, unknown> } = Object(t.app.get(JobRunnerService));
-    for (const kind of [TAILOR_JOB, FOLLOW_UP_JOB]) {
-      runner.register(kind, real.handlers.get(kind) as never);
-    }
+    // The app's own runner, with the real handlers: the Postgres poller or the BullMQ workers.
+    const runner = t.app.get(JobRunnerService);
     const snapshot = await snapshotOfA();
     // B's jobs that name A's rows (a payload holds ids only, so it can't be trusted alone).
     await outbox.enqueue({ kind: TAILOR_JOB, userId: B, payload: { jobId: 'a-only' } });
@@ -688,7 +680,9 @@ describe('multi-user isolation', () => {
     expect(await snapshotOfA()).toBe(snapshot);
     const tailor = await t.prisma.backgroundJob.findFirstOrThrow({ where: { kind: TAILOR_JOB } });
     expect(tailor.status).toBe('DEAD');
-    expect(tailor.lastError).toMatch(/not found/i);
+    // The handler loads B's key and the job at once: B has no key, so either refusal can come
+    // first. Both stop before anything of A's is read or written.
+    expect(tailor.lastError).toMatch(/not found|API key/i);
   });
 
   it('every case named in the coverage list ran', () => {

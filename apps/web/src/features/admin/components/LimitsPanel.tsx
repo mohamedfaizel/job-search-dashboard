@@ -11,7 +11,7 @@ const ROW =
 
 /**
  * Admin › Limits: the daily credit limit for scheduled searches, the most saved searches per
- * user, and the two background jobs. Each change saves on its own and works at once.
+ * user, how many AI jobs one user may have running and waiting, and the two background jobs. Each change saves on its own and works at once.
  */
 export function LimitsPanel() {
   const t = useTranslations('Admin.limits');
@@ -53,6 +53,26 @@ export function LimitsPanel() {
           max={1000}
           onSave={(maxSavedSearches) => {
             save({ maxSavedSearches });
+          }}
+        />
+        <NumberRow
+          label={t('aiRunning')}
+          hint={t('aiRunningHint')}
+          value={s.aiRunningPerUser}
+          min={1}
+          max={20}
+          onSave={(aiRunningPerUser) => {
+            save({ aiRunningPerUser });
+          }}
+        />
+        <NumberRow
+          label={t('waiting')}
+          hint={t('waitingHint')}
+          value={s.waitingJobsPerUser}
+          min={1}
+          max={500}
+          onSave={(waitingJobsPerUser) => {
+            save({ waitingJobsPerUser });
           }}
         />
         <SwitchRow

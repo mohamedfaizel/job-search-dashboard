@@ -1,7 +1,10 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
+import { apiError } from '../common/api-error';
 import type { BackgroundJob, Prisma } from '../generated/prisma/client';
 import { BackgroundJobStatus } from '../generated/prisma/enums';
 import { PrismaService } from '../prisma/prisma.service';
+import { AI_KIND_LIST, isAiJob } from '../queue/queue-config';
+import { RM_LANE } from '../resume-matcher/rm-background';
 import type { EnqueueInput } from './outbox.types';
 
 /** The database client, or the one of a transaction the caller is in. */
@@ -25,6 +28,7 @@ export class OutboxService {
    * then nothing new is saved. With a transaction client, call nudge() after it commits.
    */
   async enqueue(input: EnqueueInput, db: Db = this.prisma): Promise<boolean> {
+    await this.checkWaiting(input, db);
     const { count } = await db.backgroundJob.createMany({
       data: [
         {
@@ -35,6 +39,7 @@ export class OutboxService {
           dedupeKey: input.dedupeKey ?? null,
           maxAttempts: input.maxAttempts ?? 3,
           runAt: input.runAt ?? new Date(),
+          priority: input.priority ?? 1,
         },
       ],
       skipDuplicates: true,
@@ -42,6 +47,33 @@ export class OutboxService {
     // Inside a transaction the job is not visible yet: the caller nudges after it commits.
     if (count > 0 && db === this.prisma) this.nudge();
     return count > 0;
+  }
+
+  /**
+   * A user may have at most `waitingJobsPerUser` AI jobs waiting (Admin › Limits, default 20).
+   * One more is refused with TOO_MANY_JOBS, before anything is saved.
+   */
+  private async checkWaiting(input: EnqueueInput, db: Db): Promise<void> {
+    if (input.userId == null || !isAiJob({ kind: input.kind, lane: input.lane ?? null })) return;
+    const settings = await db.appSetting.findUnique({
+      where: { id: 1 },
+      select: { waitingJobsPerUser: true },
+    });
+    const max = settings?.waitingJobsPerUser ?? 20;
+    const waiting = await db.backgroundJob.count({
+      where: {
+        userId: input.userId,
+        status: BackgroundJobStatus.QUEUED,
+        OR: [{ kind: { in: AI_KIND_LIST } }, { lane: RM_LANE }],
+      },
+    });
+    if (waiting >= max) {
+      throw apiError(
+        BadRequestException,
+        'TOO_MANY_JOBS',
+        'You have many jobs waiting already. Try again when some are done.',
+      );
+    }
   }
 
   /**

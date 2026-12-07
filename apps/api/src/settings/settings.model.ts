@@ -51,6 +51,14 @@ export class AppSettingsModel {
   })
   outreachRollout!: PeopleRollout;
 
+  @Field(() => Int, {
+    description: 'AI jobs one user may have running at once, across every worker',
+  })
+  aiRunningPerUser!: number;
+
+  @Field(() => Int, { description: 'AI jobs one user may have waiting (then TOO_MANY_JOBS)' })
+  waitingJobsPerUser!: number;
+
   @Field({ description: 'SCHEDULER_ENABLED=false in .env keeps the scheduler off anyway' })
   schedulerOffInEnv!: boolean;
 
@@ -118,6 +126,20 @@ export class UpdateAppSettingsInput {
   @IsOptional()
   @IsIn(Object.values(PeopleRollout))
   outreachRollout?: PeopleRollout;
+
+  @Field(() => Int, { nullable: true })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(20)
+  aiRunningPerUser?: number;
+
+  @Field(() => Int, { nullable: true })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(500)
+  waitingJobsPerUser?: number;
 }
 
 @ObjectType('Invite')

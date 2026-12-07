@@ -55,6 +55,8 @@ beforeEach(() => {
     poolWaitHours: 24,
     peopleRollout: 'ADMINS',
     outreachRollout: 'ADMINS',
+    aiRunningPerUser: 2,
+    waitingJobsPerUser: 20,
   };
   invites = [
     {
@@ -264,6 +266,33 @@ describe('Admin › Limits', () => {
       { operation: 'UpdateAppSettings', input: { dailyCreditCap: 40 } },
       { operation: 'UpdateAppSettings', input: { schedulerOn: false } },
     ]);
+  });
+
+  it('saves the AI jobs each user may have running and waiting', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(await screen.findByRole('tab', { name: 'Limits' }));
+
+    const running = await screen.findByRole('spinbutton', { name: /AI jobs running at once/ });
+    expect(running).toHaveValue(2);
+    await user.clear(running);
+    await user.type(running, '3');
+    await user.tab();
+    const waiting = screen.getByRole('spinbutton', { name: /AI jobs waiting/ });
+    expect(waiting).toHaveValue(20);
+    await user.clear(waiting);
+    await user.type(waiting, '40');
+    await user.tab();
+    // Out of range: back to the saved value, nothing sent.
+    await user.clear(running);
+    await user.type(running, '21');
+    await user.tab();
+    await vi.waitFor(() => {
+      expect(sent).toEqual([
+        { operation: 'UpdateAppSettings', input: { aiRunningPerUser: 3 } },
+        { operation: 'UpdateAppSettings', input: { waitingJobsPerUser: 40 } },
+      ]);
+    });
   });
 
   it('moves between tabs with the arrow keys', async () => {
