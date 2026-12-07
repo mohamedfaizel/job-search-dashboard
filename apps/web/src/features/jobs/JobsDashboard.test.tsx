@@ -934,7 +934,7 @@ describe('JobsDashboard', () => {
     const user = userEvent.setup();
     renderDashboard();
     const chip = await screen.findByRole('button', { name: 'Skipped by your rules · 3' });
-    expect(chip).toHaveAttribute('title', expect.stringContaining('30 days'));
+    expect(chip).toHaveAttribute('title', expect.stringContaining('60 days'));
     await user.click(chip);
     expect(screen.getByRole('heading', { name: 'Hidden jobs' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Skipped by your rules/ })).not.toBeInTheDocument();
