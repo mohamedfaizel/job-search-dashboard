@@ -8,6 +8,7 @@ import { startOfDay } from '../saved-searches/schedule';
 import { SettingsService } from '../settings/settings.service';
 import type { AdminOverviewModel, HealthCheckModel } from './overview.model';
 import { HealthService, HealthState } from './overview.model';
+import { QueuesService } from './queues.service';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -37,6 +38,7 @@ export class OverviewService {
     private readonly matcher: ResumeMatcherClient,
     private readonly gmail: GmailClient,
     private readonly redis: LimitsRedis,
+    private readonly queues: QueuesService,
   ) {}
 
   async overview(now = new Date()): Promise<AdminOverviewModel> {
@@ -93,9 +95,10 @@ export class OverviewService {
 
   /** Each part of the server, checked now. Never throws: a part that fails is DOWN. */
   async health(): Promise<HealthCheckModel[]> {
-    const [database, redis, pdf, matcher, scheduler, stillOpen] = await Promise.all([
+    const [database, redis, workers, pdf, matcher, scheduler, stillOpen] = await Promise.all([
       this.database(),
       this.redisHealth(),
+      this.workers(),
       this.pdfMaker(),
       this.resumeMatcher(),
       this.scheduler(),
@@ -104,12 +107,22 @@ export class OverviewService {
     const gmail = this.gmail.configured
       ? check(HealthService.GMAIL, HealthState.OK)
       : check(HealthService.GMAIL, HealthState.OFF, { offInEnv: true });
-    return [database, redis, pdf, matcher, gmail, scheduler, stillOpen];
+    return [database, redis, workers, pdf, matcher, gmail, scheduler, stillOpen];
   }
 
   private async redisHealth(): Promise<HealthCheckModel> {
     const { ok, memoryPercent } = await this.redis.health();
     return check(HealthService.REDIS, ok ? HealthState.OK : HealthState.DOWN, { memoryPercent });
+  }
+
+  /** Red when no worker sent a heartbeat for 60 s, or a due job waited over 5 minutes. */
+  private async workers(): Promise<HealthCheckModel> {
+    try {
+      const { alarm } = await this.queues.queues();
+      return check(HealthService.WORKERS, alarm ? HealthState.DOWN : HealthState.OK);
+    } catch {
+      return check(HealthService.WORKERS, HealthState.DOWN);
+    }
   }
 
   private async database(): Promise<HealthCheckModel> {

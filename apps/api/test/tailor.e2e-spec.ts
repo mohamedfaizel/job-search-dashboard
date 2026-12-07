@@ -163,7 +163,10 @@ describe('tailoring your resume to a job', () => {
     await tailor();
     await finished();
 
-    expect(rm.deleted).toEqual(['tailored-1']);
+    // The new copy is saved first, then the old one is deleted: wait for that last step.
+    await vi.waitFor(() => {
+      expect(rm.deleted).toEqual(['tailored-1']);
+    });
     expect(rm.jobs).toBe(1);
   });
 

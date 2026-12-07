@@ -2,12 +2,15 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { graphqlClient } from './client';
 import {
   ADMIN_OVERVIEW,
+  ADMIN_QUEUES,
   ADMIN_USERS,
   APP_SETTINGS,
   CANCEL_INVITE,
   CREATE_INVITE,
   DELETE_USER,
   INVITES,
+  REMOVE_FAILED_JOB,
+  RETRY_FAILED_JOB,
   SET_PEOPLE_ALLOWED,
   SET_USER_DISABLED,
   SET_USER_ROLE,
@@ -16,6 +19,7 @@ import {
 } from './operations';
 import type {
   AdminOverview,
+  AdminQueues,
   AdminUser,
   AppSettings,
   AppSettingsChange,
@@ -182,5 +186,34 @@ export function useAdminOverview() {
     queryKey: adminOverviewKey,
     queryFn: async () =>
       (await graphqlClient.request<{ adminOverview: AdminOverview }>(ADMIN_OVERVIEW)).adminOverview,
+  });
+}
+
+export const adminQueuesKey = ['admin', 'queues'] as const;
+
+/** Admin › Queues: counts, lag and workers. Checked again every 15 seconds while open. */
+export function useAdminQueues(enabled = true) {
+  return useQuery({
+    queryKey: adminQueuesKey,
+    enabled,
+    queryFn: async () =>
+      (await graphqlClient.request<{ adminQueues: AdminQueues }>(ADMIN_QUEUES)).adminQueues,
+    refetchInterval: 15_000,
+  });
+}
+
+/** Retry or remove a given-up background job, then count again. */
+export function useFailedJobAction(action: 'retry' | 'remove') {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: number) => {
+      await graphqlClient.request(action === 'retry' ? RETRY_FAILED_JOB : REMOVE_FAILED_JOB, {
+        id,
+      });
+      return id;
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: adminQueuesKey });
+    },
   });
 }

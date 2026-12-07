@@ -4,15 +4,18 @@ export type { ErrorCode } from './api/client';
 export { MY_DATA_FILE, useAmLastAdmin, useDeleteMyAccount, useDownloadMyData } from './api/account';
 export {
   adminOverviewKey,
+  adminQueuesKey,
   adminUsersKey,
   appSettingsKey,
   invitesKey,
   useAdminOverview,
+  useAdminQueues,
   useAdminUsers,
   useAppSettings,
   useCancelInvite,
   useCreateInvite,
   useDeleteUser,
+  useFailedJobAction,
   useInvites,
   useSetPeopleAllowed,
   useSetUserDisabled,

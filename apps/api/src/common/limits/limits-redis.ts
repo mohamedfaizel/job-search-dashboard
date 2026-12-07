@@ -24,6 +24,9 @@ return {n, ttl}
 const TIMEOUT_MS = 300;
 /** How long a start waits for Redis before going on without it. */
 const READY_WAIT_MS = 2_000;
+/** Worker heartbeats (see beat()); old entries are dropped after a day. */
+const BEATS_KEY = 'workers:beats';
+const BEAT_KEEP_MS = 24 * 60 * 60 * 1000;
 /** At most one "Redis is down" line per minute in the log. */
 const LOG_EVERY_MS = 60_000;
 
@@ -92,6 +95,32 @@ export class LimitsRedis implements Counter, OnModuleInit, OnModuleDestroy {
       await this.redis.del(key);
     } catch (error) {
       throw new CounterUnavailable(error);
+    }
+  }
+
+  /**
+   * Worker heartbeat: one sorted-set entry per worker process, scored by the time of its last
+   * beat. Holds process ids only (host:pid:random), never user data. Fails silently: a worker
+   * without Redis simply shows as missing on Admin › Queues.
+   */
+  async beat(workerId: string, at: number): Promise<void> {
+    try {
+      await this.redis.zadd(BEATS_KEY, at, workerId);
+      await this.redis.pexpire(BEATS_KEY, BEAT_KEEP_MS);
+    } catch {
+      // Shown as "no worker" on Admin; nothing else depends on it.
+    }
+  }
+
+  /** Workers that beat after `since`, and the time of the newest beat. Null when Redis is down. */
+  async beats(since: number): Promise<{ workers: number; lastAt: number | null } | null> {
+    try {
+      await this.redis.zremrangebyscore(BEATS_KEY, '-inf', `(${String(since - BEAT_KEEP_MS)}`);
+      const workers = await this.redis.zcount(BEATS_KEY, since, '+inf');
+      const newest = await this.redis.zrange(BEATS_KEY, -1, -1, 'WITHSCORES');
+      return { workers, lastAt: newest[1] === undefined ? null : Number(newest[1]) };
+    } catch {
+      return null;
     }
   }
 

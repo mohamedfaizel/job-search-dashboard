@@ -1420,7 +1420,14 @@ export interface Invite {
 }
 
 export type HealthService =
-  'DATABASE' | 'REDIS' | 'PDF_MAKER' | 'RESUME_MATCHER' | 'GMAIL' | 'SCHEDULER' | 'STILL_OPEN';
+  | 'DATABASE'
+  | 'REDIS'
+  | 'WORKERS'
+  | 'PDF_MAKER'
+  | 'RESUME_MATCHER'
+  | 'GMAIL'
+  | 'SCHEDULER'
+  | 'STILL_OPEN';
 
 /** One part of the server on Admin › Overview. */
 export interface HealthCheck {
@@ -1446,6 +1453,41 @@ export interface AdminOverview {
   /** Imports per day, oldest first, today last. */
   week: { day: string; imports: number }[];
   health: HealthCheck[];
+}
+
+/** One row of Admin › Queues: counts only. */
+export interface QueueCounts {
+  queue: string;
+  waiting: number;
+  running: number;
+  delayed: number;
+  /** Given up in the last 24 hours. */
+  failed: number;
+}
+
+/** A given-up background job: its type, a short error code and when. Never its user or data. */
+export interface FailedJob {
+  id: number;
+  kind: string;
+  queue: string;
+  code: string;
+  failedAt: string;
+}
+
+/** Admin › Queues: is background work moving? */
+export interface AdminQueues {
+  driver: 'postgres' | 'bullmq';
+  redisOk: boolean;
+  redisMemory: number | null;
+  /** Seconds the oldest due job has waited. */
+  lagSeconds: number;
+  /** Workers with a heartbeat in the last 60 s. */
+  workers: number;
+  lastBeatAt: string | null;
+  /** No worker for 60 s, or a job waiting over 5 minutes. */
+  alarm: boolean;
+  queues: QueueCounts[];
+  failed: FailedJob[];
 }
 
 /** Where your token request from the Key pool stands. Never any part of a key. */

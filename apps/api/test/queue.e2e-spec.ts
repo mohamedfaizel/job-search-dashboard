@@ -163,9 +163,9 @@ describe('BullMQ driver (QUEUE_DRIVER=bullmq)', () => {
   });
 
   it('a crash between publish and “mark published” gives one job', async () => {
-    // Workers paused, so the job can't finish before the relay looks at it again.
-    for (const app of apps) await app.app.get(QueueRegistry).pause();
-    const job = await row(t, { kind: 'q-test' });
+    // No worker has this kind yet, so it can't run before we look (a worker that gets it
+    // hands it back for later without claiming it).
+    const job = await row(t, { kind: 'q-held' });
     // The relay added it to BullMQ, then stopped before saving publishedAt.
     await t.app.get(QueueRegistry).publish('system', job);
     await t.app.get(OutboxRelay).publishNow();
@@ -173,11 +173,15 @@ describe('BullMQ driver (QUEUE_DRIVER=bullmq)', () => {
     expect(published).toMatchObject({ status: 'QUEUED', queue: 'system' });
     expect(published.publishedAt).not.toBeNull();
     // The second publish found the same BullMQ job id not yet run and left it alone.
-    try {
-      const queued = await t.app.get(QueueRegistry).queue('system').getJob(bullJobId(job.id));
-      expect(await queued?.getState()).toMatch(/^(waiting|prioritized|delayed|active)$/);
-    } finally {
-      for (const app of apps) app.app.get(QueueRegistry).resume();
+    const queued = await t.app.get(QueueRegistry).queue('system').getJob(bullJobId(job.id));
+    expect(await queued?.getState()).toMatch(/^(waiting|prioritized|delayed|active)$/);
+    for (const app of apps) {
+      useHandler(app, 'q-held', {
+        run: (held) => {
+          ran.push(held.id);
+          return Promise.resolve(undefined);
+        },
+      });
     }
     await t.app.get(JobRunnerService).drain(10_000);
     expect(ran).toEqual([job.id]);

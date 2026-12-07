@@ -1,7 +1,9 @@
 import { Global, Module } from '@nestjs/common';
 import { DiscoveryModule } from '@nestjs/core';
 import { OutboxModule } from '../outbox/outbox.module';
+import { HeartbeatService } from './heartbeat.service';
 import { QueueRegistry } from './queue-registry.service';
+import { QueueRecovery } from './recovery.service';
 import { OutboxRelay } from './relay.service';
 import { SchedulesService } from './schedules.service';
 import { WorkerAdapter } from './worker-adapter.service';
@@ -14,7 +16,14 @@ import { WorkerAdapter } from './worker-adapter.service';
 @Global()
 @Module({
   imports: [DiscoveryModule, OutboxModule],
-  providers: [QueueRegistry, OutboxRelay, WorkerAdapter, SchedulesService],
-  exports: [QueueRegistry, SchedulesService, OutboxRelay],
+  providers: [
+    QueueRegistry,
+    OutboxRelay,
+    WorkerAdapter,
+    SchedulesService,
+    HeartbeatService,
+    QueueRecovery,
+  ],
+  exports: [QueueRegistry, SchedulesService, OutboxRelay, QueueRecovery],
 })
 export class QueueModule {}

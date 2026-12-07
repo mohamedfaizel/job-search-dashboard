@@ -80,7 +80,8 @@ export class OutboxRelay implements OnApplicationBootstrap, OnModuleDestroy {
     return this.running;
   }
 
-  private async publishAll(now = new Date()): Promise<number> {
+  /** Publishes every unpublished QUEUED row now. Throws when Redis fails (publishNow() catches). */
+  async publishAll(now = new Date()): Promise<number> {
     // Published but still waiting long after it was due: maybe Redis lost it. Publish again;
     // a copy BullMQ still holds is left alone.
     await this.prisma.$executeRaw`

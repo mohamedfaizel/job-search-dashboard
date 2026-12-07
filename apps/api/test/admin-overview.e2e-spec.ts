@@ -96,6 +96,8 @@ describe('admin: overview', () => {
     expect(res.data?.adminOverview.health).toEqual([
       { service: 'DATABASE', state: 'OK', offInEnv: false, nextRunAt: null },
       { service: 'REDIS', state: 'OK', offInEnv: false, nextRunAt: null },
+      // This test app runs jobs too (RUN_MODE all), so it sends a heartbeat.
+      { service: 'WORKERS', state: 'OK', offInEnv: false, nextRunAt: null },
       { service: 'PDF_MAKER', state: 'DOWN', offInEnv: false, nextRunAt: null },
       { service: 'RESUME_MATCHER', state: 'DOWN', offInEnv: false, nextRunAt: null },
       { service: 'GMAIL', state: 'OFF', offInEnv: true, nextRunAt: null },
