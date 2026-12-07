@@ -8,6 +8,7 @@ import { QueueRegistry } from '../src/queue/queue-registry.service';
 import { OutboxRelay } from '../src/queue/relay.service';
 import { SchedulesService } from '../src/queue/schedules.service';
 import { SCHEDULE_TICK } from '../src/queue/worker-adapter.service';
+import { RM_LANE } from '../src/resume-matcher/rm-background';
 import type { TestApp } from './helpers';
 import { createTestApp, resetDatabase, seedTestUsers } from './helpers';
 
@@ -91,6 +92,42 @@ describe('BullMQ driver (QUEUE_DRIVER=bullmq)', () => {
       apps.map((app) => app.app.get(JobRunnerService).claimById(other.id, 2)),
     );
     expect(claims.filter((c) => c && 'job' in c)).toHaveLength(1);
+  });
+
+  it('a claim says why it can’t run a job, and when to ask again', async () => {
+    const runner = t.app.get(JobRunnerService);
+    // Rows an hour ahead, claimed with a clock an hour ahead: the real workers leave them alone.
+    const hour = Date.now() + 60 * 60_000;
+    const at = new Date(hour);
+    const now = new Date(hour + 1_000);
+    const claim = (id: number) => runner.claimById(id, 2, now);
+    expect(await claim(999_999)).toBeNull();
+    const done = await row(t, { kind: 'q-test', status: 'DONE', runAt: at });
+    expect(await claim(done.id)).toBeNull();
+    // No handler here (another worker version has it): offered again in a second.
+    const other = await row(t, { kind: 'q-nobody', runAt: at });
+    expect(await claim(other.id)).toEqual({ retryAt: new Date(now.getTime() + 1_000) });
+    // Not due yet: when it is.
+    const later = await row(t, { kind: 'q-test', runAt: new Date(hour + 60_000) });
+    expect(await claim(later.id)).toEqual({ retryAt: later.runAt });
+    // Running elsewhere: after its lease (plus one sweep).
+    const lease = new Date(hour + 30_000);
+    const running = await row(t, {
+      kind: 'q-test',
+      status: 'RUNNING',
+      runAt: at,
+      lockedBy: 'w2:abc',
+      lockedUntil: lease,
+    });
+    const busy = await claim(running.id);
+    expect(busy && 'retryAt' in busy ? busy.retryAt > lease : false).toBe(true);
+    // Two Resume-Matcher runs share one lane: the second waits for the first.
+    const [first, second] = [
+      await row(t, { kind: 'q-test', lane: RM_LANE, runAt: at }),
+      await row(t, { kind: 'q-test', lane: RM_LANE, runAt: at }),
+    ];
+    expect(await claim(first.id)).toHaveProperty('job');
+    expect(await claim(second.id)).toHaveProperty('retryAt');
   });
 
   it('a worker that lost its lease can’t write', async () => {
