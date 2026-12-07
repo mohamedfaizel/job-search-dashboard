@@ -2473,7 +2473,7 @@
           "REOPENED": "Zurück zum Entwurf",
           "UNDONE": "Rückgängig gemacht"
         },
-        "neverSends": "Die App sendet nie selbst. Sie kopieren den Text oder öffnen Ihr eigenes Mailprogramm.",
+        "neverSends": "Nichts wird jemals von selbst gesendet. Kopiere den Text, öffne dein eigenes Mailprogramm oder prüfe die Nachricht und drücke Senden, wenn Senden über Gmail eingeschaltet ist.",
         "wroteRecently": "Sie haben {name} {days, plural, =0 {heute} one {vor # Tag} other {vor # Tagen}} zu einer anderen Stelle geschrieben ({job}). So bald erneut zu schreiben, kann aufdringlich wirken.",
         "writeAnyway": "Trotzdem schreiben",
         "writeAnywayTip": "Diese Nachricht trotzdem beginnen. Das ist nur ein Hinweis."
@@ -2493,6 +2493,60 @@
         "openJobTip": "Diese Stelle auf ihrem Personen-Tab öffnen",
         "noMessages": "Noch keine Nachrichten an diese Person.",
         "sentOn": "gesendet am {date}"
+      },
+      "send": {
+        "open": "Mit Gmail senden",
+        "openTip": "Diese gespeicherte Version prüfen und einmal über dein Gmail senden",
+        "saveFirst": "Speichere zuerst deine Änderungen: Gesendet wird genau die gespeicherte Version",
+        "title": "Mit Gmail senden",
+        "today": "Heute: {sent} / {limit}",
+        "todayTip": "Heute gesendete E-Mails von {limit} erlaubten. Morgen geht es wieder von vorn los.",
+        "noAddress": "Noch keine Adresse darf senden. Erlaube zuerst das Senden für eine deiner Gmail-Adressen.",
+        "openSettings": "Einstellungen › E-Mail öffnen",
+        "from": "Von",
+        "to": "An",
+        "subject": "Betreff",
+        "version": "Version {n}, wie gespeichert. Nach Senden lässt sich der Text nicht mehr ändern.",
+        "checked": "Ich habe die Nachricht und die Adresse geprüft",
+        "checkFirst": "Hake zuerst „Ich habe die Nachricht geprüft“ an",
+        "fullTip": "Tageslimit erreicht. Morgen kannst du wieder senden.",
+        "send": "Senden",
+        "sendTip": "Genau diese Nachricht einmal über dein Gmail senden",
+        "cancel": "Abbrechen",
+        "cancelTip": "Schließen, ohne zu senden",
+        "safety": "Senden bleibt aus, wenn die Person auf deiner Nicht-kontaktieren-Liste steht, Text oder Adresse sich geändert haben, es eine neuere Version gibt oder das Tageslimit erreicht ist. Zwischen zwei E-Mails liegen mindestens 2 Minuten.",
+        "history": "Über Gmail gesendet",
+        "status": {
+          "QUEUED": "In Warteschlange",
+          "SENDING": "Wird gesendet",
+          "SENT": "Gesendet",
+          "UNKNOWN": "Unklar",
+          "FAILED": "Fehlgeschlagen"
+        },
+        "line": {
+          "QUEUED": "An {to}. Wartet mindestens 2 Minuten nach deiner letzten E-Mail.",
+          "SENDING": "An {to}. Gmail wird gerade angesprochen.",
+          "SENT": "Gesendet am {date} an {to}.",
+          "UNKNOWN": "Beim Senden an {to} brach die Verbindung ab, und wir haben die E-Mail nicht in deinem Gesendet-Ordner gefunden. Wir senden nie von selbst doppelt: Bitte schau in Gmail nach und sag es uns.",
+          "SENT_UNDATED": "Gesendet an {to}."
+        },
+        "wasSent": "Wurde gesendet",
+        "wasSentTip": "Ich habe sie in meinem Gmail-Gesendet-Ordner gefunden: als gesendet markieren",
+        "sendAgain": "Erneut senden",
+        "sendAgainTip": "Sie ist nicht in meinem Gesendet-Ordner: noch einmal senden",
+        "failed": {
+          "GMAIL_SEND_OFF": "Nichts gesendet: Senden über Gmail wurde für dich ausgeschaltet.",
+          "GMAIL_SEND_NOT_ALLOWED": "Nichts gesendet: Senden wurde für diese Adresse beendet. Erlaube es wieder unter Einstellungen › E-Mail.",
+          "GMAIL_SEND_REVOKED": "Nichts gesendet: Google hat die Sende-Erlaubnis zurückgenommen. Erlaube das Senden wieder unter Einstellungen › E-Mail.",
+          "GMAIL_REFUSED": "Gmail hat diese E-Mail abgelehnt, es wurde nichts gesendet.",
+          "SEND_APPROVAL_OLD": "Nichts gesendet: Dein OK war älter als 24 Stunden. Prüfe die Nachricht und sende erneut.",
+          "SEND_ADDRESS_CHANGED": "Nichts gesendet: Die Adresse hat sich nach dem Senden-Klick geändert.",
+          "SEND_TEXT_CHANGED": "Nichts gesendet: Der Text hat sich nach dem Senden-Klick geändert.",
+          "SEND_DAILY_LIMIT": "Nichts gesendet: Das Tageslimit war erreicht. Sende sie morgen erneut.",
+          "SEND_GAVE_UP": "Nichts gesendet: Gmail war nach mehreren Versuchen nicht erreichbar.",
+          "CONTACT_BLOCKED": "Nichts gesendet: Diese Person steht auf deiner Nicht-kontaktieren-Liste.",
+          "OTHER": "Nichts wurde gesendet."
+        }
       }
     }
   },

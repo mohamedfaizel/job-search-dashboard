@@ -29,6 +29,7 @@ import { TipButton } from '../../../components/TipButton';
 import { useErrorText } from '../../../i18n/useErrorText';
 import { Badge } from '../components/Badge';
 import { CopyButton } from '../components/CopyButton';
+import { GmailSendButton, GmailSendHistory } from './GmailSend';
 
 const BUTTON =
   'inline-flex h-8 items-center gap-1.5 rounded-md border border-slate-300 bg-white px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50';
@@ -359,6 +360,9 @@ function StepEditor({
           </span>
         )}
       </div>
+      {open && thread.channel === 'EMAIL' && (
+        <GmailSendButton threadId={thread.id} contact={contact} message={latest} dirty={dirty} />
+      )}
       {open && (
         <div className="flex flex-wrap items-center gap-1.5">
           {TONES.map((tone) => {
@@ -613,6 +617,8 @@ export function ThreadView({
           </p>
         )}
       </section>
+
+      <GmailSendHistory threadId={thread.id} />
 
       <History thread={thread} />
 

@@ -807,6 +807,12 @@ const handlers = [
   api.query('JobFilterOptions', () =>
     HttpResponse.json({ data: { jobFilterOptions: FILTER_OPTIONS } }),
   ),
+  // Gmail sending is off unless a test turns it on.
+  api.query('GmailSending', () =>
+    HttpResponse.json({
+      data: { gmailSending: { enabled: false, leftToday: 20, dailyLimit: 20 } },
+    }),
+  ),
   api.query('GmailStatus', () =>
     HttpResponse.json({
       data: {
@@ -818,6 +824,7 @@ const handlers = [
             connectedAt: '2026-11-01T08:00:00.000Z',
             lastSyncAt: null,
             lastError: null,
+            sendGrantedAt: null,
           })),
         },
       },
