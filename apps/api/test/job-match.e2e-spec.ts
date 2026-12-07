@@ -110,6 +110,12 @@ describe('matching your resume against a job', () => {
         const res = await t.asUser<{ jobMatch: JobMatch | null }>(GET, { jobId });
         const found = res.data?.jobMatch;
         if (!found || found.status === 'PENDING') throw new Error('still matching');
+        // The row is saved a moment before its background job is marked done. A new match in
+        // that moment would be "already running" and skipped, so wait for the job too.
+        const active = await t.prisma.backgroundJob.count({
+          where: { status: { in: ['QUEUED', 'RUNNING'] } },
+        });
+        if (active > 0) throw new Error('job still running');
         return found;
       },
       { timeout: 3000, interval: 20 },
