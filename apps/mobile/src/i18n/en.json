@@ -121,6 +121,7 @@
     "NO_JOB_FOUND": "No job ad found on this page.",
     "TOO_MANY_PAGES": "Too many links this hour. Try again later.",
     "LIMITS_UNAVAILABLE": "Page reading is paused for a moment. Try again in a minute.",
+    "TOO_MANY_JOBS": "You have many jobs waiting already. Try again when some are done.",
     "NOT_ADDED_BY_HAND": "Only jobs you added yourself can be undone.",
     "PEOPLE_DISABLED": "People Intelligence is not switched on for your account yet.",
     "CONTACT_NOT_FOUND": "This contact is not on this job.",

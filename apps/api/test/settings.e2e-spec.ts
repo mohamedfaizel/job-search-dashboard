@@ -63,6 +63,27 @@ describe('admin: sign-up & access and limits', () => {
     expect((await t.gql(UPDATE, { input: { maxSavedSearches: 0 } })).errors).toBeDefined();
   });
 
+  it('saves the AI job limits per user, within their bounds', async () => {
+    const LIMITS = `mutation ($input: UpdateAppSettingsInput!) { updateAppSettings(input: $input) { aiRunningPerUser waitingJobsPerUser } }`;
+    const before = await t.gql<{ appSettings: Record<string, unknown> }>(
+      `query { appSettings { aiRunningPerUser waitingJobsPerUser } }`,
+    );
+    expect(before.data?.appSettings).toEqual({ aiRunningPerUser: 2, waitingJobsPerUser: 20 });
+    const res = await t.gql<{ updateAppSettings: Record<string, unknown> }>(LIMITS, {
+      input: { aiRunningPerUser: 3, waitingJobsPerUser: 50 },
+    });
+    expect(res.data?.updateAppSettings).toEqual({ aiRunningPerUser: 3, waitingJobsPerUser: 50 });
+    for (const input of [
+      { aiRunningPerUser: 0 },
+      { aiRunningPerUser: 21 },
+      { waitingJobsPerUser: 0 },
+      { waitingJobsPerUser: 501 },
+    ]) {
+      expect((await t.gql(LIMITS, { input })).errors).toBeDefined();
+    }
+    expect(codeOf(await t.asUser(LIMITS, { input: { aiRunningPerUser: 5 } }))).toBe('ADMIN_ONLY');
+  });
+
   it('keeps each user to the most saved searches', async () => {
     await t.gql(UPDATE, { input: { maxSavedSearches: 2 } });
     for (const name of ['A', 'B']) expect((await t.asUser(SAVE, { name })).errors).toBeUndefined();

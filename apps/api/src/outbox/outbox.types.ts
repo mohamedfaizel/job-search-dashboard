@@ -14,6 +14,8 @@ export interface EnqueueInput {
   /** How many times it may start (a crash or a thrown error counts). Default 3. */
   maxAttempts?: number;
   runAt?: Date;
+  /** 1 = someone clicked (default), 5 = follow-ups, 10 = night runs and batches. */
+  priority?: number;
 }
 
 /** What a handler gets while it runs. */

@@ -1379,6 +1379,10 @@ export interface AppSettings {
   peopleRollout: PeopleRollout;
   /** Outreach (saved messages and follow-ups): its own switch, admins first (D1). */
   outreachRollout: PeopleRollout;
+  /** AI jobs one user may have running at once, across every worker. */
+  aiRunningPerUser: number;
+  /** AI jobs one user may have waiting; one more is refused (TOO_MANY_JOBS). */
+  waitingJobsPerUser: number;
   /** SCHEDULER_ENABLED=false in .env keeps the scheduler off whatever the switch says. */
   schedulerOffInEnv: boolean;
   stillOpenOffInEnv: boolean;
@@ -1397,6 +1401,8 @@ export type AppSettingsChange = Partial<
     | 'poolWaitHours'
     | 'peopleRollout'
     | 'outreachRollout'
+    | 'aiRunningPerUser'
+    | 'waitingJobsPerUser'
   >
 >;
 

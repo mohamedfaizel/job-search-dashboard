@@ -1,3 +1,4 @@
+import type { INestApplicationContext } from '@nestjs/common';
 import { SchedulerRegistry } from '@nestjs/schedule';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BackgroundJobStatus } from '../src/generated/prisma/enums';
@@ -5,6 +6,8 @@ import type { KitJob } from '../src/nightly-kits/nightly-kits.service';
 import { NightlyKitsService } from '../src/nightly-kits/nightly-kits.service';
 import { JobRunnerService } from '../src/outbox/job-runner.service';
 import { OutboxService } from '../src/outbox/outbox.service';
+import { queueDriver } from '../src/queue/queue-config';
+import { QueueRegistry } from '../src/queue/queue-registry.service';
 import { startWorker } from '../src/worker';
 import type { TestApp } from './helpers';
 import { createTestApp, resetDatabase, saveAiKey, seedTestUsers } from './helpers';
@@ -47,6 +50,19 @@ async function until<T>(check: () => Promise<T | null | undefined | false>, ms =
   }
 }
 
+/** The timed tasks set up in this app: @Cron timers (Postgres driver) or job schedulers (BullMQ). */
+async function timersIn(app: INestApplicationContext): Promise<number> {
+  if (queueDriver() === 'postgres') {
+    return app.get(SchedulerRegistry, { strict: false }).getCronJobs().size;
+  }
+  const system = app.get(QueueRegistry).queue('system');
+  return vi.waitFor(async () => {
+    const count = (await system.getJobSchedulers()).length;
+    if (count === 0) throw new Error('No job schedulers yet');
+    return count;
+  });
+}
+
 describe('RUN_MODE (API and worker in separate processes)', () => {
   /** RUN_MODE=api: answers requests, runs no jobs and no crons. */
   let api: TestApp;
@@ -77,10 +93,9 @@ describe('RUN_MODE (API and worker in separate processes)', () => {
     expect(() => api.app.get(SchedulerRegistry, { strict: false })).toThrow();
   });
 
-  it('runs the crons and the background jobs in a worker process', () => {
+  it('runs the crons and the background jobs in a worker process', async () => {
     expect(worker.app.get(JobRunnerService).started).toBe(true);
-    const crons = worker.app.get(SchedulerRegistry, { strict: false }).getCronJobs();
-    expect(crons.size).toBeGreaterThan(0);
+    expect(await timersIn(worker.app)).toBeGreaterThan(0);
   });
 
   it('a job saved by the api process is run by the worker, never by the api', async () => {
@@ -172,6 +187,8 @@ describe('RUN_MODE (API and worker in separate processes)', () => {
   });
   it('a stopping worker lets its running job finish first (safe stop)', async () => {
     const stopping = await createTestApp({ RUN_MODE: 'worker', OUTBOX_POLL_MS: '50' });
+    // With BullMQ the other worker must not take the job first (it has no handler for it).
+    await worker.app.get(QueueRegistry).pause();
     let finish: () => void = () => undefined;
     const slow = new Promise<void>((resolve) => {
       finish = resolve;
@@ -198,6 +215,7 @@ describe('RUN_MODE (API and worker in separate processes)', () => {
       where: { kind: 'run-mode-slow' },
     });
     expect(row.status).toBe(BackgroundJobStatus.DONE);
+    worker.app.get(QueueRegistry).resume();
   });
 
   it('the worker entry point starts jobs and crons, and opens no web port', async () => {
@@ -206,7 +224,7 @@ describe('RUN_MODE (API and worker in separate processes)', () => {
     try {
       expect(process.env['RUN_MODE']).toBe('worker');
       expect(app.get(JobRunnerService).started).toBe(true);
-      expect(app.get(SchedulerRegistry)).toBeDefined();
+      expect(await timersIn(app)).toBeGreaterThan(0);
       // init() only, never listen(): no HTTP server is bound to a port.
       const server = app.getHttpServer() as { listening?: boolean };
       expect(server.listening).toBe(false);

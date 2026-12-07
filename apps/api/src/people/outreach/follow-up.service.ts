@@ -36,6 +36,8 @@ export function followUpJob(thread: {
     dedupeKey: `${FOLLOW_UP_JOB}:${thread.id}:${ms}`,
     runAt: thread.followUpAt,
     maxAttempts: 5,
+    // Follow-ups come after jobs someone is waiting for.
+    priority: 5,
   };
 }
 
