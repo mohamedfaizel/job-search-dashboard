@@ -5,6 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import type { KeyboardEvent } from 'react';
 import { useState } from 'react';
+import { InfoTip } from '../../components/InfoTip';
 import { AccessPanel } from './components/AccessPanel';
 import { KeyPoolPanel } from './components/KeyPoolPanel';
 import { LimitsPanel } from './components/LimitsPanel';
@@ -45,8 +46,10 @@ export function AdminPage() {
   // The Messages tab shows how many messages wait for an answer.
   const conversations = useAdminConversations(me?.role === 'ADMIN');
   const unanswered = conversations.data?.reduce((sum, c) => sum + c.unread, 0) ?? 0;
-  // A red dot on Queues when no worker runs or jobs are stuck.
-  const queuesAlarm = useAdminQueues(me?.role === 'ADMIN').data?.alarm ?? false;
+  // Queues: a red count of jobs that gave up, or a red dot when no worker runs or jobs are stuck.
+  const queues = useAdminQueues(me?.role === 'ADMIN').data;
+  const queuesAlarm = queues?.alarm ?? false;
+  const failed = queues?.failed.length ?? 0;
   if (!me) return null;
 
   // Arrow keys move between tabs, like any tab list.
@@ -60,11 +63,11 @@ export function AdminPage() {
 
   return (
     <section aria-labelledby="admin-heading" className="mx-auto max-w-6xl space-y-4 p-4 sm:p-6">
-      <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+      <div className="flex items-center gap-1.5">
         <h1 id="admin-heading" className="text-xl font-semibold text-slate-900">
           {t('title')}
         </h1>
-        {me.role === 'ADMIN' && <p className="text-xs text-slate-600">{t('intro')}</p>}
+        {me.role === 'ADMIN' && <InfoTip label={t('title')} text={t('intro')} />}
       </div>
       {me.role === 'ADMIN' ? (
         <>
@@ -100,7 +103,18 @@ export function AdminPage() {
                     <span className="sr-only">{t('tabs.waiting', { count: unanswered })}</span>
                   </>
                 )}
-                {id === 'queues' && queuesAlarm && (
+                {id === 'queues' && failed > 0 && (
+                  <>
+                    <span
+                      aria-hidden
+                      className="ml-1.5 rounded-full bg-red-600 px-1.5 text-[11px] leading-4 font-semibold text-white"
+                    >
+                      {failed}
+                    </span>
+                    <span className="sr-only">{t('tabs.failed', { count: failed })}</span>
+                  </>
+                )}
+                {id === 'queues' && failed === 0 && queuesAlarm && (
                   <>
                     <span
                       aria-hidden
@@ -110,9 +124,15 @@ export function AdminPage() {
                   </>
                 )}
                 {id === 'keys' && waiting > 0 && (
-                  <span className="ml-1.5 rounded-full bg-brand-400 px-1.5 text-xs font-bold text-slate-900">
-                    {waiting}
-                  </span>
+                  <>
+                    <span
+                      aria-hidden
+                      className="ml-1.5 rounded-full bg-brand-400 px-1.5 text-xs font-bold text-slate-900"
+                    >
+                      {waiting}
+                    </span>
+                    <span className="sr-only">{t('tabs.asking', { count: waiting })}</span>
+                  </>
                 )}
               </button>
             ))}

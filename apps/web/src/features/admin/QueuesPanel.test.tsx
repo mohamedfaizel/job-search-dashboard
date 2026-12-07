@@ -130,6 +130,13 @@ describe('Admin › Queues', () => {
     expect(screen.getByText('No job was given up in the last 24 hours.')).toBeInTheDocument();
   });
 
+  it('counts given-up jobs on the tab, in red', async () => {
+    renderQueues();
+    const tab = await screen.findByRole('tab', { name: /Queues/ });
+    expect(await within(tab).findByText(', 1 gave up in the last 24 hours')).toBeInTheDocument();
+    expect(within(tab).getByText('1')).toBeInTheDocument();
+  });
+
   it('says why when only the lag is too long', async () => {
     queuesState.data = { ...queuesState.data, lagSeconds: 400, alarm: true };
     renderQueues();

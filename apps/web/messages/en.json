@@ -3483,7 +3483,9 @@
       "keys": "Key pool",
       "messages": "Messages",
       "waiting": ", {count} waiting",
-      "alarm": "Problem with background jobs"
+      "alarm": "Problem with background jobs",
+      "failed": ", {count} gave up in the last 24 hours",
+      "asking": ", {count} asking for a key"
     },
     "access": {
       "modeHeading": "Who can make an account?",
@@ -3714,7 +3716,28 @@
       "gmailAllowed": "Accounts with sending allowed",
       "gmailSentToday": "Emails sent today, all users",
       "gmailUnknown": "Unknown, waiting for the user",
-      "gmailPrivacy": "Admins see counts only, never who got an email or what it said."
+      "gmailPrivacy": "Admins see counts only, never who got an email or what it said.",
+      "stepShort": {
+        "OFF": "Off",
+        "ADMINS": "Admins",
+        "ALLOWLIST": "Admins + chosen",
+        "EVERYONE": "Everyone"
+      },
+      "stepTip": {
+        "OFF": "Nobody can use it.",
+        "ADMINS": "Admins only, for testing.",
+        "ALLOWLIST": "Admins and the accounts ticked below.",
+        "EVERYONE": "Every account."
+      },
+      "who": "Who can use it",
+      "tableLabel": "Who can use People, Outreach and Gmail sending",
+      "peopleSub": "People tab on each job",
+      "outreachSub": "Messages and follow-ups · needs People",
+      "gmailSub": "20 a day, 2 minutes apart · needs Outreach",
+      "offKeeps": "When Off, saved people stay until their 90 days end.",
+      "find": "Add",
+      "findPlaceholder": "Find by name or email",
+      "more": "{count} more: type a name to find them."
     },
     "queues": {
       "loading": "Loading…",
