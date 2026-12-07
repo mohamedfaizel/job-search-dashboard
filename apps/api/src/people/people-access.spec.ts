@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canUsePeople } from './people-access';
+import { canUsePeople, effectiveRollout, isLockedRollout } from './people-access';
 
 describe('canUsePeople', () => {
   it('is off for everyone when the rollout is OFF', () => {
@@ -20,5 +20,22 @@ describe('canUsePeople', () => {
 
   it('is on for everyone at the end', () => {
     expect(canUsePeople('EVERYONE', 'USER', false)).toBe(true);
+  });
+});
+
+describe('rollout lock', () => {
+  it('locks People for everyone and Outreach past admins', () => {
+    expect(isLockedRollout('people', 'EVERYONE')).toBe(true);
+    expect(isLockedRollout('people', 'ALLOWLIST')).toBe(false);
+    expect(isLockedRollout('outreach', 'ALLOWLIST')).toBe(true);
+    expect(isLockedRollout('outreach', 'EVERYONE')).toBe(true);
+    expect(isLockedRollout('outreach', 'ADMINS')).toBe(false);
+  });
+
+  it('steps a saved locked value down until unlocked', () => {
+    expect(effectiveRollout('people', 'EVERYONE', false)).toBe('ALLOWLIST');
+    expect(effectiveRollout('outreach', 'EVERYONE', false)).toBe('ADMINS');
+    expect(effectiveRollout('outreach', 'OFF', false)).toBe('OFF');
+    expect(effectiveRollout('people', 'EVERYONE', true)).toBe('EVERYONE');
   });
 });

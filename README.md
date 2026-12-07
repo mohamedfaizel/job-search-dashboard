@@ -207,6 +207,9 @@ ids only. **Admin › Queues** shows the workers, how long the oldest job waits 
 To move an existing server from the old postgres runner: stop the workers, build, run
 `queue:cutover`, then start them with `QUEUE_DRIVER=bullmq`. To go back, set `postgres` again.
 
+**People rollout:** Admin › People starts with admins only, then up to 10 chosen accounts. People
+for everyone, and Outreach past admins, stay locked until you set `PEOPLE_EVERYONE_UNLOCKED=true`.
+
 ### Install the app on your computer or phone (PWA)
 
 The web app is a Progressive Web App: a browser can install it like a normal app, with its own

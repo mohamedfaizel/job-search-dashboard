@@ -194,6 +194,10 @@ model User {
   sessions           Session[]
   /// People Intelligence: an admin let this account try it while the rollout is "Allowlist".
   peopleAllowed      Boolean               @default(false)
+  /// When an admin put this account on the People allowlist (null when not on it).
+  peopleAllowedAt    DateTime?
+  /// The admin who did (a user id; it stays if that admin's account is deleted later).
+  peopleAllowedBy    Int?
   contacts           Contact[]
   contactJobs        ContactJob[]
   suppressions       ContactSuppression[]

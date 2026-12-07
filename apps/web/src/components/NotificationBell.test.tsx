@@ -166,6 +166,20 @@ describe('NotificationBell', () => {
     expect(link).toHaveTextContent('Open the message on the People tab');
   });
 
+  it("tells an account it was added to the People trial, without anyone's name", async () => {
+    bell.items = [
+      { ...NEW_MATCHES, id: 6, kind: 'PEOPLE_ALLOWED', searchName: '', count: 1, jobs: [] },
+    ];
+    bell.unread = 1;
+    const user = userEvent.setup();
+    renderBell();
+
+    await user.click(await screen.findByRole('button', { name: 'Notifications, 1 unread' }));
+    expect(
+      screen.getByText("You can now use People: a job's People tab shows who is hiring there."),
+    ).toBeVisible();
+  });
+
   it('pops up a toast for an answer that opens the message window', async () => {
     const queryClient = createQueryClient();
     const user = userEvent.setup();

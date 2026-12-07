@@ -3143,7 +3143,9 @@
     "FOLLOW_UP_DATE_INVALID": "Wähle ein Erinnerungsdatum 1 bis 60 Tage ab heute.",
     "FOLLOW_UP_LIMIT": "Du hast schon {max} Mal nachgefasst. Das reicht für diese Person.",
     "OUTREACH_LIMIT": "Du hast die Grenze von {limit} erreicht. Bitte versuche es später erneut.",
-    "AI_ANSWER_INVALID": "Die Antwort der KI hatte nicht die richtige Form. Dein Entwurf bleibt; versuche es erneut."
+    "AI_ANSWER_INVALID": "Die Antwort der KI hatte nicht die richtige Form. Dein Entwurf bleibt; versuche es erneut.",
+    "ROLLOUT_LOCKED": "Dieser Schritt ist vorerst gesperrt. Der Server-Betreiber muss ihn zuerst freischalten.",
+    "ALLOWLIST_FULL": "Die Liste ist voll: höchstens {max} ausgewählte Konten. Nimm zuerst eines heraus."
   },
   "Notifications": {
     "bell": "Benachrichtigungen",
@@ -3230,7 +3232,8 @@
     "alertWatch": "Die Karriereseite von {company} beobachten? Sie kam in {count} deiner Alerts vor.",
     "alertWatchLink": "Vorschläge öffnen",
     "weeklyAlerts": "Alerts: {count, plural, one {# Job} other {# Jobs}} aus deinen Job-Alert-E-Mails",
-    "outreachHint": "Nachricht im Tab Personen öffnen"
+    "outreachHint": "Nachricht im Tab Personen öffnen",
+    "peopleAllowed": "Du kannst jetzt Personen nutzen: Der Tab Personen eines Jobs zeigt, wer dort einstellt."
   },
   "Welcome": {
     "title": "Willkommen, {name}!",
@@ -3580,7 +3583,13 @@
       "removeTip": "Personen für {name} wegnehmen",
       "privacy": "Du wählst nur, wer es nutzen darf. Die Personen oder Nachrichten anderer siehst du nie.",
       "outreachHeading": "Outreach: gespeicherte Nachrichten und Nachfassen",
-      "outreachIntro": "Wer Nachrichten an Personen speichern, Versionen behalten und Erinnerungen zum Nachfassen in der Glocke bekommen kann. Dafür ist auch People nötig. Die App sendet nie selbst."
+      "outreachIntro": "Wer Nachrichten an Personen speichern, Versionen behalten und Erinnerungen zum Nachfassen in der Glocke bekommen kann. Dafür ist auch People nötig. Die App sendet nie selbst.",
+      "locked": "Vorerst gesperrt",
+      "lockedTip": "Vorerst gesperrt. Der Server-Betreiber schaltet es mit PEOPLE_EVERYONE_UNLOCKED=true in der .env frei.",
+      "count": "{count} von {max} ausgewählt",
+      "full": "Die Liste ist voll. Nimm jemanden heraus, um ein weiteres Konto hinzuzufügen.",
+      "addedBy": "Hinzugefügt von {name}, {date}",
+      "added": "Hinzugefügt {date}"
     },
     "queues": {
       "loading": "Wird geladen…",

@@ -1,12 +1,13 @@
 import { ForbiddenException, Injectable, Logger } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { apiError } from '../common/api-error';
+import type { PeopleRollout } from '../generated/prisma/client';
 import { Prisma } from '../generated/prisma/client';
 import { CronLockService } from '../prisma/cron-lock.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SettingsService } from '../settings/settings.service';
 import { SENT_STATES } from './outreach/outreach-rules';
-import { canUsePeople } from './people-access';
+import { canUsePeople, effectiveRollout } from './people-access';
 import { ACTIVE_APPLICATION, retentionCutoff } from './retention';
 import { SiteCache } from './site-cache.service';
 import { UsageService } from './usage.service';
@@ -30,6 +31,15 @@ export class PeopleService {
     private readonly usage: UsageService,
   ) {}
 
+  /** The rollout that applies now: a locked step saved earlier counts as the step below it. */
+  private rollout(
+    kind: 'people' | 'outreach',
+    setting: { peopleRollout: PeopleRollout; outreachRollout: PeopleRollout },
+  ): PeopleRollout {
+    const saved = kind === 'people' ? setting.peopleRollout : setting.outreachRollout;
+    return effectiveRollout(kind, saved, this.settings.peopleUnlocked);
+  }
+
   /** True when this account may use People Intelligence under the current rollout. */
   async enabledFor(userId: number): Promise<boolean> {
     const [setting, user] = await Promise.all([
@@ -39,7 +49,9 @@ export class PeopleService {
         select: { role: true, peopleAllowed: true },
       }),
     ]);
-    return user ? canUsePeople(setting.peopleRollout, user.role, user.peopleAllowed) : false;
+    return user
+      ? canUsePeople(this.rollout('people', setting), user.role, user.peopleAllowed)
+      : false;
   }
 
   /**
@@ -71,8 +83,8 @@ export class PeopleService {
     ]);
     if (!user) return false;
     return (
-      canUsePeople(setting.peopleRollout, user.role, user.peopleAllowed) &&
-      canUsePeople(setting.outreachRollout, user.role, user.peopleAllowed)
+      canUsePeople(this.rollout('people', setting), user.role, user.peopleAllowed) &&
+      canUsePeople(this.rollout('outreach', setting), user.role, user.peopleAllowed)
     );
   }
 

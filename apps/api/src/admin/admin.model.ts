@@ -39,6 +39,12 @@ export class AdminUserModel {
     description: 'On the People Intelligence allowlist (used while the rollout is ALLOWLIST)',
   })
   peopleAllowed!: boolean;
+
+  @Field(() => Date, { nullable: true, description: 'When an admin put it on the allowlist' })
+  peopleAllowedAt!: Date | null;
+
+  @Field(() => String, { nullable: true, description: 'The admin who did (null when unknown)' })
+  peopleAllowedByName!: string | null;
 }
 
 @InputType()

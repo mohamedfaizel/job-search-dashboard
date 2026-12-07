@@ -140,6 +140,7 @@ function useHeadline() {
       // Outreach notes hold only the thread's id, never the person's name.
       if (item.kind === 'OUTREACH_FOLLOW_UP') return t('outreachFollowUp');
       if (item.kind === 'OUTREACH_NO_RESPONSE') return t('outreachNoResponse');
+      if (item.kind === 'PEOPLE_ALLOWED') return t('peopleAllowed');
       return item.kind === 'INTERVIEW_SOON' && item.at
         ? t('interviewSoon', {
             when: new Intl.DateTimeFormat(locale, {

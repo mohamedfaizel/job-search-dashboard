@@ -58,6 +58,7 @@ beforeEach(() => {
     outreachRollout: 'ADMINS',
     aiRunningPerUser: 2,
     waitingJobsPerUser: 20,
+    peopleLocked: true,
   };
   invites = [
     {
@@ -159,13 +160,22 @@ describe('Admin › People', () => {
       hasJobKey: false,
       importsThisMonth: 0,
       peopleAllowed: false,
+      peopleAllowedAt: null as string | null,
+      peopleAllowedByName: null as string | null,
     };
+    // The owner unlocked the later steps (PEOPLE_EVERYONE_UNLOCKED=true).
+    settings = { ...settings, peopleLocked: false };
     server.use(
       api.query('AdminUsers', () => HttpResponse.json({ data: { adminUsers: [anna] } })),
       api.mutation('SetPeopleAllowed', ({ variables }) => {
         const input = variables['input'] as { userId: number; allowed: boolean };
         sent.push({ operation: 'SetPeopleAllowed', input });
-        anna = { ...anna, peopleAllowed: input.allowed };
+        anna = {
+          ...anna,
+          peopleAllowed: input.allowed,
+          peopleAllowedAt: '2026-12-07T10:00:00.000Z',
+          peopleAllowedByName: 'Mohamed',
+        };
         return HttpResponse.json({ data: { setPeopleAllowed: anna } });
       }),
     );
@@ -188,6 +198,8 @@ describe('Admin › People', () => {
 
     await user.click(screen.getByRole('button', { name: 'Allow People for Anna' }));
     expect(await screen.findByText('Allowed')).toBeVisible();
+    expect(screen.getByText(/^Added by Mohamed, .*2026$/)).toBeVisible();
+    expect(screen.getByText('1 of 10 chosen')).toBeVisible();
     expect(screen.getByText(/You never see anyone's people or messages/)).toBeVisible();
     await user.click(outreach.getByRole('radio', { name: /Everyone/ }));
     await waitFor(() => {
@@ -197,6 +209,87 @@ describe('Admin › People', () => {
         { operation: 'UpdateAppSettings', input: { outreachRollout: 'EVERYONE' } },
       ]);
     });
+  });
+});
+
+describe('Admin › People locks', () => {
+  const person = (id: number, allowed: boolean) => ({
+    id,
+    name: `User ${id}`,
+    email: `user${id}@example.com`,
+    role: 'USER',
+    joinedAt: day(30),
+    lastSeenAt: day(1),
+    disabled: false,
+    hasJobKey: false,
+    importsThisMonth: 0,
+    peopleAllowed: allowed,
+    peopleAllowedAt: allowed ? '2026-12-07T10:00:00.000Z' : null,
+    peopleAllowedByName: null,
+  });
+
+  it('greys out locked steps and stops a full list', async () => {
+    const accounts = [
+      ...Array.from({ length: 10 }, (_, i) => person(i + 10, true)),
+      person(30, false),
+    ];
+    server.use(
+      api.query('AdminUsers', () => HttpResponse.json({ data: { adminUsers: accounts } })),
+    );
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(await screen.findByRole('tab', { name: 'People' }));
+    const people = within(
+      await screen.findByRole('group', { name: 'Who can use People Intelligence?' }),
+    );
+    const outreach = within(
+      screen.getByRole('group', { name: 'Outreach: saved messages and follow-ups' }),
+    );
+    // People: Everyone is locked. Outreach: anything past admins is locked.
+    expect(people.getByRole('radio', { name: /Everyone/ })).toBeDisabled();
+    expect(people.getByRole('radio', { name: /Admins and chosen accounts/ })).toBeEnabled();
+    expect(outreach.getByRole('radio', { name: /Admins and chosen accounts/ })).toBeDisabled();
+    expect(outreach.getByRole('radio', { name: /Everyone/ })).toBeDisabled();
+    expect(people.getByText(/Locked for now/).closest('label')).toHaveAttribute(
+      'title',
+      expect.stringContaining('PEOPLE_EVERYONE_UNLOCKED'),
+    );
+
+    expect(await screen.findByText('10 of 10 chosen')).toBeVisible();
+    expect(screen.getAllByText(/^Added .*2026$/)).toHaveLength(10);
+    // The 11th account cannot be ticked; the tooltip says why.
+    expect(
+      screen.getByRole('button', { name: 'The list is full. Take someone off to add another.' }),
+    ).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Take People away from User 10' })).toBeEnabled();
+  });
+
+  it('shows the server refusal for a full list', async () => {
+    server.use(
+      api.query('AdminUsers', () =>
+        HttpResponse.json({ data: { adminUsers: [person(30, false)] } }),
+      ),
+      api.mutation('SetPeopleAllowed', () =>
+        HttpResponse.json({
+          data: null,
+          errors: [
+            {
+              message: 'full',
+              extensions: { apiCode: 'ALLOWLIST_FULL', apiParams: { max: 10 } },
+            },
+          ],
+        }),
+      ),
+    );
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(await screen.findByRole('tab', { name: 'People' }));
+    await user.click(await screen.findByRole('button', { name: 'Allow People for User 30' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'The list is full: at most 10 chosen accounts.',
+    );
   });
 });
 

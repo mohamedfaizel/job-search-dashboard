@@ -49,6 +49,11 @@ export class SettingsService {
     return this.prisma.appSetting.update({ where: { id: ID }, data });
   }
 
+  /** PEOPLE_EVERYONE_UNLOCKED=true: People for everyone and Outreach beyond admins may be chosen. */
+  get peopleUnlocked(): boolean {
+    return this.config.get<string>('PEOPLE_EVERYONE_UNLOCKED') === 'true';
+  }
+
   /** SCHEDULER_ENABLED=false in .env switches saved-search runs off, whatever the app says. */
   get schedulerOffInEnv(): boolean {
     return this.config.get<string>('SCHEDULER_ENABLED') === 'false';
