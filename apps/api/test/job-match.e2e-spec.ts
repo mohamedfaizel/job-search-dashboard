@@ -135,6 +135,8 @@ describe('matching your resume against a job', () => {
       input: { title: 'No text', companyName: 'Acme' },
     });
     jobId = res.data!.createJob.id;
+    // On the user's own list: a job that isn't is simply "not found" for them.
+    await listAllJobsFor(t.prisma, 2);
 
     expect(await match()).toMatch(/no description/);
   });

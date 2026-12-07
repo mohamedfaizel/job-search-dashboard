@@ -4,6 +4,8 @@ import { apiError } from '../common/api-error';
 import { DocumentsService } from '../documents/documents.service';
 import type { BackgroundJob } from '../generated/prisma/client';
 import { JobMatchStatus } from '../generated/prisma/enums';
+import { listedFor } from '../jobs/listed-for';
+import { ownerOf } from '../outbox/job-owner';
 import { JobRunnerService } from '../outbox/job-runner.service';
 import { OutboxService } from '../outbox/outbox.service';
 import type { JobResult } from '../outbox/outbox.types';
@@ -132,7 +134,7 @@ export class ReplyMatchService implements OnModuleInit, OnApplicationBootstrap {
    * again, and only saves while the row is still this check.
    */
   private async run(bgJob: BackgroundJob): Promise<JobResult | undefined> {
-    const userId = bgJob.userId ?? 0;
+    const userId = ownerOf(bgJob);
     const payload = rmPayload(bgJob);
     const { jobId } = payload;
     const startedAt = new Date(payload.startedAt ?? 0);
@@ -141,8 +143,9 @@ export class ReplyMatchService implements OnModuleInit, OnApplicationBootstrap {
     try {
       const [ai, job] = await Promise.all([
         this.queue.userAi(userId),
-        this.prisma.job.findUniqueOrThrow({
-          where: { id: jobId },
+        // Only a job on this user's own list (the worker checks again; the payload is ids only).
+        this.prisma.job.findFirstOrThrow({
+          where: { id: jobId, ...listedFor(userId) },
           select: { title: true, description: true, company: { select: { name: true } } },
         }),
       ]);

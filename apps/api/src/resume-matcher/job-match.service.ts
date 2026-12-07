@@ -2,6 +2,7 @@ import type { OnApplicationBootstrap, OnModuleInit } from '@nestjs/common';
 import { Injectable, Logger } from '@nestjs/common';
 import type { BackgroundJob, JobMatch } from '../generated/prisma/client';
 import { JobMatchStatus } from '../generated/prisma/enums';
+import { ownerOf } from '../outbox/job-owner';
 import { JobRunnerService } from '../outbox/job-runner.service';
 import { OutboxService } from '../outbox/outbox.service';
 import type { JobResult } from '../outbox/outbox.types';
@@ -129,7 +130,7 @@ export class JobMatchService implements OnModuleInit, OnApplicationBootstrap {
    * again and saves the same kind of result.
    */
   private async run(job: BackgroundJob): Promise<JobResult | undefined> {
-    const userId = job.userId ?? 0;
+    const userId = ownerOf(job);
     const { jobId, rmJobId } = rmPayload(job);
     // Reusing Resume-Matcher's copy of the job saves extracting its keywords again.
     const ref = { rmJobId: rmJobId ?? null };

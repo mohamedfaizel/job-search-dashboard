@@ -4,6 +4,7 @@ import { apiError } from '../common/api-error';
 import type { BackgroundJob, Prisma } from '../generated/prisma/client';
 import { checkLink, PageError } from '../job-page/safe-fetch';
 import { listedFor } from '../jobs/listed-for';
+import { ownerOf } from '../outbox/job-owner';
 import { JobRunnerService } from '../outbox/job-runner.service';
 import { OutboxService } from '../outbox/outbox.service';
 import type { JobContext, JobResult } from '../outbox/outbox.types';
@@ -139,7 +140,7 @@ export class PeopleSearchService implements OnModuleInit {
    */
   private async run(job: BackgroundJob, ctx: JobContext): Promise<JobResult | undefined> {
     const { stillOwned } = ctx;
-    const userId = job.userId ?? 0;
+    const userId = ownerOf(job);
     const { jobId } = job.payload as { jobId: string };
     if (!(await this.people.enabledFor(userId))) {
       await this.markFailed(job, 'People Intelligence is switched off for your account.');
