@@ -8,6 +8,8 @@ import { getErrorMessage } from '../common/errors';
 import { AiProvider } from '../generated/prisma/enums';
 import { JobHunterClient } from '../jobhunter/jobhunter.client';
 import { apiCodeOf, JSearchClient, limitReached } from '../jsearch/jsearch.client';
+import type { BraveProblem } from '../people/brave.client';
+import { BraveClient, BraveError } from '../people/brave.client';
 import { HunterClient, HunterError } from '../people/hunter.client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AI_PROVIDERS, checkAiKey, providerOfKind } from './ai-providers';
@@ -29,6 +31,14 @@ const HUNTER_TEST_ERRORS: Record<HunterError['problem'], string> = {
   UNREACHABLE: 'Hunter did not answer. Try again later.',
 };
 
+/** What a failed Brave key test says. */
+const BRAVE_TEST_ERRORS: Record<BraveProblem, string> = {
+  KEY_INVALID: 'Brave does not accept this key.',
+  NO_CREDITS: 'Brave says the plan has no searches left.',
+  BUSY: 'Brave is busy. Try again in a moment.',
+  UNREACHABLE: 'Brave did not answer. Try again later.',
+};
+
 @Resolver()
 export class ApiKeysResolver {
   constructor(
@@ -37,6 +47,7 @@ export class ApiKeysResolver {
     private readonly jsearch: JSearchClient,
     private readonly adzuna: AdzunaClient,
     private readonly hunter: HunterClient,
+    private readonly brave: BraveClient,
     private readonly prisma: PrismaService,
   ) {}
 
@@ -97,7 +108,7 @@ export class ApiKeysResolver {
 
   @Mutation(() => ApiKeyTestModel, {
     description:
-      'Tries a saved key: JobHunter with a one-job search (at most 1 credit), JSearch with one search (1 request), Adzuna with one search (1 call), Claude and OpenAI by listing their models (free).',
+      'Tries a saved key: JobHunter with a one-job search (at most 1 credit), JSearch with one search (1 request), Adzuna with one search (1 call), Brave with one 1-result search (1 request), Claude and OpenAI by listing their models (free).',
   })
   async testApiKey(
     @CurrentUser() user: SessionUser,
@@ -114,6 +125,7 @@ export class ApiKeysResolver {
     }
     if (kind === 'JSEARCH') return this.testJSearch(user.id, secret);
     if (kind === 'HUNTER') return this.testHunter(secret);
+    if (kind === 'BRAVE') return this.testBrave(secret);
     if (kind === 'ADZUNA') {
       try {
         await this.adzuna.search({ country: 'de', title: 'developer', perPage: 1 }, secret);
@@ -140,6 +152,17 @@ export class ApiKeysResolver {
     } catch (error) {
       const problem = error instanceof HunterError ? error.problem : 'UNREACHABLE';
       return { ok: false, credits: null, error: HUNTER_TEST_ERRORS[problem] };
+    }
+  }
+
+  /** Brave has no free check: one search with 1 result, 1 request of the user's plan. */
+  private async testBrave(key: string): Promise<ApiKeyTestModel> {
+    try {
+      await this.brave.search(key, 'Job Search Hunter', 1);
+      return { ok: true, credits: null, error: null };
+    } catch (error) {
+      const problem = error instanceof BraveError ? error.problem : 'UNREACHABLE';
+      return { ok: false, credits: null, error: BRAVE_TEST_ERRORS[problem] };
     }
   }
 

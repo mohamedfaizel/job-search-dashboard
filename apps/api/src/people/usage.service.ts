@@ -3,7 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../prisma/prisma.service';
 
 /** The People actions that have a limit, and how long each window lasts. */
-export type UsageKind = 'AI_IMPROVE' | 'SEARCH' | 'OUTREACH_WRITE' | 'PROVIDER';
+export type UsageKind = 'AI_IMPROVE' | 'SEARCH' | 'OUTREACH_WRITE' | 'PROVIDER' | 'WEB_SEARCH';
 
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
@@ -11,13 +11,15 @@ const DAY_MS = 24 * HOUR_MS;
 /**
  * Defaults; PEOPLE_AI_DAILY_LIMIT, PEOPLE_SEARCHES_PER_HOUR, OUTREACH_WRITES_PER_HOUR and
  * PEOPLE_PROVIDER_DAILY_LIMIT change them. PROVIDER counts paid people searches (Hunter) made
- * with your own key, so a busy day can't use up your credits. Outreach writes are starting, saving, regenerating and status or reminder changes.
+ * with your own key, so a busy day can't use up your credits. WEB_SEARCH counts "Find
+ * automatically" (Brave, your own key; PEOPLE_WEB_SEARCH_DAILY_LIMIT). Outreach writes are starting, saving, regenerating and status or reminder changes.
  */
 const LIMITS: Record<UsageKind, { env: string; fallback: number; windowMs: number }> = {
   AI_IMPROVE: { env: 'PEOPLE_AI_DAILY_LIMIT', fallback: 20, windowMs: DAY_MS },
   SEARCH: { env: 'PEOPLE_SEARCHES_PER_HOUR', fallback: 10, windowMs: HOUR_MS },
   OUTREACH_WRITE: { env: 'OUTREACH_WRITES_PER_HOUR', fallback: 120, windowMs: HOUR_MS },
   PROVIDER: { env: 'PEOPLE_PROVIDER_DAILY_LIMIT', fallback: 20, windowMs: DAY_MS },
+  WEB_SEARCH: { env: 'PEOPLE_WEB_SEARCH_DAILY_LIMIT', fallback: 10, windowMs: DAY_MS },
 };
 
 /** Start of the window `now` is in: midnight UTC for a day, the full hour for an hour. */
