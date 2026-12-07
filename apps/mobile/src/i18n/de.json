@@ -120,6 +120,7 @@
     "NO_JOB_INFO": "Diese Seite hat keine eingebauten Job-Infos. Speichere zuerst deinen KI-Schlüssel in den Einstellungen.",
     "NO_JOB_FOUND": "Auf dieser Seite wurde keine Stellenanzeige gefunden.",
     "TOO_MANY_PAGES": "Zu viele Links in dieser Stunde. Versuch es später noch einmal.",
+    "LIMITS_UNAVAILABLE": "Das Lesen von Seiten ist kurz pausiert. Versuch es in einer Minute noch einmal.",
     "NOT_ADDED_BY_HAND": "Nur Jobs, die du selbst hinzugefügt hast, lassen sich rückgängig machen.",
     "PEOPLE_DISABLED": "Personen-Suche ist für dein Konto noch nicht eingeschaltet.",
     "CONTACT_NOT_FOUND": "Diese Person gehört nicht zu diesem Job.",

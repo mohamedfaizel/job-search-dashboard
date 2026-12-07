@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as AiProviders from '../api-keys/ai-providers';
 import type { ApiKeysService } from '../api-keys/api-keys.service';
+import { LimitsService } from '../common/limits/limits.service';
 import type { PrismaService } from '../prisma/prisma.service';
 import { JobPageService } from './job-page.service';
 import type * as SafeFetch from './safe-fetch';
@@ -52,7 +53,16 @@ describe('JobPageService', () => {
       user: { findUniqueOrThrow: () => Promise.resolve({ aiProvider: 'ANTHROPIC' }) },
     } as unknown as PrismaService;
     const apiKeys = { aiKey: () => Promise.resolve(key) } as unknown as ApiKeysService;
-    service = new JobPageService(prisma, apiKeys);
+    // Off for logins; pages are always counted. A Map stands in for Redis.
+    const counts = new Map<string, number>();
+    const counter = {
+      hit: (k: string) => {
+        counts.set(k, (counts.get(k) ?? 0) + 1);
+        return Promise.resolve({ count: counts.get(k) ?? 0, ttlMs: 1 });
+      },
+      clear: () => Promise.resolve(),
+    };
+    service = new JobPageService(prisma, apiKeys, new LimitsService(counter, false));
     ai.answer = new AiProviders.AiCallError('unused');
   });
 

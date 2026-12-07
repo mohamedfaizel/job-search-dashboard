@@ -2,8 +2,8 @@ import { UnauthorizedException } from '@nestjs/common';
 import { Args, Context, Mutation, Query, Resolver } from '@nestjs/graphql';
 import type { Request, Response } from 'express';
 import { apiError } from '../common/api-error';
+import { LimitsService } from '../common/limits/limits.service';
 import { KeyPoolService } from '../key-pool/key-pool.service';
-import { AuthLimits } from './attempt-limiter';
 import type { SessionUser } from './auth.decorators';
 import { CurrentUser, Public } from './auth.decorators';
 import { LogInInput, SignUpInput, SignupState, UserModel } from './auth.model';
@@ -15,8 +15,6 @@ interface GqlContext {
   res: Response;
 }
 
-const limits = new AuthLimits(process.env['NODE_ENV'] !== 'test');
-
 /** The caller's address; behind a proxy it is the visitor's own ("trust proxy" in configure-app.ts). */
 const addressOf = (ctx: GqlContext) => ctx.req?.ip ?? 'unknown';
 
@@ -26,6 +24,7 @@ export class AuthResolver {
   constructor(
     private readonly auth: AuthService,
     private readonly keyPool: KeyPoolService,
+    private readonly limits: LimitsService,
   ) {}
 
   @Query(() => UserModel, { nullable: true, description: 'Who is logged in, or null' })
@@ -46,7 +45,7 @@ export class AuthResolver {
 
   @Mutation(() => UserModel, { description: 'Create an account and log in' })
   async signUp(@Args('input') input: SignUpInput, @Context() ctx: GqlContext): Promise<UserModel> {
-    limits.signUp(addressOf(ctx));
+    await this.limits.signUp(addressOf(ctx));
     const user = await this.auth.signUp(input);
     // A new account gets a JobHunter key from the Key pool at once, when one is free.
     await this.keyPool.assignOnSignup(user.id);
@@ -56,9 +55,9 @@ export class AuthResolver {
 
   @Mutation(() => UserModel)
   async logIn(@Args('input') input: LogInInput, @Context() ctx: GqlContext): Promise<UserModel> {
-    const key = limits.logIn(addressOf(ctx), input.email);
+    const login = await this.limits.logIn(addressOf(ctx), input.email);
     const user = await this.auth.logIn(input);
-    limits.loggedIn(key);
+    await this.limits.loggedIn(login);
     ctx.res.cookie(SESSION_COOKIE, await this.auth.sessionToken(user), sessionCookieOptions());
     return toUserModel(user);
   }

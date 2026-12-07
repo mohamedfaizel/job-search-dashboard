@@ -3108,6 +3108,7 @@
     "NO_JOB_INFO": "Diese Seite hat keine eingebauten Job-Infos. Speichere deinen Claude-, OpenAI- oder Gemini-Schlüssel unter Einstellungen › API-Schlüssel, damit die App sie lesen kann.",
     "NO_JOB_FOUND": "Auf dieser Seite wurde keine Stellenanzeige gefunden.",
     "TOO_MANY_PAGES": "Zu viele Links in dieser Stunde. Versuch es später noch einmal.",
+    "LIMITS_UNAVAILABLE": "Das Lesen von Seiten ist kurz pausiert. Versuch es in einer Minute noch einmal.",
     "NOT_ADDED_BY_HAND": "Nur Jobs, die du selbst hinzugefügt hast, lassen sich rückgängig machen.",
     "PEOPLE_DISABLED": "Personen-Suche ist für dein Konto noch nicht eingeschaltet.",
     "CONTACT_NOT_FOUND": "Diese Person gehört nicht zu diesem Job.",
@@ -3437,6 +3438,7 @@
       "healthNote": "Hinweise zur Einrichtung mit .env stehen nur hier. Nutzer sehen nur „gerade nicht verfügbar“.",
       "service": {
         "DATABASE": "Datenbank",
+        "REDIS": "Redis",
         "PDF_MAKER": "PDF-Ersteller",
         "RESUME_MATCHER": "Resume-Matcher",
         "GMAIL": "Gmail",
@@ -3456,7 +3458,10 @@
         "idle": "An · keine Suche geplant",
         "nightly": "An · läuft jede Nacht um 03:00",
         "offEnv": "In der .env-Datei des Servers ausgeschaltet",
-        "offLimits": "Auf dem Tab Grenzen ausgeschaltet"
+        "offLimits": "Auf dem Tab Grenzen ausgeschaltet",
+        "redisMemory": "Läuft · {percent} % des Speichers belegt",
+        "redisFull": "Läuft · {percent} % des Speichers belegt, fast voll: maxmemory erhöhen",
+        "redisDown": "Nicht erreichbar: mit pnpm db:up starten und REDIS_URL in .env prüfen. Anmelden geht weiter; das Lesen von Jobseiten ist pausiert."
       },
       "mark": {
         "OK": "OK",

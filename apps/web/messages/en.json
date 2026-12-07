@@ -3108,6 +3108,7 @@
     "NO_JOB_INFO": "This page has no built-in job info. Save your Claude, OpenAI or Gemini key in Settings › API keys so the app can read it.",
     "NO_JOB_FOUND": "No job ad found on this page.",
     "TOO_MANY_PAGES": "Too many links this hour. Try again later.",
+    "LIMITS_UNAVAILABLE": "Page reading is paused for a moment. Try again in a minute.",
     "NOT_ADDED_BY_HAND": "Only jobs you added yourself can be undone.",
     "PEOPLE_DISABLED": "People Intelligence is not switched on for your account yet.",
     "CONTACT_NOT_FOUND": "This contact is not on this job.",
@@ -3437,6 +3438,7 @@
       "healthNote": "Setup hints that mention .env show only here. Users just see “not available right now”.",
       "service": {
         "DATABASE": "Database",
+        "REDIS": "Redis",
         "PDF_MAKER": "PDF maker",
         "RESUME_MATCHER": "Resume-Matcher",
         "GMAIL": "Gmail",
@@ -3456,7 +3458,10 @@
         "idle": "On · no search is scheduled",
         "nightly": "On · runs every night at 03:00",
         "offEnv": "Off in the server’s .env file",
-        "offLimits": "Off on the Limits tab"
+        "offLimits": "Off on the Limits tab",
+        "redisMemory": "Running · {percent}% of its memory used",
+        "redisFull": "Running · {percent}% of its memory used, nearly full: raise its maxmemory",
+        "redisDown": "Not reachable: start it with pnpm db:up and check REDIS_URL in .env. Logins still work; reading job pages is paused."
       },
       "mark": {
         "OK": "OK",
