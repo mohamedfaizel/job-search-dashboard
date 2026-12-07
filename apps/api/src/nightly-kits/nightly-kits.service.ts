@@ -23,6 +23,7 @@ import { JobRunnerService } from '../outbox/job-runner.service';
 import { OutboxService } from '../outbox/outbox.service';
 import type { JobContext, JobResult } from '../outbox/outbox.types';
 import { PrismaService } from '../prisma/prisma.service';
+import { failureCause } from './failure-cause';
 import { buildImprovePrompt, honestMissing, MAX_IMPROVE_ROUNDS } from './improve';
 
 export const KITS_READY = 'KITS_READY';
@@ -163,6 +164,8 @@ export class NightlyKitsService implements OnModuleInit {
    * process that never runs kits (RUN_MODE=api) shows the same status as the worker.
    */
   private readonly runs = new Map<number, KitRunStatus>();
+  /** Why the last kit of a run failed (a safe code), for the Admin › Queues row. */
+  private readonly causes = new Map<number, string>();
   /** What the background job of each user's run has written so far (see KitCheckpoint). */
   private readonly checkpoints = new Map<number, KitCheckpoint>();
 
@@ -234,6 +237,7 @@ export class NightlyKitsService implements OnModuleInit {
       this.checkpoints.delete(userId);
       this.saving.delete(userId);
       this.runs.delete(userId);
+      this.causes.delete(userId);
     }
   }
 
@@ -280,7 +284,15 @@ export class NightlyKitsService implements OnModuleInit {
   private outcome(userId: number, result: KitRunResult | null): JobResult | undefined {
     const reason = this.runs.get(userId)?.reason ?? null;
     if (!result || result.written === 0) {
-      return reason ? { status: 'failed', error: `No apply kit written: ${reason}` } : undefined;
+      const cause = this.causes.get(userId);
+      // The cause comes first: Admin › Queues shows the first code in this text.
+      if (!reason) return undefined;
+      return {
+        status: 'failed',
+        error: cause
+          ? `${cause}: no apply kit written (${reason})`
+          : `No apply kit written: ${reason}`,
+      };
     }
     if (result.failed === 0 && !reason) return undefined;
     const tried = result.written + result.failed;
@@ -480,6 +492,8 @@ export class NightlyKitsService implements OnModuleInit {
           break;
         }
         failed += 1;
+        const cause = failureCause(key.provider, error);
+        if (cause) this.causes.set(userId, cause);
         this.track(userId, {
           done: doneBefore + written.length + failed,
           failed: (before?.failed ?? 0) + failed,

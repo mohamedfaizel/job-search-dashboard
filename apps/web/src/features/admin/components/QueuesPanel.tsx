@@ -3,6 +3,7 @@
 import type { AdminQueues, FailedJob } from '@jobsearch/data';
 import { useAdminQueues, useFailedJobAction } from '@jobsearch/data';
 import { useLocale, useTranslations } from 'next-intl';
+import type { ReactNode } from 'react';
 import { InfoTip } from '@/components/InfoTip';
 import { timeAgo } from '@/components/NotificationBell';
 import { TipButton } from '@/components/TipButton';
@@ -86,7 +87,11 @@ export function QueuesPanel() {
                         : 'text-slate-800'
                     }`}
                   >
-                    {row[column]}
+                    {column === 'failed' ? (
+                      <TipText tip={t('failedCountTip')}>{row[column]}</TipText>
+                    ) : (
+                      row[column]
+                    )}
                   </td>
                 ))}
               </tr>
@@ -200,8 +205,8 @@ function Failed({ jobs }: { jobs: FailedJob[] }) {
               <div className="min-w-0 flex-1">
                 <b className="block truncate font-medium text-slate-900">{job.kind}</b>
                 <span className="block truncate text-xs text-slate-600">
-                  {queueName(job.queue, t)} · <code>{job.code}</code> ·{' '}
-                  {timeAgo(job.failedAt, locale)}
+                  {queueName(job.queue, t)} · <code>{job.code}</code> · {failedReason(job.code, t)}{' '}
+                  · {timeAgo(job.failedAt, locale)}
                 </span>
               </div>
               <TipButton
@@ -230,4 +235,41 @@ function Failed({ jobs }: { jobs: FailedJob[] }) {
       )}
     </section>
   );
+}
+
+/** A tooltip on a plain number (the red failed count). */
+function TipText({ tip, children }: { tip: string; children: ReactNode }) {
+  return (
+    <span title={tip} className="cursor-help underline decoration-dotted underline-offset-4">
+      {children}
+    </span>
+  );
+}
+
+const PROVIDER_NAMES: Record<string, string> = {
+  GEMINI: 'Gemini',
+  OPENAI: 'OpenAI',
+  ANTHROPIC: 'Claude',
+};
+
+/** A short human reason for an error code, or null when we have no words for it. */
+export function failedReason(
+  code: string,
+  t: (key: string, values?: Record<string, string>) => string,
+): string | null {
+  const busy = /^(GEMINI|OPENAI|ANTHROPIC)_BUSY_(\d{3})$/.exec(code);
+  if (busy) {
+    const [, provider = '', status = ''] = busy;
+    return t('reason.busy', { provider: PROVIDER_NAMES[provider] ?? provider, status });
+  }
+  const status = /^AI_ERROR_(\d{3})$/.exec(code);
+  if (status) return t('reason.aiError', { status: status[1] ?? '' });
+  const known: Record<string, string> = {
+    AI_LIMIT: 'reason.limit',
+    KEY_REFUSED: 'reason.keyRefused',
+    AI_UNREACHABLE: 'reason.unreachable',
+    AI_ERROR: 'reason.aiErrorPlain',
+    NONE_WRITTEN: 'reason.noneWritten',
+  };
+  return known[code] ? t(known[code]) : null;
 }
