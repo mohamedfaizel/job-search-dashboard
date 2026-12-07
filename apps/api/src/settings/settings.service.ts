@@ -33,15 +33,17 @@ export class SettingsService {
     const row = await this.prisma.appSetting.findUnique({ where: { id: ID } });
     if (row) return row;
     const cap = Number(this.config.get<string>('DAILY_CREDIT_CAP'));
-    return this.prisma.appSetting.upsert({
-      where: { id: ID },
-      update: {},
-      create: {
+    // Two first reads can race (a request and a worker). Prisma's upsert can still fail on the
+    // primary key then, so insert with ON CONFLICT DO NOTHING and read the row that won.
+    await this.prisma.appSetting.createMany({
+      data: {
         id: ID,
         signupMode: this.config.get<string>('ALLOW_SIGNUP') === 'false' ? 'CLOSED' : 'OPEN',
         ...(Number.isFinite(cap) && cap >= 0 ? { dailyCreditCap: cap } : {}),
       },
+      skipDuplicates: true,
     });
+    return this.prisma.appSetting.findUniqueOrThrow({ where: { id: ID } });
   }
 
   async update(data: Prisma.AppSettingUpdateInput): Promise<AppSetting> {
