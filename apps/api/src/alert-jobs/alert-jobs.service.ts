@@ -10,6 +10,7 @@ import { GmailClient } from '../gmail/gmail.client';
 import { decryptToken, tokenKey } from '../gmail/token-crypto';
 import { germanRequirement } from '../insights/german';
 import type { MappedJob } from '../jobhunter/jobhunter.mapper';
+import { JobRemovalService, untouchedWhere } from '../jobs/job-removal.service';
 import { JobsService } from '../jobs/jobs.service';
 import { CronLockService } from '../prisma/cron-lock.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -27,7 +28,6 @@ const MAX_COMPLETE = 15;
 /** A job no source had is looked for this many times, then waits for Claude in Chrome. */
 export const MAX_TRIES = 2;
 /** Jobs your rules skipped stay under Hidden this long, in case a rule was too strict. */
-const SKIPPED_DAYS = 30;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** Bell: the 8:00 summary of the jobs your job alert emails brought since the last one. */
@@ -134,7 +134,7 @@ function toMapped(
 /**
  * Adds the jobs in your job alert emails (StepStone, LinkedIn, Indeed, XING…) to Job posts,
  * every hour, read-only. Each one is completed with its full ad from a free source, and jobs
- * that fail your saved searches' rules go under Hidden as "Skipped" for 30 days.
+ * that fail your saved searches' rules go under Hidden as "Skipped" (deleted after 60 days unless you changed it).
  */
 @Injectable()
 export class AlertJobsService {
@@ -145,6 +145,7 @@ export class AlertJobsService {
     private readonly locks: CronLockService,
     private readonly client: GmailClient,
     private readonly jobs: JobsService,
+    private readonly removal: JobRemovalService,
     private readonly complete: AlertCompleteService,
     private readonly config: ConfigService,
   ) {}
@@ -501,7 +502,7 @@ export class AlertJobsService {
     counts.skipped += 1;
   }
 
-  /** Hides a job because one of your rules says so; it waits under Hidden for 30 days. */
+  /** Hides a job because one of your rules says so; it waits under Hidden until your skipped-jobs days pass. */
   async skipJob(userId: number, jobId: string, reason: string): Promise<void> {
     await this.prisma.hiddenJob.upsert({
       where: { userId_jobId: { userId, jobId } },
@@ -510,21 +511,29 @@ export class AlertJobsService {
     });
   }
 
-  /** Skipped jobs older than 30 days come off the list for good. */
+  /**
+   * Skipped jobs older than your "Delete skipped jobs after" days (60 unless you changed it) are
+   * deleted for good, and searches don't bring them back. Jobs you acted on since stay.
+   */
   private async dropOldSkipped(userId: number): Promise<void> {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { skippedCleanupDays: true },
+    });
+    const days = user?.skippedCleanupDays;
+    if (!days) return;
     const old = await this.prisma.hiddenJob.findMany({
       where: {
         userId,
         reason: { not: null },
-        hiddenAt: { lt: new Date(Date.now() - SKIPPED_DAYS * DAY_MS) },
+        hiddenAt: { lt: new Date(Date.now() - days * DAY_MS) },
+        job: untouchedWhere(userId),
       },
       select: { jobId: true },
     });
-    if (old.length === 0) return;
-    const jobIds = old.map((row) => row.jobId);
-    await this.prisma.$transaction([
-      this.prisma.hiddenJob.deleteMany({ where: { userId, jobId: { in: jobIds } } }),
-      this.prisma.userJob.deleteMany({ where: { userId, jobId: { in: jobIds } } }),
-    ]);
+    await this.removal.remove(
+      userId,
+      old.map((row) => row.jobId),
+    );
   }
 }

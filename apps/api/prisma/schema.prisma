@@ -133,83 +133,97 @@ model ApiKey {
 }
 
 model User {
-  id                 Int                   @id @default(autoincrement())
-  email              String                @unique
-  name               String
+  id                  Int                   @id @default(autoincrement())
+  email               String                @unique
+  name                String
   /// argon2id hash. The password itself is never stored.
-  passwordHash       String
-  role               Role                  @default(USER)
-  profile            Profile?
-  languageResumes    LanguageResume[]
-  resumeBuilds       ResumeBuild[]
-  letterTemplates    CoverLetterTemplate[]
-  stories            Story[]
-  applicationEvents  ApplicationEvent[]
-  documentStyle      DocumentStyle?
-  hiddenJobs         HiddenJob[]
+  passwordHash        String
+  role                Role                  @default(USER)
+  profile             Profile?
+  languageResumes     LanguageResume[]
+  resumeBuilds        ResumeBuild[]
+  letterTemplates     CoverLetterTemplate[]
+  stories             Story[]
+  applicationEvents   ApplicationEvent[]
+  documentStyle       DocumentStyle?
+  hiddenJobs          HiddenJob[]
   /// The jobs on your Job posts list: the ones you imported or added.
-  listedJobs         UserJob[]
-  applications       Application[]
-  matcherResume      MatcherResume?
-  jobMatches         JobMatch[]
-  tailored           TailoredResume[]
-  removedTerms       RemovedTerm[]
-  jobResumes         JobResume[]
-  interviewPreps     InterviewPrep[]
-  gmailAccounts      GmailAccount[]
-  mailSuggestions    MailSuggestion[]
-  applyQueue         ApplyQueueItem[]
-  jobFits            JobFit[]
-  jobLanguages       JobLanguages[]
-  savedAnswers       SavedAnswer[]
-  tableSettings      TableSettings?
-  notifications      Notification[]
-  backgroundJobs     BackgroundJob[]
+  listedJobs          UserJob[]
+  applications        Application[]
+  matcherResume       MatcherResume?
+  jobMatches          JobMatch[]
+  tailored            TailoredResume[]
+  removedTerms        RemovedTerm[]
+  jobResumes          JobResume[]
+  interviewPreps      InterviewPrep[]
+  gmailAccounts       GmailAccount[]
+  mailSuggestions     MailSuggestion[]
+  applyQueue          ApplyQueueItem[]
+  jobFits             JobFit[]
+  jobLanguages        JobLanguages[]
+  savedAnswers        SavedAnswer[]
+  tableSettings       TableSettings?
+  notifications       Notification[]
+  backgroundJobs      BackgroundJob[]
   /// Your messages to the app's makers (Message Mohamed Faizel) and their answers.
-  messages           Message[]
+  messages            Message[]
   /// When you last opened Job posts (any page load counts). A gap of 30+ minutes starts a new visit.
-  jobsLastSeenAt     DateTime?
+  jobsLastSeenAt      DateTime?
   /// Jobs imported after this are "New" for this visit: the end of your previous visit.
-  jobsNewSince       DateTime?
+  jobsNewSince        DateTime?
   /// The language the app is shown in ("en" or "de"), so it follows you to other devices.
-  locale             String                @default("en")
+  locale              String                @default("en")
   /// Which AI the app uses for you: the AI score and the copy-and-open buttons.
-  aiProvider         AiProvider            @default(ANTHROPIC)
+  aiProvider          AiProvider            @default(ANTHROPIC)
   /// When you finished (or skipped) the first-login steps; null shows them after you log in.
-  onboardedAt        DateTime?
+  onboardedAt         DateTime?
   /// Set by an admin to stop this account logging in. Null = can log in. Nothing is deleted.
-  disabledAt         DateTime?
+  disabledAt          DateTime?
   /// When this account last used the app (updated at most every few minutes), for Admin › Users.
-  lastSeenAt         DateTime?
-  apiKeys            ApiKey[]
+  lastSeenAt          DateTime?
+  apiKeys             ApiKey[]
   /// The JobHunter token lent to this user from the admins' Key pool, if any.
-  poolKey            PoolKey?
-  keyRequests        KeyRequest[]
+  poolKey             PoolKey?
+  keyRequests         KeyRequest[]
   /// The old .env keys already copied into this account's Settings (first account only), so
   /// each is copied once and a key you delete stays deleted.
-  adoptedEnvKeys     ApiKeyKind[]          @default([])
-  savedSearches      SavedSearch[]
-  syncRuns           SyncRun[]
-  createdAt          DateTime              @default(now())
-  updatedAt          DateTime              @updatedAt
-  pushTokens         PushToken[]
-  googleCalendar     GoogleCalendar?
-  sessions           Session[]
+  adoptedEnvKeys      ApiKeyKind[]          @default([])
+  savedSearches       SavedSearch[]
+  syncRuns            SyncRun[]
+  createdAt           DateTime              @default(now())
+  updatedAt           DateTime              @updatedAt
+  pushTokens          PushToken[]
+  googleCalendar      GoogleCalendar?
+  sessions            Session[]
   /// People Intelligence: an admin let this account try it while the rollout is "Allowlist".
-  peopleAllowed      Boolean               @default(false)
+  peopleAllowed       Boolean               @default(false)
   /// When an admin put this account on the People allowlist (null when not on it).
-  peopleAllowedAt    DateTime?
+  peopleAllowedAt     DateTime?
   /// The admin who did (a user id; it stays if that admin's account is deleted later).
-  peopleAllowedBy    Int?
-  contacts           Contact[]
-  contactJobs        ContactJob[]
-  suppressions       ContactSuppression[]
-  sendAttempts       OutreachSendAttempt[]
-  peopleSearches     PeopleSearch[]
-  companyWebsites    CompanyWebsite[]
-  contactSeparations ContactSeparate[]
-  peopleUsage        PeopleUsage[]
-  outreachThreads    OutreachThread[]
+  peopleAllowedBy     Int?
+  contacts            Contact[]
+  contactJobs         ContactJob[]
+  suppressions        ContactSuppression[]
+  sendAttempts        OutreachSendAttempt[]
+  peopleSearches      PeopleSearch[]
+  companyWebsites     CompanyWebsite[]
+  contactSeparations  ContactSeparate[]
+  peopleUsage         PeopleUsage[]
+  outreachThreads     OutreachThread[]
+  /// Jobs you deleted, so your searches don't bring them back.
+  removedJobs         RemovedJob[]
+  /// Job clean-up: jobs you didn't touch leave your list this many days after they came onto
+  /// it (3, 7, 14 or 30). Null = Off.
+  jobCleanupDays      Int?                  @default(7)
+  /// Job clean-up: jobs your skip rules held back are deleted after this many days (30, 60 or
+  /// 90). Null = never.
+  skippedCleanupDays  Int?                  @default(60)
+  /// When the bell first warned that the clean-up will start. It deletes nothing until 2 days
+  /// after this, so nobody loses jobs on the first night. Null = not warned yet.
+  jobCleanupWarnedAt  DateTime?
+  /// When the clean-up last ran for you, and how many jobs it removed (Settings shows it).
+  jobCleanupLastAt    DateTime?
+  jobCleanupLastCount Int?
 }
 
 /// One login on one device. The session cookie names its row: logging out deletes the row, so a
@@ -649,6 +663,21 @@ model UserJob {
 
   @@id([userId, jobId])
   @@index([jobId])
+}
+
+/// A job one user deleted. Searches, email alerts and imports skip it for this user, so it
+/// doesn't come back. Keyed by the board's posting id (Job.externalId), not the job row: the row
+/// may be deleted when no one has it any more, and a later import would make a new one.
+/// Forgotten after 90 days.
+model RemovedJob {
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId     Int
+  externalId String
+  removedAt  DateTime @default(now())
+
+  /// Deleting the same job twice keeps one row.
+  @@id([userId, externalId])
+  @@index([removedAt])
 }
 
 model HiddenJob {

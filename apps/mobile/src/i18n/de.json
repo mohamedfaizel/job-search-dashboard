@@ -120,6 +120,8 @@
     "NOT_A_PAGE": "Der Link ist keine Webseite.",
     "NO_JOB_INFO": "Diese Seite hat keine eingebauten Job-Infos. Speichere zuerst deinen KI-Schlüssel in den Einstellungen.",
     "NO_JOB_FOUND": "Auf dieser Seite wurde keine Stellenanzeige gefunden.",
+    "DELETE_TOO_MANY": "Lösch höchstens 500 Jobs auf einmal.",
+    "CLEANUP_DAYS": "Wähl eine der angebotenen Tageszahlen.",
     "TOO_MANY_PAGES": "Zu viele Links in dieser Stunde. Versuch es später noch einmal.",
     "LIMITS_UNAVAILABLE": "Das Lesen von Seiten ist kurz pausiert. Versuch es in einer Minute noch einmal.",
     "TOO_MANY_JOBS": "Du hast schon viele Aufträge in der Warteschlange. Versuch es wieder, wenn einige fertig sind.",

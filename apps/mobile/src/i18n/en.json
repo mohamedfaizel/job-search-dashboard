@@ -120,6 +120,8 @@
     "NOT_A_PAGE": "The link is not a web page.",
     "NO_JOB_INFO": "This page has no built-in job info. Save your AI key in Settings first.",
     "NO_JOB_FOUND": "No job ad found on this page.",
+    "DELETE_TOO_MANY": "Delete at most 500 jobs at a time.",
+    "CLEANUP_DAYS": "Choose one of the offered numbers of days.",
     "TOO_MANY_PAGES": "Too many links this hour. Try again later.",
     "LIMITS_UNAVAILABLE": "Page reading is paused for a moment. Try again in a minute.",
     "TOO_MANY_JOBS": "You have many jobs waiting already. Try again when some are done.",

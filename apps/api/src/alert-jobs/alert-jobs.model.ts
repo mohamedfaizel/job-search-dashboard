@@ -26,7 +26,10 @@ export class AlertJobsModel {
   @Field(() => [AlertSenderModel])
   senders!: AlertSenderModel[];
 
-  @Field(() => Int, { description: 'Jobs your rules skipped, waiting under Hidden for 30 days' })
+  @Field(() => Int, {
+    description:
+      'Jobs your rules skipped, waiting under Hidden until your skipped-jobs days pass (60 unless you changed it)',
+  })
   skipped!: number;
 
   @Field(() => GraphQLISODateTime, { nullable: true })
