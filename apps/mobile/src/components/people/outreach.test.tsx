@@ -1,4 +1,10 @@
-import type { JobContact, JobPeople, OutreachMessage, OutreachThread } from '@jobsearch/data';
+import type {
+  JobContact,
+  JobPeople,
+  OutreachMessage,
+  OutreachSendAttempt,
+  OutreachThread,
+} from '@jobsearch/data';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import * as Clipboard from 'expo-clipboard';
 import { fakeApi, user } from '../../test/fakeApi';
@@ -101,9 +107,14 @@ function tab(contacts: JobContact[]): JobPeople {
 }
 
 /** The fake API with Outreach on. The thread changes as the phone records what you did. */
-function api(people: JobPeople, current: OutreachThread = thread()) {
+function api(
+  people: JobPeople,
+  current: OutreachThread = thread(),
+  extra: Parameters<typeof fakeApi>[0] = {},
+) {
   let shown = current;
   return fakeApi({
+    ...extra,
     Me: () => ({ data: { me: user } }),
     PeopleEnabled: () => ({ data: { peopleEnabled: true } }),
     OutreachEnabled: () => ({ data: { outreachEnabled: true } }),
@@ -286,5 +297,136 @@ describe('People › Outreach on the phone', () => {
     expect(screen.getByRole('button', { name: 'Start' })).toBeDisabled();
     await fireEvent.press(screen.getByRole('button', { name: 'Write anyway' }));
     expect(screen.getByRole('button', { name: 'Start' })).toBeEnabled();
+  });
+
+  it('sends with Gmail after you tick "I checked", and asks about an unknown result', async () => {
+    const attempt = (over: Partial<OutreachSendAttempt>): OutreachSendAttempt => ({
+      id: 1,
+      threadId: 7,
+      messageId: 90,
+      accountId: 1,
+      toAddress: 'anna@nordlicht.test',
+      status: 'SENT',
+      errorCode: null,
+      tries: 1,
+      approvedAt: NOW,
+      sentAt: NOW,
+      ...over,
+    });
+    let attempts = [
+      attempt({ id: 2, messageId: 91, status: 'UNKNOWN', sentAt: null }),
+      attempt({ id: 3, messageId: 92, status: 'FAILED', errorCode: 'GMAIL_REFUSED', sentAt: null }),
+      attempt({ id: 4, messageId: 93 }),
+    ];
+    const calls = api(
+      tab([
+        contact({
+          threads: [
+            {
+              id: 7,
+              purpose: 'HIRING_MANAGER_INTRO',
+              channel: 'EMAIL',
+              status: 'DRAFTED',
+              followUpAt: null,
+              sentAt: null,
+            },
+          ],
+        }),
+      ]),
+      thread(),
+      {
+        GmailSending: () => ({
+          data: { gmailSending: { enabled: true, leftToday: 17, dailyLimit: 20 } },
+        }),
+        GmailStatus: () => ({
+          data: {
+            gmailStatus: {
+              configured: true,
+              accounts: [
+                {
+                  id: 1,
+                  email: 'me@gmail.com',
+                  connectedAt: NOW,
+                  lastSyncAt: null,
+                  lastError: null,
+                  sendGrantedAt: NOW,
+                },
+              ],
+            },
+          },
+        }),
+        OutreachSendAttempts: () => ({ data: { outreachSendAttempts: attempts } }),
+        ApproveOutreachSend: () => {
+          const queued = attempt({ id: 9, messageId: 100, status: 'QUEUED', sentAt: null });
+          attempts = [queued, ...attempts];
+          return { data: { approveOutreachSend: queued } };
+        },
+        ResolveOutreachSend: () => {
+          attempts = attempts.map((a) => (a.status === 'UNKNOWN' ? { ...a, status: 'SENT' } : a));
+          return { data: { resolveOutreachSend: attempts[0] } };
+        },
+      },
+    );
+    await renderApp(<PeopleTab jobId="7" />);
+    await fireEvent.press(
+      await screen.findByRole('button', { name: 'Hiring manager intro · Drafted' }),
+    );
+    await fireEvent.press(await screen.findByRole('button', { name: '✓ Send with Gmail' }));
+    expect(screen.getByText('Today: 3 / 20')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Send' })).toBeDisabled();
+    expect(screen.getByText('Tick "I checked this message" first')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('checkbox'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Send' }));
+    await waitFor(() => {
+      expect(sent(calls, 'ApproveOutreachSend')[0]).toEqual({
+        input: { messageId: 100, accountId: 1 },
+      });
+    });
+    expect(await screen.findByText('Queued')).toBeOnTheScreen();
+    expect(screen.getByText('Gmail refused this mail, so nothing was sent.')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: '✓ Send with Gmail' })).toBeNull();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'It was sent' }));
+    await waitFor(() => {
+      expect(sent(calls, 'ResolveOutreachSend')[0]).toEqual({
+        input: { attemptId: 2, action: 'WAS_SENT' },
+      });
+    });
+  });
+
+  it('says where to allow sending when no address may send, and Cancel closes the box', async () => {
+    api(
+      tab([
+        contact({
+          threads: [
+            {
+              id: 7,
+              purpose: 'HIRING_MANAGER_INTRO',
+              channel: 'EMAIL',
+              status: 'DRAFTED',
+              followUpAt: null,
+              sentAt: null,
+            },
+          ],
+        }),
+      ]),
+      thread(),
+      {
+        GmailSending: () => ({
+          data: { gmailSending: { enabled: true, leftToday: 0, dailyLimit: 20 } },
+        }),
+        GmailStatus: () => ({ data: { gmailStatus: { configured: true, accounts: [] } } }),
+        OutreachSendAttempts: () => ({ data: { outreachSendAttempts: [] } }),
+      },
+    );
+    await renderApp(<PeopleTab jobId="7" />);
+    await fireEvent.press(
+      await screen.findByRole('button', { name: 'Hiring manager intro · Drafted' }),
+    );
+    await fireEvent.press(await screen.findByRole('button', { name: '✓ Send with Gmail' }));
+    expect(await screen.findByText(/Allow sending on the website/)).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Send' })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.getByRole('button', { name: '✓ Send with Gmail' })).toBeOnTheScreen();
   });
 });

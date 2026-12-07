@@ -581,7 +581,7 @@
         "REOPENED": "Back to draft",
         "UNDONE": "Undone"
       },
-      "neverSends": "The app never sends anything. You copy the text or open your own mail app.",
+      "neverSends": "Nothing is ever sent by itself. Copy the text, open your own mail app, or, when Gmail sending is on, check the message and press Send.",
       "presets": {
         "3": "3 days",
         "7": "1 week",
@@ -601,6 +601,55 @@
       "wroteRecently": "You wrote to {name} about another job {days, plural, =0 {today} one {# day ago} other {# days ago}} ({job}). Writing again so soon can feel pushy.",
       "writeAnyway": "Write anyway",
       "writeAnywayTip": "Start this message anyway. This is only a warning."
+    },
+    "send": {
+      "open": "Send with Gmail",
+      "openTip": "Check the saved version and send it once from your Gmail",
+      "title": "Send with Gmail",
+      "today": "Today: {sent} / {limit}",
+      "todayTip": "Emails sent today out of {limit} allowed. It starts again tomorrow.",
+      "noAddress": "No address may send yet. Allow sending on the website: Settings › Email.",
+      "from": "From",
+      "to": "To",
+      "checked": "I checked this message and the address",
+      "checkFirst": "Tick \"I checked this message\" first",
+      "fullTip": "Daily limit reached. You can send again tomorrow.",
+      "send": "Send",
+      "sendTip": "Send this exact message once from your Gmail",
+      "cancel": "Cancel",
+      "cancelTip": "Close without sending",
+      "history": "Gmail sends",
+      "status": {
+        "QUEUED": "Queued",
+        "SENDING": "Sending",
+        "SENT": "Sent",
+        "UNKNOWN": "Unknown",
+        "FAILED": "Failed"
+      },
+      "line": {
+        "QUEUED": "To {to}. Waits at least 2 minutes after your last email.",
+        "SENDING": "To {to}. Talking to Gmail now.",
+        "SENT": "Sent {date} to {to}.",
+        "UNKNOWN": "The connection broke while sending to {to}, and we did not find it in your Sent folder. We never send twice by ourselves: please look in Gmail and tell us.",
+        "SENT_UNDATED": "Sent to {to}."
+      },
+      "wasSent": "It was sent",
+      "wasSentTip": "I found it in my Gmail Sent folder: mark it as sent",
+      "sendAgain": "Send again",
+      "sendAgainTip": "It is not in my Sent folder: send it one more time",
+      "failed": {
+        "GMAIL_SEND_OFF": "Nothing was sent: Gmail sending was turned off for you.",
+        "GMAIL_SEND_NOT_ALLOWED": "Nothing was sent: sending was stopped on this address. Allow it again in Settings › Email.",
+        "GMAIL_SEND_REVOKED": "Nothing was sent: Google took back the sending permission. Allow sending again in Settings › Email.",
+        "GMAIL_REFUSED": "Gmail refused this mail, so nothing was sent.",
+        "SEND_APPROVAL_OLD": "Nothing was sent: your OK was more than 24 hours old. Check it and send again.",
+        "SEND_ADDRESS_CHANGED": "Nothing was sent: the address changed after you pressed Send.",
+        "SEND_TEXT_CHANGED": "Nothing was sent: the text changed after you pressed Send.",
+        "SEND_DAILY_LIMIT": "Nothing was sent: the daily limit was reached. Send it again tomorrow.",
+        "SEND_GAVE_UP": "Nothing was sent: Gmail could not be reached after several tries.",
+        "CONTACT_BLOCKED": "Nothing was sent: this person is on your do-not-contact list.",
+        "OTHER": "Nothing was sent."
+      }
     }
   }
 }
