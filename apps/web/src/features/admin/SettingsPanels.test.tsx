@@ -56,6 +56,7 @@ beforeEach(() => {
     poolWaitHours: 24,
     peopleRollout: 'ADMINS',
     outreachRollout: 'ADMINS',
+    gmailSendRollout: 'OFF',
     aiRunningPerUser: 2,
     waitingJobsPerUser: 20,
     peopleLocked: true,
@@ -81,6 +82,11 @@ beforeEach(() => {
       return HttpResponse.json({ data: { updateAppSettings: settings } });
     }),
     api.query('Invites', () => HttpResponse.json({ data: { invites } })),
+    api.query('AdminGmailSending', () =>
+      HttpResponse.json({
+        data: { adminGmailSending: { usersAllowed: 2, sentToday: 5, unknown: 1 } },
+      }),
+    ),
     api.mutation('CreateInvite', ({ variables }) => {
       sent.push({ operation: 'CreateInvite', input: variables['input'] });
       const made: Invite = {
@@ -203,10 +209,22 @@ describe('Admin › People', () => {
     expect(screen.getByText(/You never see anyone's people or messages/)).toBeVisible();
     await user.click(outreach.getByRole('radio', { name: /Everyone/ }));
     await waitFor(() => {
+      expect(sent).toHaveLength(3);
+    });
+
+    // Gmail sending: its own switch, Off at first, with counts only.
+    const gmail = within(screen.getByRole('group', { name: 'Gmail sending' }));
+    expect(gmail.getByRole('radio', { name: /Off/ })).toBeChecked();
+    expect(screen.getByText('Accounts with sending allowed').nextSibling).toHaveTextContent('2');
+    expect(screen.getByText('Emails sent today, all users').nextSibling).toHaveTextContent('5');
+    expect(screen.getByText('Unknown, waiting for the user').nextSibling).toHaveTextContent('1');
+    await user.click(gmail.getByRole('radio', { name: /Admins only/ }));
+    await waitFor(() => {
       expect(sent).toEqual([
         { operation: 'UpdateAppSettings', input: { peopleRollout: 'ALLOWLIST' } },
         { operation: 'SetPeopleAllowed', input: { userId: 5, allowed: true } },
         { operation: 'UpdateAppSettings', input: { outreachRollout: 'EVERYONE' } },
+        { operation: 'UpdateAppSettings', input: { gmailSendRollout: 'ADMINS' } },
       ]);
     });
   });
@@ -251,6 +269,9 @@ describe('Admin › People locks', () => {
     expect(people.getByRole('radio', { name: /Admins and chosen accounts/ })).toBeEnabled();
     expect(outreach.getByRole('radio', { name: /Admins and chosen accounts/ })).toBeDisabled();
     expect(outreach.getByRole('radio', { name: /Everyone/ })).toBeDisabled();
+    const gmail = within(screen.getByRole('group', { name: 'Gmail sending' }));
+    expect(gmail.getByRole('radio', { name: /Everyone/ })).toBeDisabled();
+    expect(gmail.getByRole('radio', { name: /Admins and chosen accounts/ })).toBeEnabled();
     expect(people.getByText(/Locked for now/).closest('label')).toHaveAttribute(
       'title',
       expect.stringContaining('PEOPLE_EVERYONE_UNLOCKED'),

@@ -8,9 +8,11 @@ import { AccountEraser } from '../account/account-eraser';
 import { apiError } from '../common/api-error';
 import type { Role } from '../generated/prisma/client';
 import { NotificationsService } from '../notifications/notifications.service';
+import { startOfUtcDay } from '../people/outreach/gmail-send.service';
 import { ALLOWLIST_MAX } from '../people/people-access';
 import { PrismaService } from '../prisma/prisma.service';
 import type { AdminUserModel } from './admin.model';
+import type { AdminGmailSendingModel } from './gmail-sending.model';
 
 const USER_FIELDS = {
   id: true,
@@ -176,5 +178,21 @@ export class AdminService {
     if (!found)
       throw apiError(NotFoundException, 'USER_NOT_FOUND', 'This account no longer exists');
     return found;
+  }
+
+  /** Gmail sending in numbers (counts only, like the rest of Admin). */
+  async gmailSending(now = new Date()): Promise<AdminGmailSendingModel> {
+    const [allowed, sentToday, unknown] = await Promise.all([
+      this.prisma.gmailAccount.findMany({
+        where: { sendToken: { not: null } },
+        distinct: ['userId'],
+        select: { userId: true },
+      }),
+      this.prisma.outreachSendAttempt.count({
+        where: { status: 'SENT', sentAt: { gte: startOfUtcDay(now) } },
+      }),
+      this.prisma.outreachSendAttempt.count({ where: { status: 'UNKNOWN' } }),
+    ]);
+    return { usersAllowed: allowed.length, sentToday, unknown };
   }
 }

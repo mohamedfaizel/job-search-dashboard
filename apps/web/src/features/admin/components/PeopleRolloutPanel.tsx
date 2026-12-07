@@ -2,6 +2,7 @@
 
 import type { PeopleRollout } from '@jobsearch/data';
 import {
+  useAdminGmailSending,
   useAdminUsers,
   useAppSettings,
   useSetPeopleAllowed,
@@ -15,10 +16,34 @@ const STEPS: PeopleRollout[] = ['OFF', 'ADMINS', 'ALLOWLIST', 'EVERYONE'];
 /** The most accounts the chosen list can hold (the server refuses the 11th). */
 const ALLOWLIST_MAX = 10;
 /** Steps the server refuses until the owner sets PEOPLE_EVERYONE_UNLOCKED (same rule as the API). */
-const LOCKED: Record<'people' | 'outreach', PeopleRollout[]> = {
+const LOCKED: Record<'people' | 'outreach' | 'gmail', PeopleRollout[]> = {
   people: ['EVERYONE'],
   outreach: ['ALLOWLIST', 'EVERYONE'],
+  gmail: ['EVERYONE'],
 };
+
+/** Gmail sending in numbers: counts only, never who got a mail or what it said. */
+function GmailSendCounts() {
+  const t = useTranslations('Admin.people');
+  const counts = useAdminGmailSending();
+  if (!counts.data) return null;
+  const items = [
+    ['gmailAllowed', counts.data.usersAllowed],
+    ['gmailSentToday', counts.data.sentToday],
+    ['gmailUnknown', counts.data.unknown],
+  ] as const;
+  return (
+    <dl className="grid gap-3 rounded-lg border border-slate-200 bg-white p-4 sm:grid-cols-3">
+      {items.map(([key, value]) => (
+        <div key={key}>
+          <dt className="text-xs text-slate-600">{t(key)}</dt>
+          <dd className="text-xl font-bold text-slate-900">{value}</dd>
+        </div>
+      ))}
+      <p className="text-xs text-slate-600 sm:col-span-3">{t('gmailPrivacy')}</p>
+    </dl>
+  );
+}
 
 /** One of the four steps (off, admins, admins and ticked accounts, everyone), as radio cards. */
 function RolloutChoice({
@@ -95,7 +120,8 @@ function RolloutChoice({
  * Admin › People: who can use People Intelligence, and separately who can save messages and get
  * follow-up reminders (Outreach, D1). It starts with admins only; then admins and
  * the accounts ticked here; then everyone, after the owner approves. Each change works at once.
- * Outreach also needs People: someone without People never sees it.
+ * Outreach also needs People: someone without People never sees it. Gmail sending (starts Off)
+ * also needs Outreach, and each person still allows sending per address in Settings.
  */
 export function PeopleRolloutPanel({ meId }: { meId: number }) {
   const t = useTranslations('Admin.people');
@@ -152,6 +178,19 @@ export function PeopleRolloutPanel({ meId }: { meId: number }) {
           update.mutate({ outreachRollout: id });
         }}
       />
+      <RolloutChoice
+        name="gmail-rollout"
+        heading={t('gmailHeading')}
+        intro={t('gmailIntro')}
+        value={settings.data.gmailSendRollout}
+        locked={locked ? LOCKED.gmail : []}
+        busy={update.isPending}
+        saved={update.isSuccess && update.variables.gmailSendRollout !== undefined}
+        onChange={(id) => {
+          update.mutate({ gmailSendRollout: id });
+        }}
+      />
+      <GmailSendCounts />
 
       <section
         aria-labelledby="people-allowlist-heading"

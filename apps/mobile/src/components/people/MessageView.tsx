@@ -3,6 +3,7 @@ import {
   followUpInDays,
   OUTREACH_STATUS_ORDER,
   outreachStatusKey,
+  outreachStepOpen,
   useDeleteOutreach,
   useOutreachThread,
   useSetOutreachFollowUp,
@@ -14,6 +15,7 @@ import { useState } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 import { useFormatter, useTranslations } from 'use-intl';
 import { colors } from '../../lib/theme';
+import { GmailSendBox, GmailSendHistory } from './GmailSend';
 import { MessageEditor } from './MessageEditor';
 import { BackLink, PeopleError } from './PeopleError';
 import { Box, Confirm, peopleStyles as s, TipButton } from './ui';
@@ -114,7 +116,8 @@ function Timeline({ thread }: { thread: OutreachThread }) {
 
 /**
  * One saved message on the phone (P3 and P4): its steps, what you record (sent, replied, no
- * response), the reminder presets, the reply hints and the timeline. Nothing is ever sent.
+ * response), the reminder presets, the reply hints and the timeline, and Send with Gmail when
+ * it is on for you. Nothing is ever sent by itself.
  */
 export function MessageView({
   threadId,
@@ -242,6 +245,9 @@ export function MessageView({
           contact={contact}
         />
       )}
+      {step && thread.channel === 'EMAIL' && outreachStepOpen(thread, step.step, step.latest) && (
+        <GmailSendBox threadId={thread.id} contact={contact} message={step.latest} />
+      )}
 
       <View style={s.card}>
         <Text accessibilityRole="header" style={s.section}>
@@ -297,6 +303,7 @@ export function MessageView({
         {error && <PeopleError error={error} />}
       </View>
 
+      <GmailSendHistory threadId={thread.id} />
       <Timeline thread={thread} />
 
       {asking ? (

@@ -928,6 +928,8 @@ export interface GmailAccount {
   lastSyncAt: string | null;
   /** Why the last check failed, or null when it worked. */
   lastError: string | null;
+  /** When you allowed sending from this address (a separate Google permission), or null. */
+  sendGrantedAt: string | null;
 }
 
 /** Your Google Calendar for interviews (Settings > Gmail). */
@@ -1383,6 +1385,8 @@ export interface AppSettings {
   peopleRollout: PeopleRollout;
   /** Outreach (saved messages and follow-ups): its own switch, admins first (D1). */
   outreachRollout: PeopleRollout;
+  /** Gmail sending (outreach mails from your own Gmail): starts Off; needs Outreach too. */
+  gmailSendRollout: PeopleRollout;
   /** AI jobs one user may have running at once, across every worker. */
   aiRunningPerUser: number;
   /** AI jobs one user may have waiting; one more is refused (TOO_MANY_JOBS). */
@@ -1407,6 +1411,7 @@ export type AppSettingsChange = Partial<
     | 'poolWaitHours'
     | 'peopleRollout'
     | 'outreachRollout'
+    | 'gmailSendRollout'
     | 'aiRunningPerUser'
     | 'waitingJobsPerUser'
   >

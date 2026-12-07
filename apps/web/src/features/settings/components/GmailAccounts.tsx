@@ -10,6 +10,7 @@ import { useFormatter, useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { useErrorText } from '../../../i18n/useErrorText';
 import { AlertJobsSettings } from './AlertJobsSettings';
+import { GmailSendControls, SendResultNote, sendCameBackWith } from './GmailSendControls';
 
 const RESULTS = ['connected', 'denied', 'error', 'not-configured'] as const;
 type Result = (typeof RESULTS)[number];
@@ -21,11 +22,12 @@ function cameBackWith(): Result | null {
   return RESULTS.find((known) => known === value) ?? null;
 }
 
-/** Takes ?gmail= out of the address so a reload doesn't show the result again. */
+/** Takes ?gmail= and ?gmailSend= out of the address so a reload doesn't show them again. */
 function clearCameBack(): void {
   const url = new URL(window.location.href);
-  if (!url.searchParams.has('gmail')) return;
+  if (!url.searchParams.has('gmail') && !url.searchParams.has('gmailSend')) return;
   url.searchParams.delete('gmail');
+  url.searchParams.delete('gmailSend');
   window.history.replaceState(null, '', url);
 }
 
@@ -42,6 +44,7 @@ export function GmailAccounts() {
   const status = useGmailStatus();
   const disconnect = useDisconnectGmail();
   const [result] = useState(cameBackWith);
+  const [sendResult] = useState(sendCameBackWith);
   // After the page has drawn: changing the address while drawing makes Next.js complain.
   useEffect(clearCameBack, []);
 
@@ -70,6 +73,7 @@ export function GmailAccounts() {
           {t(`result.${result}`)}
         </p>
       )}
+      {sendResult && <SendResultNote result={sendResult} />}
 
       {status.isPending ? (
         <p className="text-sm text-slate-600">{t('loading')}</p>
@@ -117,6 +121,7 @@ export function GmailAccounts() {
                   >
                     {t('disconnect')}
                   </button>
+                  <GmailSendControls account={account} />
                 </li>
               ))}
             </ul>

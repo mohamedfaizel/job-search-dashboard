@@ -738,4 +738,25 @@ describe('Gmail sending (design v4, G1-G3)', () => {
     await t.prisma.contact.update({ where: { id: contactId }, data: { companyId: null } });
     expect((await approve(messageId)).errors).toBeUndefined();
   });
+
+  it('shows admins counts only, and refuses non-admins', async () => {
+    const COUNTS = `query { adminGmailSending { usersAllowed sentToday unknown } }`;
+    await switchOn();
+    const { messageId } = await thread();
+    await approve(messageId);
+    await drain();
+    // A second send whose result is unknown (made directly: the order of jobs doesn't matter).
+    await hold();
+    await t.prisma.outreachSendAttempt.updateMany({
+      where: { mailId: { startsWith: '<hold.' } },
+      data: { status: 'UNKNOWN' },
+    });
+    // An account with only reading on does not count as allowed.
+    await t.prisma.gmailAccount.create({
+      data: { userId: 2, email: 'other@gmail.com', refreshToken: 'x' },
+    });
+    const res = await t.gql<{ adminGmailSending: Record<string, number> }>(COUNTS);
+    expect(res.data!.adminGmailSending).toEqual({ usersAllowed: 1, sentToday: 1, unknown: 1 });
+    expect(codeOf(await t.asUser(COUNTS))).toBe('ADMIN_ONLY');
+  });
 });

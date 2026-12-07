@@ -464,7 +464,7 @@
       "disconnectLabel": "{email} trennen",
       "lastChecked": "Zuletzt geprüft: {date}",
       "neverChecked": "Noch nicht geprüft",
-      "privacy": "Nur Lesezugriff: Die App kann nie E-Mails senden, ändern oder löschen. Sie sieht die letzten zwei Wochen an, einmal pro Stunde, und speichert nur Absender, Betreff und einen kurzen Ausschnitt von Mails, die zu einem Job passen, auf den du dich beworben hast. Du kannst das Konto jederzeit trennen.",
+      "privacy": "Lesen ist nur lesend: Die App ändert oder löscht nie deine E-Mails. Sie schaut einmal pro Stunde in die letzten zwei Wochen und speichert nur Absender, Betreff und einen kurzen Ausschnitt von E-Mails zu Jobs, auf die du dich beworben hast. Senden ist eine eigene Erlaubnis pro Adresse (wenn ein Admin es eingeschaltet hat), und es geht nur die Nachricht raus, die du prüfst und sendest. Jederzeit trennbar.",
       "result": {
         "connected": "Gmail-Konto verbunden.",
         "denied": "Du hast den Zugriff nicht erlaubt, deshalb wurde nichts verbunden.",
@@ -486,7 +486,27 @@
       "alertsLastChecked": "Zuletzt gelesen {date}",
       "alertsReadOnly": "Nur lesen, wie alles hier: keine neue Berechtigung, und keine E-Mail wird markiert, verschoben oder gelöscht. Die App öffnet nie die Seiten der Jobbörsen, auf die die E-Mails verlinken.",
       "chromeReminder": "Erinnere mich um 8:00 an Jobs, die einen Klick brauchen",
-      "chromeReminderHint": "Jobs, die keine kostenlose Quelle hatte, warten in den Jobanzeigen mit einem Jetzt-holen-Knopf. Die Glocke erinnert dich einmal am Morgen, solange welche übrig sind."
+      "chromeReminderHint": "Jobs, die keine kostenlose Quelle hatte, warten in den Jobanzeigen mit einem Jetzt-holen-Knopf. Die Glocke erinnert dich einmal am Morgen, solange welche übrig sind.",
+      "send": {
+        "allowedBadge": "Senden erlaubt",
+        "readingOnly": "Nur lesen",
+        "allowedOn": "Senden erlaubt seit {date}. Heute: {sent} / {limit}.",
+        "askHint": "Google fragt dich noch einmal, nur für „E-Mails senden“. Nichts wird von selbst gesendet: Du prüfst jede Nachricht und drückst Senden.",
+        "allow": "Senden erlauben",
+        "allowTip": "Google um die Erlaubnis bitten, von dieser Adresse zu senden. Wähle bei Google dieselbe Adresse.",
+        "allowLabel": "Senden von {email} erlauben",
+        "stop": "Senden beenden",
+        "stopTip": "Senden von dieser Adresse sofort beenden. Das Lesen von Job-E-Mails läuft weiter.",
+        "stopLabel": "Senden von {email} beenden",
+        "result": {
+          "connected": "Senden erlaubt. Du kannst jetzt geprüfte Nachrichten von dieser Adresse senden.",
+          "denied": "Du hast das Senden nicht erlaubt, nichts wurde geändert.",
+          "error": "Senden erlauben hat nicht geklappt. Bitte versuche es noch einmal.",
+          "not-configured": "Gmail ist auf diesem Server noch nicht eingerichtet.",
+          "off": "Senden über Gmail ist für dich noch nicht eingeschaltet. Ein Admin kann es einschalten.",
+          "not-connected": "Verbinde diese Adresse zuerst zum Lesen und erlaube dann das Senden. Wähle bei Google eine Adresse, die du schon verbunden hast."
+        }
+      }
     },
     "matcher": {
       "intro": "Bewertet jede Stelle anhand deines Lebenslaufs (ATS-Wert) und schreibt eine angepasste Version.",
@@ -2453,7 +2473,7 @@
           "REOPENED": "Zurück zum Entwurf",
           "UNDONE": "Rückgängig gemacht"
         },
-        "neverSends": "Die App sendet nie selbst. Sie kopieren den Text oder öffnen Ihr eigenes Mailprogramm.",
+        "neverSends": "Nichts wird jemals von selbst gesendet. Kopiere den Text, öffne dein eigenes Mailprogramm oder prüfe die Nachricht und drücke Senden, wenn Senden über Gmail eingeschaltet ist.",
         "wroteRecently": "Sie haben {name} {days, plural, =0 {heute} one {vor # Tag} other {vor # Tagen}} zu einer anderen Stelle geschrieben ({job}). So bald erneut zu schreiben, kann aufdringlich wirken.",
         "writeAnyway": "Trotzdem schreiben",
         "writeAnywayTip": "Diese Nachricht trotzdem beginnen. Das ist nur ein Hinweis."
@@ -2473,6 +2493,60 @@
         "openJobTip": "Diese Stelle auf ihrem Personen-Tab öffnen",
         "noMessages": "Noch keine Nachrichten an diese Person.",
         "sentOn": "gesendet am {date}"
+      },
+      "send": {
+        "open": "Mit Gmail senden",
+        "openTip": "Diese gespeicherte Version prüfen und einmal über dein Gmail senden",
+        "saveFirst": "Speichere zuerst deine Änderungen: Gesendet wird genau die gespeicherte Version",
+        "title": "Mit Gmail senden",
+        "today": "Heute: {sent} / {limit}",
+        "todayTip": "Heute gesendete E-Mails von {limit} erlaubten. Morgen geht es wieder von vorn los.",
+        "noAddress": "Noch keine Adresse darf senden. Erlaube zuerst das Senden für eine deiner Gmail-Adressen.",
+        "openSettings": "Einstellungen › E-Mail öffnen",
+        "from": "Von",
+        "to": "An",
+        "subject": "Betreff",
+        "version": "Version {n}, wie gespeichert. Nach Senden lässt sich der Text nicht mehr ändern.",
+        "checked": "Ich habe die Nachricht und die Adresse geprüft",
+        "checkFirst": "Hake zuerst „Ich habe die Nachricht geprüft“ an",
+        "fullTip": "Tageslimit erreicht. Morgen kannst du wieder senden.",
+        "send": "Senden",
+        "sendTip": "Genau diese Nachricht einmal über dein Gmail senden",
+        "cancel": "Abbrechen",
+        "cancelTip": "Schließen, ohne zu senden",
+        "safety": "Senden bleibt aus, wenn die Person auf deiner Nicht-kontaktieren-Liste steht, Text oder Adresse sich geändert haben, es eine neuere Version gibt oder das Tageslimit erreicht ist. Zwischen zwei E-Mails liegen mindestens 2 Minuten.",
+        "history": "Über Gmail gesendet",
+        "status": {
+          "QUEUED": "In Warteschlange",
+          "SENDING": "Wird gesendet",
+          "SENT": "Gesendet",
+          "UNKNOWN": "Unklar",
+          "FAILED": "Fehlgeschlagen"
+        },
+        "line": {
+          "QUEUED": "An {to}. Wartet mindestens 2 Minuten nach deiner letzten E-Mail.",
+          "SENDING": "An {to}. Gmail wird gerade angesprochen.",
+          "SENT": "Gesendet am {date} an {to}.",
+          "UNKNOWN": "Beim Senden an {to} brach die Verbindung ab, und wir haben die E-Mail nicht in deinem Gesendet-Ordner gefunden. Wir senden nie von selbst doppelt: Bitte schau in Gmail nach und sag es uns.",
+          "SENT_UNDATED": "Gesendet an {to}."
+        },
+        "wasSent": "Wurde gesendet",
+        "wasSentTip": "Ich habe sie in meinem Gmail-Gesendet-Ordner gefunden: als gesendet markieren",
+        "sendAgain": "Erneut senden",
+        "sendAgainTip": "Sie ist nicht in meinem Gesendet-Ordner: noch einmal senden",
+        "failed": {
+          "GMAIL_SEND_OFF": "Nichts gesendet: Senden über Gmail wurde für dich ausgeschaltet.",
+          "GMAIL_SEND_NOT_ALLOWED": "Nichts gesendet: Senden wurde für diese Adresse beendet. Erlaube es wieder unter Einstellungen › E-Mail.",
+          "GMAIL_SEND_REVOKED": "Nichts gesendet: Google hat die Sende-Erlaubnis zurückgenommen. Erlaube das Senden wieder unter Einstellungen › E-Mail.",
+          "GMAIL_REFUSED": "Gmail hat diese E-Mail abgelehnt, es wurde nichts gesendet.",
+          "SEND_APPROVAL_OLD": "Nichts gesendet: Dein OK war älter als 24 Stunden. Prüfe die Nachricht und sende erneut.",
+          "SEND_ADDRESS_CHANGED": "Nichts gesendet: Die Adresse hat sich nach dem Senden-Klick geändert.",
+          "SEND_TEXT_CHANGED": "Nichts gesendet: Der Text hat sich nach dem Senden-Klick geändert.",
+          "SEND_DAILY_LIMIT": "Nichts gesendet: Das Tageslimit war erreicht. Sende sie morgen erneut.",
+          "SEND_GAVE_UP": "Nichts gesendet: Gmail war nach mehreren Versuchen nicht erreichbar.",
+          "CONTACT_BLOCKED": "Nichts gesendet: Diese Person steht auf deiner Nicht-kontaktieren-Liste.",
+          "OTHER": "Nichts wurde gesendet."
+        }
       }
     }
   },
@@ -3599,7 +3673,13 @@
       "count": "{count} von {max} ausgewählt",
       "full": "Die Liste ist voll. Nimm jemanden heraus, um ein weiteres Konto hinzuzufügen.",
       "addedBy": "Hinzugefügt von {name}, {date}",
-      "added": "Hinzugefügt {date}"
+      "added": "Hinzugefügt {date}",
+      "gmailHeading": "Senden über Gmail",
+      "gmailIntro": "Wer Kontakt-E-Mails über das eigene Gmail senden darf. Startet aus. Braucht auch Outreach, und jede Person erlaubt das Senden pro Adresse in den Einstellungen. Grenzen pro Person: 20 am Tag, 2 Minuten Abstand.",
+      "gmailAllowed": "Konten mit erlaubtem Senden",
+      "gmailSentToday": "Heute gesendete E-Mails, alle Nutzer",
+      "gmailUnknown": "Unklar, wartet auf die Person",
+      "gmailPrivacy": "Admins sehen nur Zahlen, nie wer eine E-Mail bekam oder was darin stand."
     },
     "queues": {
       "loading": "Wird geladen…",

@@ -1,4 +1,9 @@
-import type { JobPeople, OutreachMessage, OutreachThread } from '@jobsearch/data';
+import type {
+  JobPeople,
+  OutreachMessage,
+  OutreachSendAttempt,
+  OutreachThread,
+} from '@jobsearch/data';
 import { createQueryClient, DataProvider, makeStore } from '@jobsearch/data';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -247,7 +252,7 @@ describe('People › Outreach (Phase 2)', () => {
     expect(screen.getByLabelText('Next follow-up')).toHaveValue('2026-12-08');
     expect(
       screen.getByText(
-        'The app never sends anything. You copy the text or open your own mail app.',
+        'Nothing is ever sent by itself. Copy the text, open your own mail app, or, when Gmail sending is on, check the message and press Send.',
       ),
     ).toBeVisible();
   });
@@ -415,5 +420,156 @@ describe('People › Outreach (Phase 2)', () => {
     expect(screen.getByRole('button', { name: 'Start' })).toBeDisabled();
     await user.click(screen.getByRole('button', { name: 'Write anyway' }));
     expect(screen.getByRole('button', { name: 'Start' })).toBeEnabled();
+  });
+
+  describe('Gmail sending', () => {
+    const emailThread = () =>
+      tab({
+        contacts: [
+          contact({
+            state: 'KEPT',
+            threads: [
+              {
+                id: 7,
+                purpose: 'HIRING_MANAGER_INTRO',
+                channel: 'EMAIL',
+                status: 'DRAFTED',
+                followUpAt: null,
+                sentAt: null,
+              },
+            ],
+          }),
+        ],
+      });
+    const attempt = (over: Partial<OutreachSendAttempt>): OutreachSendAttempt => ({
+      id: 1,
+      threadId: 7,
+      messageId: 90,
+      accountId: 1,
+      toAddress: 'anna@acme.example',
+      status: 'SENT',
+      errorCode: null,
+      tries: 1,
+      approvedAt: NOW,
+      sentAt: NOW,
+      ...over,
+    });
+
+    /** Sending on, one address allowed; the attempts list changes after ✓ Send. */
+    function sendingOn(allowed: boolean, first: OutreachSendAttempt[]) {
+      let attempts = first;
+      server.use(
+        api.query('GmailSending', () =>
+          HttpResponse.json({
+            data: { gmailSending: { enabled: true, leftToday: 17, dailyLimit: 20 } },
+          }),
+        ),
+        api.query('GmailStatus', () =>
+          HttpResponse.json({
+            data: {
+              gmailStatus: {
+                configured: true,
+                accounts: [
+                  {
+                    id: 1,
+                    email: 'me@gmail.com',
+                    connectedAt: NOW,
+                    lastSyncAt: null,
+                    lastError: null,
+                    sendGrantedAt: allowed ? NOW : null,
+                  },
+                ],
+              },
+            },
+          }),
+        ),
+        api.query('OutreachSendAttempts', () =>
+          HttpResponse.json({ data: { outreachSendAttempts: attempts } }),
+        ),
+        api.mutation('ApproveOutreachSend', ({ variables }) => {
+          requests.push({ operation: 'ApproveOutreachSend', variables });
+          const queued = attempt({ id: 9, messageId: 100, status: 'QUEUED', sentAt: null });
+          attempts = [queued, ...attempts];
+          return HttpResponse.json({ data: { approveOutreachSend: queued } });
+        }),
+        api.mutation('ResolveOutreachSend', ({ variables }) => {
+          requests.push({ operation: 'ResolveOutreachSend', variables });
+          attempts = attempts.map((a) => (a.status === 'UNKNOWN' ? { ...a, status: 'SENT' } : a));
+          return HttpResponse.json({ data: { resolveOutreachSend: attempts[0] } });
+        }),
+      );
+    }
+
+    it('checks the exact version, sends it once, and asks about an unknown result', async () => {
+      answers(emailThread());
+      sendingOn(true, [
+        attempt({ id: 2, messageId: 91, status: 'UNKNOWN', sentAt: null }),
+        attempt({
+          id: 3,
+          messageId: 92,
+          status: 'FAILED',
+          errorCode: 'CONTACT_BLOCKED',
+          sentAt: null,
+        }),
+        attempt({
+          id: 4,
+          messageId: 93,
+          status: 'FAILED',
+          errorCode: 'SOMETHING_NEW',
+          sentAt: null,
+        }),
+      ]);
+      const user = userEvent.setup();
+      renderPanel({ threadId: 7, n: 1 });
+
+      await user.click(await screen.findByRole('button', { name: 'Send with Gmail' }));
+      const box = screen.getByRole('dialog', { name: 'Send with Gmail' });
+      expect(within(box).getByText('Today: 3 / 20')).toBeVisible();
+      expect(within(box).getByText('Anna Schmidt · anna@acme.example')).toBeVisible();
+      expect(within(box).getByRole('combobox', { name: 'From' })).toHaveValue('1');
+      const send = within(box).getByRole('button', { name: 'Send' });
+      expect(send).toBeDisabled();
+      await user.click(within(box).getByRole('checkbox', { name: /I checked this message/ }));
+      await user.click(send);
+      await waitFor(() => {
+        expect(sent('ApproveOutreachSend')[0]?.variables).toEqual({
+          input: { messageId: 100, accountId: 1 },
+        });
+      });
+      // This version is on its way: no second Send button, and it shows as Queued.
+      expect(await screen.findByText('Queued')).toBeVisible();
+      expect(screen.queryByRole('button', { name: 'Send with Gmail' })).not.toBeInTheDocument();
+      expect(
+        screen.getByText('Nothing was sent: this person is on your do-not-contact list.'),
+      ).toBeVisible();
+      expect(screen.getAllByText('Failed')).toHaveLength(2);
+
+      expect(screen.getByText('Unknown')).toBeVisible();
+      await user.click(screen.getByRole('button', { name: 'It was sent' }));
+      await waitFor(() => {
+        expect(sent('ResolveOutreachSend')[0]?.variables).toEqual({
+          input: { attemptId: 2, action: 'WAS_SENT' },
+        });
+      });
+      expect(await screen.findAllByText('Sent')).not.toHaveLength(0);
+    });
+
+    it('sends you to Settings when no address may send, and Cancel closes the box', async () => {
+      answers(emailThread());
+      sendingOn(false, []);
+      const user = userEvent.setup();
+      renderPanel({ threadId: 7, n: 1 });
+
+      await user.click(await screen.findByRole('button', { name: 'Send with Gmail' }));
+      const box = screen.getByRole('dialog', { name: 'Send with Gmail' });
+      expect(within(box).getByRole('link', { name: 'Open Settings › Email' })).toHaveAttribute(
+        'href',
+        '/settings',
+      );
+      expect(within(box).queryByRole('button', { name: 'Send' })).not.toBeInTheDocument();
+      await user.click(within(box).getByRole('button', { name: 'Cancel' }));
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(screen.queryByText('Gmail sends')).not.toBeInTheDocument();
+    });
   });
 });

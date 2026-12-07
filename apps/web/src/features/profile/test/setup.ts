@@ -39,7 +39,13 @@ afterEach(() => {
   otherResumes.length = 0;
   savedAnswers.length = 0;
   stories.length = 0;
-  Object.assign(gmail, { configured: true, accounts: [], found: 0, calendar: null });
+  Object.assign(gmail, {
+    configured: true,
+    accounts: [],
+    found: 0,
+    calendar: null,
+    sending: false,
+  });
   Object.assign(alertJobs, { on: false, skipped: 0, checkedAt: null, off: [] });
   window.history.replaceState(null, '', '/');
   wordTemplate.current = null;

@@ -162,11 +162,14 @@ export const gmail: {
   found: number;
   /** The connected Google Calendar account, or null. */
   calendar: string | null;
+  /** An admin turned Gmail sending on for this account. */
+  sending: boolean;
 } = {
   configured: true,
   accounts: [],
   found: 0,
   calendar: null,
+  sending: false,
 };
 
 /** Settings › Gmail › job alert emails, in the current test. */
@@ -364,6 +367,18 @@ export const server = setupServer(
         },
       },
     });
+  }),
+  api.query('GmailSending', () =>
+    HttpResponse.json({
+      data: { gmailSending: { enabled: gmail.sending, leftToday: 17, dailyLimit: 20 } },
+    }),
+  ),
+  api.mutation('StopGmailSending', ({ variables }) => {
+    requests.push({ operation: 'StopGmailSending', variables });
+    for (const account of gmail.accounts) {
+      if (account.id === variables['id']) account.sendGrantedAt = null;
+    }
+    return HttpResponse.json({ data: { stopGmailSending: true } });
   }),
   api.mutation('DisconnectGmail', ({ variables }) => {
     requests.push({ operation: 'DisconnectGmail', variables });
