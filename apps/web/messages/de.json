@@ -3414,7 +3414,7 @@
       "max": "Höchstens so viele gespeicherte Suchen pro Nutzer",
       "maxHint": "Hält die Läufe am Morgen kurz, wenn viele die App nutzen.",
       "aiRunning": "KI-Aufträge gleichzeitig, pro Person",
-      "aiRunningHint": "Bewerbungspakete, Anpassungen, Abgleiche und Personensuchen. Weitere warten, damit eine Person mit vielen Aufträgen die anderen nicht aufhält.",
+      "aiRunningHint": "Bewerbungspakete und Personensuchen. Weitere warten, damit eine Person mit vielen Aufträgen die anderen nicht aufhält. Anpassungen und Abgleiche laufen ohnehin nacheinander.",
       "waiting": "Wartende KI-Aufträge, pro Person",
       "waitingHint": "Ein weiterer wird mit einer kurzen Meldung abgelehnt, bis einige fertig sind.",
       "scheduler": "Geplante Suchen ausführen",

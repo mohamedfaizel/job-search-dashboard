@@ -3414,7 +3414,7 @@
       "max": "Most saved searches per user",
       "maxHint": "Keeps the morning runs short when many people use the app.",
       "aiRunning": "AI jobs running at once, per user",
-      "aiRunningHint": "Apply kits, tailoring, matches and people searches. More wait their turn, so one person with many jobs can’t hold up everyone else.",
+      "aiRunningHint": "Apply kits and people searches. More wait their turn, so one person with many jobs can’t hold up everyone else. Tailoring and matches already run one at a time.",
       "waiting": "AI jobs waiting, per user",
       "waitingHint": "One more is refused with a short message until some are done.",
       "scheduler": "Run scheduled searches",

@@ -680,7 +680,9 @@ describe('multi-user isolation', () => {
     expect(await snapshotOfA()).toBe(snapshot);
     const tailor = await t.prisma.backgroundJob.findFirstOrThrow({ where: { kind: TAILOR_JOB } });
     expect(tailor.status).toBe('DEAD');
-    expect(tailor.lastError).toMatch(/not found/i);
+    // The handler loads B's key and the job at once: B has no key, so either refusal can come
+    // first. Both stop before anything of A's is read or written.
+    expect(tailor.lastError).toMatch(/not found|API key/i);
   });
 
   it('every case named in the coverage list ran', () => {
