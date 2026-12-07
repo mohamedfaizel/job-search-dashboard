@@ -1465,6 +1465,8 @@ export interface AdminOverview {
   withJobKey: number;
   importsToday: number;
   jobsAddedToday: number;
+  /** Jobs the nightly clean-up removed in the last 24 hours (a count only). */
+  jobsRemovedLastNight: number;
   /** Imports per day, oldest first, today last. */
   week: { day: string; imports: number }[];
   health: HealthCheck[];

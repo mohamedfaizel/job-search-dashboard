@@ -1,10 +1,20 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, renderHook } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { graphqlClient } from './client';
 import { queryKeys } from './hooks';
-import { DELETE_JOBS, fetchJobDeleteImpact, JOB_DELETE_IMPACT, useDeleteJobs } from './jobDelete';
+import {
+  DELETE_JOBS,
+  fetchJobDeleteImpact,
+  JOB_CLEANUP,
+  JOB_DELETE_IMPACT,
+  jobCleanupKey,
+  SET_JOB_CLEANUP,
+  useDeleteJobs,
+  useJobCleanup,
+  useSetJobCleanup,
+} from './jobDelete';
 import { peopleKeys } from './people';
 
 afterEach(() => {
@@ -40,5 +50,51 @@ describe('deleting jobs', () => {
     expect(request).toHaveBeenCalledWith(DELETE_JOBS, { ids: ['a', 'b'] });
     expect(refresh).toHaveBeenCalledWith({ queryKey: queryKeys.jobs });
     expect(refresh).toHaveBeenCalledWith({ queryKey: peopleKeys.counts });
+  });
+});
+
+describe('job clean-up settings', () => {
+  const cleanup = {
+    days: 7,
+    skippedDays: 60,
+    lastRunAt: null,
+    lastRemoved: null,
+    dueTonight: 4,
+    waitsForWarning: true,
+  };
+
+  function setup() {
+    const queryClient = new QueryClient();
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    );
+    return { queryClient, wrapper };
+  }
+
+  it('reads the settings', async () => {
+    const request = vi.spyOn(graphqlClient, 'request').mockResolvedValue({ jobCleanup: cleanup });
+    const { wrapper } = setup();
+    const { result } = renderHook(() => useJobCleanup(), { wrapper });
+
+    await waitFor(() => {
+      expect(result.current.data).toEqual(cleanup);
+    });
+    expect(request).toHaveBeenCalledWith(JOB_CLEANUP);
+  });
+
+  it('saves both choices and keeps the answer', async () => {
+    const saved = { ...cleanup, days: null };
+    const request = vi.spyOn(graphqlClient, 'request').mockResolvedValue({ setJobCleanup: saved });
+    const { queryClient, wrapper } = setup();
+    const { result } = renderHook(() => useSetJobCleanup(), { wrapper });
+
+    await act(async () => {
+      await result.current.mutateAsync({ days: null, skippedDays: 60 });
+    });
+
+    expect(request).toHaveBeenCalledWith(SET_JOB_CLEANUP, {
+      input: { days: null, skippedDays: 60 },
+    });
+    expect(queryClient.getQueryData(jobCleanupKey)).toEqual(saved);
   });
 });

@@ -17,6 +17,7 @@ const overview: AdminOverview = {
   withJobKey: 17,
   importsToday: 8,
   jobsAddedToday: 312,
+  jobsRemovedLastNight: 41,
   week: [6, 5, 4, 3, 2, 1, 0].map((back, i) => ({
     day: day(back),
     imports: [4, 7, 3, 9, 12, 6, 8][i] ?? 0,
@@ -331,7 +332,7 @@ describe('Admin › Overview', () => {
     );
     expect(await screen.findByText('17 of 24')).toBeInTheDocument();
     expect(screen.getByText('7 use free sources only')).toBeInTheDocument();
-    expect(screen.getByText('312 jobs added')).toBeInTheDocument();
+    expect(screen.getByText('312 jobs added, 41 removed last night')).toBeInTheDocument();
 
     const health = within(screen.getByRole('region', { name: 'Server health' }));
     const row = (name: string) => within(health.getByText(name).closest('li') as HTMLElement);

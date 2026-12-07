@@ -71,4 +71,14 @@ describe('useHeadline', () => {
       "You can now use People: a job's People tab shows who is hiring there.",
     );
   });
+
+  it('tells you what the job clean-up will remove and removed', async () => {
+    const say = await headline();
+    expect(say(notification({ id: 2, kind: 'JOB_CLEANUP_SOON', count: 152 }))).toBe(
+      "152 old job ads you didn't touch will be removed in 2 nights.",
+    );
+    expect(say(notification({ id: 3, kind: 'JOB_CLEANUP_DONE', count: 1 }))).toBe(
+      '1 old job ad was removed (untouched or skipped).',
+    );
+  });
 });
