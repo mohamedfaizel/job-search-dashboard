@@ -2952,6 +2952,7 @@
     },
     "saved": {
       "heading": "Gespeicherte Suchen",
+      "openHint": "Deine gespeicherten Suchen öffnen sich in der Schnellleiste, auf jeder Seite. Dort startest, bearbeitest oder planst du sie.",
       "budget": "Heute: {used} von {credits} verbraucht. Geplante Importe stoppen, bevor das Limit überschritten wird.",
       "loading": "Gespeicherte Suchen werden geladen…",
       "loadError": "Gespeicherte Suchen konnten nicht geladen werden: {error}",
@@ -4141,9 +4142,10 @@
     "title": "Schnellleiste",
     "close": "Schnellleiste schließen",
     "open": "Schnellleiste öffnen, {count, plural, =0 {nichts zu tun} one {# Aufgabe} other {# Aufgaben}}",
-    "openHint": "Schnellleiste: {oneClick} brauchen einen Klick · {queued} in deiner Bewerbungs-Warteschlange",
+    "openHint": "Schnellleiste: {oneClick} brauchen einen Klick · {queued} in deiner Bewerbungs-Warteschlange · {saved, plural, one {# gespeicherte Suche} other {# gespeicherte Suchen}}",
     "oneClick": "Ein Klick",
     "queue": "Warteschlange",
+    "saved": "Gespeicherte Suchen",
     "noOneClick": "Gerade braucht kein Job einen Klick. Hier erscheinen Jobs aus deinen Job-Alert-E-Mails, die keine Quelle lesen konnte."
   }
 }

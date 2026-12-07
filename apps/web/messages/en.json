@@ -2952,6 +2952,7 @@
     },
     "saved": {
       "heading": "Saved searches",
+      "openHint": "Your saved searches open in the Quick panel, on every page. Run, edit or schedule them there.",
       "budget": "Today: {used} of {credits} used. Scheduled imports stop before going over.",
       "loading": "Loading saved searches…",
       "loadError": "Could not load saved searches: {error}",
@@ -4141,9 +4142,10 @@
     "title": "Quick panel",
     "close": "Close the Quick panel",
     "open": "Open the Quick panel, {count, plural, =0 {nothing to do} one {# thing to do} other {# things to do}}",
-    "openHint": "Quick panel: {oneClick} need one click · {queued} in your Apply queue",
+    "openHint": "Quick panel: {oneClick} need one click · {queued} in your Apply queue · {saved, plural, one {# saved search} other {# saved searches}}",
     "oneClick": "One click",
     "queue": "Apply queue",
+    "saved": "Saved searches",
     "noOneClick": "No job needs a click right now. Jobs from your alert emails that no source could read show up here."
   }
 }
