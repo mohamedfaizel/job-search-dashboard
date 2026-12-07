@@ -1,11 +1,14 @@
 import { createQueryClient, DataProvider, makeStore } from '@jobsearch/data';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { act } from 'react';
 import { Intl } from '@/test/intl';
 // Before the panel: it mocks Next's router.
 import { location, router } from '@/test/navigation';
 import { QuickPanel } from '../../components/QuickPanel';
-import { applyQueue, chromeJobs } from './test/server';
+import { EDIT_SAVED_SEARCH, openQuickPanel } from '../../components/quickPanelEvents';
+import { SAVED } from '../add-jobs/test/server';
+import { applyQueue, chromeJobs, savedSearches } from './test/server';
 
 function renderPanel(locale: 'en' | 'de' = 'en') {
   const queryClient = createQueryClient();
@@ -108,4 +111,53 @@ describe('QuickPanel', () => {
     });
     expect(button).toHaveTextContent('2');
   });
+
+  it('lists your saved searches on any page, and Edit opens them in the Job Market form', async () => {
+    savedSearches.push(SAVED);
+    const user = userEvent.setup();
+    renderPanel();
+    const button = await screen.findByRole('button', { name: /^Open the Quick panel/ });
+    await waitForSaved(button);
+    await user.click(button);
+    const panel = screen.getByRole('dialog', { name: 'Quick panel' });
+    await user.click(within(panel).getByRole('tab', { name: /^Saved searches\s*1$/ }));
+    const tab = within(panel).getByRole('tabpanel', { name: 'Saved searches' });
+    // No Hide button in the panel: it has its own close.
+    expect(within(tab).queryByRole('button', { name: 'Hide' })).not.toBeInTheDocument();
+
+    await user.click(await within(tab).findByRole('button', { name: 'Edit Frontend in Berlin' }));
+    expect(router.push).toHaveBeenCalledWith('/jobs/add?edit=1');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('hands the search straight to the form when the Job Market is open', async () => {
+    savedSearches.push(SAVED);
+    location.pathname = '/jobs/add';
+    const heard: unknown[] = [];
+    const listen = (event: Event) => heard.push((event as CustomEvent).detail);
+    window.addEventListener(EDIT_SAVED_SEARCH, listen);
+    try {
+      const user = userEvent.setup();
+      renderPanel();
+      await screen.findByRole('button', { name: /^Open the Quick panel/ });
+      // The Job Market's own "Saved searches" button opens the panel at that tab.
+      act(() => {
+        openQuickPanel('saved');
+      });
+      const tab = screen.getByRole('tabpanel', { name: 'Saved searches' });
+      await user.click(await within(tab).findByRole('button', { name: 'Edit Frontend in Berlin' }));
+      expect(heard).toEqual([expect.objectContaining({ id: 1 })]);
+      expect(router.push).not.toHaveBeenCalled();
+    } finally {
+      window.removeEventListener(EDIT_SAVED_SEARCH, listen);
+      location.pathname = '/jobs';
+    }
+  });
 });
+
+/** The saved-search count arrives with the button's hint. */
+async function waitForSaved(button: HTMLElement) {
+  await waitFor(() => {
+    expect(button).toHaveAttribute('title', expect.stringContaining('1 saved search'));
+  });
+}

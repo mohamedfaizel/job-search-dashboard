@@ -26,6 +26,8 @@ interface Props {
   onLoad: (search: SavedSearch) => void;
   /** The search that is in the form now, marked in the list. */
   loadedId?: number | null;
+  /** In the Quick panel: no card around it and no Hide button (the panel has its own close). */
+  inPanel?: boolean;
 }
 
 /**
@@ -34,7 +36,7 @@ interface Props {
  * ▶ Run, ✎ Edit and a ⋯ menu. Open one (▸) to change its schedule and Autopilot; one at a time.
  * On a phone it sits above the form and can be hidden.
  */
-export function SavedSearches({ onLoad, loadedId = null }: Props) {
+export function SavedSearches({ onLoad, loadedId = null, inPanel = false }: Props) {
   const errorText = useErrorText();
   const { data: searches, isPending, error } = useSavedSearches();
   const { data: budget } = useImportBudget();
@@ -47,9 +49,13 @@ export function SavedSearches({ onLoad, loadedId = null }: Props) {
   return (
     <section
       aria-labelledby="saved-heading"
-      className={`space-y-2 rounded-lg border bg-white p-3 ${
-        empty ? 'border-dashed border-slate-400' : 'border-slate-200'
-      }`}
+      className={
+        inPanel
+          ? 'space-y-2'
+          : `space-y-2 rounded-lg border bg-white p-3 ${
+              empty ? 'border-dashed border-slate-400' : 'border-slate-200'
+            }`
+      }
     >
       <div className="flex items-center gap-2">
         <h2 id="saved-heading" className="flex-1 text-sm font-semibold text-slate-900">
@@ -87,7 +93,7 @@ export function SavedSearches({ onLoad, loadedId = null }: Props) {
             </span>
           </Hint>
         )}
-        {!empty && (
+        {!empty && !inPanel && (
           <button
             type="button"
             aria-expanded={!hidden}
