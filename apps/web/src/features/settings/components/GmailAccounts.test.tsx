@@ -1,4 +1,4 @@
-import { API_URL, GMAIL_CONNECT_URL } from '@jobsearch/data';
+import { API_URL, GMAIL_CONNECT_URL, GMAIL_SEND_CONNECT_URL } from '@jobsearch/data';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { HttpResponse } from 'msw';
@@ -12,6 +12,7 @@ const ACCOUNT = {
   connectedAt: '2026-11-01T08:00:00.000Z',
   lastSyncAt: null,
   lastError: null,
+  sendGrantedAt: null as string | null,
 };
 
 async function openGmailTab() {
@@ -160,5 +161,47 @@ describe('Gmail accounts in Settings', () => {
     await user.click(screen.getByRole('tab', { name: 'Gmail & Kalender' }));
     const section = await screen.findByRole('region', { name: 'E-Mail' });
     expect(await within(section).findByText('Noch kein Gmail-Konto verbunden.')).toBeVisible();
+  });
+
+  it('hides sending until an admin turns it on', async () => {
+    gmail.accounts = [{ ...ACCOUNT }];
+    const { section } = await openGmailTab();
+    expect(await within(section).findByText('me@gmail.com')).toBeVisible();
+    expect(within(section).queryByText('Reading only')).not.toBeInTheDocument();
+    expect(within(section).queryByRole('link', { name: /Allow sending/ })).not.toBeInTheDocument();
+  });
+
+  it('asks Google for sending per address, and stops it again', async () => {
+    gmail.sending = true;
+    gmail.accounts = [
+      { ...ACCOUNT },
+      { ...ACCOUNT, id: 2, email: 'work@gmail.com', sendGrantedAt: '2026-12-07T08:00:00.000Z' },
+    ];
+    const { user, section } = await openGmailTab();
+    const allow = await within(section).findByRole('link', {
+      name: 'Allow sending from me@gmail.com',
+    });
+    expect(allow).toHaveAttribute('href', GMAIL_SEND_CONNECT_URL);
+    expect(within(section).getByText('Reading only')).toBeVisible();
+    expect(within(section).getByText('Sending allowed')).toBeVisible();
+    expect(within(section).getByText(/Today: 3 \/ 20\./)).toBeVisible();
+
+    await user.click(
+      within(section).getByRole('button', { name: 'Stop sending from work@gmail.com' }),
+    );
+    expect(requests).toContainEqual({ operation: 'StopGmailSending', variables: { id: 2 } });
+    expect(
+      await within(section).findByRole('link', { name: 'Allow sending from work@gmail.com' }),
+    ).toBeVisible();
+  });
+
+  it.each([
+    ['connected', 'Sending allowed. You can now send checked messages from this address.'],
+    ['off', 'Gmail sending is not turned on for you yet. An admin can turn it on.'],
+  ])('tells what Allow sending did (%s) and clears the address', async (result, text) => {
+    window.history.replaceState(null, '', `/settings?gmailSend=${result}`);
+    const { section } = await openGmailTab();
+    expect(await within(section).findByText(text)).toBeVisible();
+    expect(window.location.search).toBe('');
   });
 });

@@ -464,7 +464,7 @@
       "disconnectLabel": "Disconnect {email}",
       "lastChecked": "Last checked {date}",
       "neverChecked": "Not checked yet",
-      "privacy": "Read-only: the app can never send, change or delete your mail. It looks at the last two weeks, once an hour, and keeps only the sender, subject and a short snippet of mails that match a job you applied to. Disconnect any time.",
+      "privacy": "Reading is read-only: the app never changes or deletes your mail. It looks at the last two weeks, once an hour, and keeps only the sender, subject and a short snippet of mails that match a job you applied to. Sending is a separate permission per address (when an admin turned it on), and only the message you check and send goes out. Disconnect any time.",
       "result": {
         "connected": "Gmail account connected.",
         "denied": "You did not allow access, so nothing was connected.",
@@ -486,7 +486,27 @@
       "alertsLastChecked": "Last read {date}",
       "alertsReadOnly": "Read-only, like the rest: no new permission, and no email is marked, moved or deleted. The app never opens the board pages the emails link to.",
       "chromeReminder": "Remind me at 8:00 about jobs that need one click",
-      "chromeReminderHint": "Jobs no free source had wait on Job posts with a Get it now button. The bell reminds you once a morning while some are left."
+      "chromeReminderHint": "Jobs no free source had wait on Job posts with a Get it now button. The bell reminds you once a morning while some are left.",
+      "send": {
+        "allowedBadge": "Sending allowed",
+        "readingOnly": "Reading only",
+        "allowedOn": "Sending allowed on {date}. Today: {sent} / {limit}.",
+        "askHint": "Google asks you once more, only for \"Send email\". Nothing is sent by itself: you check and press Send for every message.",
+        "allow": "Allow sending",
+        "allowTip": "Ask Google for permission to send from this address. Pick the same address at Google.",
+        "allowLabel": "Allow sending from {email}",
+        "stop": "Stop sending",
+        "stopTip": "Stop sending from this address at once. Reading job emails keeps working.",
+        "stopLabel": "Stop sending from {email}",
+        "result": {
+          "connected": "Sending allowed. You can now send checked messages from this address.",
+          "denied": "You did not allow sending, so nothing changed.",
+          "error": "Allowing sending did not work. Please try again.",
+          "not-configured": "Gmail is not set up on this server yet.",
+          "off": "Gmail sending is not turned on for you yet. An admin can turn it on.",
+          "not-connected": "Connect this address for reading first, then allow sending. At Google, pick an address you already connected."
+        }
+      }
     },
     "matcher": {
       "intro": "Scores each job against your resume (ATS score) and writes a tailored version.",
