@@ -3,6 +3,7 @@ import type { SessionUser } from '../auth/auth.decorators';
 import { CurrentUser } from '../auth/auth.decorators';
 import { ContactInsightService } from './contact-insight.service';
 import { ContactsService } from './contacts.service';
+import { LinkedInSearchService } from './linkedin-search.service';
 import { SetContactRoleInput } from './outreach/outreach.model';
 import { OutreachService } from './outreach.service';
 import { PeopleSearchService } from './people-search.service';
@@ -13,6 +14,8 @@ import {
   JobContactModel,
   JobPeopleCountModel,
   JobPeopleModel,
+  LinkedInSearchModel,
+  LinkedInSearchUsageModel,
   OutreachDraftInput,
   OutreachDraftModel,
   PeopleSummaryModel,
@@ -31,6 +34,7 @@ export class PeopleResolver {
     private readonly contacts: ContactsService,
     private readonly outreach: OutreachService,
     private readonly insight: ContactInsightService,
+    private readonly linkedIn: LinkedInSearchService,
   ) {}
 
   @Query(() => OutreachDraftModel, {
@@ -225,5 +229,23 @@ export class PeopleResolver {
     @Args('input') input: AddContactInput,
   ): Promise<JobContactModel> {
     return this.search.add(user.id, input);
+  }
+
+  @Mutation(() => LinkedInSearchModel, {
+    description:
+      'Find automatically: asks Brave (your own key, 1 search) for LinkedIn profiles at this company. Nothing is saved; add a person with addContact',
+  })
+  findPeopleOnLinkedIn(
+    @CurrentUser() user: SessionUser,
+    @Args('jobId', { type: () => ID }) jobId: string,
+  ): Promise<LinkedInSearchModel> {
+    return this.linkedIn.find(user.id, jobId);
+  }
+
+  @Query(() => LinkedInSearchUsageModel, {
+    description: 'Automatic LinkedIn searches left today, and the daily limit',
+  })
+  linkedInSearchUsage(@CurrentUser() user: SessionUser): Promise<LinkedInSearchUsageModel> {
+    return this.linkedIn.left(user.id);
   }
 }

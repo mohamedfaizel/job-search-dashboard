@@ -571,3 +571,45 @@ export class ContactDetailModel {
   @Field(() => Date, { nullable: true, description: 'When it will be deleted' })
   keptUntil!: Date | null;
 }
+
+/** One LinkedIn profile from a Brave search: shown once, never saved (Brave's terms). */
+@ObjectType('LinkedInPerson')
+export class LinkedInPersonModel {
+  @Field()
+  name!: string;
+
+  @Field(() => String, { nullable: true, description: 'The job title in the search result' })
+  title!: string | null;
+
+  @Field({ description: 'The public LinkedIn profile (linkedin.com/in/...)' })
+  url!: string;
+
+  @Field(() => ContactRoleKind)
+  roleKind!: ContactRoleKind;
+}
+
+/** What "Find automatically" found, and how many searches are left today. */
+@ObjectType('LinkedInSearch')
+export class LinkedInSearchModel {
+  @Field(() => [LinkedInPersonModel], {
+    description:
+      'Recruiters and most relevant role first (as in the People list); people already on the job or blocked are left out',
+  })
+  people!: LinkedInPersonModel[];
+
+  @Field(() => Int, { description: 'Automatic searches left today (UTC day)' })
+  left!: number;
+
+  @Field(() => Int, { description: 'Automatic searches allowed per day' })
+  limit!: number;
+}
+
+/** "Today: 3 / 10" before any search. */
+@ObjectType('LinkedInSearchUsage')
+export class LinkedInSearchUsageModel {
+  @Field(() => Int)
+  left!: number;
+
+  @Field(() => Int)
+  limit!: number;
+}

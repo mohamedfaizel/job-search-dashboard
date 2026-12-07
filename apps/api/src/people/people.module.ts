@@ -10,6 +10,7 @@ import { ContactStore } from './contact-store.service';
 import { ContactsService } from './contacts.service';
 import { FixtureSiteReader, testSitesDir } from './fixture-site-reader';
 import { HunterPeople } from './hunter-people.service';
+import { LinkedInSearchService } from './linkedin-search.service';
 import { FollowUpService } from './outreach/follow-up.service';
 import { GmailSendService } from './outreach/gmail-send.service';
 import { OutreachThreadService } from './outreach/outreach-thread.service';
@@ -35,6 +36,7 @@ import { UsageService } from './usage.service';
     PeopleSearchService,
     CompanySiteService,
     HunterPeople,
+    LinkedInSearchService,
     {
       // The browser tests read fake company sites from files; everyone else reads the web.
       provide: SiteReader,

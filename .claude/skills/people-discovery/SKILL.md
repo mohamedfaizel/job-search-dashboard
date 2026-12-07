@@ -42,7 +42,13 @@ Stop as soon as there are enough good contacts.
    only, at most `PEOPLE_PROVIDER_DAILY_LIMIT` (20) a day per user. The answer is checkpointed on
    the background job so a retry does not pay twice. Proof: the first public page Hunter lists,
    Hunter's record as the quote; email state `PROVIDER_VALID` / `PROVIDER_RISKY` from its
-   checker. Approved 2026-12-06 after the market review; no other provider yet.
+   checker. Approved 2026-12-06 after the market review.
+5. **Search results (Brave).** "Find automatically" in the People tab (`people/brave.client.ts`,
+   `linkedin-search.service.ts`) asks the Brave Search API, with the user's own `BRAVE` key,
+   for `site:linkedin.com/in` profiles at the company: 1 request per click, at most
+   `PEOPLE_WEB_SEARCH_DAILY_LIMIT` (10) a day per user. LinkedIn itself is never opened. Brave's
+   terms forbid storing results, so the list is only shown; a person the user ticks is saved
+   through `addContact` as `USER_ADDED` with the profile link. Approved 2026-12-07 (mockup).
 
 AI (the user's key or the Gemini free tier) is an optional extra pass. It must return the exact
 quote it used, and the result is kept only if that quote is found in the source text. Basic

@@ -99,6 +99,9 @@ enum ApiKeyKind {
   /// Hunter.io key: People asks Hunter for people with public work emails at the company.
   /// About 1 search credit per search that finds someone. Off until the user saves a key.
   HUNTER
+  /// Brave Search API key: People "Find automatically" asks Brave for LinkedIn profiles.
+  /// 1 request per search; results are shown, never stored (Brave's terms).
+  BRAVE
 }
 
 /// A user's own key for a paid service, so each person spends their own credits.
@@ -1504,7 +1507,7 @@ model CompanySitePage {
 model PeopleUsage {
   user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   userId Int
-  /// AI_IMPROVE and PROVIDER (per UTC day), SEARCH and OUTREACH_WRITE (per hour).
+  /// AI_IMPROVE, PROVIDER and WEB_SEARCH (per UTC day), SEARCH and OUTREACH_WRITE (per hour).
   kind   String
   /// Start of the window: midnight UTC for AI_IMPROVE, the full hour for SEARCH.
   window DateTime
