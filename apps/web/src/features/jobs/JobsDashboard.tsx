@@ -57,6 +57,7 @@ import { Toolbar } from './components/Toolbar';
 import { WatchSuggestions } from './components/WatchSuggestions';
 import { useColumnVisibility } from './useColumnVisibility';
 import { useIsPhone } from './useIsPhone';
+import { DeleteJobsDialog, DeleteUndoBar, useJobDelete } from './useJobDelete';
 import { usePendingApplies } from './usePendingApplies';
 import { useSavedTableSettings } from './useSavedTableSettings';
 
@@ -223,12 +224,32 @@ export function JobsDashboard() {
     { enabled: newSince !== null },
   );
 
-  const jobs = jobsQuery.data?.items ?? NO_JOBS;
+  const pageJobs = jobsQuery.data?.items ?? NO_JOBS;
   // Each queued job's number, for the "Queue #2" badge in the table.
   const applyQueue = useApplyQueue();
   const queueNumbers = useMemo(
     () => new Map((applyQueue.data ?? []).map((item) => [item.jobId, item.number])),
     [applyQueue.data],
+  );
+  const jobDelete = useJobDelete({ queueNumbers, peopleCounts });
+  // A delete waiting for its Undo time is already gone from the table.
+  const jobs = useMemo(
+    () => pageJobs.filter((job) => !jobDelete.waitingIds.has(job.id)),
+    [pageJobs, jobDelete.waitingIds],
+  );
+  const { ask: askDelete, confirm: confirmDelete, cancelInline, inlineId } = jobDelete;
+  const rowDelete = useMemo(
+    () => ({
+      ask: (job: Job) => {
+        askDelete([job], { inline: true });
+      },
+      askingId: inlineId,
+      confirm: (job: Job) => {
+        confirmDelete([job], true);
+      },
+      cancel: cancelInline,
+    }),
+    [askDelete, confirmDelete, cancelInline, inlineId],
   );
   const openOnPage = jobs.find((job) => job.id === openJobId);
   // A job opened from the Apply queue may be on another page or filtered out: fetch it.
@@ -398,6 +419,16 @@ export function JobsDashboard() {
       {!showingHidden && <WhatsNewCard />}
       {!showingHidden && <WatchSuggestions />}
 
+      <DeleteJobsDialog
+        asking={jobDelete.asking}
+        onConfirm={jobDelete.confirm}
+        onCancel={jobDelete.cancelAsking}
+      />
+      <DeleteUndoBar
+        jobs={jobDelete.waiting}
+        onUndo={jobDelete.undo}
+        onDismiss={jobDelete.sendWaiting}
+      />
       {lastChange && (
         <p
           role="status"
@@ -546,6 +577,17 @@ export function JobsDashboard() {
           </button>
           <button
             type="button"
+            title={t('selection.deleteHint')}
+            onClick={() => {
+              jobDelete.ask(selectedJobs);
+              setChecked(new Set());
+            }}
+            className="rounded-md bg-white px-3 py-1 font-medium text-red-700 ring-1 ring-red-200 hover:bg-red-50"
+          >
+            {t('selection.delete')}
+          </button>
+          <button
+            type="button"
             onClick={() => {
               setChecked(new Set());
             }}
@@ -559,6 +601,11 @@ export function JobsDashboard() {
       {jobsQuery.isError && (
         <div role="alert" className={ERROR_BOX}>
           {t('errors.load', { error: errorText(jobsQuery.error) })}
+        </div>
+      )}
+      {jobDelete.error && (
+        <div role="alert" className={ERROR_BOX}>
+          {t('errors.delete', { error: jobDelete.error })}
         </div>
       )}
       {setHidden.isError && (
@@ -598,6 +645,7 @@ export function JobsDashboard() {
         queueNumbers={queueNumbers}
         peopleCounts={peopleCounts}
         openPeople={handleOpenPeople}
+        rowDelete={rowDelete}
         isFetching={jobsQuery.isFetching && !jobsQuery.isPending}
         columnVisibility={columnVisibility.visibility}
         selected={selected}
@@ -657,6 +705,10 @@ export function JobsDashboard() {
           if (openJob) handleSetStatus(openJob, status);
         }}
         onToggleHidden={handleToggleHidden}
+        onDelete={(job) => {
+          setOpenJobId(null);
+          jobDelete.ask([job]);
+        }}
         showingHidden={showingHidden}
         asking={askingIds}
         onApplyStarted={applying.start}

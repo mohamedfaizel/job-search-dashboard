@@ -21,7 +21,7 @@ import { useIsPhone } from '../useIsPhone';
 import { useJobFormat } from '../useJobFormat';
 import { AiOffNote, AiStateTag, AiTag } from './AiLabels';
 import { ApplyKitPanel, useApplyStep } from './ApplyKitPanel';
-import { BookmarkIcon, EyeIcon, EyeSlashIcon } from './icons';
+import { BookmarkIcon, EyeIcon, EyeSlashIcon, TrashIcon } from './icons';
 import { InsightsPanel } from './InsightsPanel';
 import { InterviewPanel } from './InterviewPanel';
 import { JobAdPanel } from './JobAdPanel';
@@ -40,6 +40,8 @@ interface Props {
   onStatusChange: (status: ApplicationStatus) => void;
   /** Hides the job (or brings it back, in Hidden jobs). No Hide button without it. */
   onToggleHidden?: ((job: Job) => void) | undefined;
+  /** The bin: asks before it deletes the job for good. */
+  onDelete?: ((job: Job) => void) | undefined;
   /** The popup was opened from Hidden jobs, so the button brings the job back. */
   showingHidden?: boolean;
   /** Jobs whose posting you opened from the Apply kit, waiting for "Did you apply?". */
@@ -151,6 +153,7 @@ function JobDetails({
   onClose,
   onStatusChange,
   onToggleHidden,
+  onDelete,
   showingHidden,
   maximized,
   onToggleMaximized,
@@ -159,10 +162,14 @@ function JobDetails({
   onApplyStarted,
   onApplyAnswered,
   tabRequest,
-}: Omit<Required<Props>, 'job' | 'asking' | 'onToggleHidden' | 'onOpen' | 'tabRequest'> & {
+}: Omit<
+  Required<Props>,
+  'job' | 'asking' | 'onToggleHidden' | 'onDelete' | 'onOpen' | 'tabRequest'
+> & {
   job: Job;
   asking: boolean;
   onToggleHidden: Props['onToggleHidden'];
+  onDelete: Props['onDelete'];
   maximized: boolean;
   onToggleMaximized: () => void;
   onMinimize: () => void;
@@ -291,6 +298,19 @@ function JobDetails({
                 ) : (
                   <EyeSlashIcon className="h-[18px] w-[18px]" />
                 )}
+              </button>
+            )}
+            {onDelete && (
+              <button
+                type="button"
+                onClick={() => {
+                  onDelete(job);
+                }}
+                aria-label={t('deleteLabel')}
+                title={t('deleteHint')}
+                className={`${ICON_BUTTON} hidden hover:text-red-600 sm:inline-flex`}
+              >
+                <TrashIcon className="h-[18px] w-[18px]" />
               </button>
             )}
             <span aria-hidden="true" className="mx-1 hidden h-5 w-px bg-slate-200 sm:block" />
@@ -490,6 +510,19 @@ function JobDetails({
             {queued ? t('inQueue') : t('addQueue')}
           </button>
         )}
+        {isPhone && moreOpen && onDelete && (
+          <button
+            type="button"
+            onClick={() => {
+              onDelete(job);
+            }}
+            title={t('deleteHint')}
+            className={`${BUTTON} text-red-700`}
+          >
+            <TrashIcon className="h-4 w-4" />
+            {t('delete')}
+          </button>
+        )}
         {extras && job.url && (
           <a
             href={job.url}
@@ -633,6 +666,7 @@ export function JobDetailsDialog({
   onOpen,
   onStatusChange,
   onToggleHidden,
+  onDelete,
   showingHidden = false,
   asking = NOBODY,
   onApplyStarted = noop,
@@ -697,6 +731,7 @@ export function JobDetailsDialog({
             }}
             onStatusChange={onStatusChange}
             onToggleHidden={onToggleHidden}
+            onDelete={onDelete}
             showingHidden={showingHidden}
             asking={asking.has(w.id)}
             onApplyStarted={onApplyStarted}
@@ -720,6 +755,7 @@ function JobWindow({
   onClose,
   onStatusChange,
   onToggleHidden,
+  onDelete,
   showingHidden,
   asking,
   onApplyStarted,
@@ -735,6 +771,7 @@ function JobWindow({
   onClose: () => void;
   onStatusChange: Props['onStatusChange'];
   onToggleHidden: Props['onToggleHidden'];
+  onDelete: Props['onDelete'];
   showingHidden: boolean;
   asking: boolean;
   onApplyStarted: (job: Job) => void;
@@ -792,6 +829,7 @@ function JobWindow({
           onClose={onClose}
           onStatusChange={onStatusChange}
           onToggleHidden={onToggleHidden}
+          onDelete={onDelete}
           showingHidden={showingHidden}
           maximized={maximized}
           onToggleMaximized={onToggleMaximized}

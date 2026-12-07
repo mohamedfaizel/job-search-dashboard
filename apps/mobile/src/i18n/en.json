@@ -38,7 +38,21 @@
     "openAd": "Open the job ad",
     "status": "Your status",
     "ad": "Job ad",
-    "noAd": "This job has no ad text."
+    "noAd": "This job has no ad text.",
+    "deleteJob": "Delete job",
+    "deleteHint": "Deletes this job for good. Your searches won't bring it back.",
+    "deleteAsk": "Delete this job for good?",
+    "checking": "Checking what goes with it…",
+    "alsoDeletes": "This also deletes, for you:",
+    "tracked": "Your tracker status and its steps",
+    "kits": "{count, plural, one {# apply kit} other {# apply kits}}",
+    "contacts": "{count, plural, one {Link to # People contact (the person stays)} other {Links to # People contacts (the people stay)}}",
+    "messages": "{count, plural, one {# outreach message} other {# outreach messages}}",
+    "untouched": "You never acted on this job. Nothing else goes with it.",
+    "keep": "Keep",
+    "keepHint": "Keep this job",
+    "confirmDelete": "Delete",
+    "confirmHint": "Delete this job and the data listed"
   },
   "Status": {
     "label": "Tracker status",

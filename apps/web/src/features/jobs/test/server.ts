@@ -33,6 +33,8 @@ export const requests: { operation: string; variables: Record<string, unknown> }
 
 /** Ids of the jobs the test user has hidden, so hiding works like the real API. */
 export const hiddenIds = new Set<string>();
+/** Ids of the jobs the test user deleted. */
+export const deletedIds = new Set<string>();
 /** Jobs from alert emails that your rules skipped, in the current test. */
 export const alertSkipped = { count: 0 };
 /** Link-only alert jobs that need Claude in Chrome, in the current test. */
@@ -751,6 +753,7 @@ const handlers = [
     const statuses = filter?.applicationStatuses ?? [];
     const items = JOBS.filter(
       (job) =>
+        !deletedIds.has(job.id) &&
         hiddenIds.has(job.id) === showHidden &&
         (statuses.length === 0 || statuses.includes(job.applicationStatus)) &&
         (!createdAfter || job.createdAt > createdAfter),
@@ -814,6 +817,30 @@ const handlers = [
     requests.push({ operation: 'HideJob', variables });
     hiddenIds.add(variables['id'] as string);
     return HttpResponse.json({ data: { hideJob: true } });
+  }),
+  api.mutation('DeleteJobs', ({ variables }) => {
+    requests.push({ operation: 'DeleteJobs', variables });
+    const ids = variables['ids'] as string[];
+    for (const id of ids) deletedIds.add(id);
+    return HttpResponse.json({ data: { deleteJobs: ids.length } });
+  }),
+  // Like the API: a job with a status is "tracked", and loses its status when deleted.
+  api.query('JobDeleteImpact', ({ variables }) => {
+    const ids = new Set(variables['ids'] as string[]);
+    const mine = JOBS.filter((job) => ids.has(job.id));
+    const tracked = mine.filter((job) => job.applicationStatus !== 'NONE').length;
+    return HttpResponse.json({
+      data: {
+        jobDeleteImpact: {
+          jobs: mine.length,
+          untouched: mine.length - tracked,
+          tracked,
+          kits: tracked,
+          contacts: 0,
+          messages: 0,
+        },
+      },
+    });
   }),
   api.mutation('UnhideJob', ({ variables }) => {
     requests.push({ operation: 'UnhideJob', variables });

@@ -4,7 +4,7 @@ import { fakeApi, job, user } from '../test/fakeApi';
 import { renderApp } from '../test/render';
 import { JobDetails } from './JobDetails';
 
-jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
+jest.mock('expo-router', () => ({ router: { push: jest.fn(), back: jest.fn() } }));
 
 afterEach(() => {
   jest.restoreAllMocks();

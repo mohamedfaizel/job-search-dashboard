@@ -38,7 +38,21 @@
     "openAd": "Stellenanzeige öffnen",
     "status": "Dein Status",
     "ad": "Stellenanzeige",
-    "noAd": "Diese Stelle hat keinen Anzeigentext."
+    "noAd": "Diese Stelle hat keinen Anzeigentext.",
+    "deleteJob": "Stelle löschen",
+    "deleteHint": "Löscht diese Stelle endgültig. Deine Suchen bringen sie nicht zurück.",
+    "deleteAsk": "Diese Stelle endgültig löschen?",
+    "checking": "Prüfe, was mit gelöscht wird…",
+    "alsoDeletes": "Damit wird für dich auch gelöscht:",
+    "tracked": "Dein Tracker-Status mit Verlauf",
+    "kits": "{count, plural, one {# Bewerbungsmappe} other {# Bewerbungsmappen}}",
+    "contacts": "{count, plural, one {Verknüpfung zu # Kontakt in People (die Person bleibt)} other {Verknüpfungen zu # Kontakten in People (die Personen bleiben)}}",
+    "messages": "{count, plural, one {# Kontaktnachricht} other {# Kontaktnachrichten}}",
+    "untouched": "Mit dieser Stelle hast du nichts gemacht. Sonst wird nichts gelöscht.",
+    "keep": "Behalten",
+    "keepHint": "Diese Stelle behalten",
+    "confirmDelete": "Löschen",
+    "confirmHint": "Diese Stelle und die genannten Daten löschen"
   },
   "Status": {
     "label": "Tracker-Status",
