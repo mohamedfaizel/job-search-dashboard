@@ -109,6 +109,33 @@ describe('Admin › Queues', () => {
     expect(screen.getByText('6 min')).toBeInTheDocument();
   });
 
+  it('copes with a queue it has no name for, Redis without a memory limit, and a failed retry', async () => {
+    queuesState.data = {
+      ...queuesState.data,
+      driver: 'postgres',
+      redisMemory: null,
+      queues: [{ queue: 'later-queue', waiting: 1, running: 0, delayed: 0, failed: 0 }],
+      failed: [{ id: 3, kind: 'new-kind', queue: 'later-queue', code: 'ERROR', failedAt: ago(30) }],
+    };
+    server.use(
+      api.mutation('RetryFailedJob', () =>
+        HttpResponse.json({
+          errors: [
+            { message: 'x', extensions: { apiCode: 'JOB_NOT_FOUND', apiParams: { id: 3 } } },
+          ],
+        }),
+      ),
+    );
+    const user = userEvent.setup();
+    renderQueues();
+    await user.click(await screen.findByRole('tab', { name: 'Queues' }));
+    expect(await screen.findByText('Postgres')).toBeInTheDocument();
+    expect(screen.getByText('Holds job ids only, never data')).toBeInTheDocument();
+    expect(screen.getByRole('row', { name: /later-queue/ })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Try again from the start' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Job 3 was not found.');
+  });
+
   it('shows the API error when it fails to load', async () => {
     server.use(
       api.query('AdminQueues', () =>
