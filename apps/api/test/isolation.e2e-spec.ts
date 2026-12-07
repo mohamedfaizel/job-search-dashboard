@@ -89,6 +89,7 @@ const COVERAGE: Record<string, Coverage> = {
   PoolKey: { cases: ['myPoolKey', 'givePoolKeyBack'] },
   Profile: { cases: ['myProfile', 'myData'] },
   PushToken: { cases: ['unregisterPushToken'] },
+  RemovedJob: { cases: ['deleteJobs a-only', 'myData'] },
   RemovedTerm: { cases: ['restoreInsightTerm shared'] },
   ResumeBuild: { cases: ['resumeBuild'] },
   SavedAnswer: { cases: ['savedAnswers', 'deleteSavedAnswer'] },
@@ -412,6 +413,7 @@ describe('multi-user isolation', () => {
       data: { secret: 'x', fingerprint: 'a-secret-fp', userId: A, assignedAt: now },
     });
     await p.pushToken.create({ data: { userId: A, token: 'a-secret-push' } });
+    await p.removedJob.create({ data: { userId: A, externalId: 'a-secret-removed' } });
     await p.removedTerm.create({ data: { userId: A, term: 'a-secret-term' } });
     await p.resumeBuild.create({
       data: { userId: A, language: 'en', doc: {}, syncedText: 'A-SECRET build' },
@@ -533,6 +535,7 @@ describe('multi-user isolation', () => {
     await asUserB('markFollowedUp a-only', m('markFollowedUp', 'jobId: $jobId', jobVar), aOnly);
     await asUserB('checkJobStillOpen a-only', m('checkJobStillOpen', 'id: $jobId', jobVar), aOnly);
     await asUserB('undoAddJob a-only', m('undoAddJob', 'id: $jobId', jobVar), aOnly);
+    await asUserB('deleteJobs a-only', m('deleteJobs', 'ids: [$jobId]', jobVar), aOnly);
     await asUserB(
       'addToApplyQueue a-only',
       m('addToApplyQueue', 'jobIds: [$jobId]', jobVar),

@@ -18,6 +18,7 @@ import type { JobFilterInput, JobsArgs, JobSortInput } from './dto/jobs.args';
 import { isFollowUpDue } from './follow-up';
 import { funnelStats } from './funnel';
 import type { Funnel } from './funnel';
+import { forgetBefore } from './job-removal.service';
 import { listedFor } from './listed-for';
 import { JobSortField, SortDirection } from './models/enums';
 import type { JobFilterOptions, JobPage } from './models/job.model';
@@ -522,7 +523,10 @@ export class JobsService implements OnApplicationBootstrap {
    * so they stay. "created" counts the jobs new to this user's list, even when another user
    * imported them first.
    */
-  async upsertMany(mapped: MappedJob[], userId?: number): Promise<UpsertResult> {
+  async upsertMany(postings: MappedJob[], userId?: number): Promise<UpsertResult> {
+    // Jobs this user deleted are not saved or counted again for them.
+    const removed = new Set(userId === undefined ? [] : await this.removedIds(userId));
+    const mapped = postings.filter((m) => !removed.has(m.job.externalId));
     if (mapped.length === 0) return { created: 0, updated: 0, merged: 0 };
 
     const existing = await this.prisma.job.findMany({
@@ -648,13 +652,35 @@ export class JobsService implements OnApplicationBootstrap {
     return { ids, boards };
   }
 
-  /** Puts saved jobs on a user's list. Ones already on it stay as they are. */
+  /**
+   * Puts saved jobs on a user's list. Ones already on it stay as they are. Jobs the user deleted
+   * (RemovedJob) are left off, so a search or email alert can't bring them back.
+   */
   async list(userId: number, jobIds: string[]): Promise<void> {
     if (jobIds.length === 0) return;
+    const removedIds = await this.removedIds(userId);
+    const removed = removedIds.length
+      ? await this.prisma.job.findMany({
+          where: { id: { in: jobIds }, externalId: { in: removedIds } },
+          select: { id: true },
+        })
+      : [];
+    const skip = new Set(removed.map((job) => job.id));
+    const keep = jobIds.filter((jobId) => !skip.has(jobId));
+    if (keep.length === 0) return;
     await this.prisma.userJob.createMany({
-      data: jobIds.map((jobId) => ({ userId, jobId })),
+      data: keep.map((jobId) => ({ userId, jobId })),
       skipDuplicates: true,
     });
+  }
+
+  /** The posting ids of the jobs this user deleted in the last 90 days. */
+  private async removedIds(userId: number): Promise<string[]> {
+    const rows = await this.prisma.removedJob.findMany({
+      where: { userId, removedAt: { gt: forgetBefore() } },
+      select: { externalId: true },
+    });
+    return rows.map((row) => row.externalId);
   }
 }
 

@@ -263,14 +263,14 @@ describe('Jobs from job alert emails', () => {
     expect(unknown.errors?.[0]?.extensions?.['apiCode']).toBe('UNKNOWN_ALERT_SENDER');
   });
 
-  it('removes skipped jobs after 30 days', async () => {
+  it('removes skipped jobs after 60 days (your skipped-jobs days)', async () => {
     await t.gql(SET_ON, { on: true });
     await t.prisma.savedSearch.create({
       data: { userId: 1, name: 'Web', titles: ['developer'], excludeTitles: ['senior'] },
     });
     await check();
     await t.prisma.hiddenJob.updateMany({
-      data: { hiddenAt: new Date(Date.now() - 31 * 24 * 60 * 60 * 1000) },
+      data: { hiddenAt: new Date(Date.now() - 61 * 24 * 60 * 60 * 1000) },
     });
     mails = [];
     await check();
