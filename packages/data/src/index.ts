@@ -110,6 +110,14 @@ export {
   useWatchSuggestions,
   watchSuggestionsKey,
 } from './api/alertJobs';
+export type { LinkedInPerson, LinkedInSearch, LinkedInSearchUsage } from './api/linkedInSearch';
+export {
+  contactFromSearch,
+  linkedInUsageKey,
+  useAddFromSearch,
+  useFindPeopleOnLinkedIn,
+  useLinkedInSearchUsage,
+} from './api/linkedInSearch';
 export type { JobPageDraft } from './api/jobPage';
 export { useReadJobPage, useUndoAddJob } from './api/jobPage';
 export type {

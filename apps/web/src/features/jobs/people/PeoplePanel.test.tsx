@@ -433,3 +433,145 @@ describe('PeoplePanel', () => {
     expect(within(anna).getByText('Sent')).toBeVisible();
   });
 });
+
+describe('PeoplePanel › Find automatically (Brave)', () => {
+  const ANNA = {
+    name: 'Anna Beispiel',
+    title: 'Talent Acquisition Partner – Acme',
+    url: 'https://de.linkedin.com/in/anna',
+    roleKind: 'RECRUITER',
+  };
+  const people = (count: number) => [
+    ANNA,
+    ...Array.from({ length: count - 1 }, (_, i) => ({
+      name: `Person ${String(i)}`,
+      title: null,
+      url: `https://www.linkedin.com/in/p${String(i)}`,
+      roleKind: 'OTHER',
+    })),
+  ];
+  function brave(keys: string[], answer: () => Response) {
+    let used = 3;
+    server.use(
+      api.query('MyApiKeys', () =>
+        HttpResponse.json({
+          data: {
+            myApiKeys: keys.map((kind) => ({
+              kind,
+              last4: 'abcd',
+              model: null,
+              credits: null,
+              updatedAt: NOW,
+            })),
+          },
+        }),
+      ),
+      api.query('LinkedInSearchUsage', () =>
+        HttpResponse.json({ data: { linkedInSearchUsage: { left: 10 - used, limit: 10 } } }),
+      ),
+      api.mutation('FindPeopleOnLinkedIn', ({ variables }) => {
+        requests.push({ operation: 'FindPeopleOnLinkedIn', variables });
+        used += 1;
+        return answer();
+      }),
+    );
+  }
+  const found = (list: unknown[]) =>
+    HttpResponse.json({ data: { findPeopleOnLinkedIn: { people: list, left: 6, limit: 10 } } });
+
+  it('without a Brave key the button is greyed out and points to Settings', async () => {
+    answers(tab());
+    brave([], () => found([]));
+    renderPanel();
+    expect(await screen.findByText('Not the right people?')).toBeVisible();
+    const button = screen.getByRole('button', { name: /^Find automatically/ });
+    expect(button).toBeDisabled();
+    expect(screen.getByRole('link', { name: 'Add key' })).toHaveAttribute(
+      'href',
+      '/settings?tab=keys',
+    );
+  });
+
+  it('shows what Brave found; ✓ adds the person as added by you, ✕ hides them', async () => {
+    answers(tab());
+    brave(['BRAVE'], () => found(people(7)));
+    const user = userEvent.setup();
+    renderPanel();
+    const button = await screen.findByRole('button', { name: /^Find automatically/ });
+    await waitFor(() => {
+      expect(button).toBeEnabled();
+    });
+    // Gold now belongs to Find automatically, not to the LinkedIn link.
+    expect(screen.queryByRole('link', { name: 'Add key' })).not.toBeInTheDocument();
+    await user.click(button);
+
+    const list = await screen.findByRole('region', { name: '7 people found' });
+    expect(sent('FindPeopleOnLinkedIn')[0]?.variables).toEqual({ jobId: 'job-1' });
+    expect(within(list).getByText('Recruiter')).toBeVisible();
+    expect(within(list).getByRole('link', { name: 'de.linkedin.com/in/anna' })).toHaveAttribute(
+      'href',
+      ANNA.url,
+    );
+    expect(within(list).getByText(/Today: 4 \/ 10/)).toBeVisible();
+    // 5 at first, then all.
+    expect(within(list).getAllByRole('listitem')).toHaveLength(5);
+    await user.click(within(list).getByRole('button', { name: 'Show all 7' }));
+    expect(within(list).getAllByRole('listitem')).toHaveLength(7);
+
+    const items = within(list).getAllByRole('listitem');
+    await user.click(within(items[0]!).getByRole('button', { name: 'Add as my contact' }));
+    await waitFor(() => {
+      expect(sent('AddContact')[0]?.variables).toEqual({
+        input: {
+          jobId: 'job-1',
+          name: 'Anna Beispiel',
+          title: 'Talent Acquisition Partner – Acme',
+          url: 'https://de.linkedin.com/in/anna',
+          note: 'From a search result',
+        },
+      });
+    });
+    expect(await screen.findByRole('region', { name: '6 people found' })).toBeVisible();
+    await user.click(screen.getAllByRole('button', { name: 'Not this person' })[0]!);
+    expect(await screen.findByRole('region', { name: '5 people found' })).toBeVisible();
+    expect(sent('AddContact')).toHaveLength(1);
+  });
+
+  it('says when nothing was found', async () => {
+    answers(tab());
+    brave(['BRAVE'], () => found([]));
+    const user = userEvent.setup();
+    renderPanel();
+    const button = await screen.findByRole('button', { name: /^Find automatically/ });
+    await waitFor(() => {
+      expect(button).toBeEnabled();
+    });
+    await user.click(button);
+    expect(await screen.findByText('No people found')).toBeVisible();
+  });
+
+  it('shows the daily limit error in German', async () => {
+    answers(tab());
+    brave(['BRAVE'], () =>
+      HttpResponse.json({
+        data: null,
+        errors: [
+          {
+            message: 'limit',
+            extensions: { apiCode: 'WEB_SEARCH_DAILY_LIMIT', apiParams: { limit: 10 } },
+          },
+        ],
+      }),
+    );
+    const user = userEvent.setup();
+    renderPanel('de');
+    const button = await screen.findByRole('button', { name: /^Automatisch suchen/ });
+    await waitFor(() => {
+      expect(button).toBeEnabled();
+    });
+    await user.click(button);
+    expect(
+      await screen.findByText('Tageslimit erreicht: 10 / 10. Versuche es morgen wieder.'),
+    ).toBeVisible();
+  });
+});

@@ -424,6 +424,14 @@
           "paste": "Hunter-API-Schlüssel",
           "getKey": "Hier bekommst du deinen Schlüssel",
           "confirmDelete": "Diesen Schlüssel löschen? Die Personensuche fragt Hunter erst wieder, wenn du einen neuen hinzufügst."
+        },
+        "brave": {
+          "name": "Brave-Search-Schlüssel (optional)",
+          "hint": "Findet LinkedIn-Profile von Recruitern und Teamleitern für „Automatisch suchen“ im Tab Personen. Nutzt dein eigenes Brave-Konto: 1 Suche pro Klick, höchstens 10 am Tag. Brave gibt 5 $ Guthaben im Monat (etwa 1.000 Suchen).",
+          "testHint": "Der Test macht eine kleine Suche und braucht 1 Anfrage.",
+          "paste": "Brave-Search-API-Schlüssel",
+          "getKey": "Hier bekommst du deinen Schlüssel (Tarif „Search“)",
+          "confirmDelete": "Diesen Schlüssel löschen? „Automatisch suchen“ ist aus, bis du wieder einen hinzufügst."
         }
       },
       "adzuna": {
@@ -2153,7 +2161,23 @@
         "googleTip": "Öffnet Google mit einer fertigen Suche nach LinkedIn-Profilen dieser Firma",
         "add": "Person hinzufügen",
         "addTip": "Name und Link der gefundenen Person einfügen",
-        "appNeverReads": "Das öffnet sich in deinem eigenen Browser. Die App liest LinkedIn und Google nie."
+        "appNeverReads": "Das öffnet sich in deinem eigenen Browser. Die App liest LinkedIn und Google nie.",
+        "auto": "Automatisch suchen",
+        "autoTip": "Fragt Brave mit deinem Schlüssel · 1 Suche · zeigt LinkedIn-Treffer hier",
+        "autoNoKey": "Füge unter Einstellungen › API-Schlüssel einen Brave-Schlüssel hinzu, um automatisch zu suchen.",
+        "addKey": "Schlüssel hinzufügen",
+        "searchingAuto": "Frage Brave…",
+        "foundTitle": "{count, plural, one {# Person gefunden} other {# Personen gefunden}}",
+        "fromResults": "aus Brave-Suchergebnissen, nicht geprüft",
+        "listNote": "Nur einmal angezeigt, nicht gespeichert. Nur Personen mit ✓ werden gespeichert, als von dir hinzugefügt. Gleicher Name kann eine andere Person sein: öffne zuerst den Link.",
+        "today": "Heute: {used} / {limit}",
+        "addOne": "Als meinen Kontakt hinzufügen",
+        "skipOne": "Nicht diese Person",
+        "showAll": "Alle {count} zeigen",
+        "noneTitle": "Keine Personen gefunden",
+        "noneText": "Brave hat keine LinkedIn-Profile für diese Firma gefunden. Versuche „Auf LinkedIn suchen“ oder füge eine Person von Hand hinzu.",
+        "savedNote": "Aus einem Suchergebnis",
+        "openProfile": "LinkedIn-Profil öffnen"
       },
       "website": {
         "label": "Firmen-Website:",

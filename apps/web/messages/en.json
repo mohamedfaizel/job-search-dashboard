@@ -424,6 +424,14 @@
           "paste": "Hunter API key",
           "getKey": "Get your key here",
           "confirmDelete": "Delete this key? People stops asking Hunter until you add one again."
+        },
+        "brave": {
+          "name": "Brave Search key (optional)",
+          "hint": "Finds LinkedIn profiles of recruiters and team leads for \"Find automatically\" in the People tab. Uses your own Brave account: 1 search per click, at most 10 a day. Brave gives $5 credit a month (about 1,000 searches).",
+          "testHint": "Test runs one small search, which uses 1 request.",
+          "paste": "Brave Search API key",
+          "getKey": "Get your key here (plan \"Search\")",
+          "confirmDelete": "Delete this key? \"Find automatically\" stops until you add one again."
         }
       },
       "adzuna": {
@@ -2153,7 +2161,23 @@
         "googleTip": "Opens Google with a ready search for this company's LinkedIn profiles",
         "add": "Add person",
         "addTip": "Paste the name and the link of the person you found",
-        "appNeverReads": "These open in your own browser. The app never reads LinkedIn or Google."
+        "appNeverReads": "These open in your own browser. The app never reads LinkedIn or Google.",
+        "auto": "Find automatically",
+        "autoTip": "Asks Brave with your key · 1 search · shows LinkedIn results here",
+        "autoNoKey": "Add a Brave key in Settings › API keys to search automatically.",
+        "addKey": "Add key",
+        "searchingAuto": "Asking Brave…",
+        "foundTitle": "{count, plural, one {# person found} other {# people found}}",
+        "fromResults": "from Brave search results, not checked",
+        "listNote": "Shown once and not saved. Only people you tick ✓ are saved, as added by you. The same name can be a different person: open the link first.",
+        "today": "Today: {used} / {limit}",
+        "addOne": "Add as my contact",
+        "skipOne": "Not this person",
+        "showAll": "Show all {count}",
+        "noneTitle": "No people found",
+        "noneText": "Brave found no LinkedIn profiles for this company. Try Search LinkedIn, or add a person by hand.",
+        "savedNote": "From a search result",
+        "openProfile": "Open the LinkedIn profile"
       },
       "website": {
         "label": "Company website:",

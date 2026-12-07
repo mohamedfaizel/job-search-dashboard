@@ -3,6 +3,7 @@ import {
   dueOutreach,
   peopleSearchLinks,
   useFindPeople,
+  useFindPeopleOnLinkedIn,
   useJobPeople,
   useOutreachEnabled,
   useSetContactState,
@@ -14,6 +15,7 @@ import { useTranslations } from 'use-intl';
 import { colors } from '../../lib/theme';
 import { ContactView } from './ContactView';
 import { DraftView } from './DraftView';
+import { FindButton, LinkedInResults } from './FindOnLinkedIn';
 import { MessageView } from './MessageView';
 import { ReasonText, ThreadChips } from './OutreachParts';
 import { BackLink, PeopleBlocked, PeopleError } from './PeopleError';
@@ -221,18 +223,24 @@ type View_ =
  * "Not the right people?": LinkedIn and Google searches that open outside the app. The app never
  * reads those sites; the person can be added on the website with the link.
  */
-function SearchYourself({ companyName }: { companyName: string }) {
+function SearchYourself({
+  companyName,
+  find,
+}: {
+  companyName: string;
+  find: ReturnType<typeof useFindPeopleOnLinkedIn>;
+}) {
   const t = useTranslations('People.yourself');
   const links = peopleSearchLinks(companyName);
   return (
     <Box tone="info">
       <Text style={[s.text, s.bold]}>{t('title')}</Text>
       <Text style={s.small}>{t('text', { company: companyName })}</Text>
+      <FindButton find={find} />
       <View style={[s.row, { flexWrap: 'wrap' }]}>
         <TipButton
           label={t('linkedin')}
           tip={t('linkedinTip')}
-          tone="dark"
           onPress={() => {
             void Linking.openURL(links.linkedin);
           }}
@@ -258,6 +266,7 @@ export function PeopleTab({ jobId }: { jobId: string }) {
   const t = useTranslations('People');
   const query = useJobPeople(jobId);
   const find = useFindPeople(jobId);
+  const findOnLinkedIn = useFindPeopleOnLinkedIn(jobId);
   const [view, setView] = useState<View_>({ kind: 'list' });
   const [where, setWhere] = useState(false);
   const outreachOn = useOutreachEnabled().data === true;
@@ -433,7 +442,8 @@ export function PeopleTab({ jobId }: { jobId: string }) {
       <Group title={t('legal')} hint={t('legalHint')} folded contacts={legal} row={row} />
       <Group title={t('hidden')} hint={t('hiddenHint')} folded contacts={hidden} row={row} />
 
-      {!searching && <SearchYourself companyName={people.companyName} />}
+      {!searching && <SearchYourself companyName={people.companyName} find={findOnLinkedIn} />}
+      {!searching && <LinkedInResults jobId={jobId} find={findOnLinkedIn} />}
 
       {status === 'DONE' && pages.length > 0 && (
         <View style={{ gap: 6 }}>

@@ -367,4 +367,24 @@ describe('Settings > Notifications', () => {
       variables: { input: { kind: 'HUNTER', value: 'h'.repeat(40), model: null } },
     });
   });
+
+  it('saves a Brave Search key for Find automatically, with a link to get one', async () => {
+    server.use(
+      api.query('PeopleEnabled', () => HttpResponse.json({ data: { peopleEnabled: true } })),
+    );
+    const user = userEvent.setup();
+    renderWithData(<SettingsPage />);
+    const brave = await card('Brave Search key (optional)');
+    expect(brave.getByText(/at most 10 a day/)).toBeVisible();
+    expect(brave.getByRole('link', { name: 'Get your key here (plan "Search")' })).toHaveAttribute(
+      'href',
+      'https://api-dashboard.search.brave.com/app/keys',
+    );
+    await user.type(brave.getByLabelText('Brave Search key (optional)'), 'b'.repeat(32));
+    await user.click(brave.getByRole('button', { name: 'Save' }));
+    expect(requests).toContainEqual({
+      operation: 'SaveApiKey',
+      variables: { input: { kind: 'BRAVE', value: 'b'.repeat(32), model: null } },
+    });
+  });
 });

@@ -369,3 +369,99 @@ describe('Account › People data', () => {
     });
   });
 });
+
+describe('Find automatically (Brave) on the phone', () => {
+  const found = (n: number) =>
+    Array.from({ length: n }, (_, i) => ({
+      name: i === 0 ? 'Lea Probe' : `Person ${String(i)}`,
+      title: i === 0 ? 'Talent Acquisition Partner' : null,
+      url: `https://www.linkedin.com/in/p${String(i)}`,
+      roleKind: i === 0 ? 'RECRUITER' : 'OTHER',
+    }));
+  const keys = (kinds: string[]) => () => ({
+    data: {
+      myApiKeys: kinds.map((kind) => ({
+        kind,
+        last4: 'abcd',
+        model: null,
+        credits: null,
+        updatedAt: '2026-12-01T10:00:00.000Z',
+      })),
+    },
+  });
+  const usage = () => ({ data: { linkedInSearchUsage: { left: 7, limit: 10 } } });
+
+  it('is greyed out without a Brave key, and says where to add one', async () => {
+    api(people(), { MyApiKeys: keys([]), LinkedInSearchUsage: usage });
+    await renderApp(<PeopleTab jobId="7" />);
+    expect(await screen.findByText('Not the right people?')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: '⚡ Find automatically' })).toBeDisabled();
+    expect(
+      screen.getByText('Add a Brave key in Settings › API keys to search automatically.'),
+    ).toBeOnTheScreen();
+  });
+
+  it('shows the people Brave found; ✓ adds one, ✕ hides one', async () => {
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    const calls = api(people(), {
+      MyApiKeys: keys(['BRAVE']),
+      LinkedInSearchUsage: usage,
+      FindPeopleOnLinkedIn: () => ({
+        data: { findPeopleOnLinkedIn: { people: found(7), left: 6, limit: 10 } },
+      }),
+      AddContact: () => ({ data: { addContact: { id: 99 } } }),
+    });
+    await renderApp(<PeopleTab jobId="7" />);
+    const button = await screen.findByRole('button', { name: '⚡ Find automatically' });
+    await waitFor(() => {
+      expect(button).toBeEnabled();
+    });
+    await fireEvent.press(button);
+    expect(await screen.findByText('7 people found')).toBeOnTheScreen();
+    expect(screen.getByText('Recruiter')).toBeOnTheScreen();
+    expect(screen.getByText(/Today: 4 \/ 10/)).toBeOnTheScreen();
+    expect(screen.queryByText('Person 6')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Show all 7' }));
+    expect(screen.getByText('Person 6')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByText('linkedin.com/in/p0'));
+    expect(open).toHaveBeenCalledWith('https://www.linkedin.com/in/p0');
+
+    await fireEvent.press(screen.getAllByRole('button', { name: 'Add as my contact' })[0]!);
+    expect(await screen.findByText('6 people found')).toBeOnTheScreen();
+    expect(calls.find((c) => c.operation === 'AddContact')?.variables).toEqual({
+      input: {
+        jobId: '7',
+        name: 'Lea Probe',
+        title: 'Talent Acquisition Partner',
+        url: 'https://www.linkedin.com/in/p0',
+        note: 'From a search result',
+      },
+    });
+    await fireEvent.press(screen.getAllByRole('button', { name: 'Not this person' })[0]!);
+    expect(await screen.findByText('5 people found')).toBeOnTheScreen();
+  });
+
+  it('says when nothing was found, and shows an error', async () => {
+    let fail = false;
+    api(people(), {
+      MyApiKeys: keys(['BRAVE']),
+      LinkedInSearchUsage: usage,
+      FindPeopleOnLinkedIn: () =>
+        fail
+          ? { errors: [{ message: 'x', extensions: { apiCode: 'BRAVE_NO_CREDITS' } }] }
+          : { data: { findPeopleOnLinkedIn: { people: [], left: 6, limit: 10 } } },
+    });
+    await renderApp(<PeopleTab jobId="7" />);
+    const button = await screen.findByRole('button', { name: '⚡ Find automatically' });
+    await waitFor(() => {
+      expect(button).toBeEnabled();
+    });
+    await fireEvent.press(button);
+    expect(await screen.findByText('No people found')).toBeOnTheScreen();
+    fail = true;
+    await fireEvent.press(screen.getByRole('button', { name: '⚡ Find automatically' }));
+    expect(
+      await screen.findByText('Your Brave plan has no searches left this month.'),
+    ).toBeOnTheScreen();
+  });
+});
