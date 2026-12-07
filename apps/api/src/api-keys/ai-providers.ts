@@ -99,7 +99,10 @@ export async function checkAiKey(
 const COMPLETE_TIMEOUT_MS = 90_000;
 
 /** Why an AI call did not give an answer, in one sentence the screen can show. */
-export class AiCallError extends Error {}
+export class AiCallError extends Error {
+  /** The HTTP status the provider answered, when it answered. */
+  status?: number;
+}
 
 /** The tokens one AI call used, as the provider reports them. */
 export interface AiUsage {
@@ -192,7 +195,9 @@ export async function completeWithUsage(
     const text = await res.text().catch(() => '');
     if (keyRefused(res.status, text)) throw new AiCallError(KEY_REFUSED, { cause: 'KEY_REFUSED' });
     if (res.status === 429) throw new AiCallError(DAILY_LIMIT, { cause: 'DAILY_LIMIT' });
-    throw new AiCallError(`The AI provider answered ${String(res.status)}.`);
+    throw Object.assign(new AiCallError(`The AI provider answered ${String(res.status)}.`), {
+      status: res.status,
+    });
   }
   const body = (await res.json().catch(() => null)) as {
     content?: { type?: string; text?: string }[];

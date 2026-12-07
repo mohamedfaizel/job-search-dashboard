@@ -3760,6 +3760,16 @@
         "system": "Timed tasks, follow-ups and clean-ups."
       },
       "failedHeading": "Given-up jobs",
+      "failedCountTip": "Number of jobs that failed in the last 24 hours.",
+      "reason": {
+        "busy": "{provider} was busy ({status})",
+        "aiError": "The AI answered with an error ({status})",
+        "aiErrorPlain": "The AI could not answer",
+        "limit": "The AI limit was reached",
+        "keyRefused": "The AI key was refused",
+        "unreachable": "The AI could not be reached",
+        "noneWritten": "No kit could be written"
+      },
       "noFailed": "No job was given up in the last 24 hours.",
       "retry": "Try again from the start",
       "remove": "Remove this job",
