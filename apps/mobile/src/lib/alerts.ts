@@ -58,6 +58,9 @@ export function useHeadline() {
       if (item.kind === 'OUTREACH_FOLLOW_UP') return t('outreachFollowUp');
       if (item.kind === 'OUTREACH_NO_RESPONSE') return t('outreachNoResponse');
       if (item.kind === 'PEOPLE_ALLOWED') return t('peopleAllowed');
+      // The nightly job clean-up: Settings on the website changes it.
+      if (item.kind === 'JOB_CLEANUP_SOON') return t('cleanupSoon', { count: item.count });
+      if (item.kind === 'JOB_CLEANUP_DONE') return t('cleanupDone', { count: item.count });
       const key = KEY_POOL_TEXT[item.kind];
       if (key) return t(key, { name: item.searchName, count: item.count });
       if (item.kind === 'KITS_READY') return t('kitsReady', { count: item.count });

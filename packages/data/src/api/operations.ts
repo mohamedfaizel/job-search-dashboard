@@ -1809,6 +1809,7 @@ export const ADMIN_OVERVIEW = /* GraphQL */ `
       withJobKey
       importsToday
       jobsAddedToday
+      jobsRemovedLastNight
       week {
         day
         imports

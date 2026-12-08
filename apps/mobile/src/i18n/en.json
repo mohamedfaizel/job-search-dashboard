@@ -99,7 +99,9 @@
     "weekly": "Your week: {applied} applied, {replies, plural, one {# reply} other {# replies}}, {good, plural, one {# good job} other {# good jobs}}",
     "mailAuto": "Gmail moved {count, plural, one {# job} other {# jobs}} in your tracker",
     "keyWait": "Token request received. Please come back in about {count} hours: then your key is set by itself.",
-    "peopleAllowed": "You can now use People: a job's People tab shows who is hiring there."
+    "peopleAllowed": "You can now use People: a job's People tab shows who is hiring there.",
+    "cleanupSoon": "{count, plural, one {# old job ad} other {# old job ads}} you didn't touch will be removed in 2 nights.",
+    "cleanupDone": "{count, plural, one {# old job ad was} other {# old job ads were}} removed (untouched or skipped)."
   },
   "Maker": {
     "help": "Queries and suggestions"

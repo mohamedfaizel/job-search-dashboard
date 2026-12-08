@@ -141,6 +141,8 @@ function useHeadline() {
       if (item.kind === 'OUTREACH_FOLLOW_UP') return t('outreachFollowUp');
       if (item.kind === 'OUTREACH_NO_RESPONSE') return t('outreachNoResponse');
       if (item.kind === 'PEOPLE_ALLOWED') return t('peopleAllowed');
+      if (item.kind === JOB_CLEANUP_SOON) return t('cleanupSoon', { count: item.count });
+      if (item.kind === JOB_CLEANUP_DONE) return t('cleanupDone', { count: item.count });
       return item.kind === 'INTERVIEW_SOON' && item.at
         ? t('interviewSoon', {
             when: new Intl.DateTimeFormat(locale, {
@@ -468,6 +470,43 @@ function AlertSummaryLines({
   );
 }
 
+/** Bell notes of the nightly job clean-up. */
+const JOB_CLEANUP_SOON = 'JOB_CLEANUP_SOON';
+const JOB_CLEANUP_DONE = 'JOB_CLEANUP_DONE';
+/** Where you change the clean-up. */
+export const CLEANUP_SETTINGS = '/settings?tab=account';
+
+/** A clean-up note: the count, and a link to its settings. */
+function CleanupItem({ item, onOpen }: { item: AppNotification; onOpen: () => void }) {
+  const t = useTranslations('Notifications');
+  const locale = useLocale();
+  const headline = useHeadline();
+  return (
+    <li className={`space-y-1 px-3 py-2.5 ${item.readAt ? '' : 'bg-brand-50'}`}>
+      <p className="text-sm text-slate-900">
+        {!item.readAt && (
+          <span
+            aria-label={t('unread')}
+            className="mr-1.5 inline-block h-2 w-2 rounded-full bg-red-600"
+          />
+        )}
+        {headline(item)}
+      </p>
+      <p className="text-xs text-slate-600">
+        <Link
+          href={CLEANUP_SETTINGS}
+          onClick={onOpen}
+          title={t('cleanupSettingsTip')}
+          className="text-brand-700 hover:underline"
+        >
+          {t('cleanupSettings')}
+        </Link>{' '}
+        · {timeAgo(item.createdAt, locale)}
+      </p>
+    </li>
+  );
+}
+
 function Item({ item, onOpen }: { item: AppNotification; onOpen: () => void }) {
   const t = useTranslations('Notifications');
   const locale = useLocale();
@@ -632,6 +671,9 @@ export function NotificationBell() {
         const first = item.jobs[0];
         const link =
           KEY_POOL[item.kind]?.link ??
+          (item.kind === JOB_CLEANUP_SOON || item.kind === JOB_CLEANUP_DONE
+            ? CLEANUP_SETTINGS
+            : undefined) ??
           (OUTREACH_KINDS.has(item.kind) && item.refId !== null
             ? threadLink(item.refId)
             : first && jobLink(first.id));
@@ -710,6 +752,14 @@ export function NotificationBell() {
                   />
                 ) : item.kind === AUTOPILOT || item.kind === MAIL_AUTO ? (
                   <AutopilotItem
+                    key={item.id}
+                    item={item}
+                    onOpen={() => {
+                      setOpen(false);
+                    }}
+                  />
+                ) : item.kind === JOB_CLEANUP_SOON || item.kind === JOB_CLEANUP_DONE ? (
+                  <CleanupItem
                     key={item.id}
                     item={item}
                     onOpen={() => {

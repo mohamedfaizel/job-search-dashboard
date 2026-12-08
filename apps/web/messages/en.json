@@ -660,6 +660,34 @@
         "clearConfirm": "Remove all {count} entries? People you blocked can be found again.",
         "cleared": "Your \"do not contact\" list is empty.",
         "more": "Delete all, or unblock someone"
+      },
+      "cleanup": {
+        "title": "Job clean-up",
+        "intro": "Remove job ads you didn't touch, so My Jobs stays short. It runs every night at 3:00. A removed job doesn't come back from your searches.",
+        "days": "Remove untouched jobs after",
+        "skipped": "Delete skipped jobs after",
+        "off": "Off",
+        "never": "Never",
+        "daysValue": "{count} days",
+        "offTip": "Keep every job ad until you delete it",
+        "daysTip": "Remove job ads you didn't touch {count} days after they reached your list",
+        "neverTip": "Keep jobs your rules skipped until you delete them",
+        "skippedTip": "Delete jobs your rules skipped {count} days after they were skipped",
+        "kept": "Always kept:",
+        "keptTip": "The clean-up never removes these. The bin button can still delete them.",
+        "keep": {
+          "saved": "Saved",
+          "applied": "Applied and later",
+          "queue": "In Apply queue",
+          "people": "Has People contacts",
+          "manual": "Added by you"
+        },
+        "preview": "Tonight at 3:00: {count, plural, one {# job} other {# jobs}} would be removed. Hidden jobs count too (they never come back).",
+        "previewWarn": "{count, plural, one {# job is} other {# jobs are}} due. The bell warns you first; they are removed two nights later.",
+        "previewNone": "Tonight at 3:00: nothing to remove.",
+        "previewOff": "The clean-up is off. Nothing is removed.",
+        "last": "Last clean-up: {when}, {count, plural, one {# job} other {# jobs}} removed.",
+        "lastNone": "Last clean-up: none yet."
       }
     }
   },
@@ -3433,7 +3461,11 @@
     "alertWatchLink": "Open suggestions",
     "weeklyAlerts": "Alerts: {count, plural, one {# job} other {# jobs}} from your job alert emails",
     "outreachHint": "Open the message on the People tab",
-    "peopleAllowed": "You can now use People: a job's People tab shows who is hiring there."
+    "peopleAllowed": "You can now use People: a job's People tab shows who is hiring there.",
+    "cleanupSoon": "{count, plural, one {# old job ad} other {# old job ads}} you didn't touch will be removed in 2 nights.",
+    "cleanupDone": "{count, plural, one {# old job ad was} other {# old job ads were}} removed (untouched or skipped).",
+    "cleanupSettings": "Settings",
+    "cleanupSettingsTip": "Change the days or switch the clean-up off"
   },
   "Welcome": {
     "title": "Welcome, {name}!",
@@ -3644,7 +3676,7 @@
       "keysValue": "{count} of {total}",
       "keysNote": "{count} use free sources only",
       "imports": "Imports today",
-      "importsNote": "{count} jobs added",
+      "importsNote": "{count} jobs added, {removed} removed last night",
       "healthHeading": "Server health",
       "checkAgain": "Check again",
       "checking": "Checking…",

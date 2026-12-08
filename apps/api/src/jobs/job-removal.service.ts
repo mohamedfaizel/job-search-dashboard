@@ -19,6 +19,8 @@ export function forgetBefore(now = Date.now()): Date {
   return new Date(now - REMEMBER_DAYS * 24 * 60 * 60 * 1000);
 }
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
 /** At most this many jobs in one delete, so one click can't lock the database for long. */
 export const MAX_DELETE = 500;
 
@@ -34,6 +36,32 @@ export function untouchedWhere(userId: number): Prisma.JobWhereInput {
     applications: { none: { userId } },
     applyQueue: { none: { userId } },
     contactLinks: { none: { userId } },
+  };
+}
+
+/**
+ * Untouched jobs that reached your list more than `days` days ago. Jobs you hid yourself count
+ * (they never come back); jobs your rules skipped follow `skippedDueWhere` instead.
+ */
+export function untouchedDueWhere(userId: number, days: number, now: Date): Prisma.JobWhereInput {
+  return {
+    ...untouchedWhere(userId),
+    listedFor: { some: { userId, addedAt: { lt: new Date(now.getTime() - days * DAY_MS) } } },
+    hiddenBy: { none: { userId, reason: { not: null } } },
+  };
+}
+
+/** Untouched jobs your rules skipped more than `days` days ago. */
+export function skippedDueWhere(userId: number, days: number, now: Date): Prisma.JobWhereInput {
+  return {
+    ...untouchedWhere(userId),
+    hiddenBy: {
+      some: {
+        userId,
+        reason: { not: null },
+        hiddenAt: { lt: new Date(now.getTime() - days * DAY_MS) },
+      },
+    },
   };
 }
 
@@ -128,14 +156,32 @@ export class JobRemovalService {
         skippedCleanupDays: true,
         jobCleanupLastAt: true,
         jobCleanupLastCount: true,
+        jobCleanupWarnedAt: true,
       },
     });
+    const now = new Date();
+    const [untouched, skipped] = await Promise.all([
+      user.jobCleanupDays
+        ? this.prisma.job.count({ where: untouchedDueWhere(userId, user.jobCleanupDays, now) })
+        : 0,
+      user.skippedCleanupDays
+        ? this.prisma.job.count({ where: skippedDueWhere(userId, user.skippedCleanupDays, now) })
+        : 0,
+    ]);
     return {
       days: user.jobCleanupDays,
       skippedDays: user.skippedCleanupDays,
       lastRunAt: user.jobCleanupLastAt,
       lastRemoved: user.jobCleanupLastCount,
+      dueTonight: untouched + skipped,
+      waitsForWarning: user.jobCleanupWarnedAt === null,
     };
+  }
+
+  /** Ids of the jobs one rule says are due now, at most MAX_DELETE. */
+  async dueIds(where: Prisma.JobWhereInput): Promise<string[]> {
+    const jobs = await this.prisma.job.findMany({ where, select: { id: true }, take: MAX_DELETE });
+    return jobs.map((job) => job.id);
   }
 
   async setSettings(userId: number, input: JobCleanupInput): Promise<JobCleanupModel> {

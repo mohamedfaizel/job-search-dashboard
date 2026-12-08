@@ -48,7 +48,7 @@ export class OverviewService {
     const firstDay = new Date(today);
     firstDay.setDate(firstDay.getDate() - 6);
 
-    const [users, newThisWeek, activeThisWeek, keys, runs, health] = await Promise.all([
+    const [users, newThisWeek, activeThisWeek, keys, runs, cleanup, health] = await Promise.all([
       this.prisma.user.count(),
       this.prisma.user.count({ where: { createdAt: { gte: weekAgo } } }),
       this.prisma.user.count({ where: { lastSeenAt: { gte: weekAgo } } }),
@@ -60,6 +60,10 @@ export class OverviewService {
       this.prisma.syncRun.findMany({
         where: { finishedAt: { gte: firstDay } },
         select: { finishedAt: true, created: true },
+      }),
+      this.prisma.user.aggregate({
+        where: { jobCleanupLastAt: { gte: new Date(now.getTime() - DAY_MS) } },
+        _sum: { jobCleanupLastCount: true },
       }),
       this.health(),
     ]);
@@ -88,6 +92,7 @@ export class OverviewService {
       withJobKey: keys.length,
       importsToday,
       jobsAddedToday,
+      jobsRemovedLastNight: cleanup._sum.jobCleanupLastCount ?? 0,
       week,
       health,
     };
