@@ -180,6 +180,47 @@ describe('NotificationBell', () => {
     ).toBeVisible();
   });
 
+  it('tells you about the job clean-up, with a link to its settings', async () => {
+    bell.items = [
+      { ...NEW_MATCHES, id: 7, kind: 'JOB_CLEANUP_SOON', searchName: '', count: 152, jobs: [] },
+      { ...NEW_MATCHES, id: 8, kind: 'JOB_CLEANUP_DONE', searchName: '', count: 1, jobs: [] },
+    ];
+    bell.unread = 2;
+    const user = userEvent.setup();
+    renderBell();
+
+    await user.click(await screen.findByRole('button', { name: 'Notifications, 2 unread' }));
+    expect(
+      screen.getByText("152 old job ads you didn't touch will be removed in 2 nights."),
+    ).toBeVisible();
+    expect(screen.getByText('1 old job ad was removed (untouched or skipped).')).toBeVisible();
+    const [first, ...rest] = screen.getAllByRole('link', { name: 'Settings' });
+    expect(rest).toHaveLength(1);
+    if (!first) throw new Error('no Settings link');
+    expect(first).toHaveAttribute('href', '/settings?tab=account');
+    await user.click(first);
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('pops up a clean-up toast that opens its settings', async () => {
+    const queryClient = createQueryClient();
+    const user = userEvent.setup();
+    renderBell('en', queryClient);
+    await vi.waitFor(() => {
+      expect(queryClient.getQueryData(['notifications'])).toBeDefined();
+    });
+    bell.items = [
+      { ...NEW_MATCHES, id: 9, kind: 'JOB_CLEANUP_DONE', searchName: '', count: 3, jobs: [] },
+    ];
+    bell.unread = 1;
+    await queryClient.invalidateQueries({ queryKey: ['notifications'] });
+
+    const toast = await screen.findByRole('status');
+    expect(toast).toHaveTextContent('3 old job ads were removed');
+    await user.click(within(toast).getByRole('button', { name: 'Show' }));
+    expect(router.push).toHaveBeenCalledWith('/settings?tab=account');
+  });
+
   it('pops up a toast for an answer that opens the message window', async () => {
     const queryClient = createQueryClient();
     const user = userEvent.setup();

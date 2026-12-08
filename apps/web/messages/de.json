@@ -644,6 +644,34 @@
         "clearConfirm": "Alle {count} Einträge entfernen? Gesperrte Personen können wieder gefunden werden.",
         "cleared": "Deine „Nicht kontaktieren“-Liste ist leer.",
         "more": "Alle löschen oder jemanden entsperren"
+      },
+      "cleanup": {
+        "title": "Job-Aufräumen",
+        "intro": "Entfernt Stellenanzeigen, die du nicht angefasst hast, damit Meine Jobs kurz bleibt. Läuft jede Nacht um 3:00. Ein entfernter Job kommt durch deine Suchen nicht zurück.",
+        "days": "Unberührte Jobs entfernen nach",
+        "skipped": "Übersprungene Jobs löschen nach",
+        "off": "Aus",
+        "never": "Nie",
+        "daysValue": "{count} Tage",
+        "offTip": "Jede Anzeige behalten, bis du sie löschst",
+        "daysTip": "Unberührte Anzeigen {count} Tage nach dem Eintreffen in deiner Liste entfernen",
+        "neverTip": "Von deinen Regeln übersprungene Jobs behalten, bis du sie löschst",
+        "skippedTip": "Von deinen Regeln übersprungene Jobs {count} Tage danach löschen",
+        "kept": "Immer behalten:",
+        "keptTip": "Das Aufräumen entfernt diese nie. Mit dem Papierkorb kannst du sie trotzdem löschen.",
+        "keep": {
+          "saved": "Gemerkt",
+          "applied": "Beworben und weiter",
+          "queue": "In der Bewerbungsliste",
+          "people": "Mit Kontakten",
+          "manual": "Von dir hinzugefügt"
+        },
+        "preview": "Heute Nacht um 3:00: {count, plural, one {# Job würde} other {# Jobs würden}} entfernt. Ausgeblendete Jobs zählen mit (sie kommen nie zurück).",
+        "previewWarn": "{count, plural, one {# Job ist} other {# Jobs sind}} fällig. Die Glocke warnt dich zuerst; entfernt wird zwei Nächte später.",
+        "previewNone": "Heute Nacht um 3:00: nichts zu entfernen.",
+        "previewOff": "Das Aufräumen ist aus. Nichts wird entfernt.",
+        "last": "Letztes Aufräumen: {when}, {count, plural, one {# Job} other {# Jobs}} entfernt.",
+        "lastNone": "Letztes Aufräumen: noch keins."
       }
     }
   },
@@ -3403,7 +3431,11 @@
     "alertWatchLink": "Vorschläge öffnen",
     "weeklyAlerts": "Alerts: {count, plural, one {# Job} other {# Jobs}} aus deinen Job-Alert-E-Mails",
     "outreachHint": "Nachricht im Tab Personen öffnen",
-    "peopleAllowed": "Du kannst jetzt Personen nutzen: Der Tab Personen eines Jobs zeigt, wer dort einstellt."
+    "peopleAllowed": "Du kannst jetzt Personen nutzen: Der Tab Personen eines Jobs zeigt, wer dort einstellt.",
+    "cleanupSoon": "{count, plural, one {# alte Anzeige} other {# alte Anzeigen}}, die du nicht angefasst hast, {count, plural, one {wird} other {werden}} in 2 Nächten entfernt.",
+    "cleanupDone": "{count, plural, one {# alte Anzeige wurde} other {# alte Anzeigen wurden}} entfernt (unberührt oder übersprungen).",
+    "cleanupSettings": "Einstellungen",
+    "cleanupSettingsTip": "Tage ändern oder das Aufräumen ausschalten"
   },
   "Welcome": {
     "title": "Willkommen, {name}!",
@@ -3614,7 +3646,7 @@
       "keysValue": "{count} von {total}",
       "keysNote": "{count} nutzen nur kostenlose Quellen",
       "imports": "Importe heute",
-      "importsNote": "{count} Jobs hinzugefügt",
+      "importsNote": "{count} Jobs hinzugefügt, {removed} letzte Nacht entfernt",
       "healthHeading": "Server-Zustand",
       "checkAgain": "Erneut prüfen",
       "checking": "Wird geprüft…",

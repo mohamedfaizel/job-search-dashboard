@@ -254,8 +254,23 @@ describe('matching your resume against a job', () => {
 
   it('saves one background job when you click Match twice', async () => {
     await sendResume();
+    // Resume-Matcher answers only after both clicks: a run that already finished may rightly be
+    // started again, so without this the test depended on how fast the runner was.
+    let answer = () => {};
+    const bothClicked = new Promise<void>((resolve) => {
+      answer = resolve;
+    });
+    server.use(
+      http.post(`${RM_URL}/api/v1/jobs/upload`, async ({ request }) => {
+        await bothClicked;
+        const body = (await request.json()) as { job_descriptions: string[]; resume_id: string };
+        rm.jobs.push({ text: body.job_descriptions[0]!, resumeId: body.resume_id });
+        return HttpResponse.json({ message: 'ok', job_id: ['rm-job-1'] });
+      }),
+    );
 
     const [first, second] = await Promise.all([match(), match()]);
+    answer();
 
     // Each answer shows the match as it is when it is read. The runner starts at once and can
     // finish before an answer is read, so READY is as right as PENDING here.

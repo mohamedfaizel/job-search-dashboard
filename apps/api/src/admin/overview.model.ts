@@ -79,6 +79,9 @@ export class AdminOverviewModel {
   @Field(() => Int, { description: 'New jobs the imports added today' })
   jobsAddedToday!: number;
 
+  @Field(() => Int, { description: 'Jobs the nightly clean-up removed in the last 24 hours' })
+  jobsRemovedLastNight!: number;
+
   @Field(() => [ImportDayModel], { description: 'Imports per day, oldest first, today last' })
   week!: ImportDayModel[];
 

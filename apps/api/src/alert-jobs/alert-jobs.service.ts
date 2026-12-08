@@ -10,7 +10,7 @@ import { GmailClient } from '../gmail/gmail.client';
 import { decryptToken, tokenKey } from '../gmail/token-crypto';
 import { germanRequirement } from '../insights/german';
 import type { MappedJob } from '../jobhunter/jobhunter.mapper';
-import { JobRemovalService, untouchedWhere } from '../jobs/job-removal.service';
+import { JobRemovalService, skippedDueWhere } from '../jobs/job-removal.service';
 import { JobsService } from '../jobs/jobs.service';
 import { CronLockService } from '../prisma/cron-lock.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -522,18 +522,7 @@ export class AlertJobsService {
     });
     const days = user?.skippedCleanupDays;
     if (!days) return;
-    const old = await this.prisma.hiddenJob.findMany({
-      where: {
-        userId,
-        reason: { not: null },
-        hiddenAt: { lt: new Date(Date.now() - days * DAY_MS) },
-        job: untouchedWhere(userId),
-      },
-      select: { jobId: true },
-    });
-    await this.removal.remove(
-      userId,
-      old.map((row) => row.jobId),
-    );
+    const ids = await this.removal.dueIds(skippedDueWhere(userId, days, new Date()));
+    await this.removal.remove(userId, ids);
   }
 }

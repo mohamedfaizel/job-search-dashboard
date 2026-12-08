@@ -13,6 +13,7 @@ import { InfoTip } from '@/components/InfoTip';
 import { DownloadIcon } from '@/components/RowIcons';
 import { TipButton } from '@/components/TipButton';
 import { useErrorText } from '@/i18n/useErrorText';
+import { JobCleanupCard } from './JobCleanupCard';
 import { PeopleDataCard } from './PeopleDataCard';
 
 /** Where you land after deleting your account: About us, with a note that it worked. */
@@ -74,6 +75,8 @@ export function AccountSettings({
           </p>
         )}
       </section>
+
+      <JobCleanupCard />
 
       <PeopleDataCard />
 

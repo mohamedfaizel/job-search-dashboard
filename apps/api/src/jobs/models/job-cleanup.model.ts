@@ -43,6 +43,12 @@ export class JobCleanupModel {
 
   @Field(() => Int, { nullable: true, description: 'How many jobs the last run removed' })
   lastRemoved!: number | null;
+
+  @Field(() => Int, { description: 'Jobs the next nightly run would remove, with these settings' })
+  dueTonight!: number;
+
+  @Field({ description: 'True until the first clean-up has warned you in the bell' })
+  waitsForWarning!: boolean;
 }
 
 @InputType()

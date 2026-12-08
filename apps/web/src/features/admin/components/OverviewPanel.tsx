@@ -88,7 +88,7 @@ function Stats({ overview: o }: { overview: AdminOverview }) {
         {
           label: t('imports'),
           value: String(o.importsToday),
-          note: t('importsNote', { count: o.jobsAddedToday }),
+          note: t('importsNote', { count: o.jobsAddedToday, removed: o.jobsRemovedLastNight }),
         },
       ]}
     />

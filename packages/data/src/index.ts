@@ -118,8 +118,14 @@ export {
   useFindPeopleOnLinkedIn,
   useLinkedInSearchUsage,
 } from './api/linkedInSearch';
-export type { JobDeleteImpact } from './api/jobDelete';
-export { fetchJobDeleteImpact, useDeleteJobs } from './api/jobDelete';
+export type { JobCleanup, JobCleanupInput, JobDeleteImpact } from './api/jobDelete';
+export {
+  fetchJobDeleteImpact,
+  jobCleanupKey,
+  useDeleteJobs,
+  useJobCleanup,
+  useSetJobCleanup,
+} from './api/jobDelete';
 export type { JobPageDraft } from './api/jobPage';
 export { useReadJobPage, useUndoAddJob } from './api/jobPage';
 export type {
