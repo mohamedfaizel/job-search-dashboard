@@ -1,10 +1,12 @@
 import { useNotifications } from '@jobsearch/data';
 import { router } from 'expo-router';
+import { Bell } from 'lucide-react-native';
 import { Pressable, StyleSheet, Text } from 'react-native';
 import { useTranslations } from 'use-intl';
 import { colors } from '../lib/theme';
+import { Icon } from './Icon';
 
-/** The 🔔 in the black bar, with a red count of unread notifications. Opens the list. */
+/** The bell in the black bar, with a red count of unread notifications. Opens the list. */
 export function BellButton() {
   const t = useTranslations('Alerts');
   const unread = useNotifications().data?.unread ?? 0;
@@ -18,7 +20,7 @@ export function BellButton() {
         router.push('/alerts');
       }}
     >
-      <Text style={styles.icon}>🔔</Text>
+      <Icon icon={Bell} size="md" color={colors.white} />
       {unread > 0 && <Text style={styles.count}>{unread > 99 ? '99+' : unread}</Text>}
     </Pressable>
   );
@@ -26,7 +28,6 @@ export function BellButton() {
 
 const styles = StyleSheet.create({
   bell: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8 },
-  icon: { fontSize: 18 },
   count: {
     marginLeft: -6,
     marginTop: -12,

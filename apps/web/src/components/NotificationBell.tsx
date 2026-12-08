@@ -10,6 +10,7 @@ import {
   useUndoAutopilot,
   useUndoMailAuto,
 } from '@jobsearch/data';
+import { ArrowRight, Bell, Check, X } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
@@ -19,6 +20,7 @@ import { MAKER } from '../lib/maker';
 import { openMessageWindow } from '../lib/message-window';
 import { formatCost } from '../lib/money';
 import { useDismiss } from '../lib/use-dismiss';
+import { Icon } from './Icon';
 import { TipButton } from './TipButton';
 import { useToast } from './Toasts';
 
@@ -157,7 +159,7 @@ function useHeadline() {
   );
 }
 
-/** A Key pool notification: one line, a link, and ✓ / ✕ for a token request. */
+/** A Key pool notification: one line, a link, and tick / X buttons for a token request. */
 function KeyItem({ item, onOpen }: { item: AppNotification; onOpen: () => void }) {
   const t = useTranslations('Notifications');
   const locale = useLocale();
@@ -186,23 +188,21 @@ function KeyItem({ item, onOpen }: { item: AppNotification; onOpen: () => void }
             <TipButton
               tip={t('approve')}
               tone="yes"
+              icon={Check}
               disabled={approve.isPending || deny.isPending}
               onClick={() => {
                 if (item.refId !== null) approve.mutate(item.refId);
               }}
-            >
-              ✓
-            </TipButton>
+            />
             <TipButton
               tip={t('deny')}
               tone="no"
+              icon={X}
               disabled={approve.isPending || deny.isPending}
               onClick={() => {
                 if (item.refId !== null) deny.mutate({ id: item.refId });
               }}
-            >
-              ✕
-            </TipButton>
+            />
           </div>
         )}
       </div>
@@ -251,8 +251,9 @@ function JobRow({
           <span className="text-slate-600">· {job.company}</span>
         </span>
         {job.status && (
-          <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-800 ring-1 ring-slate-200 ring-inset">
-            → {statusText(job.status)}
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-800 ring-1 ring-slate-200 ring-inset">
+            <Icon icon={ArrowRight} size="xs" />
+            {statusText(job.status)}
           </span>
         )}
         {showFit && (
@@ -646,7 +647,7 @@ function Item({ item, onOpen }: { item: AppNotification; onOpen: () => void }) {
 }
 
 /**
- * The 🔔 in the header. Its red badge counts unread notifications; opening the list marks them
+ * The bell in the header. Its red badge counts unread notifications; opening the list marks them
  * read. It asks for new ones every minute, and a pop-up (toast) says when one arrives.
  */
 export function NotificationBell() {
@@ -714,7 +715,7 @@ export function NotificationBell() {
         }}
         className="relative flex h-10 w-10 items-center justify-center rounded-md text-lg text-neutral-200 hover:bg-neutral-800 hover:text-white"
       >
-        <span aria-hidden>🔔</span>
+        <Icon icon={Bell} size="md" />
         {unread > 0 && (
           <span
             aria-hidden

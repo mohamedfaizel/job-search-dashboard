@@ -1,5 +1,7 @@
+import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useId } from 'react';
+import { Icon } from './Icon';
 
 const TONES = {
   yes: 'text-emerald-700 hover:border-emerald-300 hover:bg-emerald-50',
@@ -17,13 +19,16 @@ export function TipButton({
   tone,
   onClick,
   disabled,
+  icon,
   children,
 }: {
   tip: string;
   tone: keyof typeof TONES;
   onClick: () => void;
   disabled?: boolean;
-  children: ReactNode;
+  /** The Lucide icon to show. Older buttons still pass a text symbol as children. */
+  icon?: LucideIcon;
+  children?: ReactNode;
 }) {
   const tipId = useId();
   return (
@@ -35,7 +40,7 @@ export function TipButton({
       onClick={onClick}
       className={`group relative inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-slate-300 bg-white text-base font-bold disabled:opacity-50 ${TONES[tone]}`}
     >
-      <span aria-hidden="true">{children}</span>
+      {icon ? <Icon icon={icon} /> : <span aria-hidden="true">{children}</span>}
       <span
         id={tipId}
         role="tooltip"
