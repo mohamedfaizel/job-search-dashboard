@@ -412,7 +412,7 @@ export interface User {
   onboarded: boolean;
 }
 
-export type AiProvider = 'ANTHROPIC' | 'OPENAI' | 'GEMINI';
+export type AiProvider = 'ANTHROPIC' | 'OPENAI' | 'GEMINI' | 'NOVA';
 
 export interface LogInInput {
   email: string;
@@ -550,7 +550,15 @@ export interface NotificationSettingsInput {
 
 /** Which service a saved key is for. */
 export type ApiKeyKind =
-  'JOBHUNTER' | 'ANTHROPIC' | 'OPENAI' | 'JSEARCH' | 'ADZUNA' | 'GEMINI' | 'HUNTER' | 'BRAVE';
+  | 'JOBHUNTER'
+  | 'ANTHROPIC'
+  | 'OPENAI'
+  | 'JSEARCH'
+  | 'ADZUNA'
+  | 'GEMINI'
+  | 'NOVA'
+  | 'HUNTER'
+  | 'BRAVE';
 
 /** A key you saved in Settings. The key itself never leaves the server. */
 export interface ApiKey {

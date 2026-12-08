@@ -186,6 +186,25 @@ describe('Settings > API keys > AI', () => {
     );
   });
 
+  it('offers Amazon Nova with its key, model and where to get one', async () => {
+    const user = userEvent.setup();
+    renderWithData(<SettingsPage />);
+    await card('Claude API key');
+
+    await user.click(screen.getByRole('radio', { name: 'Amazon Nova' }));
+
+    expect(requests).toContainEqual({
+      operation: 'SetAiProvider',
+      variables: { provider: 'NOVA' },
+    });
+    const nova = await card('Amazon Nova API key');
+    expect(nova.getByLabelText('Model')).toHaveAttribute('placeholder', 'nova-2-lite-v1');
+    expect(nova.getByText(/nova\.amazon\.com\/dev/)).toBeVisible();
+    expect(screen.getByRole('button', { name: 'AI' })).toHaveAccessibleDescription(
+      /Copy-and-open buttons open Amazon Nova\./,
+    );
+  });
+
   it('shows Resume-Matcher under the AI key', async () => {
     renderWithData(<SettingsPage />);
     expect(await screen.findByRole('heading', { name: 'Resume-Matcher' })).toBeVisible();

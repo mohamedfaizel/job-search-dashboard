@@ -235,6 +235,7 @@ function TipText({ tip, children }: { tip: string; children: ReactNode }) {
 
 const PROVIDER_NAMES: Record<string, string> = {
   GEMINI: 'Gemini',
+  NOVA: 'Amazon Nova',
   OPENAI: 'OpenAI',
   ANTHROPIC: 'Claude',
 };
@@ -244,7 +245,7 @@ export function failedReason(
   code: string,
   t: (key: string, values?: Record<string, string>) => string,
 ): string | null {
-  const busy = /^(GEMINI|OPENAI|ANTHROPIC)_BUSY_(\d{3})$/.exec(code);
+  const busy = /^(GEMINI|NOVA|OPENAI|ANTHROPIC)_BUSY_(\d{3})$/.exec(code);
   if (busy) {
     const [, provider = '', status = ''] = busy;
     return t('reason.busy', { provider: PROVIDER_NAMES[provider] ?? provider, status });

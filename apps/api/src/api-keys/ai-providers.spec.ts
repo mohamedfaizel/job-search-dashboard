@@ -1,6 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AiProvider, ApiKeyKind } from '../generated/prisma/enums';
-import { AiCallError, checkAiKey, completeWithKey, providerOfKind } from './ai-providers';
+import {
+  AI_PROVIDERS,
+  AiCallError,
+  checkAiKey,
+  completeWithKey,
+  providerOfKind,
+} from './ai-providers';
 
 const answer = (status: number, body: unknown) =>
   vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json(body, { status }));
@@ -96,5 +102,75 @@ describe('checkAiKey', () => {
 
   it('knows the Gemini key kind', () => {
     expect(providerOfKind(ApiKeyKind.GEMINI)).toBe(AiProvider.GEMINI);
+  });
+});
+
+describe('Amazon Nova', () => {
+  it('asks Nova at its OpenAI-style address with a bearer key', async () => {
+    const spy = answer(200, {
+      choices: [{ message: { content: 'Hallo' } }],
+      usage: { prompt_tokens: 7, completion_tokens: 2 },
+    });
+    await expect(completeWithKey(AiProvider.NOVA, 'nova-k', 'nova-2-lite-v1', 'Hi')).resolves.toBe(
+      'Hallo',
+    );
+    const [url, init] = spy.mock.calls[0]!;
+    expect(url).toBe('https://api.nova.amazon.com/v1/chat/completions');
+    expect((init!.headers as Record<string, string>)['Authorization']).toBe('Bearer nova-k');
+    expect(JSON.parse(init!.body as string)).toMatchObject({ model: 'nova-2-lite-v1' });
+  });
+
+  it('knows the Nova key kind and its default model', () => {
+    expect(providerOfKind(ApiKeyKind.NOVA)).toBe(AiProvider.NOVA);
+    expect(AI_PROVIDERS[AiProvider.NOVA].defaultModel).toBe('nova-2-lite-v1');
+  });
+
+  it('checks a Nova key by its model list', async () => {
+    const spy = answer(200, { data: [{ id: 'nova-2-lite-v1' }, { id: 'nova-pro-v1' }] });
+    await expect(checkAiKey(AiProvider.NOVA, 'k', 'nova-2-lite-v1')).resolves.toBeNull();
+    expect(spy.mock.calls[0]![0]).toBe('https://api.nova.amazon.com/v1/models');
+    answer(200, { data: [{ id: 'nova-2-lite-v1' }] });
+    await expect(checkAiKey(AiProvider.NOVA, 'k', 'nova-9')).resolves.toMatch(/not available/);
+    answer(429, {});
+    await expect(checkAiKey(AiProvider.NOVA, 'k', 'm')).resolves.toMatch(/daily limits/);
+  });
+
+  /** Answers the model list with 404, then the one-word question with `status` and `body`. */
+  const noModelList = (status: number, body: unknown) =>
+    vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(new Response('', { status: 404 }))
+      .mockResolvedValueOnce(Response.json(body, { status }));
+
+  it('asks one tiny question when Nova has no model list', async () => {
+    const spy = noModelList(200, { choices: [{ message: { content: 'H' } }] });
+    await expect(checkAiKey(AiProvider.NOVA, 'k', 'nova-2-lite-v1')).resolves.toBeNull();
+    const [url, init] = spy.mock.calls[1]!;
+    expect(url).toBe('https://api.nova.amazon.com/v1/chat/completions');
+    expect(JSON.parse(init!.body as string)).toMatchObject({ max_tokens: 1 });
+  });
+
+  it('reads the tiny question: refused key, unknown model, limit, other', async () => {
+    noModelList(401, {});
+    await expect(checkAiKey(AiProvider.NOVA, 'k', 'm')).resolves.toMatch(/refused/);
+    noModelList(404, {});
+    await expect(checkAiKey(AiProvider.NOVA, 'k', 'nova-9')).resolves.toBe(
+      'The model "nova-9" is not available for this key.',
+    );
+    noModelList(400, { error: { message: 'Unknown model nova-9' } });
+    await expect(checkAiKey(AiProvider.NOVA, 'k', 'nova-9')).resolves.toMatch(/not available/);
+    noModelList(429, {});
+    await expect(checkAiKey(AiProvider.NOVA, 'k', 'm')).resolves.toMatch(/daily limits/);
+    noModelList(500, {});
+    await expect(checkAiKey(AiProvider.NOVA, 'k', 'm')).resolves.toMatch(/answered 500/);
+  });
+
+  it('says when Nova is not reachable for the tiny question', async () => {
+    vi.spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(new Response('', { status: 404 }))
+      .mockRejectedValueOnce(new Error('offline'));
+    await expect(checkAiKey(AiProvider.NOVA, 'k', 'm')).resolves.toBe(
+      'api.nova.amazon.com is not reachable. Try again in a minute.',
+    );
   });
 });

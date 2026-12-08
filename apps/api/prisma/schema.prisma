@@ -81,6 +81,8 @@ enum AiProvider {
   OPENAI
   /// Google Gemini: has a free tier (aistudio.google.com, no card), with daily limits.
   GEMINI
+  /// Amazon Nova: free key at nova.amazon.com/dev, with rate limits. Not for the AI score.
+  NOVA
 }
 
 enum ApiKeyKind {
@@ -96,6 +98,8 @@ enum ApiKeyKind {
   ADZUNA
   /// Google AI Studio key for Gemini (free tier, daily limits).
   GEMINI
+  /// Amazon Nova key (nova.amazon.com/dev, free, rate limits).
+  NOVA
   /// Hunter.io key: People asks Hunter for people with public work emails at the company.
   /// About 1 search credit per search that finds someone. Off until the user saves a key.
   HUNTER
@@ -175,6 +179,8 @@ model User {
   locale              String                @default("en")
   /// Which AI the app uses for you: the AI score and the copy-and-open buttons.
   aiProvider          AiProvider            @default(ANTHROPIC)
+  /// The AI asked once when your main AI hits its limit, is busy or refuses the key. Null = none.
+  aiBackup            AiProvider?
   /// When you finished (or skipped) the first-login steps; null shows them after you log in.
   onboardedAt         DateTime?
   /// Set by an admin to stop this account logging in. Null = can log in. Nothing is deleted.
