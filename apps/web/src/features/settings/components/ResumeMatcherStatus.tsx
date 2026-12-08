@@ -13,7 +13,7 @@ import { TipButton } from '../../../components/TipButton';
 import { useErrorText } from '../../../i18n/useErrorText';
 import { markKeyFailed, noteAiResult } from '../../../lib/ai-status';
 import { useMatcherText } from '../../../lib/matcher-text';
-import { chip, keyLine, rowButtons, rowMiddle, rowName } from './SettingRow';
+import { StatusMark, keyLine, rowButtons, rowMiddle, rowName } from './SettingRow';
 
 /**
  * Shows whether Resume-Matcher, which scores jobs against your resume with your AI key, is
@@ -48,13 +48,7 @@ export function ResumeMatcherStatus() {
             Resume-Matcher
           </h3>
           <InfoTip label="Resume-Matcher" text={`${t('intro')} ${t('testHint')}`} />
-        </span>
-        <span
-          className={`${chip} ${
-            ready ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-700'
-          }`}
-        >
-          {label}
+          <StatusMark ok={ready} label={label} />
         </span>
         <div className={rowMiddle}>{ready && <MatcherResumePanel />}</div>
         <div className={rowButtons}>

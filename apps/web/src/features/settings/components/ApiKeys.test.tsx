@@ -27,7 +27,7 @@ describe('Settings > API keys', () => {
     });
     // Once saved, the key is not shown at all, not even its last letters.
     expect(await jobHunter.findByRole('button', { name: 'Replace' })).toBeVisible();
-    expect(jobHunter.getByText('✓ Saved')).toBeVisible();
+    expect(jobHunter.getByText('Saved')).toBeVisible();
     expect(jobHunter.queryByText(/a9F2/)).not.toBeInTheDocument();
     expect(jobHunter.queryByLabelText('JobsPipe token')).not.toBeInTheDocument();
     expect(jobHunter.queryByText(/jp_secret/)).not.toBeInTheDocument();
@@ -247,7 +247,7 @@ describe('Settings > Notifications', () => {
       updatedAt: '2026-11-08T12:00:00.000Z',
     });
     renderWithData(<SettingsPage />);
-    expect(await screen.findByText('✓ Saved')).toBeVisible();
+    expect(await screen.findByText('Saved')).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Request a token' })).not.toBeInTheDocument();
   });
   it('shows a waiting request that can be cancelled', async () => {

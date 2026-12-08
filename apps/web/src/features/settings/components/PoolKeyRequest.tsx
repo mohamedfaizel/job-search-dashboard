@@ -12,7 +12,7 @@ import { InfoTip } from '../../../components/InfoTip';
 import { timeAgo } from '../../../components/NotificationBell';
 import { TipButton } from '../../../components/TipButton';
 import { useErrorText } from '../../../i18n/useErrorText';
-import { chip, keyLine, rowButtons, rowMiddle, rowName } from './SettingRow';
+import { StatusMark, keyLine, rowButtons, rowMiddle, rowName } from './SettingRow';
 
 const box = 'space-y-1.5 rounded-md border p-2.5 text-xs';
 
@@ -218,8 +218,8 @@ function Lent({ state }: { state: MyPoolKey }) {
           label={t('about', { name: t('jobhunter.name') })}
           text={`${t('pool.approvedText')} ${t('pool.hidden')} ${t('pool.giveBackHint')}`}
         />
+        <StatusMark ok label={t('pool.fromAdmin')} />
       </span>
-      <span className={`${chip} bg-emerald-50 text-emerald-700`}>{t('pool.fromAdmin')}</span>
       <span className={`${rowMiddle} text-xs text-slate-600`}>
         {t('pool.usage', { limit: state.limit, used: state.used })}
       </span>

@@ -21,7 +21,7 @@ import { AI_CHATS } from '../../../lib/ai-chat';
 import { noteAiResult } from '../../../lib/ai-status';
 import { JobHunterKey } from './PoolKeyRequest';
 import { ResumeMatcherStatus } from './ResumeMatcherStatus';
-import { chip, keyLine, rowButtons, rowMiddle, rowName } from './SettingRow';
+import { StatusMark, keyLine, rowButtons, rowMiddle, rowName } from './SettingRow';
 
 const card = 'rounded-lg border border-slate-200 bg-white px-5 py-3';
 /** A small grey group title over a few key rows: "JOB SOURCES", "AI", "PEOPLE FINDER". */
@@ -558,12 +558,8 @@ export function KeyCard({
         <span className={rowName}>
           <h3 className="text-sm font-semibold text-slate-900">{name}</h3>
           <InfoTip label={t('about', { name })} text={tips} />
+          <StatusMark ok={saved !== null} label={saved ? t('saved') : t('notSet')} />
         </span>
-        {saved ? (
-          <span className={`${chip} bg-emerald-50 text-emerald-700`}>{`✓ ${t('saved')}`}</span>
-        ) : (
-          <span className={`${chip} bg-slate-100 text-slate-700`}>{t('notSet')}</span>
-        )}
         <div className={rowMiddle}>
           {form}
           {models && saved && !editing && (
