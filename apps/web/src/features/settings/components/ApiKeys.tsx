@@ -2,8 +2,6 @@ import type { AiProvider, ApiKey, ApiKeyKind } from '@jobsearch/data';
 import {
   useDeleteApiKey,
   useMe,
-  useMyApiKeys,
-  usePeopleEnabled,
   useSaveApiKey,
   useSetAiProvider,
   useSetApiKeyLimit,
@@ -23,61 +21,18 @@ import { JobHunterKey } from './PoolKeyRequest';
 import { ResumeMatcherStatus } from './ResumeMatcherStatus';
 import { StatusMark, keyLine, rowButtons, rowMiddle, rowName } from './SettingRow';
 
-const card = 'rounded-lg border border-slate-200 bg-white px-5 py-3';
 /** A small grey group title over a few key rows: "JOB SOURCES", "AI", "PEOPLE FINDER". */
 const groupTitle = 'text-xs font-bold tracking-wide text-slate-600 uppercase';
 const button =
   'rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-60';
 
 /** The model used when the box is empty (the server has the same defaults), and a few others. */
-const MODELS: Record<AiProvider, { default: string; more: string[] }> = {
+export const MODELS: Record<AiProvider, { default: string; more: string[] }> = {
   ANTHROPIC: { default: 'claude-sonnet-5-5', more: ['claude-haiku-5-5', 'claude-opus-5-5'] },
   OPENAI: { default: 'gpt-5-mini', more: ['gpt-5', 'gpt-5-nano'] },
   GEMINI: { default: 'gemini-3.8-flash', more: ['gemini-4-hydrogen', 'gemini-3.5-flash-lite'] },
 };
 const PROVIDERS: AiProvider[] = ['ANTHROPIC', 'OPENAI', 'GEMINI'];
-
-/** Settings > API keys: your own keys, so you spend your own credits. */
-export function ApiKeys() {
-  const errorText = useErrorText();
-  const t = useTranslations('Settings.keys');
-  const keys = useMyApiKeys();
-
-  return (
-    <section aria-labelledby="keys-heading" className={card}>
-      {/* One line per key: the long help text sits in the ⓘ tips, so the page stays short. */}
-      <div className="flex items-center gap-1.5 pb-1">
-        <h2 id="keys-heading" className="text-base font-semibold text-slate-900">
-          {t('heading')}
-        </h2>
-        <InfoTip label={t('about', { name: t('heading') })} text={t('intro')} />
-      </div>
-      {keys.isPending ? (
-        <p className="text-sm text-slate-600">{t('loading')}</p>
-      ) : keys.isError ? (
-        <p role="alert" className="text-sm text-red-700">
-          {t('loadFailed', { error: errorText(keys.error) })}
-        </p>
-      ) : (
-        <div className="divide-y divide-slate-100">
-          <div>
-            <h3 className={`${groupTitle} pt-2`}>{t('sources')}</h3>
-            <div className="divide-y divide-slate-100">
-              <JobHunterKeys saved={keys.data.find((key) => key.kind === 'JOBHUNTER') ?? null} />
-              <JSearchKey saved={keys.data.find((key) => key.kind === 'JSEARCH') ?? null} />
-              <AdzunaKey saved={keys.data.find((key) => key.kind === 'ADZUNA') ?? null} />
-            </div>
-          </div>
-          <AiKeys keys={keys.data} />
-          <PeopleFinder
-            saved={keys.data.find((key) => key.kind === 'HUNTER') ?? null}
-            brave={keys.data.find((key) => key.kind === 'BRAVE') ?? null}
-          />
-        </div>
-      )}
-    </section>
-  );
-}
 
 /**
  * Your JobHunter token, or one lent from the Key pool. Also step 1 of the first-login setup,
@@ -169,55 +124,37 @@ const HUNTER_SIGNUP = 'https://hunter.io/api';
 /** Brave's dashboard, where each user gets their own Search key ($5 credit a month). */
 const BRAVE_SIGNUP = 'https://api-dashboard.search.brave.com/app/keys';
 
-/**
- * People finder: the free sources always run; Hunter.io and Brave only with your own keys.
- * Shown only when People is switched on for you.
- */
-export function PeopleFinder({
-  saved,
-  brave = null,
-}: {
-  saved: ApiKey | null;
-  brave?: ApiKey | null;
-}) {
-  const t = useTranslations('Settings.keys.people');
-  const enabled = usePeopleEnabled();
-  if (enabled.data !== true) return null;
+/** Your Hunter.io key for the People finder: work emails Hunter found on public pages. */
+export function HunterKey({ saved }: { saved: ApiKey | null }) {
+  const t = useTranslations('Settings.keys.people.hunter');
   return (
-    <div className="pt-2">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <span className="flex items-center gap-1.5">
-          <h3 className={groupTitle}>{t('heading')}</h3>
-          <InfoTip label={t('heading')} text={t('intro')} />
-        </span>
-        <p className="flex items-center gap-1.5 text-xs text-emerald-800">
-          <span aria-hidden>✓</span>
-          {t('free')}
-        </p>
-      </div>
-      <div className="divide-y divide-slate-100">
-        <KeyCard
-          kind="HUNTER"
-          name={t('hunter.name')}
-          hint={t('hunter.hint')}
-          testHint={t('hunter.testHint')}
-          paste={t('hunter.paste')}
-          confirmDelete={t('hunter.confirmDelete')}
-          saved={saved}
-          link={{ href: HUNTER_SIGNUP, label: t('hunter.getKey') }}
-        />
-        <KeyCard
-          kind="BRAVE"
-          name={t('brave.name')}
-          hint={t('brave.hint')}
-          testHint={t('brave.testHint')}
-          paste={t('brave.paste')}
-          confirmDelete={t('brave.confirmDelete')}
-          saved={brave}
-          link={{ href: BRAVE_SIGNUP, label: t('brave.getKey') }}
-        />
-      </div>
-    </div>
+    <KeyCard
+      kind="HUNTER"
+      name={t('name')}
+      hint={t('hint')}
+      testHint={t('testHint')}
+      paste={t('paste')}
+      confirmDelete={t('confirmDelete')}
+      saved={saved}
+      link={{ href: HUNTER_SIGNUP, label: t('getKey') }}
+    />
+  );
+}
+
+/** Your Brave Search key for the People finder's "Find automatically". */
+export function BraveKey({ saved }: { saved: ApiKey | null }) {
+  const t = useTranslations('Settings.keys.people.brave');
+  return (
+    <KeyCard
+      kind="BRAVE"
+      name={t('name')}
+      hint={t('hint')}
+      testHint={t('testHint')}
+      paste={t('paste')}
+      confirmDelete={t('confirmDelete')}
+      saved={saved}
+      link={{ href: BRAVE_SIGNUP, label: t('getKey') }}
+    />
   );
 }
 
@@ -354,20 +291,31 @@ export function AiKeys({ keys, matcher = true }: { keys: ApiKey[]; matcher?: boo
       </div>
       <div className="divide-y divide-slate-100">
         {/* key= starts a fresh card for the other provider, with its own form state. */}
-        <KeyCard
+        <AiKeyCard
           key={provider}
-          kind={provider}
-          name={t(`keyName.${provider}`)}
-          hint={t(`hint.${provider}`)}
-          testHint={t('testHint')}
-          paste={t('paste')}
-          confirmDelete={t('confirmDelete')}
+          provider={provider}
           saved={keys.find((key) => key.kind === provider) ?? null}
-          models={MODELS[provider]}
         />
         {matcher && <ResumeMatcherStatus />}
       </div>
     </div>
+  );
+}
+
+/** One AI's key with its model box. */
+export function AiKeyCard({ provider, saved }: { provider: AiProvider; saved: ApiKey | null }) {
+  const t = useTranslations('Settings.keys.ai');
+  return (
+    <KeyCard
+      kind={provider}
+      name={t(`keyName.${provider}`)}
+      hint={t(`hint.${provider}`)}
+      testHint={t('testHint')}
+      paste={t('paste')}
+      confirmDelete={t('confirmDelete')}
+      saved={saved}
+      models={MODELS[provider]}
+    />
   );
 }
 
@@ -552,7 +500,7 @@ export function KeyCard({
   );
 
   return (
-    <div data-key-row className="space-y-2 py-2.5">
+    <div data-key-row className="@container space-y-2 py-2.5">
       {/* One line: name and ⓘ, status, the box or extra info, then the icon buttons. */}
       <div className={keyLine}>
         <span className={rowName}>

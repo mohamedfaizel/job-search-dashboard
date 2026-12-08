@@ -460,7 +460,79 @@
         "confirmDelete": "Diesen Schlüssel löschen? Adzuna-Suchen stoppen, bis du wieder einen hinzufügst."
       },
       "sources": "Jobquellen",
-      "about": "Über {name}"
+      "about": "Über {name}",
+      "list": {
+        "add": "Dienst hinzufügen",
+        "addTip": "Alle Jobbörsen, KIs und Personensuchen sehen und einen Schlüssel hinzufügen",
+        "search": "Deine Dienste suchen",
+        "searchAll": "Alle Dienste suchen",
+        "filter": "Zeigen",
+        "filterTip": "Nur diese Gruppe zeigen",
+        "all": "Alle",
+        "groups": {
+          "sources": "Jobquellen",
+          "ai": "KI",
+          "people": "Personensuche"
+        },
+        "groupTips": {
+          "sources": "Woher deine Jobs kommen. Manche brauchen deinen eigenen Schlüssel, manche keinen.",
+          "ai": "Die KI für Bewertungen, Bewerbungspakete und Nachrichten. Es ist immer nur eine aktiv.",
+          "people": "Wo der Tab Personen nach Recruitern und Führungskräften sucht."
+        },
+        "peopleFree": "Stellenanzeige, Jobseite und Firmenwebsite: immer an",
+        "none": "Hier noch keine Schlüssel.",
+        "nothingFound": "Nichts gefunden.",
+        "firstTitle": "Wähle einen Dienst für deinen ersten Schlüssel",
+        "manage": "Verwalten",
+        "manageTip": "Deinen {name}-Schlüssel testen, ändern oder löschen",
+        "manageLabel": "{name} verwalten",
+        "addKey": "Hinzufügen",
+        "addKeyTip": "Deinen {name}-Schlüssel hinzufügen",
+        "addKeyLabel": "Deinen {name}-Schlüssel hinzufügen",
+        "close": "Schließen",
+        "inUse": "Aktiv",
+        "noKey": "Kein Schlüssel nötig",
+        "used": "{used} / {limit} diesen Monat",
+        "useThisAi": "Diese KI nutzen",
+        "useThisAiTip": "Es ist immer nur eine KI aktiv. Bewertungen, Bewerbungspakete und Nachrichten nutzen sie.",
+        "status": {
+          "connected": "Verbunden",
+          "notSet": "Nicht eingerichtet",
+          "always": "Immer an",
+          "lent": "Geliehener Schlüssel",
+          "waiting": "Wartet",
+          "limit": "Limit erreicht"
+        },
+        "names": {
+          "JOBHUNTER": "JobsPipe",
+          "JSEARCH": "JSearch",
+          "ADZUNA": "Adzuna",
+          "ARBEITSAGENTUR": "Arbeitsagentur",
+          "ARBEITNOW": "Arbeitnow",
+          "COMPANY_BOARDS": "Karriereseiten von Firmen",
+          "ANTHROPIC": "Claude",
+          "OPENAI": "OpenAI (ChatGPT)",
+          "GEMINI": "Gemini",
+          "MATCHER": "Resume-Matcher",
+          "HUNTER": "Hunter.io",
+          "BRAVE": "Brave Search"
+        },
+        "desc": {
+          "JOBHUNTER": "Jobs weltweit. Bezahlte Credits oder ein geliehener Schlüssel aus dem Pool.",
+          "JSEARCH": "LinkedIn, Indeed, StepStone und mehr über Google for Jobs.",
+          "ADZUNA": "Viele deutsche Jobbörsen. Dein eigener Entwicklerschlüssel.",
+          "ARBEITSAGENTUR": "Jobs der Bundesagentur für Arbeit.",
+          "ARBEITNOW": "Jobs in Deutschland.",
+          "COMPANY_BOARDS": "Greenhouse, Lever, Personio und mehr.",
+          "ANTHROPIC": "Schreibt die besten Bewerbungspakete und Nachrichten.",
+          "OPENAI": "Schnell und bekannt.",
+          "GEMINI": "Googles KI. Einen Schlüssel bekommst du ohne Kosten.",
+          "MATCHER": "Bewertet Jobs mit deinem KI-Schlüssel gegen deinen Lebenslauf.",
+          "HUNTER": "Geschäftliche E-Mails von Recruitern aus öffentlichen Webseiten.",
+          "BRAVE": "Findet LinkedIn-Profile für „Automatisch finden“."
+        },
+        "allIn": "Alle: {group}"
+      }
     },
     "notify": {
       "heading": "Benachrichtigungen",

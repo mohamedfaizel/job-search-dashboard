@@ -11,10 +11,33 @@ async function card(name: string) {
   return within(heading.closest('[data-key-row]') as HTMLElement);
 }
 
+type User = ReturnType<typeof userEvent.setup>;
+
+/**
+ * Opens a service's Manage panel: from its row in your list when it has one, otherwise from
+ * "Add a service".
+ */
+async function open(user: User, name: string) {
+  await screen.findByRole('list', { name: 'Job sources' });
+  const escaped = name.replace(/[()]/g, '\\$&');
+  const button = new RegExp(`^(Manage ${escaped}|Add your ${escaped} key)$`);
+  const inList = screen.queryAllByRole('button', { name: button });
+  const first = inList[0];
+  if (first) {
+    await user.click(first);
+  } else {
+    await user.click(screen.getByRole('button', { name: 'Add a service' }));
+    const add = screen.getByRole('dialog', { name: 'Add a service' });
+    await user.click(within(add).getByRole('button', { name: button }));
+  }
+  return screen.findByRole('dialog', { name });
+}
+
 describe('Settings > API keys', () => {
   it('saves a JobsPipe token, then shows only its last 4 characters', async () => {
     const user = userEvent.setup();
     renderWithData(<SettingsPage />);
+    await open(user, 'JobsPipe');
     const jobHunter = await card('JobsPipe token');
     expect(jobHunter.getByText('Not set')).toBeVisible();
 
@@ -43,6 +66,8 @@ describe('Settings > API keys', () => {
     });
     const user = userEvent.setup();
     renderWithData(<SettingsPage />);
+    expect(await screen.findByText('Connected')).toBeVisible();
+    await open(user, 'JobsPipe');
     await user.click(await screen.findByRole('button', { name: 'Test' }));
     expect(await screen.findByRole('status')).toHaveTextContent('Works · 412 credits left');
   });
@@ -57,6 +82,7 @@ describe('Settings > API keys', () => {
     });
     const user = userEvent.setup();
     renderWithData(<SettingsPage />);
+    await open(user, 'JobsPipe');
     const jobHunter = await card('JobsPipe token');
     await user.click(await jobHunter.findByRole('button', { name: 'Replace' }));
     await user.type(jobHunter.getByLabelText('JobsPipe token'), 'jp_new');
@@ -77,6 +103,8 @@ describe('Settings > API keys', () => {
     });
     const user = userEvent.setup();
     renderWithData(<SettingsPage />);
+    expect(await screen.findByText('3 credits left')).toBeVisible();
+    await open(user, 'JobsPipe');
     await user.click(await screen.findByRole('button', { name: 'Delete your JobsPipe token' }));
     const confirm = screen.getByRole('alertdialog');
     await user.click(within(confirm).getByRole('button', { name: 'Delete key' }));
@@ -91,8 +119,15 @@ describe('Settings > API keys', () => {
   it('shows in German', async () => {
     renderWithData(<SettingsPage />, 'de');
     expect(await screen.findByRole('heading', { name: 'API-Schlüssel' })).toBeVisible();
-    expect((await card('JobsPipe-Token')).getByText('Nicht gesetzt')).toBeVisible();
-    expect((await card('Claude-API-Schlüssel')).getByText('Nicht gesetzt')).toBeVisible();
+    const sources = await screen.findByRole('list', { name: 'Jobquellen' });
+    // Claude is the AI in use, so it is on the list even without a key.
+    expect(screen.getByText('Nicht eingerichtet')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Dienst hinzufügen' })).toBeVisible();
+    expect(within(sources).getAllByText('Immer an')).toHaveLength(3);
+    // No key at all yet: every service is shown right away, ready to add.
+    expect(
+      screen.getByRole('heading', { name: 'Wähle einen Dienst für deinen ersten Schlüssel' }),
+    ).toBeVisible();
   });
 });
 
@@ -100,9 +135,13 @@ describe('Settings > API keys > AI', () => {
   it('saves a Claude key with a model and tests it for free', async () => {
     const user = userEvent.setup();
     renderWithData(<SettingsPage />);
+    await open(user, 'Claude');
     const claude = await card('Claude API key');
-    expect(screen.getByRole('radio', { name: 'Claude' })).toBeChecked();
-    expect(screen.getByRole('button', { name: 'AI' })).toHaveAccessibleDescription(
+    // Claude is in use already, so its switch is on and can't be turned off here.
+    const use = screen.getByRole('checkbox', { name: 'Use this AI' });
+    expect(use).toBeChecked();
+    expect(use).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Use this AI' })).toHaveAccessibleDescription(
       /Copy-and-open buttons open Claude\./,
     );
 
@@ -135,6 +174,8 @@ describe('Settings > API keys > AI', () => {
     });
     const user = userEvent.setup();
     renderWithData(<SettingsPage />);
+    expect(await screen.findByText('claude-sonnet-5-5')).toBeVisible();
+    await open(user, 'Claude');
     const claude = await card('Claude API key');
     const model = await claude.findByLabelText('Model');
     expect(model).toHaveAttribute('placeholder', 'claude-sonnet-5-5');
@@ -151,28 +192,29 @@ describe('Settings > API keys > AI', () => {
   it('switches to OpenAI, whose chat the copy-and-open buttons then open', async () => {
     const user = userEvent.setup();
     renderWithData(<SettingsPage />);
-    await card('Claude API key');
+    await open(user, 'OpenAI (ChatGPT)');
+    expect(screen.getByRole('button', { name: 'Use this AI' })).toHaveAccessibleDescription(
+      /Copy-and-open buttons open ChatGPT\./,
+    );
 
-    await user.click(screen.getByRole('radio', { name: 'OpenAI (ChatGPT)' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Use this AI' }));
 
     expect(requests).toContainEqual({
       operation: 'SetAiProvider',
       variables: { provider: 'OPENAI' },
     });
     expect(me.aiProvider).toBe('OPENAI');
+    expect(await screen.findByRole('checkbox', { name: 'Use this AI' })).toBeChecked();
     const openai = await card('OpenAI API key');
     expect(openai.getByLabelText('Model')).toHaveAttribute('placeholder', 'gpt-5-mini');
-    expect(screen.getByRole('button', { name: 'AI' })).toHaveAccessibleDescription(
-      /Copy-and-open buttons open ChatGPT\./,
-    );
   });
 
   it('offers Gemini with its free key and where to get one', async () => {
     const user = userEvent.setup();
     renderWithData(<SettingsPage />);
-    await card('Claude API key');
+    await open(user, 'Gemini');
 
-    await user.click(screen.getByRole('radio', { name: 'Gemini (free key)' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Use this AI' }));
 
     expect(requests).toContainEqual({
       operation: 'SetAiProvider',
@@ -181,14 +223,20 @@ describe('Settings > API keys > AI', () => {
     const gemini = await card('Gemini API key');
     expect(gemini.getByLabelText('Model')).toHaveAttribute('placeholder', 'gemini-3.8-flash');
     expect(gemini.getByText(/aistudio\.google\.com/)).toBeVisible();
-    expect(screen.getByRole('button', { name: 'AI' })).toHaveAccessibleDescription(
+    expect(screen.getByRole('button', { name: 'Use this AI' })).toHaveAccessibleDescription(
       /Copy-and-open buttons open Gemini\./,
     );
   });
 
-  it('shows Resume-Matcher under the AI key', async () => {
+  it('shows Resume-Matcher in the AI group, with its details in its panel', async () => {
+    const user = userEvent.setup();
     renderWithData(<SettingsPage />);
-    expect(await screen.findByRole('heading', { name: 'Resume-Matcher' })).toBeVisible();
+    const ai = await screen.findByRole('list', { name: 'AI' });
+    expect(within(ai).getByText('Resume-Matcher')).toBeVisible();
+    const panel = await open(user, 'Resume-Matcher');
+    expect(
+      await within(panel).findByRole('heading', { name: 'Resume-Matcher', level: 3 }),
+    ).toBeVisible();
   });
 });
 
@@ -223,6 +271,7 @@ describe('Settings > Notifications', () => {
   it('asks the admin for a token and shows a lent one without any part of it', async () => {
     const user = userEvent.setup();
     renderWithData(<SettingsPage />);
+    await open(user, 'JobsPipe');
     await user.click(await screen.findByRole('button', { name: 'Request a token' }));
     expect(requests).toContainEqual({ operation: 'RequestPoolKey', variables: {} });
 
@@ -246,7 +295,9 @@ describe('Settings > Notifications', () => {
       credits: null,
       updatedAt: '2026-11-08T12:00:00.000Z',
     });
+    const user = userEvent.setup();
     renderWithData(<SettingsPage />);
+    await open(user, 'JobsPipe');
     expect(await screen.findByText('Saved')).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Request a token' })).not.toBeInTheDocument();
   });
@@ -254,6 +305,9 @@ describe('Settings > Notifications', () => {
     Object.assign(poolKey, { state: 'PENDING', requestedAt: new Date().toISOString() });
     const user = userEvent.setup();
     renderWithData(<SettingsPage />);
+    // Waiting for a lent key puts JobsPipe on your list, with an amber "Waiting".
+    expect(await screen.findByText('Waiting')).toBeVisible();
+    await open(user, 'JobsPipe');
     expect(await screen.findByText('Request sent')).toBeVisible();
     await user.click(screen.getByRole('button', { name: 'Cancel request' }));
     expect(requests).toContainEqual({ operation: 'CancelPoolKeyRequest', variables: {} });
@@ -268,6 +322,7 @@ describe('Settings > Notifications', () => {
       readyAt: new Date(Date.now() + 16 * hour - 60_000).toISOString(),
     });
     renderWithData(<SettingsPage />);
+    await open(userEvent.setup(), 'JobsPipe');
     expect(
       await screen.findByText('Request received. Please come back in about 24 hours.'),
     ).toBeVisible();
@@ -286,6 +341,7 @@ describe('Settings > Notifications', () => {
       readyAt: '2026-11-02T10:00:00.000Z',
     });
     renderWithData(<SettingsPage />);
+    await open(userEvent.setup(), 'JobsPipe');
     expect(await screen.findByText('No key is free yet.')).toBeVisible();
   });
 
@@ -296,6 +352,7 @@ describe('Settings > Notifications', () => {
       askAgainAt: '2026-11-29T10:00:00.000Z',
     });
     renderWithData(<SettingsPage />);
+    await open(userEvent.setup(), 'JobsPipe');
     expect(await screen.findByText('Request denied')).toBeVisible();
     expect(screen.getByText('Note: “Try later”', { exact: false })).toBeVisible();
     expect(screen.getByText(/You can ask again on Nov 29, 2026/)).toBeVisible();
@@ -305,6 +362,7 @@ describe('Settings > Notifications', () => {
   it('offers the waiting list when the pool is empty', async () => {
     poolKey.poolEmpty = true;
     renderWithData(<SettingsPage />);
+    await open(userEvent.setup(), 'JobsPipe');
     expect(await screen.findByText('No keys are free right now.')).toBeVisible();
     expect(screen.getByRole('button', { name: 'Join the waiting list' })).toBeVisible();
   });
@@ -322,6 +380,8 @@ describe('Settings > Notifications', () => {
     });
     const user = userEvent.setup();
     renderWithData(<SettingsPage />);
+    expect(await screen.findByText('182 / 200 this month')).toBeVisible();
+    await open(user, 'JSearch');
     const jsearch = await card('JSearch key');
     expect(jsearch.getByText('182 / 200')).toBeVisible();
     expect(jsearch.getByRole('progressbar', { name: 'Used this month' })).toHaveAttribute(
@@ -348,6 +408,7 @@ describe('Settings > Notifications', () => {
 
   it('links to where you get a JobsPipe token', async () => {
     renderWithData(<SettingsPage />);
+    await open(userEvent.setup(), 'JobsPipe');
     const jobsPipe = await card('JobsPipe token');
     expect(jobsPipe.getByRole('link', { name: 'Get your token here' })).toHaveAttribute(
       'href',
@@ -358,6 +419,7 @@ describe('Settings > Notifications', () => {
   it('saves the Adzuna App ID and key together, with a link to get them', async () => {
     const user = userEvent.setup();
     renderWithData(<SettingsPage />);
+    await open(user, 'Adzuna');
     const adzuna = await card('Adzuna App ID and key');
     expect(adzuna.getByRole('link', { name: 'Get your key here' })).toHaveAttribute(
       'href',
@@ -376,10 +438,11 @@ describe('Settings > Notifications', () => {
     });
   });
 
-  it('shows the People finder with an optional Hunter key only when People is on', async () => {
+  it('shows the People finder only when People is on', async () => {
     renderWithData(<SettingsPage />);
-    await card('Adzuna App ID and key');
+    await screen.findByRole('list', { name: 'AI' });
     expect(screen.queryByRole('heading', { name: 'People finder' })).toBeNull();
+    expect(screen.queryByRole('radio', { name: 'People finder' })).toBeNull();
   });
 
   it('saves a Hunter key for the People finder, with a link to get one', async () => {
@@ -388,10 +451,15 @@ describe('Settings > Notifications', () => {
     );
     const user = userEvent.setup();
     renderWithData(<SettingsPage />);
-    expect(await screen.findByRole('heading', { name: 'People finder' })).toBeVisible();
-    expect(
-      screen.getByText('Job ad, full job page and company website: always on, no key needed.'),
-    ).toBeVisible();
+    expect((await screen.findAllByRole('heading', { name: 'People finder' }))[0]).toBeVisible();
+    expect(screen.getByText('✓ Job ad, job page and company website: always on')).toBeVisible();
+    // No key yet: the group says so, and its "Add key" opens the catalogue on this group.
+    expect(screen.getByText('No keys here yet.')).toBeVisible();
+    await user.click(screen.getAllByRole('button', { name: 'Add key' })[0] as HTMLElement);
+    const add = screen.getByRole('dialog', { name: 'Add a service' });
+    expect(within(add).getByRole('radio', { name: 'People finder' })).toBeChecked();
+    await user.click(within(add).getByRole('button', { name: 'Add your Hunter.io key' }));
+    expect(await screen.findByRole('dialog', { name: 'Hunter.io' })).toBeVisible();
     const hunter = await card('Hunter.io key (optional)');
     expect(hunter.getByRole('link', { name: 'Get your key here' })).toHaveAttribute(
       'href',
@@ -411,6 +479,7 @@ describe('Settings > Notifications', () => {
     );
     const user = userEvent.setup();
     renderWithData(<SettingsPage />);
+    await open(user, 'Brave Search');
     const brave = await card('Brave Search key (optional)');
     expect(brave.getByText(/at most 10 a day/)).toBeVisible();
     expect(brave.getByRole('link', { name: 'Get your key here (plan "Search")' })).toHaveAttribute(
