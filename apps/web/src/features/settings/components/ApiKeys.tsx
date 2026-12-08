@@ -237,14 +237,17 @@ function JSearchUsage({ saved }: { saved: ApiKey }) {
 
   return (
     <>
-      <span className="flex items-center gap-2 text-xs text-slate-600">
+      <span
+        title={t('used')}
+        className="flex items-center gap-2 text-xs whitespace-nowrap text-slate-600"
+      >
         <div
           role="progressbar"
           aria-label={t('used')}
           aria-valuemin={0}
           aria-valuemax={limit}
           aria-valuenow={used}
-          className="h-1.5 w-24 overflow-hidden rounded-full bg-slate-200"
+          className="h-1.5 w-14 overflow-hidden rounded-full bg-slate-200"
         >
           <span
             className={`block h-full ${saved.limitReached ? 'bg-red-500' : 'bg-brand-400'}`}
@@ -254,8 +257,8 @@ function JSearchUsage({ saved }: { saved: ApiKey }) {
         <span>
           <b className="tabular-nums text-slate-900">
             {used} / {limit}
-          </b>{' '}
-          {t('used')}
+          </b>
+          <span className="sr-only"> {t('used')}</span>
         </span>
       </span>
       {saved.limitReached && (
@@ -269,13 +272,13 @@ function JSearchUsage({ saved }: { saved: ApiKey }) {
         </p>
       )}
       <form
-        className="flex flex-wrap items-center gap-2 text-xs"
+        className="flex items-center gap-1.5 text-xs"
         onSubmit={(event) => {
           event.preventDefault();
           if (valid) setLimit.mutate({ kind: 'JSEARCH', limit: number });
         }}
       >
-        <label htmlFor={limitId} className="text-slate-700">
+        <label htmlFor={limitId} className="sr-only">
           {t('limit')}
         </label>
         <input
@@ -286,7 +289,7 @@ function JSearchUsage({ saved }: { saved: ApiKey }) {
           onChange={(event) => {
             setValue(event.target.value);
           }}
-          className="w-20 rounded-md border border-slate-300 px-2 py-0.5 text-sm tabular-nums aria-[invalid=true]:border-red-500"
+          className="w-16 rounded-md border border-slate-300 px-2 py-0.5 text-sm tabular-nums aria-[invalid=true]:border-red-500"
         />
         <InfoTip label={t('limit')} text={t('limitHint')} />
         {String(limit) !== value.trim() && (
@@ -557,11 +560,7 @@ export function KeyCard({
           <InfoTip label={t('about', { name })} text={tips} />
         </span>
         {saved ? (
-          <span className={`${chip} bg-emerald-50 text-emerald-700`}>
-            {saved.credits === null
-              ? `✓ ${t('saved')}`
-              : `✓ ${t('saved')} · ${t('credits', { count: saved.credits })}`}
-          </span>
+          <span className={`${chip} bg-emerald-50 text-emerald-700`}>{`✓ ${t('saved')}`}</span>
         ) : (
           <span className={`${chip} bg-slate-100 text-slate-700`}>{t('notSet')}</span>
         )}
@@ -569,6 +568,11 @@ export function KeyCard({
           {form}
           {models && saved && !editing && (
             <SavedModel kind={kind} saved={saved} models={models} id={modelId} />
+          )}
+          {saved && saved.credits !== null && (
+            <span className="text-xs whitespace-nowrap text-slate-600">
+              {t('credits', { count: saved.credits })}
+            </span>
           )}
           {children}
         </div>

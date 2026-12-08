@@ -87,7 +87,7 @@ export const rowMiddle =
  * info, icon buttons), so the buttons of every key line up on the right. On a phone it wraps.
  */
 export const keyLine =
-  'flex flex-wrap items-center gap-x-3 gap-y-2 sm:grid sm:grid-cols-[11rem_11.5rem_minmax(0,1fr)_9.5rem]';
+  'flex flex-wrap items-center gap-x-3 gap-y-2 sm:grid sm:grid-cols-[12.5rem_6.5rem_minmax(0,1fr)_9.5rem]';
 /** The icon buttons: always the last column, pushed to the right edge. */
 export const rowButtons = 'ml-auto flex items-center justify-end gap-1.5 sm:ml-0';
 /** The status chip may wrap inside its column instead of widening the row. */
