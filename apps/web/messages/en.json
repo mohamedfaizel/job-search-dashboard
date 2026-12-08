@@ -460,7 +460,79 @@
         "confirmDelete": "Delete this key? Adzuna searches stop until you add one again."
       },
       "sources": "Job sources",
-      "about": "About {name}"
+      "about": "About {name}",
+      "list": {
+        "add": "Add a service",
+        "addTip": "See all job boards, AIs and people finders, and add a key",
+        "search": "Search your services",
+        "searchAll": "Search all services",
+        "filter": "Show",
+        "filterTip": "Show only this group",
+        "all": "All",
+        "groups": {
+          "sources": "Job sources",
+          "ai": "AI",
+          "people": "People finder"
+        },
+        "groupTips": {
+          "sources": "Where your jobs come from. Some need your own key, some need none.",
+          "ai": "The AI that writes scores, apply kits and messages. Only one is in use at a time.",
+          "people": "Where the People tab looks for recruiters and hiring managers."
+        },
+        "peopleFree": "Job ad, job page and company website: always on",
+        "none": "No keys here yet.",
+        "nothingFound": "Nothing found.",
+        "firstTitle": "Pick a service to add your first key",
+        "manage": "Manage",
+        "manageTip": "Test, change or delete your {name} key",
+        "manageLabel": "Manage {name}",
+        "addKey": "Add key",
+        "addKeyTip": "Add your {name} key",
+        "addKeyLabel": "Add your {name} key",
+        "close": "Close",
+        "inUse": "In use",
+        "noKey": "No key needed",
+        "used": "{used} / {limit} this month",
+        "useThisAi": "Use this AI",
+        "useThisAiTip": "Only one AI is in use at a time. Scores, apply kits and messages use it.",
+        "status": {
+          "connected": "Connected",
+          "notSet": "Not set",
+          "always": "Always on",
+          "lent": "Lent key",
+          "waiting": "Waiting",
+          "limit": "Limit used up"
+        },
+        "names": {
+          "JOBHUNTER": "JobsPipe",
+          "JSEARCH": "JSearch",
+          "ADZUNA": "Adzuna",
+          "ARBEITSAGENTUR": "Arbeitsagentur",
+          "ARBEITNOW": "Arbeitnow",
+          "COMPANY_BOARDS": "Company career pages",
+          "ANTHROPIC": "Claude",
+          "OPENAI": "OpenAI (ChatGPT)",
+          "GEMINI": "Gemini",
+          "MATCHER": "Resume-Matcher",
+          "HUNTER": "Hunter.io",
+          "BRAVE": "Brave Search"
+        },
+        "desc": {
+          "JOBHUNTER": "Jobs worldwide. Paid credits, or a lent key from the key pool.",
+          "JSEARCH": "LinkedIn, Indeed, StepStone and more through Google for Jobs.",
+          "ADZUNA": "Many German job boards. Your own developer key.",
+          "ARBEITSAGENTUR": "Jobs from the German job agency.",
+          "ARBEITNOW": "Jobs in Germany.",
+          "COMPANY_BOARDS": "Greenhouse, Lever, Personio and more.",
+          "ANTHROPIC": "Writes the best apply kits and messages.",
+          "OPENAI": "Fast and well known.",
+          "GEMINI": "Google's AI. You can get a key at no cost.",
+          "MATCHER": "Scores jobs against your resume with your AI key.",
+          "HUNTER": "Work emails of recruiters, found on public web pages.",
+          "BRAVE": "Finds LinkedIn profiles for \"Find automatically\"."
+        },
+        "allIn": "All: {group}"
+      }
     },
     "notify": {
       "heading": "Notifications",

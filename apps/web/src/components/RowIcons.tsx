@@ -40,3 +40,11 @@ export const MoreIcon = () => (
     d="M3.4 10a1.6 1.6 0 1 0 3.2 0 1.6 1.6 0 1 0-3.2 0M8.4 10a1.6 1.6 0 1 0 3.2 0 1.6 1.6 0 1 0-3.2 0M13.4 10a1.6 1.6 0 1 0 3.2 0 1.6 1.6 0 1 0-3.2 0"
   />
 );
+/** + Add. */
+export const PlusIcon = () => <Icon d="M10 4v12M4 10h12" />;
+/** Two sliders: manage the settings of one thing. */
+export const SlidersIcon = () => (
+  <Icon d="M16 6H9M11 14H4M14 14a2 2 0 1 0 4 0 2 2 0 1 0-4 0M3 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0" />
+);
+/** Magnifier: search. */
+export const SearchIcon = () => <Icon d="M3 9a6 6 0 1 0 12 0 6 6 0 1 0-12 0M17 17l-3.5-3.5" />;

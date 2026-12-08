@@ -40,7 +40,11 @@ export function ResumeMatcherStatus() {
         : t('unavailable');
 
   return (
-    <section data-key-row aria-labelledby="rm-status-title" className="space-y-1.5 py-2.5">
+    <section
+      data-key-row
+      aria-labelledby="rm-status-title"
+      className="@container space-y-1.5 py-2.5"
+    >
       {/* One line, like a key: name and ⓘ, status, your resume's state, then ▶ Test AI. */}
       <div className={keyLine}>
         <span className={rowName}>

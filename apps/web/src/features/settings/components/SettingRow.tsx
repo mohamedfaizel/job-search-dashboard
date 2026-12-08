@@ -76,20 +76,21 @@ export function CardTitle({
 
 /**
  * A key row's parts. On a computer: name, status, the box or extra info, icon buttons, all on
- * one line. On a phone the box or extra info drops to its own full-width line, so nothing is
- * squeezed.
+ * one line. In a narrow place (a phone, the Manage panel) the box or extra info drops to its own
+ * full-width line, so nothing is squeezed. The width is the row's own (a container query), not
+ * the screen's.
  */
 export const rowName = 'flex min-w-0 flex-1 items-center gap-1.5';
 export const rowMiddle =
-  'order-last flex w-full min-w-0 flex-wrap items-center gap-2 sm:order-none sm:w-auto sm:flex-1';
+  'order-last flex w-full min-w-0 flex-wrap items-center gap-2 @2xl:order-none @2xl:w-auto @2xl:flex-1';
 /**
  * The line itself. On a computer it is a grid with three fixed columns (name with its status mark, box or
  * info, icon buttons), so the buttons of every key line up on the right. On a phone it wraps.
  */
 export const keyLine =
-  'flex flex-wrap items-center gap-x-3 gap-y-2 sm:grid sm:grid-cols-[14rem_minmax(0,1fr)_9.5rem]';
+  'flex flex-wrap items-center gap-x-3 gap-y-2 @2xl:grid @2xl:grid-cols-[14rem_minmax(0,1fr)_9.5rem]';
 /** The icon buttons: always the last column, pushed to the right edge. */
-export const rowButtons = 'ml-auto flex items-center justify-end gap-1.5 sm:ml-0';
+export const rowButtons = 'ml-auto flex items-center justify-end gap-1.5 @2xl:ml-0';
 /**
  * The status as a small round mark right after the name: a green tick when it is set, a grey
  * dot when not. The words sit in the tooltip (and for screen readers), so the line stays short.
