@@ -15,6 +15,7 @@ import { isNetworkError, useErrorText } from '../i18n/useErrorText';
 import { openMessageWindow } from '../lib/message-window';
 import { AccountMenu } from './AccountMenu';
 import { FlagStripe } from './FlagStripe';
+import type { IconSize } from './Icon';
 import { Logo } from './Logo';
 import {
   HelpIcon,
@@ -33,10 +34,10 @@ interface NavItem {
   href: string;
   /** The key of its text in messages/<locale>.json, under "Nav". */
   label: 'jobs' | 'tracker' | 'resume' | 'addJobs';
-  icon: (props: { className?: string }) => ReactNode;
+  icon: (props: { size?: IconSize; className?: string }) => ReactNode;
 }
 
-/** The main pages. Settings is the gear next to the 🔔; My profile lives in the avatar menu. */
+/** The main pages. Settings is the gear next to the bell; My profile lives in the avatar menu. */
 const NAV_ITEMS: NavItem[] = [
   { href: '/jobs', label: 'jobs', icon: JobsIcon },
   { href: '/tracker', label: 'tracker', icon: TrackerIcon },
@@ -185,7 +186,7 @@ const PILL =
 
 /**
  * The header: a black bar with a red and gold stripe under it, the German flag. Left: the logo
- * and the main pages (the one you are on is a gold pill). Right: a gold "+ Job Market", the 🔔,
+ * and the main pages (the one you are on is a gold pill). Right: a gold "+ Job Market", the bell,
  * the Settings gear, ? (opens the small message window), i (About us) and your avatar, which opens My
  * profile, Settings, the language and Log out. There is no footer.
  *
@@ -224,7 +225,7 @@ function TopBar({ user, pathname, loggingOut, onLogOut, children }: TopBarProps)
                     aria-current={current === href ? 'page' : undefined}
                     className={PILL}
                   >
-                    <ItemIcon className="h-4 w-4" />
+                    <ItemIcon />
                     {t(label)}
                   </Link>
                 </li>
@@ -237,7 +238,7 @@ function TopBar({ user, pathname, loggingOut, onLogOut, children }: TopBarProps)
               aria-current={current === ADD_JOBS.href ? 'page' : undefined}
               className="hidden items-center gap-1 rounded-md bg-brand-400 px-3 py-1.5 text-sm font-semibold text-black hover:bg-brand-300 aria-[current=page]:ring-2 aria-[current=page]:ring-white md:flex"
             >
-              <AddIcon className="h-4 w-4" />
+              <AddIcon />
               {t('addJobs')}
             </Link>
             {/* The panel's texts name your AI chat too ({ai}), like the pages below. */}
@@ -252,7 +253,7 @@ function TopBar({ user, pathname, loggingOut, onLogOut, children }: TopBarProps)
               aria-current={current === '/settings' ? 'page' : undefined}
               className={GEAR}
             >
-              <SettingsIcon className="h-5 w-5" />
+              <SettingsIcon size="md" />
             </Link>
             <button
               type="button"
@@ -261,10 +262,10 @@ function TopBar({ user, pathname, loggingOut, onLogOut, children }: TopBarProps)
               title={t('help')}
               className={GEAR}
             >
-              <HelpIcon className="h-5 w-5" />
+              <HelpIcon size="md" />
             </button>
             <HeaderIcon href="/about" label={t('about')} current={current}>
-              <InfoIcon className="h-5 w-5" />
+              <InfoIcon size="md" />
             </HeaderIcon>
             <AccountMenu user={user} loggingOut={loggingOut} onLogOut={onLogOut} />
           </div>
@@ -301,7 +302,7 @@ function PhoneTabs({ current }: { current: string | undefined }) {
               aria-current={current === href ? 'page' : undefined}
               className="flex h-full flex-col items-center justify-center gap-1 text-[11px] text-neutral-400 hover:text-white aria-[current=page]:font-semibold aria-[current=page]:text-brand-400"
             >
-              <TabIcon className="h-6 w-6" />
+              <TabIcon size="lg" />
               {t(href === ADD_JOBS.href ? 'add' : label)}
             </Link>
           </li>

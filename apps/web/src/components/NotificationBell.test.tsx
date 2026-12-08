@@ -333,7 +333,7 @@ describe('NotificationBell', () => {
     expect(within(list).getByText('Gmail moved 1 job in your tracker')).toBeInTheDocument();
     expect(within(list).getByText(/The emails were clear/)).toBeInTheDocument();
     expect(
-      within(list).getByRole('link', { name: /React Developer.*→ Rejected/ }),
+      within(list).getByRole('link', { name: /React Developer.*Rejected/ }),
     ).toBeInTheDocument();
     expect(within(list).queryByRole('link', { name: 'Open Apply queue' })).toBeNull();
 

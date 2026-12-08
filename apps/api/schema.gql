@@ -2,6 +2,19 @@
 # THIS FILE WAS AUTOMATICALLY GENERATED (DO NOT MODIFY)
 # ------------------------------------------------------
 
+input AddContactInput {
+  email: String
+  jobId: ID!
+  name: String!
+
+  """What the page says, in your words or copied"""
+  note: String
+  title: String
+
+  """Where you found them"""
+  url: String!
+}
+
 input AddPoolKeysInput {
   """One or many tokens, split by spaces, commas or new lines"""
   keys: String!
@@ -35,6 +48,17 @@ type AdminConversation {
   userId: Int!
 }
 
+type AdminGmailSending {
+  """Mails sent today (UTC day), all users together"""
+  sentToday: Int!
+
+  """Sends with an unknown result, waiting for their user"""
+  unknown: Int!
+
+  """Accounts that allowed sending on at least one address"""
+  usersAllowed: Int!
+}
+
 type AdminOverviewModel {
   """Accounts that used the app in the last 7 days"""
   activeThisWeek: Int!
@@ -43,6 +67,9 @@ type AdminOverviewModel {
 
   """New jobs the imports added today"""
   jobsAddedToday: Int!
+
+  """Jobs the nightly clean-up removed in the last 24 hours"""
+  jobsRemovedLastNight: Int!
 
   """Accounts made in the last 7 days"""
   newThisWeek: Int!
@@ -53,6 +80,31 @@ type AdminOverviewModel {
 
   """Accounts with a JobHunter token saved"""
   withJobKey: Int!
+}
+
+type AdminQueuesModel {
+  """True when no worker beat for 60 s or the lag is over 5 minutes"""
+  alarm: Boolean!
+
+  """postgres or bullmq: how jobs reach the workers (QUEUE_DRIVER)"""
+  driver: String!
+
+  """The 20 newest given-up jobs of the last 24 h"""
+  failed: [FailedJobModel!]!
+
+  """Seconds the oldest due job has been waiting (0 = none)"""
+  lagSeconds: Int!
+
+  """The newest worker heartbeat"""
+  lastBeatAt: DateTime
+  queues: [QueueCountsModel!]!
+
+  """Redis memory used, in percent"""
+  redisMemory: Int
+  redisOk: Boolean!
+
+  """Workers with a heartbeat in the last 60 seconds"""
+  workers: Int!
 }
 
 type AdminUserModel {
@@ -73,11 +125,23 @@ type AdminUserModel {
   """Null = never used the app since this was added"""
   lastSeenAt: DateTime
   name: String!
+
+  """
+  On the People Intelligence allowlist (used while the rollout is ALLOWLIST)
+  """
+  peopleAllowed: Boolean!
+
+  """When an admin put it on the allowlist"""
+  peopleAllowedAt: DateTime
+
+  """The admin who did (null when unknown)"""
+  peopleAllowedByName: String
   role: Role!
 }
 
 enum AiProvider {
   ANTHROPIC
+  GEMINI
   OPENAI
 }
 
@@ -91,7 +155,9 @@ type AlertJobsModel {
   on: Boolean!
   senders: [AlertSenderModel!]!
 
-  """Jobs your rules skipped, waiting under Hidden for 30 days"""
+  """
+  Jobs your rules skipped, waiting under Hidden until your skipped-jobs days pass (60 unless you changed it)
+  """
   skipped: Int!
 }
 
@@ -178,6 +244,9 @@ type ApiKey {
 enum ApiKeyKind {
   ADZUNA
   ANTHROPIC
+  BRAVE
+  GEMINI
+  HUNTER
   JOBHUNTER
   JSEARCH
   OPENAI
@@ -195,11 +264,32 @@ type ApiKeyTest {
 }
 
 type AppSettings {
+  """AI jobs one user may have running at once, across every worker"""
+  aiRunningPerUser: Int!
+
   """Per user and day: scheduled runs stop before going over it"""
   dailyCreditCap: Int!
 
+  """
+  Who can send approved outreach emails with Gmail; starts OFF, needs Outreach
+  """
+  gmailSendRollout: PeopleRollout!
+
   """The most saved searches one user can keep"""
   maxSavedSearches: Int!
+
+  """
+  Who can use Outreach (saved messages, follow-ups); People must be on too
+  """
+  outreachRollout: PeopleRollout!
+
+  """
+  True until PEOPLE_EVERYONE_UNLOCKED=true: People for everyone and Outreach beyond admins are refused
+  """
+  peopleLocked: Boolean!
+
+  """Who can use People Intelligence: OFF, ADMINS, ALLOWLIST or EVERYONE"""
+  peopleRollout: PeopleRollout!
 
   """Key pool: a user's first token request gets a free key at once"""
   poolAutoApprove: Boolean!
@@ -222,6 +312,9 @@ type AppSettings {
 
   """The nightly "still open?" check runs"""
   stillOpenOn: Boolean!
+
+  """AI jobs one user may have waiting (then TOO_MANY_JOBS)"""
+  waitingJobsPerUser: Int!
 }
 
 """A job on your tracker board"""
@@ -278,6 +371,14 @@ type ApplyQueuePrompt {
 
   """Queued jobs with no reply yet, in this prompt or not"""
   waiting: Int!
+}
+
+input ApproveSendInput {
+  """The Gmail address to send from (sending allowed on it)"""
+  accountId: Int!
+
+  """The exact message version you checked"""
+  messageId: Int!
 }
 
 input AutopilotInput {
@@ -371,6 +472,119 @@ type Company {
   id: Int!
   logoUrl: String
   name: String!
+}
+
+type ContactDetail {
+  company: String
+  email: String
+  emailChecks: [ContactEmailCheck!]!
+
+  """Shared by all jobs, newest first"""
+  evidence: [ContactEvidence!]!
+  evidenceConfidence: IndicatorLevel!
+  freshness: FreshnessLevel!
+  freshnessDays: Int!
+  id: Int!
+  jobs: [ContactJobDetail!]!
+
+  """When it will be deleted"""
+  keptUntil: DateTime
+  name: String!
+  sameNames: [SameNameContact!]!
+  title: String
+}
+
+type ContactEmailCheck {
+  checkedAt: DateTime!
+  state: EmailState!
+  url: String!
+}
+
+type ContactEvidence {
+  byAi: Boolean!
+  id: Int!
+
+  """The exact words read from the page"""
+  quote: String!
+
+  """False when the words could not be found in the page again"""
+  quoteMatched: Boolean!
+  readAt: DateTime!
+  source: ContactSource!
+  url: String!
+}
+
+type ContactJobDetail {
+  """Your application, if any"""
+  applicationStatus: ApplicationStatus
+  company: String!
+  jobId: ID!
+  jobTitle: String!
+  reasons: [ContactReason!]!
+  roleDetail: RoleDetail!
+  roleKind: ContactRoleKind!
+
+  """Your correction of their role for this job; null = what the proof says"""
+  roleKindByUser: ContactRoleKind
+  roleRelevance: IndicatorLevel!
+  sentAt: DateTime
+  state: ContactJobState!
+  teamMatch: TeamMatch!
+
+  """Your messages to them about this job; empty when Outreach is off"""
+  threads: [OutreachThreadSummary!]!
+}
+
+enum ContactJobState {
+  KEPT
+  NEW
+  NOT_RELEVANT
+}
+
+type ContactReason {
+  code: ContactReasonCode!
+
+  """Age of the newest proof, for OLD_EVIDENCE"""
+  days: Int
+
+  """The proof this reason rests on"""
+  evidenceId: Int
+
+  """Team family for team reasons, e.g. FRONTEND"""
+  team: String
+}
+
+enum ContactReasonCode {
+  AD_CONTACT
+  AD_HIRING_MANAGER
+  GENERAL
+  LEADER_OTHER_TEAM
+  LEADER_RELATED_TEAM
+  OLD_EVIDENCE
+  RECRUITER
+  SENIOR_TECH
+  TEAM_LEADER
+  TECH_RECRUITER
+  UNCHECKED
+  YOU_SAID
+}
+
+enum ContactRoleKind {
+  HIRING_LEAD
+  HR
+  JOB_AD
+  LEGAL
+  OTHER
+  RECRUITER
+}
+
+enum ContactSource {
+  CAREER_PAGE
+  HUNTER
+  IMPRESSUM
+  JOB_AD
+  TEAM_PAGE
+  USER_ADDED
 }
 
 """
@@ -563,6 +777,16 @@ type DocumentTemplates {
   wordTemplate: WordTemplate
 }
 
+enum EmailState {
+  BOUNCED
+  MX_FOUND
+  MX_MISSING
+  PROVIDER_RISKY
+  PROVIDER_VALID
+  PUBLISHED
+  USER_ADDED
+}
+
 """
 Something in the resume or cover letter Claude wrote that is not in your resume or profile
 """
@@ -578,6 +802,25 @@ type FactFinding {
 
   """RESUME or COVER_LETTER"""
   where: String!
+}
+
+type FailedJobModel {
+  """An upper-case code from the error, or ERROR"""
+  code: String!
+  failedAt: DateTime!
+  id: Int!
+
+  """
+  The job type, e.g. "apply-kits"
+  """
+  kind: String!
+  queue: String!
+}
+
+enum FreshnessLevel {
+  AGING
+  FRESH
+  OLD
 }
 
 """
@@ -627,6 +870,31 @@ type GmailAccount {
   """Why the last check failed, if it did."""
   lastError: String
   lastSyncAt: DateTime
+
+  """When you allowed sending from this address (gmail.send), or null"""
+  sendGrantedAt: DateTime
+}
+
+"""
+QUEUED, SENDING, SENT, UNKNOWN (check Sent or ask you) or FAILED (nothing sent)
+"""
+enum GmailSendStatus {
+  FAILED
+  QUEUED
+  SENDING
+  SENT
+  UNKNOWN
+}
+
+"""Can you send with Gmail now, and how many today"""
+type GmailSending {
+  dailyLimit: Int!
+
+  """People, Outreach and the Gmail send switch are all on for you"""
+  enabled: Boolean!
+
+  """Mails you may still send today (20 a day)"""
+  leftToday: Int!
 }
 
 type GmailStatus {
@@ -661,6 +929,9 @@ type GoogleCalendarStatus {
 }
 
 type HealthCheckModel {
+  """Redis: how full its memory is, in percent (null when it has no limit)"""
+  memoryPercent: Int
+
   """Scheduler: when the next saved search is due"""
   nextRunAt: DateTime
 
@@ -674,9 +945,11 @@ enum HealthService {
   DATABASE
   GMAIL
   PDF_MAKER
+  REDIS
   RESUME_MATCHER
   SCHEDULER
   STILL_OPEN
+  WORKERS
 }
 
 enum HealthState {
@@ -722,6 +995,12 @@ input ImproveLetterInput {
   reply: String
 }
 
+input ImproveOutreachInput {
+  step: Int!
+  threadId: Int!
+  tone: OutreachTone
+}
+
 input ImproveSectionInput {
   """What you want from this pass"""
   instruction: String
@@ -739,6 +1018,34 @@ input ImproveSectionInput {
 
   """The section to improve (its id in the resume)"""
   sectionId: String!
+}
+
+type ImprovedDraft {
+  """"Improve with my AI key" uses left today after this one"""
+  aiLeftToday: Int!
+  body: String!
+
+  """Sentences dropped because their facts are not yours"""
+  removed: [String!]!
+  sourceLine: String!
+  subject: String!
+}
+
+type ImprovedRevision {
+  """"Improve with my AI key" uses left today after this one"""
+  aiLeftToday: Int!
+
+  """Sentences the checks removed; shown to you"""
+  removed: [String!]!
+
+  """The new "AI" version, already saved"""
+  revision: OutreachMessage!
+}
+
+enum IndicatorLevel {
+  HIGH
+  LOW
+  MEDIUM
 }
 
 """
@@ -855,6 +1162,11 @@ type Job {
   salaryMinUsd: Int
   seniority: String
   skills: [String!]!
+
+  """
+  Why your skip rules held this job back ("EXCLUDED_TITLE", "GERMAN_LEVEL"). Null when no rule skipped it
+  """
+  skipReason: String
   source: JobSource!
   title: String!
   updatedAt: DateTime!
@@ -863,6 +1175,97 @@ type Job {
   """What the ad says about visa sponsorship or relocation help"""
   visa: VisaSponsorship
   workplace: Workplace
+}
+
+"""Settings › Account › Job clean-up"""
+type JobCleanup {
+  """Untouched jobs leave your list after this many days. Null = Off."""
+  days: Int
+
+  """Jobs the next nightly run would remove, with these settings"""
+  dueTonight: Int!
+
+  """How many jobs the last run removed"""
+  lastRemoved: Int
+
+  """When the clean-up last ran"""
+  lastRunAt: DateTime
+
+  """
+  Jobs skipped by your rules are deleted after this many days. Null = never.
+  """
+  skippedDays: Int
+
+  """True until the first clean-up has warned you in the bell"""
+  waitsForWarning: Boolean!
+}
+
+input JobCleanupInput {
+  """3, 7, 14 or 30. Null = Off."""
+  days: Int
+
+  """30, 60 or 90. Null = never."""
+  skippedDays: Int
+}
+
+type JobContact {
+  email: String
+  emailChecks: [ContactEmailCheck!]!
+  evidence: [ContactEvidence!]!
+
+  """How sure we are the person and facts are real"""
+  evidenceConfidence: IndicatorLevel!
+
+  """Age of the newest proof"""
+  freshness: FreshnessLevel!
+  freshnessDays: Int!
+  id: Int!
+
+  """When it will be deleted; null while an application keeps it"""
+  keptUntil: DateTime
+  name: String!
+
+  """Your other jobs this person is linked to"""
+  otherJobs: Int!
+
+  """Your other contacts with the same name (never merged)"""
+  possiblySame: Int!
+
+  """Why they are suggested, main reason first"""
+  reasons: [ContactReason!]!
+
+  """Gold "Recommended" mark: at most 2 per job"""
+  recommended: Boolean!
+  roleDetail: RoleDetail!
+  roleKind: ContactRoleKind!
+
+  """Your correction of their role for this job; null = what the proof says"""
+  roleKindByUser: ContactRoleKind
+
+  """How close their role is to this job"""
+  roleRelevance: IndicatorLevel!
+
+  """Their ids, for "Merge" when you know they are one person"""
+  sameNameIds: [Int!]!
+
+  """
+  Same-name contacts that share a company, email domain or title (never merged)
+  """
+  sameNames: [SameNameContact!]!
+
+  """When you ticked "I sent it" for this job; the app never sends anything"""
+  sentAt: DateTime
+  state: ContactJobState!
+  teamMatch: TeamMatch!
+
+  """Your messages to them about this job; empty when Outreach is off"""
+  threads: [OutreachThreadSummary!]!
+  title: String
+
+  """
+  You wrote to them about another job in the last 14 days (a soft warning)
+  """
+  wroteRecently: RecentOutreach
 }
 
 """The cover letter saved for one job"""
@@ -884,6 +1287,29 @@ type JobCoverLetter {
   title: String!
 }
 
+"""
+What deleting these jobs also removes, for the confirm popup. Only your own data.
+"""
+type JobDeleteImpact {
+  """Links to People contacts (the people stay)"""
+  contacts: Int!
+
+  """Jobs on your list that would be deleted"""
+  jobs: Int!
+
+  """Apply kits (resume and cover letter)"""
+  kits: Int!
+
+  """Outreach message threads written for these jobs"""
+  messages: Int!
+
+  """Jobs with a tracker status (Saved, Applied…)"""
+  tracked: Int!
+
+  """Of those, the ones you never acted on"""
+  untouched: Int!
+}
+
 input JobFilterInput {
   applicationStatuses: [ApplicationStatus!]
   cities: [String!]
@@ -893,7 +1319,9 @@ input JobFilterInput {
   """Jobs imported (or added) after this: the New chip"""
   createdAfter: DateTime
 
-  """True lists only the jobs you hid. Otherwise hidden jobs are left out."""
+  """
+  True lists only the jobs you hid yourself. Otherwise hidden jobs are left out (also the ones your rules skipped).
+  """
   hidden: Boolean
 
   """True leaves out the jobs you marked Applied"""
@@ -924,6 +1352,11 @@ input JobFilterInput {
 
   """Jobs requiring any of these skills"""
   skills: [String!]
+
+  """
+  True lists only the jobs your skip rules held back (title words, German level)
+  """
+  skipped: Boolean
   sources: [JobSource!]
   visas: [VisaSponsorship!]
   workplaces: [Workplace!]
@@ -1130,6 +1563,8 @@ type JobPage {
 
 """A job read from one web page, ready for the Add-a-job-by-hand form"""
 type JobPageDraftModel {
+  """Why your AI key failed, when the free reading took over"""
+  aiProblem: String
   city: String
   companyName: String!
   countryCode: String
@@ -1139,9 +1574,37 @@ type JobPageDraftModel {
   """The page link after redirects"""
   url: String!
 
-  """JOB_INFO: built into the page (no AI cost). AI: read by your AI key."""
+  """
+  JOB_INFO: built into the page (no AI cost). AI: read by your AI key. PAGE: read from the page itself, without AI (title or company may be empty).
+  """
   via: String!
   workplace: Workplace
+}
+
+type JobPeople {
+  """The company's name, for the Search LinkedIn and Search Google links"""
+  companyName: String!
+  contacts: [JobContact!]!
+  jobId: ID!
+
+  """Null until you search"""
+  search: PeopleSearch
+
+  """The company website the search reads; null when we know none"""
+  website: String
+
+  """
+  True when the search found the website by itself and you have not confirmed it
+  """
+  websiteFound: Boolean!
+
+  """True when the website is the one you typed (saved for you only)"""
+  websiteIsYours: Boolean!
+}
+
+type JobPeopleCount {
+  count: Int!
+  jobId: ID!
 }
 
 """
@@ -1453,6 +1916,35 @@ type LetterSuggestion {
   findings: [FactFinding!]!
 }
 
+type LinkedInPerson {
+  name: String!
+  roleKind: ContactRoleKind!
+
+  """The job title in the search result"""
+  title: String
+
+  """The public LinkedIn profile (linkedin.com/in/...)"""
+  url: String!
+}
+
+type LinkedInSearch {
+  """Automatic searches left today (UTC day)"""
+  left: Int!
+
+  """Automatic searches allowed per day"""
+  limit: Int!
+
+  """
+  Recruiters and most relevant role first (as in the People list); people already on the job or blocked are left out
+  """
+  people: [LinkedInPerson!]!
+}
+
+type LinkedInSearchUsage {
+  left: Int!
+  limit: Int!
+}
+
 input LogInInput {
   email: String!
   password: String!
@@ -1524,6 +2016,9 @@ enum MessageTopic {
 }
 
 type Mutation {
+  """Adds a person you found, with the link"""
+  addContact(input: AddContactInput!): JobContact!
+
   """
   The "+ Job Hunter" button: the job page open in your browser. Gives a waiting email job its full ad, or adds the page as a job.
   """
@@ -1541,6 +2036,16 @@ type Mutation {
   """Moves the job to the status the email points to."""
   approveMailSuggestion(id: Int!): Boolean!
 
+  """
+  Send this exact version with Gmail: you checked it. Never sends it twice.
+  """
+  approveOutreachSend(input: ApproveSendInput!): OutreachSendAttempt!
+
+  """
+  Do not contact: deletes the person and keeps a hash so they never come back
+  """
+  blockContact(contactId: Int!): Boolean!
+
   """Cancels an invite link. Returns its id"""
   cancelInvite(id: Int!): Int!
 
@@ -1555,6 +2060,9 @@ type Mutation {
   """
   checkJobStillOpen(id: ID!): Job!
 
+  """Empties your "do not contact" list; returns how many"""
+  clearBlockedContacts: Int!
+
   """Fetch the pages an import left (Import history > Continue)"""
   continueImport(runId: Int!): SyncJobsResult!
 
@@ -1566,14 +2074,25 @@ type Mutation {
   createJob(input: CreateJobInput!): Job!
   createSavedSearch(input: SavedSearchInput!): SavedSearch!
 
+  """Deletes all your people and searches; returns how many"""
+  deleteAllContacts: Int!
+
   """Deletes one of your keys."""
   deleteApiKey(kind: ApiKeyKind!): Boolean!
+
+  """Deletes one person and all their proof"""
+  deleteContact(contactId: Int!): Boolean!
 
   """Deletes the interview prep for this job"""
   deleteInterviewPrep(jobId: ID!): JobInsights!
 
   """Deletes the resume you wrote for this job"""
   deleteJobResume(jobId: ID!): JobInsights!
+
+  """
+  Delete jobs from your list for good, with your data for them. Searches skip them for 90 days. Returns how many were deleted.
+  """
+  deleteJobs(ids: [ID!]!): Int!
 
   """Deletes your master resume in a language"""
   deleteLanguageResume(language: String!): Profile!
@@ -1585,6 +2104,11 @@ type Mutation {
 
   """Deletes My design"""
   deleteMyDesign: DocumentStyle!
+
+  """
+  Deletes a thread with its versions and history; works even when it is off
+  """
+  deleteOutreachThread(threadId: Int!): Boolean!
 
   """Deletes a saved answer. Returns its id"""
   deleteSavedAnswer(id: Int!): Int!
@@ -1618,6 +2142,14 @@ type Mutation {
   """
   editJobResume(coverLetter: String!, formAnswers: String!, jobId: ID!, resume: String!): JobInsights!
 
+  """Looks for the people behind this job in the background; poll jobPeople"""
+  findPeople(jobId: ID!): JobPeople!
+
+  """
+  Find automatically: asks Brave (your own key, 1 search) for LinkedIn profiles at this company. Nothing is saved; add a person with addContact
+  """
+  findPeopleOnLinkedIn(jobId: ID!): LinkedInSearch!
+
   """The first-login steps are done (or skipped)"""
   finishOnboarding: User!
 
@@ -1632,10 +2164,23 @@ type Mutation {
   """
   improveLetter(input: ImproveLetterInput!): LetterSuggestion!
 
+  """Improves the draft with your own AI key; unknown claims are dropped"""
+  improveOutreachDraft(input: OutreachDraftInput!): ImprovedDraft!
+
+  """
+  Improves a saved step with your own AI key; unsupported sentences are dropped
+  """
+  improveOutreachRevision(input: ImproveOutreachInput!): ImprovedRevision!
+
   """
   An improved section, from the AI chat reply you pasted or from your own saved AI key. Changes nothing
   """
   improveSection(input: ImproveSectionInput!): SectionSuggestion!
+
+  """
+  Keep separate: this person is not the same as the others with that name
+  """
+  keepContactsSeparate(contactId: Int!): Int!
   logIn(input: LogInInput!): User!
   logOut: Boolean!
 
@@ -1651,6 +2196,11 @@ type Mutation {
   markNotificationsRead: Int!
 
   """
+  "I sent it" (sent: false undoes it); returns the date. Nothing is sent.
+  """
+  markOutreachSent(input: OutreachDraftInput!, sent: Boolean!): DateTime
+
+  """
   Score your resume against a job with Resume-Matcher. Returns at once as PENDING; poll jobMatch until READY or FAILED (a minute or two). Uses AI credits
   """
   matchJob(jobId: ID!): JobMatch!
@@ -1659,6 +2209,9 @@ type Mutation {
   Scores the resume saved for this job with Resume-Matcher (AI match). Returns at once with aiStatus PENDING; poll jobInsights until READY or FAILED (a minute or two). Uses AI credits
   """
   matchJobResume(jobId: ID!): JobInsights!
+
+  """You say two people are one: merges mergeId into keepId"""
+  mergeContacts(keepId: Int!, mergeId: Int!): Boolean!
 
   """Moves a job one place up or down in your Apply queue"""
   moveInApplyQueue(direction: QueueDirection!, jobId: ID!): [ApplyQueueItem!]!
@@ -1673,8 +2226,19 @@ type Mutation {
   """
   recalculateFit: Int!
 
+  """A fresh template version of a step"""
+  regenerateOutreachDraft(step: Int!, threadId: Int!): OutreachMessage!
+
   """The phone app: send push messages to this phone"""
   registerPushToken(token: String!): Boolean!
+
+  """
+  The website found for you is wrong: forget it and do not look for one again
+  """
+  rejectFoundWebsite(jobId: ID!): JobPeople!
+
+  """Deletes a given-up background job"""
+  removeFailedJob(id: Int!): Boolean!
 
   """Takes jobs out of your Apply queue"""
   removeFromApplyQueue(jobIds: [ID!]!): [ApplyQueueItem!]!
@@ -1706,6 +2270,9 @@ type Mutation {
   """Throws a job’s changes away: the copy becomes your master resume again"""
   resetJobResumeBuild(jobId: String!): JobResumeBuild!
 
+  """A send with an unknown result: WAS_SENT, or SEND_AGAIN (your choice)"""
+  resolveOutreachSend(input: ResolveSendInput!): OutreachSendAttempt!
+
   """
   Reads the resume into sections again: from My profile, or from an AI chat reply
   """
@@ -1713,6 +2280,9 @@ type Mutation {
 
   """Puts a removed skill or keyword back"""
   restoreInsightTerm(jobId: ID!, term: String!): JobInsights!
+
+  """Puts a given-up background job back in the queue"""
+  retryFailedJob(id: Int!): Boolean!
 
   """Import from JobHunter with a saved search"""
   runSavedSearch(
@@ -1767,6 +2337,9 @@ type Mutation {
   """
   saveMyDesign(reply: String!): DocumentStyle!
 
+  """Saves your text as a new version"""
+  saveOutreachRevision(input: SaveOutreachRevisionInput!): OutreachMessage!
+
   """
   Saves the builder resume (JSON text) and writes it to My profile as text
   """
@@ -1784,7 +2357,7 @@ type Mutation {
   sendMessage(input: SendMessageInput!): Message!
 
   """
-  Picks your AI: Claude or OpenAI, for the AI score and the copy-and-open buttons.
+  Picks your AI: Claude, OpenAI or Gemini, for the AI score and the copy-and-open buttons.
   """
   setAiProvider(provider: AiProvider!): User!
 
@@ -1809,6 +2382,17 @@ type Mutation {
   setBriefing(input: BriefingInput!): Boolean!
 
   """
+  Saves the company's website for you only (empty removes it); never shared
+  """
+  setCompanyWebsite(jobId: ID!, website: String!): JobPeople!
+
+  """Your correction of a person's role for this job only; null resets it"""
+  setContactRole(input: SetContactRoleInput!): JobContact!
+
+  """Keep, Not relevant, or New for a person on a job"""
+  setContactState(input: SetContactStateInput!): Boolean!
+
+  """
   "I have this": adds a missing skill to the Skills list of My profile, or a keyword (keyword: true) to its Keywords list (have: true), or takes it off (have: false). It then counts as covered for every job
   """
   setHaveTerm(have: Boolean! = true, jobId: ID!, keyword: Boolean! = false, term: String!): JobInsights!
@@ -1817,6 +2401,9 @@ type Mutation {
   Sets when your interview for this job is (null clears it). Moves the job to Interviewing
   """
   setInterviewDate(at: DateTime, jobId: ID!): JobInsights!
+
+  """Change your job clean-up settings"""
+  setJobCleanup(input: JobCleanupInput!): JobCleanup!
 
   """
   Edits the languages line of this job’s Apply kit prompt. Empty = your profile’s Languages again
@@ -1833,11 +2420,23 @@ type Mutation {
   """
   setMailAutoStatus(on: Boolean!): Boolean!
 
+  """Sets or clears the reminder date"""
+  setOutreachFollowUp(input: SetOutreachFollowUpInput!): OutreachThread!
+
+  """Ready, I sent it, Replied, No response, Cancelled... Nothing is sent."""
+  setOutreachStatus(input: SetOutreachStatusInput!): OutreachThread!
+
+  """Puts an account on the People Intelligence allowlist, or takes it off"""
+  setPeopleAllowed(input: SetPeopleAllowedInput!): AdminUserModel!
+
   """Save a saved search's Autopilot rules"""
   setSavedSearchAutopilot(id: Int!, input: AutopilotInput!): SavedSearch!
 
   """Turn scheduled runs of a saved search on or off"""
   setSavedSearchSchedule(id: Int!, input: ScheduleInput!): SavedSearch!
+
+  """Save the words and the German switch of Jobs I never want"""
+  setSkipRules(input: SkipRulesInput!): SkipRulesModel!
 
   """Switches an account off (no login) or on again"""
   setUserDisabled(input: SetUserDisabledInput!): AdminUserModel!
@@ -1851,6 +2450,9 @@ type Mutation {
   """Create an account and log in"""
   signUp(input: SignUpInput!): User!
 
+  """The draft of the next follow-up"""
+  startFollowUpDraft(threadId: Int!): OutreachMessage!
+
   """Starts a resume copy for a job from your master resume"""
   startJobResumeBuild(jobId: String!): JobResumeBuild!
 
@@ -1858,6 +2460,16 @@ type Mutation {
   Call when you open Job posts. Returns the time after which jobs are New for this visit (null on your first visit)
   """
   startJobsVisit: DateTime
+
+  """
+  Starts a message to a person about a job, or opens the one already there
+  """
+  startOutreach(input: StartOutreachInput!): StartOutreachResult!
+
+  """
+  Stops sending from this Gmail address at once; reading stays connected.
+  """
+  stopGmailSending(id: Int!): Boolean!
 
   """Reads the last two weeks of mail in every connected account, now."""
   syncGmail: GmailSyncResult!
@@ -1881,9 +2493,14 @@ type Mutation {
   takeBackPoolKey(id: Int!, passOn: Boolean! = false): KeyPool!
 
   """
-  Tries a saved key: JobHunter with a one-job search (at most 1 credit), JSearch with one search (1 request), Adzuna with one search (1 call), Claude and OpenAI by listing their models (free).
+  Tries a saved key: JobHunter with a one-job search (at most 1 credit), JSearch with one search (1 request), Adzuna with one search (1 call), Brave with one 1-result search (1 request), Claude and OpenAI by listing their models (free).
   """
   testApiKey(kind: ApiKeyKind!): ApiKeyTest!
+
+  """
+  Takes one email off your "do not contact" list; returns how many entries went
+  """
+  unblockEmail(email: String!): Int!
 
   """
   Undo a job you just added by hand or from a link: it leaves your list, and is deleted when nobody else has it.
@@ -1897,6 +2514,9 @@ type Mutation {
   Undo in the bell: the jobs clear emails moved go back to where they were
   """
   undoMailAuto(notificationId: Int!): Boolean!
+
+  """Undoes your last change of this thread"""
+  undoOutreachStatus(threadId: Int!): OutreachThread!
 
   """Show a hidden job in your table again"""
   unhideJob(id: ID!): Boolean!
@@ -2070,7 +2690,7 @@ type Notification {
   reason: String
 
   """
-  KEY_REQUEST: the token request it is about, so admins can answer from the bell
+  KEY_REQUEST: the token request it is about, so admins can answer from the bell. OUTREACH_FOLLOW_UP / OUTREACH_NO_RESPONSE: the outreach thread (never a name)
   """
   refId: Int
 
@@ -2121,12 +2741,249 @@ type Notifications {
   unread: Int!
 }
 
+enum OutreachAction {
+  EDIT
+  REGENERATE
+  SET_FOLLOW_UP
+  START_FOLLOW_UP
+  UNDO
+}
+
+"""Where you send it yourself. The app never sends anything."""
+enum OutreachChannel {
+  EMAIL
+  LINKEDIN
+  OTHER
+}
+
+type OutreachDraft {
+  """
+  The daily limit of "Improve with my AI key"
+  """
+  aiDailyLimit: Int!
+
+  """"Improve with my AI key" uses left today (UTC day)"""
+  aiLeftToday: Int!
+  body: String!
+
+  """True when a message to this address came back"""
+  emailBounced: Boolean!
+
+  """Your saved facts the draft may use"""
+  facts: [String!]!
+  language: String!
+  sentAt: DateTime
+
+  """GDPR Art. 14: where their details came from and how to object"""
+  sourceLine: String!
+  subject: String!
+
+  """Their published email, if any"""
+  to: String
+}
+
+input OutreachDraftInput {
+  contactId: Int!
+  jobId: ID!
+
+  """"en" or "de"; empty = the ad's language"""
+  language: String
+}
+
+type OutreachEvent {
+  at: DateTime!
+  id: Int!
+
+  """The status after this event"""
+  status: OutreachStatus
+  type: OutreachEventType!
+}
+
+enum OutreachEventType {
+  CANCELLED
+  CREATED
+  FOLLOW_UP_DUE
+  FOLLOW_UP_SENT
+  FOLLOW_UP_SET
+  NO_RESPONSE
+  NO_RESPONSE_HINT
+  READY
+  REOPENED
+  REPLIED
+  REPLY_HINT
+  REVISED
+  SENT
+  UNDONE
+}
+
+type OutreachFollowUp {
+  contactId: Int!
+  contactName: String!
+  followUpAt: DateTime!
+  jobId: ID!
+  jobTitle: String!
+  purpose: OutreachPurpose!
+  status: OutreachStatus!
+  threadId: Int!
+}
+
+type OutreachMessage {
+  body: String!
+  createdAt: DateTime!
+  id: Int!
+  origin: OutreachOrigin!
+
+  """Sentences the fact check removed from an AI version"""
+  removed: [String!]!
+  revision: Int!
+
+  """Set on the version you said you sent"""
+  sentAt: DateTime
+
+  """GDPR Art. 14: where their details came from and how to object"""
+  sourceLine: String!
+  step: Int!
+  subject: String!
+}
+
+"""Who wrote a version: the app's template, the AI with your key, or you"""
+enum OutreachOrigin {
+  AI
+  TEMPLATE
+  USER
+}
+
+enum OutreachPurpose {
+  APPLICATION_FOLLOW_UP
+  HIRING_MANAGER_INTRO
+  INTERVIEW_THANK_YOU
+  LINKEDIN_CONNECT
+  LINKEDIN_MESSAGE
+  RECRUITER_INTRO
+  REFERRAL_REQUEST
+}
+
+"""
+An email from this person found in your Gmail after you wrote. You confirm (D5)
+"""
+type OutreachReplyHint {
+  receivedAt: DateTime!
+  subject: String!
+}
+
+"""
+One approved Gmail send of one message version. Never holds the mail text.
+"""
+type OutreachSendAttempt {
+  accountId: Int!
+  approvedAt: DateTime!
+
+  """Why it failed: an error code"""
+  errorCode: String
+  id: Int!
+
+  """The message version you approved"""
+  messageId: Int!
+  sentAt: DateTime
+  status: GmailSendStatus!
+  threadId: Int!
+  toAddress: String!
+  tries: Int!
+}
+
+enum OutreachStatus {
+  CANCELLED
+  DRAFTED
+  FOLLOW_UP_DUE
+  FOLLOW_UP_SENT
+  NO_RESPONSE
+  READY
+  REPLIED
+  SENT
+}
+
+type OutreachStep {
+  latest: OutreachMessage!
+
+  """Saved versions of this step (at most 20)"""
+  revisions: Int!
+  step: Int!
+}
+
+type OutreachThread {
+  allowedActions: [OutreachAction!]!
+
+  """Statuses you may set now"""
+  allowedStatuses: [OutreachStatus!]!
+  channel: OutreachChannel!
+  contactId: Int!
+  createdAt: DateTime!
+
+  """Newest first"""
+  events: [OutreachEvent!]!
+  followUpAt: DateTime
+
+  """Follow-ups you sent (at most 2)"""
+  followUpCount: Int!
+  id: Int!
+  jobId: ID!
+
+  """
+  "en" or "de"
+  """
+  language: String!
+
+  """No answer 14 days after your last message: suggest No response (D3)"""
+  noResponseHint: Boolean!
+  purpose: OutreachPurpose!
+
+  """Referrals: how you know them"""
+  relationNote: String
+  repliedAt: DateTime
+
+  """
+  Looks like they answered: mark Replied yourself. Never changes the status
+  """
+  replyHint: OutreachReplyHint
+
+  """When you noted that you sent it"""
+  sentAt: DateTime
+  status: OutreachStatus!
+  steps: [OutreachStep!]!
+}
+
+type OutreachThreadSummary {
+  channel: OutreachChannel!
+  followUpAt: DateTime
+  id: Int!
+  purpose: OutreachPurpose!
+
+  """When you noted that you sent it"""
+  sentAt: DateTime
+  status: OutreachStatus!
+}
+
+enum OutreachTone {
+  FORMAL
+  SHORTER
+  WARMER
+}
+
 input PageCaptureInput {
+  """The company name as the job site shows it"""
+  company: String
+
   """The email job whose "Get it now" you pressed just before, if any"""
   forJobId: ID
 
+  """The page's main heading"""
+  heading: String
+
   """The JSON-LD blocks of the page (job info built in)"""
   jsonLd: [String!]!
+
+  """The place as the job site shows it"""
+  place: String
 
   """The page's visible text"""
   text: String!
@@ -2140,11 +2997,18 @@ input PageCaptureInput {
 
 """What the "+ Job Hunter" button did with a page"""
 type PageCaptureModel {
+  """Why your AI key failed, when the free reading took over"""
+  aiProblem: String
   company: String!
-  jobId: ID!
+
+  """NEEDS_CHECK: what was found, for the form"""
+  draft: JobPageDraftModel
+
+  """Null when the job still needs a check"""
+  jobId: ID
 
   """
-  COMPLETED: an email job got its full ad. ADDED: a new job. ALREADY: it was on your list
+  COMPLETED: an email job got its full ad. ADDED: a new job. ALREADY: it was on your list. NEEDS_CHECK: not saved, the title or company was not found (see draft)
   """
   outcome: String!
 
@@ -2153,7 +3017,7 @@ type PageCaptureModel {
   title: String!
 
   """
-  JOB_INFO (built into the page), AI (your AI key) or TEXT (the page text as it is)
+  JOB_INFO (built into the page), AI (your AI key), PAGE (read from the page itself, no AI) or TEXT (the page text as it is)
   """
   via: String!
 }
@@ -2177,6 +3041,40 @@ type PdfCheckItem {
   """
   detail: String!
   ok: Boolean!
+}
+
+enum PeopleRollout {
+  ADMINS
+  ALLOWLIST
+  EVERYONE
+  OFF
+}
+
+type PeopleSearch {
+  error: String
+  finishedAt: DateTime
+  pages: [SearchedPage!]!
+  status: PeopleSearchStatus!
+}
+
+enum PeopleSearchStatus {
+  DONE
+  FAILED
+  PARTIAL
+  QUEUED
+  RUNNING
+}
+
+type PeopleSummary {
+  """People on your "do not contact" list (only a hash is kept)"""
+  blocked: Int!
+  contacts: Int!
+
+  """
+  True when anything People-related is kept for you (people, searches, websites, blocks)
+  """
+  hasData: Boolean!
+  jobs: Int!
 }
 
 """A key in the pool, by number only. The key is never sent"""
@@ -2417,8 +3315,18 @@ type Query {
   """Every conversation, unanswered first (admins only)"""
   adminConversations: [AdminConversation!]!
 
+  """
+  Gmail sending counts: accounts allowed, sent today, unknown (admins only)
+  """
+  adminGmailSending: AdminGmailSending!
+
   """Counts, imports this week and server health (admins only)"""
   adminOverview: AdminOverviewModel!
+
+  """
+  Background job queues: counts, lag, workers, given-up jobs (admins only)
+  """
+  adminQueues: AdminQueuesModel!
 
   """Every account, oldest first (admins only)"""
   adminUsers: [AdminUserModel!]!
@@ -2445,6 +3353,11 @@ type Query {
   """Alert jobs no free source had: they need one click (the first 10)"""
   chromeJobs: ChromeJobsModel!
 
+  """
+  One of your contacts across all your jobs: shared proof, relevance per job
+  """
+  contactDetail(contactId: Int!): ContactDetail!
+
   """Your cover letter template in one language"""
   coverLetterTemplate(language: String!): CoverLetterTemplate!
 
@@ -2455,13 +3368,18 @@ type Query {
   """Your job search funnel, from your tracker"""
   funnel: Funnel!
 
+  """
+  Can you send with Gmail now (all switches on), and how many mails are left today
+  """
+  gmailSending: GmailSending!
+
   """Your connected Gmail accounts."""
   gmailStatus: GmailStatus!
 
   """Is your Google Calendar connected (interviews become events there)?"""
   googleCalendar: GoogleCalendarStatus!
 
-  """How many jobs you have hidden"""
+  """How many jobs you hid yourself (rule-skipped jobs are not counted)"""
   hiddenJobCount: Int!
 
   """Today's credits you used against the daily limit (Admin › Limits)"""
@@ -2479,8 +3397,16 @@ type Query {
   invites: [Invite!]!
   job(id: ID!): Job!
 
+  """Your job clean-up settings"""
+  jobCleanup: JobCleanup!
+
   """The cover letter saved for one job"""
   jobCoverLetter(jobId: String!): JobCoverLetter!
+
+  """
+  What deleting these jobs would also remove (status, kits, contact links)
+  """
+  jobDeleteImpact(ids: [ID!]!): JobDeleteImpact!
 
   """Values to offer in each column filter"""
   jobFilterOptions: JobFilterOptions!
@@ -2492,6 +3418,12 @@ type Query {
 
   """Your resume match for one job. Null if you never matched it"""
   jobMatch(jobId: ID!): JobMatch
+
+  """The People tab of one of your jobs"""
+  jobPeople(jobId: ID!): JobPeople!
+
+  """People per job for the gold count on My Jobs; empty when People is off"""
+  jobPeopleCounts: [JobPeopleCount!]!
 
   """Your resume for one job (your master resume until you start a copy)"""
   jobResumeBuild(jobId: String!): JobResumeBuild!
@@ -2512,6 +3444,9 @@ type Query {
   Your latest apply-kits run, so your saved searches can show its progress and result
   """
   kitRun: KitRun
+
+  """Automatic LinkedIn searches left today, and the daily limit"""
+  linkedInSearchUsage: LinkedInSearchUsage!
 
   """Tracker changes suggested by employer emails, waiting for your answer."""
   mailSuggestions: [MailSuggestion!]!
@@ -2551,6 +3486,38 @@ type Query {
   """Your bell list, newest first"""
   notifications: Notifications!
 
+  """
+  A message draft to a person, from your profile and Story Bank only. Never sent.
+  """
+  outreachDraft(input: OutreachDraftInput!): OutreachDraft!
+
+  """
+  True when Outreach (saved messages and follow-ups) is on for you; admins first
+  """
+  outreachEnabled: Boolean!
+
+  """Follow-up reminders due before this date (default a week ahead)"""
+  outreachFollowUps(dueBefore: DateTime): [OutreachFollowUp!]!
+
+  """Saved versions of one step, newest first"""
+  outreachRevisions(step: Int!, threadId: Int!): [OutreachMessage!]!
+
+  """Gmail sends in one thread, newest first"""
+  outreachSendAttempts(threadId: Int!): [OutreachSendAttempt!]!
+
+  """One of your message threads"""
+  outreachThread(id: Int!): OutreachThread!
+
+  """
+  True when People Intelligence is on for you (admins first, then everyone)
+  """
+  peopleEnabled: Boolean!
+
+  """
+  Settings › Account summary of your people; works even when People is off
+  """
+  peopleSummary: PeopleSummary!
+
   """Your master resume as sections; your main language when none is given"""
   resumeBuild(language: String): ResumeBuild!
 
@@ -2584,6 +3551,9 @@ type Query {
   """
   signupState(invite: String): SignupState!
 
+  """Profile › Jobs I never want"""
+  skipRules: SkipRulesModel!
+
   """Your story bank, the story changed last first"""
   stories: [Story!]!
 
@@ -2600,6 +3570,21 @@ type Query {
 
   """Companies from 3+ of your alerts whose career page you could watch"""
   watchSuggestions: [WatchSuggestionModel!]!
+}
+
+type QueueCountsModel {
+  """Waiting for a later time (a retry, a follow-up date)"""
+  delayed: Int!
+
+  """Given up in the last 24 hours"""
+  failed: Int!
+
+  """ai, resume-matcher, sync, email or system"""
+  queue: String!
+  running: Int!
+
+  """Due now, not started yet"""
+  waiting: Int!
 }
 
 """
@@ -2620,6 +3605,12 @@ input QueueKitsInput {
   resume: Boolean! = true
 }
 
+type RecentOutreach {
+  jobId: String!
+  jobTitle: String!
+  sentAt: DateTime!
+}
+
 type RemovedTerm {
   """True when it is removed from every job, not just this one"""
   everywhere: Boolean!
@@ -2629,6 +3620,12 @@ type RemovedTerm {
 input ReplyMessageInput {
   body: String!
   userId: Int!
+}
+
+input ResolveSendInput {
+  """WAS_SENT or SEND_AGAIN"""
+  action: String!
+  attemptId: Int!
 }
 
 """Your master resume in one language, as the Resume builder edits it"""
@@ -2711,6 +3708,21 @@ enum Role {
   USER
 }
 
+enum RoleDetail {
+  CTO
+  ENGINEERING_MANAGER
+  HEAD_OF_ENGINEERING
+  HEAD_OF_TEAM
+  HIRING_MANAGER
+  HR_GENERAL
+  LEGAL_REP
+  OTHER
+  RECRUITER
+  TALENT_ACQUISITION
+  TEAM_LEAD
+  TECH_RECRUITER
+}
+
 """
 What the range compares with: similar titles, the same job function, or nothing
 """
@@ -2765,12 +3777,33 @@ type SalaryResearch {
   sampleSize: Int!
 }
 
+type SameNameContact {
+  company: String
+  id: Int!
+  name: String!
+  title: String
+  why: [SameNameWhy!]!
+}
+
+enum SameNameWhy {
+  SAME_COMPANY
+  SAME_EMAIL_DOMAIN
+  SAME_TITLE
+}
+
 input SaveApiKeyInput {
   kind: ApiKeyKind!
   model: String
 
   """The key or token. Stored encrypted; it is never shown again."""
   value: String!
+}
+
+input SaveOutreachRevisionInput {
+  body: String!
+  step: Int!
+  subject: String! = ""
+  threadId: Int!
 }
 
 """
@@ -2963,6 +3996,21 @@ input ScheduleInput {
   schedule: ScheduleFrequency!
 }
 
+type SearchedPage {
+  found: Int!
+
+  """
+  Why it was not read: ROBOTS, UNREACHABLE, NOT_FOUND, NO_WEBSITE; for Hunter KEY_INVALID, NO_CREDITS, NOT_ALLOWED or DAILY_LIMIT
+  """
+  skipped: String
+
+  """
+  JOB_AD, JOB_PAGE, HOME, ROBOTS, WEBSITE, IMPRESSUM, TEAM_PAGE, CAREER_PAGE or HUNTER
+  """
+  source: String!
+  url: String!
+}
+
 """
 An improved version of one section, to keep or discard, with its fact check
 """
@@ -2988,11 +4036,48 @@ input SendMessageInput {
   topic: MessageTopic!
 }
 
+input SetContactRoleInput {
+  contactId: Int!
+  jobId: ID!
+
+  """
+  Your correction for this job only; null goes back to what the proof says
+  """
+  roleKind: ContactRoleKind
+}
+
+input SetContactStateInput {
+  contactId: Int!
+  jobId: ID!
+  state: ContactJobState!
+}
+
 input SetMonthlyLimitInput {
   kind: ApiKeyKind!
 
   """Requests a month. Empty goes back to 200."""
   limit: Int
+}
+
+input SetOutreachFollowUpInput {
+  """Null clears the reminder"""
+  followUpAt: DateTime
+  threadId: Int!
+}
+
+input SetOutreachStatusInput {
+  """When you sent it or got the reply (default now; not in the future)"""
+  at: DateTime
+
+  """The version you sent (default the newest)"""
+  messageId: Int
+  status: OutreachStatus!
+  threadId: Int!
+}
+
+input SetPeopleAllowedInput {
+  allowed: Boolean!
+  userId: Int!
 }
 
 input SetUserDisabledInput {
@@ -3027,6 +4112,22 @@ enum SignupState {
   OPEN
 }
 
+input SkipRulesInput {
+  skipGerman: Boolean!
+  words: [String!]!
+}
+
+"""Profile › Jobs I never want"""
+type SkipRulesModel {
+  """Skip jobs that ask for more German than your level in Languages"""
+  skipGerman: Boolean!
+
+  """
+  Title words that skip a job from your alert emails, for every saved search
+  """
+  words: [String!]!
+}
+
 enum SortDirection {
   ASC
   DESC
@@ -3040,6 +4141,25 @@ type SourceCount {
   """Why this place was skipped, as an error code, e.g. ADZUNA_KEY_MISSING"""
   skipped: String
   source: ImportSource!
+}
+
+input StartOutreachInput {
+  channel: OutreachChannel!
+  contactId: Int!
+  jobId: ID!
+
+  """"en" or "de"; empty = the ad's language"""
+  language: String
+  purpose: OutreachPurpose!
+
+  """Referrals only: how you know them, in your own words"""
+  relationNote: String
+}
+
+type StartOutreachResult {
+  """True when this message already existed: it is opened, not doubled"""
+  existing: Boolean!
+  thread: OutreachThread!
 }
 
 """One story of your story bank (STAR): situation, task, action, result"""
@@ -3260,6 +4380,16 @@ type TailoredResume {
   status: JobMatchStatus!
 }
 
+"""
+How the person's team fits the job's team; UNKNOWN never counts against them
+"""
+enum TeamMatch {
+  OTHER
+  RELATED
+  SAME
+  UNKNOWN
+}
+
 type TermCheck {
   """Your resume text mentions it"""
   inResume: Boolean!
@@ -3281,14 +4411,19 @@ type TermCheck {
 }
 
 input UpdateAppSettingsInput {
+  aiRunningPerUser: Int
   dailyCreditCap: Int
+  gmailSendRollout: PeopleRollout
   maxSavedSearches: Int
+  outreachRollout: PeopleRollout
+  peopleRollout: PeopleRollout
   poolAutoApprove: Boolean
   poolKeyLimit: Int
   poolWaitHours: Int
   schedulerOn: Boolean
   signupMode: SignupMode
   stillOpenOn: Boolean
+  waitingJobsPerUser: Int
 }
 
 type User {
