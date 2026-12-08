@@ -450,4 +450,14 @@ describe('SavedSearches', () => {
       });
     });
   });
+
+  it('opens the settings with a clear full-width button', async () => {
+    await renderCard();
+    const toggle = screen.getByRole('button', { name: 'Settings for Frontend in Berlin' });
+    expect(toggle).toHaveTextContent('Schedule and Autopilot');
+    expect(toggle).toHaveAttribute('title', expect.stringContaining('Autopilot'));
+    await userEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(toggle).toHaveTextContent('Hide settings');
+  });
 });
