@@ -1,21 +1,27 @@
-import { useChromeJobs } from '@jobsearch/data';
+import { useChromeJobs, useDeleteJobs, useSetSkipRules, useSkipRules } from '@jobsearch/data';
+import Link from 'next/link';
 import { useTranslations } from 'next-intl';
+import { useState } from 'react';
 import { ClaudeChromePrompt } from '../../../components/ClaudeChromePrompt';
 import { InfoTip } from '../../../components/InfoTip';
 import { JobHunterButton } from '../../../components/JobHunterButton';
+import { TipButton } from '../../../components/TipButton';
 import { useErrorText } from '../../../i18n/useErrorText';
 import { rememberGetItNow } from '../../../lib/jobHunterButton';
 
 /**
  * Job posts: alert jobs no free source had. Each has "Get it now": it opens the ad in a new tab,
  * where one press of "+ Job Hunter" adds the full ad. The app never opens these pages itself.
+ * ✕ removes a job in one click (searches don't bring it back), then offers a skip rule.
  */
 export function OneClickPanel() {
   const t = useTranslations('Jobs.oneClick');
   const errorText = useErrorText();
   const jobs = useChromeJobs();
+  const remove = useDeleteJobs();
+  const [removed, setRemoved] = useState<string | null>(null);
   const total = jobs.data?.total ?? 0;
-  if (total === 0 && !jobs.error) return null;
+  if (total === 0 && !jobs.error && !removed) return null;
   const list = jobs.data?.batch ?? [];
 
   return (
@@ -54,9 +60,36 @@ export function OneClickPanel() {
               >
                 {t('get')} ↗
               </a>
+              <TipButton
+                tip={t('remove', { title: job.title })}
+                tone="no"
+                disabled={remove.isPending}
+                onClick={() => {
+                  remove.mutate([job.jobId], {
+                    onSuccess: () => {
+                      setRemoved(job.title);
+                    },
+                  });
+                }}
+              >
+                ✕
+              </TipButton>
             </li>
           ))}
         </ul>
+      )}
+      {removed && (
+        <SkipRuleOffer
+          title={removed}
+          onClose={() => {
+            setRemoved(null);
+          }}
+        />
+      )}
+      {remove.isError && (
+        <p role="alert" className="text-xs text-red-700">
+          {errorText(remove.error)}
+        </p>
       )}
       {total > list.length && (
         <p className="text-xs text-slate-600">{t('more', { count: total - list.length })}</p>
@@ -73,5 +106,91 @@ export function OneClickPanel() {
         </p>
       )}
     </section>
+  );
+}
+
+/**
+ * After a ✕: "Skip titles with … from now on?" adds a word to Profile › Jobs I never want, so
+ * the next alert emails skip such jobs by themselves.
+ */
+function SkipRuleOffer({ title, onClose }: { title: string; onClose: () => void }) {
+  const t = useTranslations('Jobs.oneClick');
+  const errorText = useErrorText();
+  const rules = useSkipRules();
+  const save = useSetSkipRules();
+  const [word, setWord] = useState('');
+  const [added, setAdded] = useState<string | null>(null);
+  const clean = word.trim();
+
+  return (
+    <div
+      role="status"
+      className="space-y-1 rounded-md border border-brand-400 bg-brand-50 p-2 text-xs"
+    >
+      <div className="flex items-start gap-2">
+        <p className="min-w-0 flex-1 text-slate-800">
+          {added ? t('ruleAdded', { word: added }) : t('removed', { title })}{' '}
+          {added && (
+            <Link href="/profile?tab=never" className="text-brand-800 underline">
+              {t('ruleEdit')}
+            </Link>
+          )}
+        </p>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label={t('ruleClose')}
+          title={t('ruleClose')}
+          className="text-slate-500 hover:text-slate-900"
+        >
+          ✕
+        </button>
+      </div>
+      {!added && (
+        <form
+          className="flex items-center gap-1.5"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!clean || !rules.data) return;
+            save.mutate(
+              { words: [...rules.data.words, clean], skipGerman: rules.data.skipGerman },
+              {
+                onSuccess: () => {
+                  setAdded(clean);
+                },
+              },
+            );
+          }}
+        >
+          <label className="text-slate-700" htmlFor="skip-rule-word">
+            {t('ruleAsk')}
+          </label>
+          <input
+            id="skip-rule-word"
+            value={word}
+            onChange={(e) => {
+              setWord(e.target.value);
+            }}
+            maxLength={60}
+            placeholder={t('rulePlaceholder')}
+            className="h-7 min-w-0 flex-1 rounded border border-slate-300 bg-white px-2"
+          />
+          <button
+            type="submit"
+            disabled={!clean || !rules.data || save.isPending}
+            aria-label={t('ruleAdd')}
+            title={t('ruleAddHint')}
+            className="flex h-7 w-7 items-center justify-center rounded-md border border-emerald-300 bg-white font-bold text-emerald-700 hover:bg-emerald-50 disabled:opacity-50"
+          >
+            ✓
+          </button>
+        </form>
+      )}
+      {save.isError && (
+        <p role="alert" className="text-red-700">
+          {errorText(save.error)}
+        </p>
+      )}
+    </div>
   );
 }

@@ -29,10 +29,48 @@ function queuePrompt(count: number): string {
 const LINK = 'text-brand-700 hover:underline';
 const PRIMARY =
   'rounded-md bg-brand-600 px-3 py-1.5 font-medium text-white hover:bg-brand-700 disabled:opacity-50';
-const SMALL =
-  'rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50';
+const CHAT =
+  'flex h-7 shrink-0 items-center gap-1 rounded-md border border-slate-300 bg-white px-2 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50';
 const ICON =
   'flex h-7 w-7 shrink-0 items-center justify-center rounded-md border bg-white text-sm disabled:opacity-50';
+
+const SVG = {
+  viewBox: '0 0 24 24',
+  className: 'h-3.5 w-3.5',
+  fill: 'none',
+  stroke: 'currentColor',
+  strokeWidth: 2,
+  strokeLinecap: 'round',
+  strokeLinejoin: 'round',
+  'aria-hidden': true,
+} as const;
+
+function CopyIcon() {
+  return (
+    <svg {...SVG}>
+      <rect x="9" y="9" width="12" height="12" rx="2" />
+      <path d="M5 15V5a2 2 0 0 1 2-2h10" />
+    </svg>
+  );
+}
+
+function PasteIcon() {
+  return (
+    <svg {...SVG}>
+      <rect x="6" y="4" width="12" height="17" rx="2" />
+      <path d="M9 4V3h6v1M9 11h6M9 15h4" />
+    </svg>
+  );
+}
+
+function EyeIcon() {
+  return (
+    <svg {...SVG}>
+      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
+      <circle cx="12" cy="12" r="3" />
+    </svg>
+  );
+}
 
 /**
  * Writes the replies for the jobs that have none, with one Claude chat: copy one prompt for up
@@ -47,6 +85,7 @@ function WriteAll({ waiting, onSaved }: { waiting: number; onSaved: (note: strin
   const [note, setNote] = useState<string | null>(null);
   const [pasting, setPasting] = useState(false);
   const [text, setText] = useState('');
+  const [showing, setShowing] = useState(false);
   const data = prompt.data;
   const count = data?.jobIds.length ?? 0;
   const jobs = t('jobs', { count });
@@ -87,44 +126,66 @@ function WriteAll({ waiting, onSaved }: { waiting: number; onSaved: (note: strin
     setPasting(true);
   };
 
+  const copyLabel = count > 0 ? t('copyButton', { jobs }) : t('copyButtonAll');
   return (
     <div className="space-y-2">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-xs text-slate-600">
+      {/* One compact row: the free chat's copy and paste, as small icon buttons with tips. */}
+      <div className="flex items-center gap-1.5">
+        <span className="min-w-0 flex-1 truncate text-xs text-slate-600">
           {waiting > count && count > 0 ? t('noKeyMore', { now: count }) : t('noKey')}
         </span>
         <button
           type="button"
+          aria-label={copyLabel}
           title={t('copyHint')}
-          className={SMALL}
+          className={CHAT}
           disabled={!data?.prompt}
           onClick={() => {
             void copyAndOpen();
           }}
         >
-          {count > 0 ? t('copyButton', { jobs }) : t('copyButtonAll')}
+          <CopyIcon />
+          {t('copyShort')}
         </button>
         <button
           type="button"
+          aria-label={save.isPending ? t('saving') : t('pasteButton')}
           title={t('pasteHint')}
-          className={SMALL}
+          className={CHAT}
           disabled={save.isPending || !data?.prompt}
           onClick={() => {
             void pasteFromClipboard();
           }}
         >
-          {save.isPending ? t('saving') : t('pasteButton')}
+          <PasteIcon />
+          {t('pasteShort')}
         </button>
         <button
           type="button"
-          className={LINK}
+          aria-label={t('pasteYourself')}
+          title={t('pasteYourself')}
+          className={`${ICON} border-slate-300 text-slate-700 hover:bg-slate-50`}
           aria-expanded={pasting}
           onClick={() => {
             setPasting((open) => !open);
           }}
         >
-          {t('pasteYourself')}
+          ✎
         </button>
+        {data?.prompt && (
+          <button
+            type="button"
+            aria-label={t('showPrompt')}
+            title={t('showPrompt')}
+            className={`${ICON} border-slate-300 text-slate-700 hover:bg-slate-50`}
+            aria-expanded={showing}
+            onClick={() => {
+              setShowing((open) => !open);
+            }}
+          >
+            <EyeIcon />
+          </button>
+        )}
       </div>
       {note && (
         <p role="status" className="text-xs text-slate-700">
@@ -154,17 +215,14 @@ function WriteAll({ waiting, onSaved }: { waiting: number; onSaved: (note: strin
           </button>
         </form>
       )}
-      {data?.prompt && (
-        <details>
-          <summary className="cursor-pointer text-xs">{t('showPrompt')}</summary>
-          <textarea
-            readOnly
-            value={data.prompt}
-            aria-label={t('promptForJobs')}
-            rows={8}
-            className="mt-1 w-full rounded-md border border-slate-200 bg-white p-2 font-mono text-xs text-slate-700"
-          />
-        </details>
+      {showing && data?.prompt && (
+        <textarea
+          readOnly
+          value={data.prompt}
+          aria-label={t('promptForJobs')}
+          rows={8}
+          className="w-full rounded-md border border-slate-200 bg-white p-2 font-mono text-xs text-slate-700"
+        />
       )}
       {(prompt.isError || save.isError) && (
         <p role="alert" className="text-red-700">

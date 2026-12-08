@@ -74,7 +74,8 @@
       "personal": "Personal",
       "applications": "Applications",
       "achievements": "Achievements",
-      "stories": "Story bank"
+      "stories": "Story bank",
+      "never": "Jobs I never want"
     },
     "listHint": "Separate with commas",
     "personal": {
@@ -284,6 +285,21 @@
       "deleteConfirm": "Delete this story?",
       "deleteYes": "Yes, delete {title}",
       "deleteYesShort": "Yes, delete"
+    },
+    "never": {
+      "loading": "Loading…",
+      "title": "Jobs I never want",
+      "intro": "Jobs from your alert emails that match these rules are skipped. They wait under My Jobs › Skipped, where you can bring one back.",
+      "words": "Skip titles with",
+      "none": "No words yet. Add one below, or press ✕ on a job in the Quick panel’s One click list.",
+      "remove": "Remove “{word}”",
+      "add": "Add a word",
+      "addPlaceholder": "e.g. werkstudent",
+      "addHint": "Add this word: alert jobs with it in the title are skipped from now on",
+      "perSearch": "These words count for every saved search. A saved search can also have its own words (Job Market › ✎ Edit › Skip titles with).",
+      "german": "Skip jobs that ask for more German than I speak",
+      "germanHint": "Uses your level in Personal › Languages, for example German A2.",
+      "saveError": "Could not save: {error}"
     },
     "moreAbout": "About “{field}”",
     "chips": {
@@ -1441,6 +1457,8 @@
       "savedReplies": "Saved {ai}’s replies for {done} of {total} jobs.",
       "copyButton": "1. Copy prompt for {jobs} and open {ai} ↗",
       "copyButtonAll": "1. Copy prompt for the jobs and open {ai} ↗",
+      "copyShort": "Copy ↗",
+      "pasteShort": "Paste",
       "pasteButton": "2. Paste {ai}’s reply from clipboard",
       "saving": "Saving…",
       "pasteYourself": "or paste it yourself",
@@ -1480,7 +1498,7 @@
       "keyNoneWritten": "The AI provider did not answer, so no kit was written. Try again later, or use the copy prompt.",
       "keyError": "Could not start writing: {error}",
       "rowWriting": "Writing…",
-      "noKey": "No key, or the limit is reached?",
+      "noKey": "No key? Use the {ai} chat:",
       "noKeyMore": "No key? One chat writes the first {now}, then the rest.",
       "copyHint": "Copies one prompt for these jobs and opens the {ai} chat",
       "pasteHint": "Reads {ai}’s reply from your clipboard and saves each job’s part",
@@ -2167,7 +2185,16 @@
       "get": "Get it now",
       "getTip": "Opens the ad in a new tab. Then press + Job Hunter on your bookmark bar to add the full ad.",
       "more": "+ {count} more after these",
-      "setup": "Set up the + Job Hunter button"
+      "setup": "Set up the + Job Hunter button",
+      "remove": "Remove {title}. It won’t come back.",
+      "removed": "Removed “{title}”.",
+      "ruleAsk": "Skip titles with",
+      "rulePlaceholder": "a word, e.g. werkstudent",
+      "ruleAdd": "Add rule",
+      "ruleAddHint": "Add this word to Profile › Jobs I never want: alert jobs with it in the title are skipped from now on",
+      "ruleAdded": "Added. Titles with “{word}” are skipped from now on.",
+      "ruleEdit": "Edit in Profile",
+      "ruleClose": "Close"
     },
     "watch": {
       "title": "Suggestions",
@@ -3047,6 +3074,9 @@
       "kitsWriting": "Writing kit {done} of {total}… About a minute each. The 🔔 tells you when they are ready.",
       "cancelAutopilot": "Cancel",
       "settingsFor": "Settings for {name}",
+      "settingsShow": "Schedule and Autopilot",
+      "settingsHide": "Hide settings",
+      "settingsTip": "Show or hide this search’s schedule, Autopilot and kit settings",
       "nextShort": "Next {date}",
       "lastRunShort": "Last run {date}",
       "lastNew": "Last: {created} new",

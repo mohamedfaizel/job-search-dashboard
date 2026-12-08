@@ -1705,3 +1705,9 @@ export interface WatchSuggestion {
   board: string;
   jobs: number;
 }
+
+/** Profile › Jobs I never want: title words that skip alert jobs, and the German switch. */
+export interface SkipRules {
+  words: string[];
+  skipGerman: boolean;
+}

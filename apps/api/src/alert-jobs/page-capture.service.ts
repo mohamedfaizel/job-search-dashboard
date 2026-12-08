@@ -9,14 +9,13 @@ import { JobsService } from '../jobs/jobs.service';
 import { visaSponsorship } from '../jobs/visa';
 import { PrismaService } from '../prisma/prisma.service';
 import type { AlertRaw } from './alert-jobs.service';
-import { AlertJobsService, SKIP_EXCLUDED_TITLE, SKIP_GERMAN_LEVEL } from './alert-jobs.service';
 import {
-  companyMatches,
-  excludedFor,
-  germanLevelOf,
-  needsMoreGerman,
-  titleMatches,
-} from './alert-match';
+  AlertJobsService,
+  mineToSkip,
+  SKIP_EXCLUDED_TITLE,
+  SKIP_GERMAN_LEVEL,
+} from './alert-jobs.service';
+import { companyMatches, excludedFor, needsMoreGerman, titleMatches } from './alert-match';
 import type { PageCaptureInput } from './page-capture.input';
 import type { PageCaptureModel } from './page-capture.model';
 
@@ -189,13 +188,21 @@ export class PageCaptureService {
   private async rules(userId: number, job: Waiting, title: string, ad: string): Promise<boolean> {
     const [searches, profile] = await Promise.all([
       this.alerts.searchRules(userId),
-      this.prisma.profile.findUnique({ where: { userId }, select: { languages: true } }),
+      this.prisma.profile.findUnique({
+        where: { userId },
+        select: { languages: true, neverTitles: true, skipGerman: true },
+      }),
     ]);
-    const excluded = excludedFor(job.raw.alert.subject, searches);
+    const mine = mineToSkip({
+      languages: profile?.languages ?? [],
+      neverTitles: profile?.neverTitles ?? [],
+      skipGerman: profile?.skipGerman ?? true,
+    });
+    const excluded = excludedFor(job.raw.alert.subject, searches, mine.never);
     const asked = germanRequirement(ad, null).level;
     const reason = excluded.some((word) => title.toLowerCase().includes(word))
       ? SKIP_EXCLUDED_TITLE
-      : needsMoreGerman(asked, germanLevelOf(profile?.languages ?? []))
+      : needsMoreGerman(asked, mine.myGerman)
         ? SKIP_GERMAN_LEVEL
         : null;
     if (reason) await this.alerts.skipJob(userId, job.id, reason);

@@ -36,6 +36,10 @@ export const requests: { operation: string; variables: Record<string, unknown> }
 export const hiddenIds = new Set<string>();
 /** Ids of the jobs the test user deleted. */
 export const deletedIds = new Set<string>();
+
+/** Profile › Jobs I never want, as the test user saved it. */
+export const skipRules: { words: string[]; skipGerman: boolean } = { words: [], skipGerman: true };
+
 /** Jobs from alert emails that your rules skipped, in the current test. */
 export const alertSkipped = { count: 0 };
 /** Link-only alert jobs that need Claude in Chrome, in the current test. */
@@ -798,9 +802,21 @@ const handlers = [
       },
     }),
   ),
+  api.query('SkipRules', () => HttpResponse.json({ data: { skipRules: { ...skipRules } } })),
+  api.mutation('SetSkipRules', ({ variables }) => {
+    requests.push({ operation: 'SetSkipRules', variables });
+    Object.assign(skipRules, variables['input']);
+    return HttpResponse.json({ data: { setSkipRules: { ...skipRules } } });
+  }),
   api.query('ChromeJobs', () =>
     HttpResponse.json({
-      data: { chromeJobs: { total: chromeJobs.length, batch: chromeJobs.slice(0, 10) } },
+      data: {
+        chromeJobs: (() => {
+          // Deleted jobs leave the list, like the API.
+          const left = chromeJobs.filter((job) => !deletedIds.has(job.jobId));
+          return { total: left.length, batch: left.slice(0, 10) };
+        })(),
+      },
     }),
   ),
   api.query('WatchSuggestions', () =>

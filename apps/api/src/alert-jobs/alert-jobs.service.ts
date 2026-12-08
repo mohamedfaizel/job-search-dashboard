@@ -16,9 +16,14 @@ import { CronLockService } from '../prisma/cron-lock.service';
 import { PrismaService } from '../prisma/prisma.service';
 import type { FoundAd } from './alert-complete.service';
 import { AlertCompleteService, CompleteRun } from './alert-complete.service';
-import type { AlertJobsModel, AlertRunModel } from './alert-jobs.model';
+import type {
+  AlertJobsModel,
+  AlertRunModel,
+  SkipRulesInput,
+  SkipRulesModel,
+} from './alert-jobs.model';
 import type { SearchRules } from './alert-match';
-import { excludedFor, germanLevelOf, needsMoreGerman } from './alert-match';
+import { cleanNeverWords, excludedFor, germanLevelOf, needsMoreGerman } from './alert-match';
 
 /** The first run reads this far back; later runs read what came in since the last one. */
 const FIRST_LOOK_BACK_DAYS = 14;
@@ -83,6 +88,23 @@ const emptyCounts = (): Counts => ({
 });
 
 /** Reads Profile.alertDigest; anything else is an empty one. */
+/** Your own skip rules: "Jobs I never want" words, and your German level when that skip is on. */
+interface MineToSkip {
+  never: string[];
+  myGerman: string | null;
+}
+
+export function mineToSkip(profile: {
+  neverTitles: string[];
+  skipGerman: boolean;
+  languages: string[];
+}): MineToSkip {
+  return {
+    never: profile.neverTitles,
+    myGerman: profile.skipGerman ? germanLevelOf(profile.languages) : null,
+  };
+}
+
 export function readDigest(value: unknown): AlertDigest {
   const d = (value ?? {}) as Partial<AlertDigest>;
   const n = (x: unknown) => (typeof x === 'number' && x > 0 ? x : 0);
@@ -258,7 +280,13 @@ export class AlertJobsService {
     await this.dropOldSkipped(userId);
     const profile = await this.prisma.profile.findUnique({
       where: { userId },
-      select: { alertJobs: true, alertSendersOff: true, languages: true },
+      select: {
+        alertJobs: true,
+        alertSendersOff: true,
+        languages: true,
+        neverTitles: true,
+        skipGerman: true,
+      },
     });
     if (!profile?.alertJobs) return this.result(counts, warnings);
     const senders = ALERT_SENDERS.filter(
@@ -281,7 +309,7 @@ export class AlertJobsService {
     }
     counts.jobs = mapped.size;
     const fresh = await this.save(userId, [...mapped.values()], counts);
-    await this.finish(userId, fresh, germanLevelOf(profile.languages), counts, run);
+    await this.finish(userId, fresh, mineToSkip(profile), counts, run);
     await this.addToDigest(userId, counts);
     return this.result(counts, warnings);
   }
@@ -375,7 +403,7 @@ export class AlertJobsService {
   private async finish(
     userId: number,
     jobIds: string[],
-    myGerman: string | null,
+    { never, myGerman }: MineToSkip,
     counts: Counts,
     run: CompleteRun,
   ): Promise<void> {
@@ -397,7 +425,7 @@ export class AlertJobsService {
       const raw = job.raw as unknown as AlertRaw | null;
       const title = job.title.toLowerCase();
       // The rules of the saved search the alert belongs to (see excludedFor).
-      if (excludedFor(raw?.alert.subject, searches).some((word) => title.includes(word))) {
+      if (excludedFor(raw?.alert.subject, searches, never).some((word) => title.includes(word))) {
         await this.skip(userId, job.id, SKIP_EXCLUDED_TITLE, counts);
         continue;
       }
@@ -495,6 +523,27 @@ export class AlertJobsService {
       select: { id: true, titles: true, excludeTitles: true },
       orderBy: { id: 'asc' },
     });
+  }
+
+  /** Profile › Jobs I never want. */
+  async skipRules(userId: number): Promise<SkipRulesModel> {
+    const profile = await this.prisma.profile.findUnique({
+      where: { userId },
+      select: { neverTitles: true, skipGerman: true },
+    });
+    return { words: profile?.neverTitles ?? [], skipGerman: profile?.skipGerman ?? true };
+  }
+
+  /** Saves the list (cleaned up); the next alert run skips by it, waiting jobs included. */
+  async setSkipRules(userId: number, input: SkipRulesInput): Promise<SkipRulesModel> {
+    const data = { neverTitles: cleanNeverWords(input.words), skipGerman: input.skipGerman };
+    const saved = await this.prisma.profile.upsert({
+      where: { userId },
+      create: { userId, ...data },
+      update: data,
+      select: { neverTitles: true, skipGerman: true },
+    });
+    return { words: saved.neverTitles, skipGerman: saved.skipGerman };
   }
 
   private async skip(userId: number, jobId: string, reason: string, counts: Counts) {

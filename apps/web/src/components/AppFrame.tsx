@@ -240,7 +240,10 @@ function TopBar({ user, pathname, loggingOut, onLogOut, children }: TopBarProps)
               <AddIcon className="h-4 w-4" />
               {t('addJobs')}
             </Link>
-            <QuickPanel />
+            {/* The panel's texts name your AI chat too ({ai}), like the pages below. */}
+            <AiNameIntl>
+              <QuickPanel />
+            </AiNameIntl>
             <NotificationBell />
             <Link
               href="/settings"

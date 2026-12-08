@@ -1,4 +1,6 @@
-import { Field, GraphQLISODateTime, Int, ObjectType } from '@nestjs/graphql';
+import { Field, GraphQLISODateTime, InputType, Int, ObjectType } from '@nestjs/graphql';
+import { ArrayMaxSize, IsBoolean, IsString, MaxLength } from 'class-validator';
+import { NEVER_MAX_LENGTH, NEVER_MAX_WORDS } from './alert-match';
 
 @ObjectType()
 export class AlertSenderModel {
@@ -112,4 +114,28 @@ export class WatchSuggestionModel {
 
   @Field(() => Int, { description: 'Jobs of this company that came from your job alerts' })
   jobs!: number;
+}
+
+@ObjectType({ description: 'Profile › Jobs I never want' })
+export class SkipRulesModel {
+  @Field(() => [String], {
+    description: 'Title words that skip a job from your alert emails, for every saved search',
+  })
+  words!: string[];
+
+  @Field({ description: 'Skip jobs that ask for more German than your level in Languages' })
+  skipGerman!: boolean;
+}
+
+@InputType()
+export class SkipRulesInput {
+  @Field(() => [String])
+  @IsString({ each: true })
+  @MaxLength(NEVER_MAX_LENGTH, { each: true })
+  @ArrayMaxSize(NEVER_MAX_WORDS)
+  words!: string[];
+
+  @Field()
+  @IsBoolean()
+  skipGerman!: boolean;
 }

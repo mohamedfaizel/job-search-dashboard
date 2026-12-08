@@ -1,6 +1,7 @@
 import { createQueryClient, DataProvider, makeStore } from '@jobsearch/data';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { HttpResponse } from 'msw';
 import { act } from 'react';
 import { Intl } from '@/test/intl';
 // Before the panel: it mocks Next's router.
@@ -8,7 +9,15 @@ import { location, router } from '@/test/navigation';
 import { QuickPanel } from '../../components/QuickPanel';
 import { EDIT_SAVED_SEARCH, openQuickPanel } from '../../components/quickPanelEvents';
 import { SAVED } from '../add-jobs/test/server';
-import { applyQueue, chromeJobs, savedSearches } from './test/server';
+import {
+  api,
+  applyQueue,
+  chromeJobs,
+  requests,
+  savedSearches,
+  server,
+  skipRules,
+} from './test/server';
 
 function renderPanel(locale: 'en' | 'de' = 'en') {
   const queryClient = createQueryClient();
@@ -152,6 +161,102 @@ describe('QuickPanel', () => {
       window.removeEventListener(EDIT_SAVED_SEARCH, listen);
       location.pathname = '/jobs';
     }
+  });
+
+  it('removes a one-click job with ✕, then offers to skip such titles from now on', async () => {
+    chromeJobs.push(
+      {
+        ref: 'js-1',
+        jobId: 'job-9',
+        url: 'https://click.stepstone.de/1',
+        title: 'Werkstudent Web',
+        company: 'Acme',
+      },
+      {
+        ref: 'js-2',
+        jobId: 'job-8',
+        url: 'https://click.stepstone.de/2',
+        title: 'Developer',
+        company: 'Beta',
+      },
+    );
+    skipRules.words = ['senior'];
+    const user = userEvent.setup();
+    renderPanel();
+    await user.click(await screen.findByRole('button', { name: /^Open the Quick panel, 2/ }));
+    const tab = screen.getByRole('tabpanel', { name: 'One click' });
+    await user.click(
+      within(tab).getByRole('button', { name: 'Remove Werkstudent Web. It won’t come back.' }),
+    );
+    expect(requests).toContainEqual({ operation: 'DeleteJobs', variables: { ids: ['job-9'] } });
+    const offer = await within(tab).findByRole('status');
+    expect(offer).toHaveTextContent('Removed “Werkstudent Web”.');
+    await waitFor(() => {
+      expect(within(tab).queryByText('Werkstudent Web')).not.toBeInTheDocument();
+    });
+
+    await user.type(
+      within(offer).getByRole('textbox', { name: 'Skip titles with' }),
+      'Werkstudent',
+    );
+    await user.click(within(offer).getByRole('button', { name: 'Add rule' }));
+    expect(
+      await within(offer).findByText(/Titles with “Werkstudent” are skipped/),
+    ).toBeInTheDocument();
+    expect(skipRules.words).toEqual(['senior', 'Werkstudent']);
+    expect(within(offer).getByRole('link', { name: 'Edit in Profile' })).toHaveAttribute(
+      'href',
+      '/profile?tab=never',
+    );
+    await user.click(within(offer).getByRole('button', { name: 'Close' }));
+    expect(within(tab).queryByRole('status')).not.toBeInTheDocument();
+  });
+
+  it('says when a one-click job could not be removed', async () => {
+    chromeJobs.push({
+      ref: 'js-1',
+      jobId: 'job-9',
+      url: 'https://click.stepstone.de/1',
+      title: 'Developer',
+      company: 'Acme',
+    });
+    server.use(
+      api.mutation('DeleteJobs', () => HttpResponse.json({ errors: [{ message: 'boom' }] })),
+    );
+    const user = userEvent.setup();
+    renderPanel();
+    await user.click(await screen.findByRole('button', { name: /^Open the Quick panel, 1/ }));
+    await user.click(screen.getByRole('button', { name: /^Remove Developer/ }));
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+  });
+
+  it('says when the skip rule could not be saved', async () => {
+    chromeJobs.push(
+      {
+        ref: 'js-1',
+        jobId: 'job-9',
+        url: 'https://click.stepstone.de/1',
+        title: 'Developer',
+        company: 'Acme',
+      },
+      {
+        ref: 'js-2',
+        jobId: 'job-8',
+        url: 'https://click.stepstone.de/2',
+        title: 'Tester',
+        company: 'Beta',
+      },
+    );
+    server.use(
+      api.mutation('SetSkipRules', () => HttpResponse.json({ errors: [{ message: 'boom' }] })),
+    );
+    const user = userEvent.setup();
+    renderPanel();
+    await user.click(await screen.findByRole('button', { name: /^Open the Quick panel, 2/ }));
+    await user.click(screen.getByRole('button', { name: /^Remove Developer/ }));
+    const offer = await screen.findByRole('status');
+    await user.type(within(offer).getByRole('textbox', { name: 'Skip titles with' }), 'dev{Enter}');
+    expect(await within(offer).findByRole('alert')).toBeInTheDocument();
   });
 });
 

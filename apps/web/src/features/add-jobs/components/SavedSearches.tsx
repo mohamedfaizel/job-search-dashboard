@@ -213,16 +213,6 @@ function SavedSearchRow({
       }`}
     >
       <div className="flex items-center gap-1">
-        <button
-          type="button"
-          aria-expanded={open}
-          aria-controls={settingsId}
-          aria-label={t('saved.settingsFor', { name: search.name })}
-          onClick={onToggle}
-          className="grid size-6 shrink-0 place-items-center rounded text-xs text-slate-600 hover:bg-slate-100"
-        >
-          <span aria-hidden>{open ? '▾' : '▸'}</span>
-        </button>
         {renaming ? (
           <RenameBox
             search={search}
@@ -311,6 +301,20 @@ function SavedSearchRow({
         </span>
         {last && <span className="shrink-0">{t('saved.lastNew', { created: last.created })}</span>}
       </p>
+      {/* A clear, full-width switch for the schedule and Autopilot (a tiny ▸ was easy to miss). */}
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={settingsId}
+        aria-label={t('saved.settingsFor', { name: search.name })}
+        title={t('saved.settingsTip')}
+        onClick={onToggle}
+        className="flex w-full items-center justify-center gap-1 rounded-md border border-slate-200 bg-slate-50 py-1 text-xs font-medium text-slate-700 hover:border-brand-400 hover:bg-white"
+      >
+        <span aria-hidden>⚙</span>
+        {open ? t('saved.settingsHide') : t('saved.settingsShow')}
+        <span aria-hidden>{open ? '▴' : '▾'}</span>
+      </button>
 
       {run.data && <RunResult result={run.data} free={free} />}
       {run.data?.hasMore && (

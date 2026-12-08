@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { HttpResponse } from 'msw';
 import { ProfilePage } from './ProfilePage';
 import { renderWithData } from './test/render';
-import { api, requests, savedAnswers, server } from './test/server';
+import { api, requests, savedAnswers, server, skipRules } from './test/server';
 
 async function renderProfile() {
   // applyAccept: false lets tests pick a file the input's `accept` would hide, like a user
@@ -210,6 +210,7 @@ describe('profile page', () => {
       'Bewerbungsangaben',
       'Erfolge',
       'Story-Bank',
+      'Jobs, die ich nie will',
     ]);
     expect(headline).toHaveValue('Frontend engineer');
     const years = screen.getByRole('textbox', { name: 'Jahre Berufserfahrung' });
@@ -296,6 +297,11 @@ describe('profile page', () => {
     await user.keyboard('{ArrowRight}');
     expect(screen.getByRole('tab', { name: 'Applications' })).toHaveFocus();
     await user.keyboard('{End}');
+    expect(screen.getByRole('tab', { name: 'Jobs I never want' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    await user.keyboard('{ArrowLeft}');
     expect(screen.getByRole('tab', { name: 'Story bank' })).toHaveAttribute(
       'aria-selected',
       'true',
@@ -312,5 +318,60 @@ describe('profile page', () => {
     // Design and Resume moved to the Resume page: only one place has each.
     expect(screen.queryByRole('tab', { name: 'Design' })).not.toBeInTheDocument();
     expect(screen.queryByRole('tab', { name: 'Resume' })).not.toBeInTheDocument();
+  });
+
+  it('keeps the jobs you never want: words for every search and the German switch', async () => {
+    skipRules.words = ['senior'];
+    const user = userEvent.setup();
+    renderWithData(<ProfilePage />);
+    await user.click(await screen.findByRole('tab', { name: 'Jobs I never want' }));
+    const card = await screen.findByRole('region', { name: 'Jobs I never want' });
+    expect(within(card).getByText('senior')).toBeInTheDocument();
+
+    await user.type(
+      within(card).getByRole('textbox', { name: 'Add a word' }),
+      ' Werkstudent{Enter}',
+    );
+    await within(card).findByText('werkstudent');
+    expect(requests).toContainEqual({
+      operation: 'SetSkipRules',
+      variables: { input: { words: ['senior', 'werkstudent'], skipGerman: true } },
+    });
+    expect(within(card).getByRole('textbox', { name: 'Add a word' })).toHaveValue('');
+
+    await user.type(within(card).getByRole('textbox', { name: 'Add a word' }), 'praktikum');
+    await user.click(within(card).getByRole('button', { name: /^Add this word/ }));
+    await within(card).findByText('praktikum');
+
+    await user.click(within(card).getByRole('button', { name: 'Remove “senior”' }));
+    await waitFor(() => {
+      expect(within(card).queryByText('senior')).not.toBeInTheDocument();
+    });
+
+    await user.click(within(card).getByRole('checkbox', { name: /more German than I speak/ }));
+    await waitFor(() => {
+      expect(skipRules).toEqual({ words: ['werkstudent', 'praktikum'], skipGerman: false });
+    });
+  });
+
+  it('says when the never-want list cannot be saved', async () => {
+    server.use(
+      api.mutation('SetSkipRules', () => HttpResponse.json({ errors: [{ message: 'boom' }] })),
+    );
+    const user = userEvent.setup();
+    renderWithData(<ProfilePage />);
+    await user.click(await screen.findByRole('tab', { name: 'Jobs I never want' }));
+    const card = await screen.findByRole('region', { name: 'Jobs I never want' });
+    expect(within(card).getByText(/No words yet/)).toBeInTheDocument();
+    await user.click(within(card).getByRole('checkbox', { name: /more German/ }));
+    expect(await within(card).findByRole('alert')).toHaveTextContent('Could not save');
+  });
+
+  it('says when the never-want list cannot be loaded', async () => {
+    server.use(api.query('SkipRules', () => HttpResponse.json({ errors: [{ message: 'boom' }] })));
+    const user = userEvent.setup();
+    renderWithData(<ProfilePage />);
+    await user.click(await screen.findByRole('tab', { name: 'Jobs I never want' }));
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
   });
 });

@@ -2,6 +2,7 @@ import '@testing-library/jest-dom/vitest';
 import { configure } from '@testing-library/react';
 import { resetAiStatus } from '../../../lib/ai-status';
 import {
+  skipRules,
   applications,
   funnel,
   trust,
@@ -45,6 +46,7 @@ beforeAll(() => {
 afterEach(() => {
   server.resetHandlers();
   requests.length = 0;
+  Object.assign(skipRules, { words: [], skipGerman: true });
   hiddenIds.clear();
   deletedIds.clear();
   alertSkipped.count = 0;

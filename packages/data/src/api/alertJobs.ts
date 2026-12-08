@@ -12,6 +12,8 @@ import {
   SET_ALERT_CHROME_REMINDER,
   SET_ALERT_JOBS,
   SET_ALERT_SENDER,
+  SET_SKIP_RULES,
+  SKIP_RULES,
   WATCH_COMPANY,
   WATCH_SUGGESTIONS,
 } from './operations';
@@ -22,6 +24,7 @@ import type {
   ChromeJobs,
   PageCapture,
   PageCaptureResult,
+  SkipRules,
   WatchSuggestion,
 } from './types';
 
@@ -29,6 +32,7 @@ export const alertJobsKey = ['gmail', 'alertJobs'] as const;
 export const chromeJobsKey = ['gmail', 'chromeJobs'] as const;
 export const alertSetupKey = ['gmail', 'alertSetup'] as const;
 export const watchSuggestionsKey = ['gmail', 'watchSuggestions'] as const;
+export const skipRulesKey = ['gmail', 'skipRules'] as const;
 
 /** Settings › Gmail: jobs from job alert emails (on/off, senders, how many were skipped). */
 export function useAlertJobs(enabled = true) {
@@ -166,5 +170,27 @@ export function useDismissWatchSuggestion() {
         })
       ).dismissWatchSuggestion,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: watchSuggestionsKey }),
+  });
+}
+
+/** Profile › Jobs I never want. */
+export function useSkipRules() {
+  return useQuery({
+    queryKey: skipRulesKey,
+    queryFn: async () =>
+      (await graphqlClient.request<{ skipRules: SkipRules }>(SKIP_RULES)).skipRules,
+  });
+}
+
+/** Saves the whole list and the German switch; the next alert check skips by them. */
+export function useSetSkipRules() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: SkipRules) =>
+      (await graphqlClient.request<{ setSkipRules: SkipRules }>(SET_SKIP_RULES, { input }))
+        .setSkipRules,
+    onSuccess: (rules) => {
+      queryClient.setQueryData(skipRulesKey, rules);
+    },
   });
 }

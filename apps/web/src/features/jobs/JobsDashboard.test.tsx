@@ -1629,6 +1629,17 @@ describe('JobsDashboard', () => {
     );
     expect(await navigator.clipboard.readText()).toBe('QUEUE PROMPT for job-1, job-2');
     expect(open).toHaveBeenCalledWith('https://claude.ai/new', '_blank', 'noopener');
+    // The compact row: the eye shows the prompt, the pencil opens a box to paste into.
+    const eye = within(queue).getByRole('button', { name: 'Show the prompt' });
+    await user.click(eye);
+    expect(eye).toHaveAttribute('aria-expanded', 'true');
+    expect(within(queue).getByRole('textbox', { name: 'Prompt for the queued jobs' })).toHaveValue(
+      'QUEUE PROMPT for job-1, job-2',
+    );
+    await user.click(within(queue).getByRole('button', { name: 'or paste it yourself' }));
+    expect(
+      within(queue).getByRole('textbox', { name: 'Claude’s reply for the queue' }),
+    ).toBeInTheDocument();
     await navigator.clipboard.writeText('=== JOB 1: job-1 === … === JOB 2: job-2 === …');
     await user.click(
       within(queue).getByRole('button', { name: '2. Paste Claude’s reply from clipboard' }),
