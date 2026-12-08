@@ -109,7 +109,7 @@ describe('AppFrame', () => {
     );
   });
 
-  it('opens the avatar menu with My profile, Settings and Log out', async () => {
+  it('opens the avatar menu with My profile and Log out, and no second Settings link', async () => {
     session.user = { ...ADMIN, role: 'USER', name: 'Mohamed Faizel' };
     location.pathname = '/settings';
     const user = userEvent.setup();
@@ -130,10 +130,8 @@ describe('AppFrame', () => {
       'href',
       '/profile',
     );
-    expect(within(menu).getByRole('link', { name: 'Settings' })).toHaveAttribute(
-      'href',
-      '/settings',
-    );
+    // The header gear is the only way to Settings, so the menu does not repeat it.
+    expect(within(menu).queryByRole('link', { name: 'Settings' })).toBeNull();
     expect(screen.getByText(ADMIN.email)).toBeInTheDocument();
     expect(screen.queryByText('admin')).toBeNull();
     expect(within(menu).queryByRole('link', { name: 'Admin' })).toBeNull();
@@ -318,7 +316,7 @@ describe('AppFrame', () => {
     const menu = within(screen.getByRole('navigation', { name: 'Account' }));
     expect(menu.getByRole('link', { name: 'My profile' })).toHaveFocus();
     await userEvent.keyboard('{ArrowDown}');
-    expect(menu.getByRole('link', { name: 'Settings' })).toHaveFocus();
+    expect(menu.getByRole('link', { name: 'Admin' })).toHaveFocus();
     await userEvent.keyboard('{ArrowUp}{ArrowUp}');
     expect(screen.getByRole('button', { name: 'Log out' })).toHaveFocus();
     await userEvent.keyboard('{Home}');

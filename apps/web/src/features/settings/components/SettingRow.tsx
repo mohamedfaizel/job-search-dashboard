@@ -79,6 +79,31 @@ export function CardTitle({
  * one line. On a phone the box or extra info drops to its own full-width line, so nothing is
  * squeezed.
  */
-export const rowName = 'flex min-w-0 flex-1 items-center gap-1.5 sm:w-56 sm:flex-none';
+export const rowName = 'flex min-w-0 flex-1 items-center gap-1.5';
 export const rowMiddle =
   'order-last flex w-full min-w-0 flex-wrap items-center gap-2 sm:order-none sm:w-auto sm:flex-1';
+/**
+ * The line itself. On a computer it is a grid with three fixed columns (name with its status mark, box or
+ * info, icon buttons), so the buttons of every key line up on the right. On a phone it wraps.
+ */
+export const keyLine =
+  'flex flex-wrap items-center gap-x-3 gap-y-2 sm:grid sm:grid-cols-[14rem_minmax(0,1fr)_9.5rem]';
+/** The icon buttons: always the last column, pushed to the right edge. */
+export const rowButtons = 'ml-auto flex items-center justify-end gap-1.5 sm:ml-0';
+/**
+ * The status as a small round mark right after the name: a green tick when it is set, a grey
+ * dot when not. The words sit in the tooltip (and for screen readers), so the line stays short.
+ */
+export function StatusMark({ ok, label }: { ok: boolean; label: string }) {
+  return (
+    <span
+      title={label}
+      className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
+        ok ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'
+      }`}
+    >
+      <span aria-hidden="true">{ok ? '✓' : '•'}</span>
+      <span className="sr-only">{label}</span>
+    </span>
+  );
+}

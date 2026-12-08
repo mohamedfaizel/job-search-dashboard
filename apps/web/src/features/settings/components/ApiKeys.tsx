@@ -21,7 +21,7 @@ import { AI_CHATS } from '../../../lib/ai-chat';
 import { noteAiResult } from '../../../lib/ai-status';
 import { JobHunterKey } from './PoolKeyRequest';
 import { ResumeMatcherStatus } from './ResumeMatcherStatus';
-import { rowMiddle, rowName } from './SettingRow';
+import { StatusMark, keyLine, rowButtons, rowMiddle, rowName } from './SettingRow';
 
 const card = 'rounded-lg border border-slate-200 bg-white px-5 py-3';
 /** A small grey group title over a few key rows: "JOB SOURCES", "AI", "PEOPLE FINDER". */
@@ -237,14 +237,17 @@ function JSearchUsage({ saved }: { saved: ApiKey }) {
 
   return (
     <>
-      <span className="flex items-center gap-2 text-xs text-slate-600">
+      <span
+        title={t('used')}
+        className="flex items-center gap-2 text-xs whitespace-nowrap text-slate-600"
+      >
         <div
           role="progressbar"
           aria-label={t('used')}
           aria-valuemin={0}
           aria-valuemax={limit}
           aria-valuenow={used}
-          className="h-1.5 w-24 overflow-hidden rounded-full bg-slate-200"
+          className="h-1.5 w-14 overflow-hidden rounded-full bg-slate-200"
         >
           <span
             className={`block h-full ${saved.limitReached ? 'bg-red-500' : 'bg-brand-400'}`}
@@ -254,8 +257,8 @@ function JSearchUsage({ saved }: { saved: ApiKey }) {
         <span>
           <b className="tabular-nums text-slate-900">
             {used} / {limit}
-          </b>{' '}
-          {t('used')}
+          </b>
+          <span className="sr-only"> {t('used')}</span>
         </span>
       </span>
       {saved.limitReached && (
@@ -269,13 +272,13 @@ function JSearchUsage({ saved }: { saved: ApiKey }) {
         </p>
       )}
       <form
-        className="flex flex-wrap items-center gap-2 text-xs"
+        className="flex items-center gap-1.5 text-xs"
         onSubmit={(event) => {
           event.preventDefault();
           if (valid) setLimit.mutate({ kind: 'JSEARCH', limit: number });
         }}
       >
-        <label htmlFor={limitId} className="text-slate-700">
+        <label htmlFor={limitId} className="sr-only">
           {t('limit')}
         </label>
         <input
@@ -286,7 +289,7 @@ function JSearchUsage({ saved }: { saved: ApiKey }) {
           onChange={(event) => {
             setValue(event.target.value);
           }}
-          className="w-20 rounded-md border border-slate-300 px-2 py-0.5 text-sm tabular-nums aria-[invalid=true]:border-red-500"
+          className="w-16 rounded-md border border-slate-300 px-2 py-0.5 text-sm tabular-nums aria-[invalid=true]:border-red-500"
         />
         <InfoTip label={t('limit')} text={t('limitHint')} />
         {String(limit) !== value.trim() && (
@@ -551,30 +554,25 @@ export function KeyCard({
   return (
     <div data-key-row className="space-y-2 py-2.5">
       {/* One line: name and ⓘ, status, the box or extra info, then the icon buttons. */}
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+      <div className={keyLine}>
         <span className={rowName}>
           <h3 className="text-sm font-semibold text-slate-900">{name}</h3>
           <InfoTip label={t('about', { name })} text={tips} />
+          <StatusMark ok={saved !== null} label={saved ? t('saved') : t('notSet')} />
         </span>
-        {saved ? (
-          <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium whitespace-nowrap text-emerald-700">
-            {saved.credits === null
-              ? `✓ ${t('saved')}`
-              : `✓ ${t('saved')} · ${t('credits', { count: saved.credits })}`}
-          </span>
-        ) : (
-          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium whitespace-nowrap text-slate-700">
-            {t('notSet')}
-          </span>
-        )}
         <div className={rowMiddle}>
           {form}
           {models && saved && !editing && (
             <SavedModel kind={kind} saved={saved} models={models} id={modelId} />
           )}
+          {saved && saved.credits !== null && (
+            <span className="text-xs whitespace-nowrap text-slate-600">
+              {t('credits', { count: saved.credits })}
+            </span>
+          )}
           {children}
         </div>
-        <div className="ml-auto flex items-center gap-1.5">
+        <div className={rowButtons}>
           {saved && !editing && (
             // A saved key is never shown again, not even its last letters: the badge says it is set.
             <>
@@ -695,7 +693,7 @@ function ModelBox({
 }) {
   const t = useTranslations('Settings.keys.ai');
   return (
-    <span className="flex min-w-0 flex-1 items-center gap-2 sm:flex-none">
+    <span className="flex min-w-0 flex-1 items-center gap-2">
       <label htmlFor={id} className="text-xs text-slate-600">
         {t('model')}
       </label>
@@ -709,7 +707,7 @@ function ModelBox({
         onChange={(event) => {
           onChange(event.target.value);
         }}
-        className="min-w-0 flex-1 rounded-md border border-slate-300 px-2 py-0.5 font-mono text-xs sm:w-48 sm:flex-none"
+        className="min-w-0 flex-1 rounded-md border border-slate-300 px-2 py-0.5 font-mono text-xs"
       />
       <datalist id={`${id}-list`}>
         {[models.default, ...models.more].map((option) => (
