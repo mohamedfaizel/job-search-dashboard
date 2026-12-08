@@ -1,5 +1,6 @@
 import '@testing-library/jest-dom/vitest';
 import {
+  skipRules,
   alertJobs,
   apiKeys,
   poolKey,
@@ -24,6 +25,7 @@ beforeAll(() => {
 afterEach(() => {
   server.resetHandlers();
   requests.length = 0;
+  Object.assign(skipRules, { words: [], skipGerman: true });
   apiKeys.length = 0;
   Object.assign(poolKey, {
     state: 'NONE',

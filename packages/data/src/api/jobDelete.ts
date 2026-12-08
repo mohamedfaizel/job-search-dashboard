@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { alertJobsKey, chromeJobsKey } from './alertJobs';
 import { graphqlClient } from './client';
 import { queryKeys } from './hooks';
 import { peopleKeys } from './people';
@@ -65,6 +66,9 @@ export function useDeleteJobs() {
       Promise.all([
         queryClient.invalidateQueries({ queryKey: queryKeys.jobs }),
         queryClient.invalidateQueries({ queryKey: peopleKeys.counts }),
+        // The Quick panel's One click list and the Skipped count.
+        queryClient.invalidateQueries({ queryKey: chromeJobsKey }),
+        queryClient.invalidateQueries({ queryKey: alertJobsKey }),
       ]),
   });
 }

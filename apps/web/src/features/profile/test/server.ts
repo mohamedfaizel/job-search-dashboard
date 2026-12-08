@@ -214,7 +214,16 @@ export const ME = {
   locale: 'en',
 };
 
+/** Profile › Jobs I never want, as the test user saved it. */
+export const skipRules: { words: string[]; skipGerman: boolean } = { words: [], skipGerman: true };
+
 export const server = setupServer(
+  api.query('SkipRules', () => HttpResponse.json({ data: { skipRules: { ...skipRules } } })),
+  api.mutation('SetSkipRules', ({ variables }) => {
+    requests.push({ operation: 'SetSkipRules', variables });
+    Object.assign(skipRules, variables['input']);
+    return HttpResponse.json({ data: { setSkipRules: { ...skipRules } } });
+  }),
   api.query('MyPoolKey', () => HttpResponse.json({ data: { myPoolKey: { ...poolKey } } })),
   api.mutation('RequestPoolKey', () => {
     requests.push({ operation: 'RequestPoolKey', variables: {} });

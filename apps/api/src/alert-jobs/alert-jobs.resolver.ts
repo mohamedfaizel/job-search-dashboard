@@ -7,6 +7,8 @@ import {
   AlertRunModel,
   AlertSetupModel,
   ChromeJobsModel,
+  SkipRulesInput,
+  SkipRulesModel,
   WatchSuggestionModel,
 } from './alert-jobs.model';
 import { AlertJobsService } from './alert-jobs.service';
@@ -55,6 +57,21 @@ export class AlertJobsResolver {
     @Args('on') on: boolean,
   ): Promise<boolean> {
     return this.alerts.setChromeReminder(user.id, on);
+  }
+
+  @Query(() => SkipRulesModel, { description: 'Profile › Jobs I never want' })
+  skipRules(@CurrentUser() user: SessionUser): Promise<SkipRulesModel> {
+    return this.alerts.skipRules(user.id);
+  }
+
+  @Mutation(() => SkipRulesModel, {
+    description: 'Save the words and the German switch of Jobs I never want',
+  })
+  setSkipRules(
+    @CurrentUser() user: SessionUser,
+    @Args('input') input: SkipRulesInput,
+  ): Promise<SkipRulesModel> {
+    return this.alerts.setSkipRules(user.id, input);
   }
 
   @Query(() => ChromeJobsModel, {

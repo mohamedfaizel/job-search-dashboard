@@ -86,16 +86,29 @@ export function subjectMatches(subject: string | null | undefined, titles: strin
 }
 
 /**
- * The skip words for a job from one alert email: those of the searches its subject names, or of
- * all your searches when it names none.
+ * The skip words for a job from one alert email: your "Jobs I never want" words, plus those of
+ * the searches its subject names, or of all your searches when it names none.
  */
-export function excludedFor(subject: string | null | undefined, searches: SearchRules[]): string[] {
+export function excludedFor(
+  subject: string | null | undefined,
+  searches: SearchRules[],
+  never: readonly string[] = [],
+): string[] {
   const mine = searches.filter((search) => subjectMatches(subject, search.titles));
   return [
     ...new Set(
-      (mine.length > 0 ? mine : searches).flatMap((search) =>
-        search.excludeTitles.map((word) => word.trim().toLowerCase()).filter(Boolean),
-      ),
+      [...never, ...(mine.length > 0 ? mine : searches).flatMap((search) => search.excludeTitles)]
+        .map((word) => word.trim().toLowerCase())
+        .filter(Boolean),
     ),
   ];
+}
+
+/** The most "Jobs I never want" words you can keep, and the longest one. */
+export const NEVER_MAX_WORDS = 100;
+export const NEVER_MAX_LENGTH = 60;
+
+/** Trims, lower-cases and de-duplicates the words, keeping their order. */
+export function cleanNeverWords(words: readonly string[]): string[] {
+  return [...new Set(words.map((word) => word.trim().toLowerCase()).filter(Boolean))];
 }

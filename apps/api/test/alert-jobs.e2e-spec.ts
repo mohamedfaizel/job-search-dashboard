@@ -222,6 +222,40 @@ describe('Jobs from job alert emails', () => {
     expect(data!.alertJobs.skipped).toBe(2);
   });
 
+  it('skips by your "Jobs I never want" words for every search, and can leave German alone', async () => {
+    const RULES = `query { skipRules { words skipGerman } }`;
+    const SET_RULES = `mutation($input: SkipRulesInput!) { setSkipRules(input: $input) { words skipGerman } }`;
+    expect((await t.gql<{ skipRules: unknown }>(RULES)).data!.skipRules).toEqual({
+      words: [],
+      skipGerman: true,
+    });
+    const saved = await t.gql<{ setSkipRules: unknown }>(SET_RULES, {
+      input: { words: ['  Senior ', 'senior', 'Werkstudent', ''], skipGerman: false },
+    });
+    // Trimmed, lower case, each word once.
+    expect(saved.data!.setSkipRules).toEqual({
+      words: ['senior', 'werkstudent'],
+      skipGerman: false,
+    });
+    const tooMany = await t.gql(SET_RULES, {
+      input: { words: Array.from({ length: 101 }, (_, i) => `w${i}`), skipGerman: true },
+    });
+    expect(tooMany.errors).toBeDefined();
+
+    await t.gql(SET_ON, { on: true });
+    // No saved search at all: the never words still apply.
+    await t.prisma.profile.update({ where: { userId: 1 }, data: { languages: ['German A2'] } });
+    acme = [posting({ description: 'Wir suchen Verstärkung. Deutschkenntnisse auf C1 Niveau.' })];
+    expect(await check()).toMatchObject({ added: 2, completed: 1, skipped: 1 });
+    const hidden = await t.prisma.hiddenJob.findMany({
+      where: { userId: 1 },
+      include: { job: true },
+    });
+    expect(hidden.map((h) => [h.job.title, h.reason])).toEqual([
+      ['Senior React Engineer', 'EXCLUDED_TITLE'],
+    ]);
+  });
+
   it('lists the career page job we already have instead of a copy', async () => {
     await t.gql(SET_ON, { on: true });
     const company = await t.prisma.company.create({ data: { name: 'Acme Labs' } });

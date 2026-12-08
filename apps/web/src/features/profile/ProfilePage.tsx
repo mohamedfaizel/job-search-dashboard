@@ -5,13 +5,14 @@ import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { useErrorText } from '../../i18n/useErrorText';
 import { AchievementsTab } from '../resume/components/AchievementsTab';
+import { NeverWant } from './components/NeverWant';
 import type { ProfileTab } from './components/ProfileForm';
 import { ProfileForm } from './components/ProfileForm';
 import { StoryBank } from './components/StoryBank';
 import type { TabItem } from './components/TabList';
 import { TabList } from './components/TabList';
 
-const TAB_IDS: ProfileTab[] = ['personal', 'applications', 'achievements', 'stories'];
+const TAB_IDS: ProfileTab[] = ['personal', 'applications', 'achievements', 'stories', 'never'];
 
 const TAB_KEY = 'jobsearch.profile.tab';
 
@@ -107,6 +108,8 @@ export function ProfilePage() {
               {tab === 'achievements' && <AchievementsTab />}
               {/* True STAR stories: interview prep picks the ones that fit each job. */}
               {tab === 'stories' && <StoryBank />}
+              {/* Title words and the German switch that skip alert jobs (My Jobs › Skipped). */}
+              {tab === 'never' && <NeverWant />}
             </div>
           </div>
         </>

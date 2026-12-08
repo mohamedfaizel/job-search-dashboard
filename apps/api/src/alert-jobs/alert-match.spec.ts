@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  cleanNeverWords,
+  excludedFor,
   companyMatches,
   germanLevelOf,
   needsMoreGerman,
@@ -55,5 +57,15 @@ describe('alert job matching', () => {
     expect(needsMoreGerman('A2', 'A2')).toBe(false);
     expect(needsMoreGerman(null, 'A2')).toBe(false);
     expect(needsMoreGerman('C1', null)).toBe(false);
+  });
+
+  it('adds your never words to every search, cleaned up', () => {
+    const searches = [{ id: 1, titles: ['developer'], excludeTitles: ['Senior'] }];
+    expect(excludedFor('Developer: Acme', searches, [' Werkstudent', 'senior'])).toEqual([
+      'werkstudent',
+      'senior',
+    ]);
+    expect(excludedFor(null, [], ['Praktikum'])).toEqual(['praktikum']);
+    expect(cleanNeverWords([' A ', 'a', '', 'B'])).toEqual(['a', 'b']);
   });
 });

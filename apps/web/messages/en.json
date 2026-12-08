@@ -74,7 +74,8 @@
       "personal": "Personal",
       "applications": "Applications",
       "achievements": "Achievements",
-      "stories": "Story bank"
+      "stories": "Story bank",
+      "never": "Jobs I never want"
     },
     "listHint": "Separate with commas",
     "personal": {
@@ -284,6 +285,21 @@
       "deleteConfirm": "Delete this story?",
       "deleteYes": "Yes, delete {title}",
       "deleteYesShort": "Yes, delete"
+    },
+    "never": {
+      "loading": "Loading…",
+      "title": "Jobs I never want",
+      "intro": "Jobs from your alert emails that match these rules are skipped. They wait under My Jobs › Skipped, where you can bring one back.",
+      "words": "Skip titles with",
+      "none": "No words yet. Add one below, or press ✕ on a job in the Quick panel’s One click list.",
+      "remove": "Remove “{word}”",
+      "add": "Add a word",
+      "addPlaceholder": "e.g. werkstudent",
+      "addHint": "Add this word: alert jobs with it in the title are skipped from now on",
+      "perSearch": "These words count for every saved search. A saved search can also have its own words (Job Market › ✎ Edit › Skip titles with).",
+      "german": "Skip jobs that ask for more German than I speak",
+      "germanHint": "Uses your level in Personal › Languages, for example German A2.",
+      "saveError": "Could not save: {error}"
     },
     "moreAbout": "About “{field}”",
     "chips": {
@@ -2141,7 +2157,16 @@
       "get": "Get it now",
       "getTip": "Opens the ad in a new tab. Then press + Job Hunter on your bookmark bar to add the full ad.",
       "more": "+ {count} more after these",
-      "setup": "Set up the + Job Hunter button"
+      "setup": "Set up the + Job Hunter button",
+      "remove": "Remove {title}. It won’t come back.",
+      "removed": "Removed “{title}”.",
+      "ruleAsk": "Skip titles with",
+      "rulePlaceholder": "a word, e.g. werkstudent",
+      "ruleAdd": "Add rule",
+      "ruleAddHint": "Add this word to Profile › Jobs I never want: alert jobs with it in the title are skipped from now on",
+      "ruleAdded": "Added. Titles with “{word}” are skipped from now on.",
+      "ruleEdit": "Edit in Profile",
+      "ruleClose": "Close"
     },
     "watch": {
       "title": "Suggestions",

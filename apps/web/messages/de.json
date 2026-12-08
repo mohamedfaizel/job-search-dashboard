@@ -74,7 +74,8 @@
       "personal": "Persönlich",
       "applications": "Bewerbungsangaben",
       "achievements": "Erfolge",
-      "stories": "Story-Bank"
+      "stories": "Story-Bank",
+      "never": "Jobs, die ich nie will"
     },
     "listHint": "Mit Kommas trennen",
     "personal": {
@@ -284,6 +285,21 @@
       "deleteConfirm": "Diese Geschichte löschen?",
       "deleteYes": "Ja, {title} löschen",
       "deleteYesShort": "Ja, löschen"
+    },
+    "never": {
+      "loading": "Wird geladen…",
+      "title": "Jobs, die ich nie will",
+      "intro": "Jobs aus deinen Alert-E-Mails, die zu diesen Regeln passen, werden übersprungen. Sie warten unter Meine Jobs › Übersprungen, wo du einen zurückholen kannst.",
+      "words": "Titel überspringen mit",
+      "none": "Noch keine Wörter. Füge unten eins hinzu oder drücke ✕ bei einem Job in der Ein-Klick-Liste der Schnellleiste.",
+      "remove": "„{word}“ entfernen",
+      "add": "Ein Wort hinzufügen",
+      "addPlaceholder": "z. B. werkstudent",
+      "addHint": "Dieses Wort hinzufügen: Alert-Jobs mit ihm im Titel werden ab jetzt übersprungen",
+      "perSearch": "Diese Wörter gelten für jede gespeicherte Suche. Eine Suche kann auch eigene Wörter haben (Jobmarkt › ✎ Bearbeiten › Titel überspringen mit).",
+      "german": "Jobs überspringen, die mehr Deutsch verlangen, als ich spreche",
+      "germanHint": "Nutzt dein Niveau unter Persönlich › Sprachen, zum Beispiel Deutsch A2.",
+      "saveError": "Konnte nicht speichern: {error}"
     },
     "moreAbout": "Über „{field}“",
     "chips": {
@@ -2141,7 +2157,16 @@
       "get": "Jetzt holen",
       "getTip": "Öffnet die Anzeige in einem neuen Tab. Drücke dann + Job Hunter in deiner Lesezeichenleiste, um die volle Anzeige hinzuzufügen.",
       "more": "+ {count} weitere danach",
-      "setup": "+ Job Hunter-Knopf einrichten"
+      "setup": "+ Job Hunter-Knopf einrichten",
+      "remove": "{title} entfernen. Er kommt nicht wieder.",
+      "removed": "„{title}“ entfernt.",
+      "ruleAsk": "Titel überspringen mit",
+      "rulePlaceholder": "ein Wort, z. B. werkstudent",
+      "ruleAdd": "Regel hinzufügen",
+      "ruleAddHint": "Dieses Wort zu Profil › Jobs, die ich nie will hinzufügen: Alert-Jobs mit ihm im Titel werden ab jetzt übersprungen",
+      "ruleAdded": "Hinzugefügt. Titel mit „{word}“ werden ab jetzt übersprungen.",
+      "ruleEdit": "Im Profil bearbeiten",
+      "ruleClose": "Schließen"
     },
     "watch": {
       "title": "Vorschläge",

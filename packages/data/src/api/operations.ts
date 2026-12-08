@@ -2149,3 +2149,21 @@ export const DELETE_MY_ACCOUNT = /* GraphQL */ `
     deleteMyAccount(input: $input)
   }
 `;
+
+export const SKIP_RULES = /* GraphQL */ `
+  query SkipRules {
+    skipRules {
+      words
+      skipGerman
+    }
+  }
+`;
+
+export const SET_SKIP_RULES = /* GraphQL */ `
+  mutation SetSkipRules($input: SkipRulesInput!) {
+    setSkipRules(input: $input) {
+      words
+      skipGerman
+    }
+  }
+`;
