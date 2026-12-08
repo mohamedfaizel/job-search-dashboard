@@ -11,7 +11,8 @@ import { AppFrame } from './AppFrame';
 
 function renderFrame(locale: Locale = 'en') {
   render(
-    <Intl locale={locale}>
+    // The texts as at the app's root: the frame itself fills {ai}.
+    <Intl locale={locale} ai={null}>
       <DataProvider store={makeStore()} queryClient={createQueryClient()}>
         <AppFrame>
           <p>Page content</p>
@@ -340,5 +341,38 @@ describe('AppFrame', () => {
     expect(initialsOf('Mohamed Faizel Jamal')).toBe('MF');
     expect(initialsOf('  anna ')).toBe('A');
     expect(initialsOf('')).toBe('?');
+  });
+
+  it('names your AI chat in the Quick panel too', async () => {
+    server.use(
+      api.query('ApplyQueue', () =>
+        HttpResponse.json({
+          data: {
+            myApplyQueue: [
+              {
+                jobId: 'job-1',
+                title: 'Developer',
+                company: 'Acme',
+                url: 'https://example.com/ad',
+                ready: false,
+                addedAt: '2026-12-07T12:00:00.000Z',
+                number: 1,
+              },
+            ],
+          },
+        }),
+      ),
+      api.query('ChromeJobs', () =>
+        HttpResponse.json({ data: { chromeJobs: { total: 0, batch: [] } } }),
+      ),
+      api.query('SavedSearches', () => HttpResponse.json({ data: { savedSearches: [] } })),
+    );
+    session.user = ADMIN;
+    renderFrame();
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Open the Quick panel, 1 thing to do' }),
+    );
+    const panel = screen.getByRole('dialog', { name: 'Quick panel' });
+    expect(await within(panel).findByText('Needs Claude’s reply')).toBeInTheDocument();
   });
 });
