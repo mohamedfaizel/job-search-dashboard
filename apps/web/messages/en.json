@@ -1470,7 +1470,7 @@
       "keyNoneWritten": "The AI provider did not answer, so no kit was written. Try again later, or use the copy prompt.",
       "keyError": "Could not start writing: {error}",
       "rowWriting": "Writing…",
-      "noKey": "No key or limit reached? Use the {ai} chat:",
+      "noKey": "No key? Use the {ai} chat:",
       "noKeyMore": "No key? One chat writes the first {now}, then the rest.",
       "copyHint": "Copies one prompt for these jobs and opens the {ai} chat",
       "pasteHint": "Reads {ai}’s reply from your clipboard and saves each job’s part",

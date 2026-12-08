@@ -1470,7 +1470,7 @@
       "keyNoneWritten": "Der AI-Anbieter hat nicht geantwortet, daher wurde kein Kit geschrieben. Versuch es später noch einmal oder nutze den Prompt.",
       "keyError": "Konnte nicht starten: {error}",
       "rowWriting": "Schreibt…",
-      "noKey": "Kein Schlüssel oder Limit erreicht? Nimm den {ai}-Chat:",
+      "noKey": "Kein Schlüssel? Nimm den {ai}-Chat:",
       "noKeyMore": "Kein Schlüssel? Ein Chat schreibt zuerst {now}, dann den Rest.",
       "copyHint": "Kopiert einen Prompt für diese Jobs und öffnet den {ai}-Chat",
       "pasteHint": "Liest die Antwort von {ai} aus der Zwischenablage und speichert den Teil jedes Jobs",
