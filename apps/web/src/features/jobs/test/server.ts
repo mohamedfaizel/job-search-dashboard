@@ -15,6 +15,7 @@ import type {
   RemovedTerm,
   SavedAnswer,
   TailoredResume,
+  SavedSearch,
 } from '@jobsearch/data';
 import { API_URL, jobResumeUrl } from '@jobsearch/data';
 import { http, HttpResponse } from 'msw';
@@ -112,6 +113,9 @@ export const gmailAccounts: { configured: boolean; count: number; found: number 
   count: 0,
   found: 0,
 };
+
+/** The test user's saved searches, shown in the Quick panel's third tab. */
+export const savedSearches: SavedSearch[] = [];
 
 /** The test user's Apply queue. Marking a job Applied takes it out, like the real API. */
 export const applyQueue: ApplyQueueItem[] = [];
@@ -374,6 +378,10 @@ const handlers = [
       data: { job: { id: variables['id'], description: job?.description ?? null } },
     });
   }),
+  api.query('SavedSearches', () => HttpResponse.json({ data: { savedSearches } })),
+  api.query('ImportBudget', () =>
+    HttpResponse.json({ data: { importBudget: { used: 3, cap: 100 } } }),
+  ),
   api.query('ApplyQueue', () => HttpResponse.json({ data: { myApplyQueue: numbered() } })),
   api.mutation('AddToApplyQueue', ({ variables }) => {
     requests.push({ operation: 'AddToApplyQueue', variables });

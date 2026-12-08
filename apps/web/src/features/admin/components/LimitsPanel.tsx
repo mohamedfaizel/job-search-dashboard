@@ -4,10 +4,10 @@ import type { AppSettings, AppSettingsChange } from '@jobsearch/data';
 import { useAppSettings, useUpdateAppSettings } from '@jobsearch/data';
 import { useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
+import { InfoTip } from '@/components/InfoTip';
 import { useErrorText } from '@/i18n/useErrorText';
 
-const ROW =
-  'flex flex-col gap-3 border-t border-slate-100 p-4 first:border-t-0 sm:flex-row sm:items-center sm:gap-5 sm:px-5';
+const ROW = 'flex items-center gap-3 border-t border-slate-100 px-4 py-2 first:border-t-0 sm:gap-5';
 
 /**
  * Admin › Limits: the daily credit limit for scheduled searches, the most saved searches per
@@ -123,6 +123,7 @@ function NumberRow({
   max: number;
   onSave: (value: number) => void;
 }) {
+  const admin = useTranslations('Admin');
   const id = useId();
   const [draft, setDraft] = useState(String(value));
   const commit = () => {
@@ -135,11 +136,13 @@ function NumberRow({
   };
   return (
     <div className={ROW}>
-      <div className="flex-1 space-y-0.5">
-        <label htmlFor={id} className="block text-sm font-semibold text-slate-900">
+      <div className="flex min-w-0 flex-1 items-center gap-1.5">
+        <label htmlFor={id} className="text-sm font-medium text-slate-900">
           {label}
         </label>
-        <p id={`${id}-hint`} className="text-xs text-slate-600">
+        <InfoTip label={admin('about', { name: label })} text={hint} />
+        {/* The input reads the same hint out loud. */}
+        <p id={`${id}-hint`} className="sr-only">
           {hint}
         </p>
       </div>
@@ -158,7 +161,7 @@ function NumberRow({
         onKeyDown={(event) => {
           if (event.key === 'Enter') commit();
         }}
-        className="w-full rounded-md border border-slate-300 px-3 py-2 text-right text-sm sm:w-28"
+        className="w-20 rounded-md border border-slate-300 px-2 py-1 text-right text-sm sm:w-24"
       />
     </div>
   );
@@ -182,16 +185,22 @@ function SwitchRow({
   onSave: (change: AppSettingsChange) => void;
 }) {
   const t = useTranslations('Admin.limits');
+  const admin = useTranslations('Admin');
   const id = useId();
   // .env wins: the switch shows off and can't be turned on here.
   const on = settings[field] && !offInEnv;
   return (
     <div className={ROW}>
-      <div className="flex-1 space-y-0.5">
-        <span id={id} className="block text-sm font-semibold text-slate-900">
+      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5">
+        <span id={id} className="text-sm font-medium text-slate-900">
           {label}
         </span>
-        <p id={`${id}-hint`} className="text-xs text-slate-600">
+        <InfoTip label={admin('about', { name: label })} text={hint} />
+        {/* .env wins, so say why the switch can't move; otherwise the hint is only read out. */}
+        <p
+          id={`${id}-hint`}
+          className={offInEnv ? 'w-full text-xs text-slate-600 sm:w-auto' : 'sr-only'}
+        >
           {offInEnv ? t('offInEnv') : hint}
         </p>
       </div>
@@ -205,13 +214,13 @@ function SwitchRow({
         onClick={() => {
           onSave({ [field]: !settings[field] });
         }}
-        className={`relative h-8 w-14 shrink-0 rounded-full transition-colors disabled:opacity-60 ${
+        className={`relative h-6 w-11 shrink-0 rounded-full transition-colors disabled:opacity-60 ${
           on ? 'bg-slate-900' : 'bg-slate-300'
         }`}
       >
         <span
           aria-hidden="true"
-          className={`absolute top-1 h-6 w-6 rounded-full transition-all ${
+          className={`absolute top-1 h-4 w-4 rounded-full transition-all ${
             on ? 'right-1 bg-brand-400' : 'left-1 bg-white'
           }`}
         />

@@ -8,6 +8,7 @@ import {
   salary,
   downloads,
   applyQueue,
+  savedSearches,
   kitRun,
   kitRunChange,
   alertSkipped,
@@ -56,6 +57,7 @@ afterEach(() => {
   mailSuggestions.length = 0;
   Object.assign(gmailAccounts, { configured: false, count: 0, found: 0 });
   applyQueue.length = 0;
+  savedSearches.length = 0;
   kitRun.current = null;
   kitRunChange.current = {};
   removedTerms.length = 0;

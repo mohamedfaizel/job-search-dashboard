@@ -3,7 +3,9 @@
 import type { AdminOverview, HealthCheck } from '@jobsearch/data';
 import { useAdminOverview } from '@jobsearch/data';
 import { useFormatter, useTranslations } from 'next-intl';
+import { InfoTip } from '@/components/InfoTip';
 import { useErrorText } from '@/i18n/useErrorText';
+import { StatStrip } from './StatStrip';
 
 const MARK = {
   OK: { sign: '✓', color: 'bg-emerald-700' },
@@ -38,27 +40,28 @@ export function OverviewPanel() {
           aria-labelledby="health-heading"
           className="rounded-lg border border-slate-200 bg-white p-4"
         >
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-1.5">
             <h2 id="health-heading" className="text-base font-semibold text-slate-900">
               {t('healthHeading')}
             </h2>
+            <InfoTip label={t('healthHeading')} text={t('healthNote')} />
+            <span className="flex-1" />
             <button
               type="button"
               disabled={overview.isFetching}
               onClick={() => {
                 void overview.refetch();
               }}
-              className="min-h-9 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-60"
+              className="min-h-8 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-60"
             >
               {overview.isFetching ? t('checking') : t('checkAgain')}
             </button>
           </div>
-          <ul className="mt-2">
+          <ul className="mt-1">
             {o.health.map((check) => (
               <HealthRow key={check.service} check={check} />
             ))}
           </ul>
-          <p className="mt-2 text-xs text-slate-600">{t('healthNote')}</p>
         </section>
         <Week week={o.week} />
       </div>
@@ -68,33 +71,27 @@ export function OverviewPanel() {
 
 function Stats({ overview: o }: { overview: AdminOverview }) {
   const t = useTranslations('Admin.overview');
-  const stats = [
-    { label: t('users'), value: String(o.users), note: t('usersNote', { count: o.newThisWeek }) },
-    { label: t('active'), value: String(o.activeThisWeek), note: t('activeNote') },
-    {
-      label: t('keys'),
-      value: t('keysValue', { count: o.withJobKey, total: o.users }),
-      note: t('keysNote', { count: o.users - o.withJobKey }),
-    },
-    {
-      label: t('imports'),
-      value: String(o.importsToday),
-      note: t('importsNote', { count: o.jobsAddedToday, removed: o.jobsRemovedLastNight }),
-    },
-  ];
   return (
-    <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-      {stats.map((stat) => (
-        <div
-          key={stat.label}
-          className="flex flex-col gap-1 rounded-lg border border-slate-200 bg-white p-4"
-        >
-          <dt className="text-xs text-slate-600">{stat.label}</dt>
-          <dd className="text-2xl font-bold text-slate-900 tabular-nums">{stat.value}</dd>
-          <dd className="text-xs text-slate-600">{stat.note}</dd>
-        </div>
-      ))}
-    </dl>
+    <StatStrip
+      stats={[
+        {
+          label: t('users'),
+          value: String(o.users),
+          note: t('usersNote', { count: o.newThisWeek }),
+        },
+        { label: t('active'), value: String(o.activeThisWeek), note: t('activeNote') },
+        {
+          label: t('keys'),
+          value: t('keysValue', { count: o.withJobKey, total: o.users }),
+          note: t('keysNote', { count: o.users - o.withJobKey }),
+        },
+        {
+          label: t('imports'),
+          value: String(o.importsToday),
+          note: t('importsNote', { count: o.jobsAddedToday, removed: o.jobsRemovedLastNight }),
+        },
+      ]}
+    />
   );
 }
 
@@ -142,7 +139,7 @@ function HealthRow({ check }: { check: HealthCheck }) {
   const text = useHealthText();
   const mark = MARK[check.state];
   return (
-    <li className="flex flex-wrap items-start gap-x-2.5 gap-y-0.5 border-t border-slate-100 py-2.5 text-sm first:border-t-0 sm:flex-nowrap">
+    <li className="flex flex-wrap items-start gap-x-2.5 gap-y-0.5 border-t border-slate-100 py-1.5 text-sm first:border-t-0 sm:flex-nowrap">
       <span
         role="img"
         aria-label={t(`mark.${check.state}`)}
@@ -154,7 +151,7 @@ function HealthRow({ check }: { check: HealthCheck }) {
         {t(`service.${check.service}`)}
       </span>
       {/* .env names are long words: let them break on a phone. */}
-      <span className="w-full min-w-0 pl-7.5 break-words text-slate-700 sm:w-auto sm:flex-1 sm:pl-0">
+      <span className="w-full min-w-0 pl-7.5 text-xs break-words text-slate-600 sm:w-auto sm:flex-1 sm:pl-0">
         {text(check)}
       </span>
     </li>
@@ -172,11 +169,14 @@ function Week({ week }: { week: AdminOverview['week'] }) {
       aria-labelledby="week-heading"
       className="rounded-lg border border-slate-200 bg-white p-4"
     >
-      <h2 id="week-heading" className="text-base font-semibold text-slate-900">
-        {t('weekHeading')}
-      </h2>
+      <div className="flex items-center gap-1.5">
+        <h2 id="week-heading" className="text-base font-semibold text-slate-900">
+          {t('weekHeading')}
+        </h2>
+        <InfoTip label={t('weekHeading')} text={t('weekNote')} />
+      </div>
       <div aria-hidden="true" className="mt-3">
-        <div className="flex h-36 items-end gap-2 border-b border-slate-200 px-1">
+        <div className="flex h-28 items-end gap-2 border-b border-slate-200 px-1">
           {week.map((d) => (
             <div
               key={d.day}
@@ -202,18 +202,20 @@ function Week({ week }: { week: AdminOverview['week'] }) {
           ))}
         </div>
       </div>
-      <table className="sr-only">
-        <caption>{t('weekNote')}</caption>
-        <tbody>
-          {week.map((d) => (
-            <tr key={d.day}>
-              <th scope="row">{dayName(d.day)}</th>
-              <td>{d.imports}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <p className="mt-2 text-xs text-slate-600">{t('weekNote')}</p>
+      {/* A table ignores sr-only's 1px width, so a wrapper hides it without widening a phone page. */}
+      <div className="sr-only">
+        <table>
+          <caption>{t('weekNote')}</caption>
+          <tbody>
+            {week.map((d) => (
+              <tr key={d.day}>
+                <th scope="row">{dayName(d.day)}</th>
+                <td>{d.imports}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </section>
   );
 }
