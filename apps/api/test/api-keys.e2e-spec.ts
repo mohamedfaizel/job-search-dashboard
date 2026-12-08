@@ -70,6 +70,13 @@ const server = setupServer(
           { status: 400 },
         ),
   ),
+  // Amazon Nova has no model list here: the key check asks one tiny question instead.
+  http.get('https://api.nova.amazon.com/v1/models', () => new HttpResponse(null, { status: 404 })),
+  http.post('https://api.nova.amazon.com/v1/chat/completions', ({ request }) =>
+    request.headers.get('authorization') === 'Bearer nova-good'
+      ? HttpResponse.json({ choices: [{ message: { content: 'H' } }] })
+      : new HttpResponse(null, { status: 401 }),
+  ),
   http.post(`${JOBHUNTER_URL}/jobs/search`, ({ request }) => {
     tokens.push(request.headers.get('authorization'));
     return HttpResponse.json(loadSearchResponse());
@@ -199,6 +206,19 @@ describe('API keys (Settings)', () => {
     expect(refused.data?.testApiKey.error).toContain('refused');
   });
 
+  it('tests an Amazon Nova key with one tiny question, and says when it is refused', async () => {
+    await t.asUser(SAVE, { input: { kind: 'NOVA', value: 'nova-good' } });
+    expect((await t.asUser(TEST, { kind: 'NOVA' })).data).toEqual({
+      testApiKey: { ok: true, credits: null, error: null },
+    });
+
+    await t.asUser(SAVE, { input: { kind: 'NOVA', value: 'nova-wrong' } });
+    const refused = await t.asUser<{ testApiKey: { ok: boolean; error: string } }>(TEST, {
+      kind: 'NOVA',
+    });
+    expect(refused.data?.testApiKey.error).toContain('refused');
+  });
+
   it('remembers which AI you picked', async () => {
     const me = `query { me { aiProvider } }`;
     expect((await t.asUser(me)).data).toEqual({ me: { aiProvider: 'ANTHROPIC' } });
@@ -210,6 +230,10 @@ describe('API keys (Settings)', () => {
     await t.asUser(`mutation { setAiProvider(provider: GEMINI) { aiProvider } }`);
 
     expect((await t.asUser(me)).data).toEqual({ me: { aiProvider: 'GEMINI' } });
+
+    await t.asUser(`mutation { setAiProvider(provider: NOVA) { aiProvider } }`);
+
+    expect((await t.asUser(me)).data).toEqual({ me: { aiProvider: 'NOVA' } });
   });
 
   it('tests a JobHunter token with a one-job search', async () => {

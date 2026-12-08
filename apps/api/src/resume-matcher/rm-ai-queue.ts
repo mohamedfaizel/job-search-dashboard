@@ -42,7 +42,15 @@ export class RmAiQueue {
       throw apiError(
         BadRequestException,
         'AI_KEY_MISSING',
-        'Add your Claude, OpenAI or Gemini API key in Settings > API keys first.',
+        'Add your Claude, OpenAI, Gemini or Amazon Nova API key in Settings > API keys first.',
+      );
+    }
+    // Resume-Matcher can't talk to Nova: the AI score needs one of the other three.
+    if (!AI_PROVIDERS[provider].rmName) {
+      throw apiError(
+        BadRequestException,
+        'AI_SCORE_NEEDS_OTHER_AI',
+        'The AI score needs Claude, OpenAI or Gemini. Amazon Nova cannot run it yet.',
       );
     }
     return { provider, model: saved.model ?? defaultModel, key: saved.key };
@@ -51,7 +59,8 @@ export class RmAiQueue {
   /** Runs `call` with the user's key in Resume-Matcher, after the runs already waiting. */
   run<T>(ai: UserAi, call: () => Promise<T>): Promise<T> {
     const turn = this.tail.then(async () => {
-      const { rmName } = AI_PROVIDERS[ai.provider];
+      // userAi() lets only providers with a Resume-Matcher name through.
+      const rmName = AI_PROVIDERS[ai.provider].rmName ?? '';
       await this.client.setApiKeys({ [rmName]: ai.key });
       try {
         await this.client.setLlm(rmName, ai.model, ai.key);

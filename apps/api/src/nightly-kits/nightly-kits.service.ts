@@ -144,7 +144,7 @@ export interface KitRunStatus {
 /**
  * Apply kits: right after a saved search runs, its Autopilot (when "Write apply kits" is on)
  * hands over the jobs it queued, and this writes each one's kit (resume, cover letter, form
- * answers) with the user's own Claude, OpenAI or Gemini key. It saves each reply as if pasted in the
+ * answers) with the user's own Claude, OpenAI, Gemini or Amazon Nova key. It saves each reply as if pasted in the
  * job's Apply tab, so the German level cap and the usual checks apply. It never applies anywhere.
  */
 @Injectable()
