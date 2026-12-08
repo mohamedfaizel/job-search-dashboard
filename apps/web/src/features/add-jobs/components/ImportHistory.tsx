@@ -48,12 +48,13 @@ export function ImportHistory() {
       {runs?.length === 0 && <p className="text-sm text-slate-600">{t('none')}</p>}
       {shown && shown.length > 0 && (
         <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
-          <div className="overflow-x-auto">
-            <table className="block min-w-full text-left text-sm sm:table">
+          <div>
+            {/* table-fixed: the columns keep their size, so a long search wraps instead of widening the table. */}
+            <table className="block w-full text-left text-sm sm:table sm:table-fixed">
               <caption className="sr-only">{t('caption')}</caption>
               <thead className="hidden bg-slate-50 text-[11px] tracking-wide text-slate-600 uppercase sm:table-header-group">
                 <tr>
-                  <th scope="col" className="w-36 px-3 py-2 font-semibold">
+                  <th scope="col" className="w-44 px-3 py-2 font-semibold">
                     {t('when')}
                   </th>
                   <th scope="col" className="px-3 py-2 font-semibold">
@@ -68,7 +69,7 @@ export function ImportHistory() {
                   <th scope="col" className="w-20 px-3 py-2 text-right font-semibold">
                     {t('credits')}
                   </th>
-                  <th scope="col" className="w-32 px-3 py-2 font-semibold whitespace-nowrap">
+                  <th scope="col" className="w-28 px-3 py-2 font-semibold">
                     {t('pages')}
                   </th>
                 </tr>
@@ -116,7 +117,7 @@ function RunRow({ run }: { run: SyncRun }) {
       >
         {dateTime(run.finishedAt)}
       </td>
-      <td className={`${LINE} min-w-0 basis-full`}>
+      <td className={`${LINE} min-w-0 basis-full break-words`}>
         <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
           <span
             className={`rounded px-1.5 py-0.5 text-[11px] font-semibold ring-1 ring-inset ${SOURCE_TAG[run.source]}`}
@@ -148,7 +149,10 @@ function RunRow({ run }: { run: SyncRun }) {
             </button>
           )}
           {run.summary && (
-            <span title={run.summary} className="min-w-0 truncate">
+            <span
+              title={run.summary}
+              className="line-clamp-2 min-w-0 basis-full break-words sm:basis-auto"
+            >
               {run.summary}
             </span>
           )}

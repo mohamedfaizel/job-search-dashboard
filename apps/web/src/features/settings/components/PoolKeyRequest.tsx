@@ -12,7 +12,7 @@ import { InfoTip } from '../../../components/InfoTip';
 import { timeAgo } from '../../../components/NotificationBell';
 import { TipButton } from '../../../components/TipButton';
 import { useErrorText } from '../../../i18n/useErrorText';
-import { rowMiddle, rowName } from './SettingRow';
+import { chip, keyLine, rowButtons, rowMiddle, rowName } from './SettingRow';
 
 const box = 'space-y-1.5 rounded-md border p-2.5 text-xs';
 
@@ -211,7 +211,7 @@ function Lent({ state }: { state: MyPoolKey }) {
   const giveBack = useGivePoolKeyBack();
   return (
     // One line like the other keys: the lent key itself is never shown, not even a part.
-    <div data-key-row className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5">
+    <div data-key-row className={`${keyLine} py-2.5`}>
       <span className={rowName}>
         <h3 className="text-sm font-semibold text-slate-900">{t('jobhunter.name')}</h3>
         <InfoTip
@@ -219,22 +219,22 @@ function Lent({ state }: { state: MyPoolKey }) {
           text={`${t('pool.approvedText')} ${t('pool.hidden')} ${t('pool.giveBackHint')}`}
         />
       </span>
-      <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium whitespace-nowrap text-emerald-700">
-        {t('pool.fromAdmin')}
-      </span>
+      <span className={`${chip} bg-emerald-50 text-emerald-700`}>{t('pool.fromAdmin')}</span>
       <span className={`${rowMiddle} text-xs text-slate-600`}>
         {t('pool.usage', { limit: state.limit, used: state.used })}
       </span>
-      <TipButton
-        tip={t('pool.giveBack')}
-        tone="no"
-        disabled={giveBack.isPending}
-        onClick={() => {
-          giveBack.mutate();
-        }}
-      >
-        ✕
-      </TipButton>
+      <div className={rowButtons}>
+        <TipButton
+          tip={t('pool.giveBack')}
+          tone="no"
+          disabled={giveBack.isPending}
+          onClick={() => {
+            giveBack.mutate();
+          }}
+        >
+          ✕
+        </TipButton>
+      </div>
     </div>
   );
 }

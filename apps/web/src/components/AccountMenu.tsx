@@ -8,14 +8,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useInstallApp } from '@/lib/install-app';
 import { useDismiss } from '@/lib/use-dismiss';
 import { LanguageSwitch } from './LanguageSwitch';
-import {
-  AdminIcon,
-  InstallIcon,
-  LanguageIcon,
-  LogOutIcon,
-  ProfileIcon,
-  SettingsIcon,
-} from './NavIcons';
+import { AdminIcon, InstallIcon, LanguageIcon, LogOutIcon, ProfileIcon } from './NavIcons';
 
 /** Everything you can reach in the open menu, top to bottom. */
 function menuItems(menu: HTMLElement | null): HTMLElement[] {
@@ -59,7 +52,7 @@ const ITEM =
 
 /**
  * The round avatar at the right of the header. It opens your account menu: My profile,
- * Settings, Admin (for admins), the language and Log out, so the header itself stays short.
+ * Admin (for admins), the language and Log out, so the header itself stays short.
  */
 export function AccountMenu({
   user,
@@ -146,10 +139,6 @@ export function AccountMenu({
             <Link href="/profile" onClick={close} className={ITEM}>
               <ProfileIcon className="h-4 w-4 text-slate-600" />
               {t('profile')}
-            </Link>
-            <Link href="/settings" onClick={close} className={ITEM}>
-              <SettingsIcon className="h-4 w-4 text-slate-600" />
-              {t('settings')}
             </Link>
             {user.role === 'ADMIN' && (
               <Link href="/admin" onClick={close} className={ITEM}>

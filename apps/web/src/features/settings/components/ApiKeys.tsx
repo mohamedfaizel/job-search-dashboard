@@ -21,7 +21,7 @@ import { AI_CHATS } from '../../../lib/ai-chat';
 import { noteAiResult } from '../../../lib/ai-status';
 import { JobHunterKey } from './PoolKeyRequest';
 import { ResumeMatcherStatus } from './ResumeMatcherStatus';
-import { rowMiddle, rowName } from './SettingRow';
+import { chip, keyLine, rowButtons, rowMiddle, rowName } from './SettingRow';
 
 const card = 'rounded-lg border border-slate-200 bg-white px-5 py-3';
 /** A small grey group title over a few key rows: "JOB SOURCES", "AI", "PEOPLE FINDER". */
@@ -551,21 +551,19 @@ export function KeyCard({
   return (
     <div data-key-row className="space-y-2 py-2.5">
       {/* One line: name and ⓘ, status, the box or extra info, then the icon buttons. */}
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+      <div className={keyLine}>
         <span className={rowName}>
           <h3 className="text-sm font-semibold text-slate-900">{name}</h3>
           <InfoTip label={t('about', { name })} text={tips} />
         </span>
         {saved ? (
-          <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium whitespace-nowrap text-emerald-700">
+          <span className={`${chip} bg-emerald-50 text-emerald-700`}>
             {saved.credits === null
               ? `✓ ${t('saved')}`
               : `✓ ${t('saved')} · ${t('credits', { count: saved.credits })}`}
           </span>
         ) : (
-          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium whitespace-nowrap text-slate-700">
-            {t('notSet')}
-          </span>
+          <span className={`${chip} bg-slate-100 text-slate-700`}>{t('notSet')}</span>
         )}
         <div className={rowMiddle}>
           {form}
@@ -574,7 +572,7 @@ export function KeyCard({
           )}
           {children}
         </div>
-        <div className="ml-auto flex items-center gap-1.5">
+        <div className={rowButtons}>
           {saved && !editing && (
             // A saved key is never shown again, not even its last letters: the badge says it is set.
             <>
@@ -695,7 +693,7 @@ function ModelBox({
 }) {
   const t = useTranslations('Settings.keys.ai');
   return (
-    <span className="flex min-w-0 flex-1 items-center gap-2 sm:flex-none">
+    <span className="flex min-w-0 flex-1 items-center gap-2">
       <label htmlFor={id} className="text-xs text-slate-600">
         {t('model')}
       </label>
@@ -709,7 +707,7 @@ function ModelBox({
         onChange={(event) => {
           onChange(event.target.value);
         }}
-        className="min-w-0 flex-1 rounded-md border border-slate-300 px-2 py-0.5 font-mono text-xs sm:w-48 sm:flex-none"
+        className="min-w-0 flex-1 rounded-md border border-slate-300 px-2 py-0.5 font-mono text-xs"
       />
       <datalist id={`${id}-list`}>
         {[models.default, ...models.more].map((option) => (

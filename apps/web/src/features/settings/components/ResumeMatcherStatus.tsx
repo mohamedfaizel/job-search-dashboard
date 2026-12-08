@@ -13,7 +13,7 @@ import { TipButton } from '../../../components/TipButton';
 import { useErrorText } from '../../../i18n/useErrorText';
 import { markKeyFailed, noteAiResult } from '../../../lib/ai-status';
 import { useMatcherText } from '../../../lib/matcher-text';
-import { rowMiddle, rowName } from './SettingRow';
+import { chip, keyLine, rowButtons, rowMiddle, rowName } from './SettingRow';
 
 /**
  * Shows whether Resume-Matcher, which scores jobs against your resume with your AI key, is
@@ -42,7 +42,7 @@ export function ResumeMatcherStatus() {
   return (
     <section data-key-row aria-labelledby="rm-status-title" className="space-y-1.5 py-2.5">
       {/* One line, like a key: name and ⓘ, status, your resume's state, then ▶ Test AI. */}
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+      <div className={keyLine}>
         <span className={rowName}>
           <h3 id="rm-status-title" className="text-sm font-semibold text-slate-900">
             Resume-Matcher
@@ -50,31 +50,33 @@ export function ResumeMatcherStatus() {
           <InfoTip label="Resume-Matcher" text={`${t('intro')} ${t('testHint')}`} />
         </span>
         <span
-          className={`rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap ${
+          className={`${chip} ${
             ready ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-700'
           }`}
         >
           {label}
         </span>
         <div className={rowMiddle}>{ready && <MatcherResumePanel />}</div>
-        {ready && (
-          <TipButton
-            tip={testAi.isPending ? t('testing') : t('test')}
-            tone="plain"
-            disabled={testAi.isPending}
-            onClick={() => {
-              testAi.mutate(undefined, {
-                // The job popup turns its AI parts off (or on again) from this result.
-                onSuccess: (result) => {
-                  if (result.aiConfigured && result.aiHealthy) noteAiResult(true);
-                  else markKeyFailed(result.message);
-                },
-              });
-            }}
-          >
-            <PlayIcon />
-          </TipButton>
-        )}
+        <div className={rowButtons}>
+          {ready && (
+            <TipButton
+              tip={testAi.isPending ? t('testing') : t('test')}
+              tone="plain"
+              disabled={testAi.isPending}
+              onClick={() => {
+                testAi.mutate(undefined, {
+                  // The job popup turns its AI parts off (or on again) from this result.
+                  onSuccess: (result) => {
+                    if (result.aiConfigured && result.aiHealthy) noteAiResult(true);
+                    else markKeyFailed(result.message);
+                  },
+                });
+              }}
+            >
+              <PlayIcon />
+            </TipButton>
+          )}
+        </div>
       </div>
       {status.isError ? (
         <p role="alert" className="text-sm text-red-700">

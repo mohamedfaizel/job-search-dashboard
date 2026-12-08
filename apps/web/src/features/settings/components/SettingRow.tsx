@@ -79,6 +79,16 @@ export function CardTitle({
  * one line. On a phone the box or extra info drops to its own full-width line, so nothing is
  * squeezed.
  */
-export const rowName = 'flex min-w-0 flex-1 items-center gap-1.5 sm:w-56 sm:flex-none';
+export const rowName = 'flex min-w-0 flex-1 items-center gap-1.5';
 export const rowMiddle =
   'order-last flex w-full min-w-0 flex-wrap items-center gap-2 sm:order-none sm:w-auto sm:flex-1';
+/**
+ * The line itself. On a computer it is a grid with four fixed columns (name, status, box or
+ * info, icon buttons), so the buttons of every key line up on the right. On a phone it wraps.
+ */
+export const keyLine =
+  'flex flex-wrap items-center gap-x-3 gap-y-2 sm:grid sm:grid-cols-[11rem_11.5rem_minmax(0,1fr)_9.5rem]';
+/** The icon buttons: always the last column, pushed to the right edge. */
+export const rowButtons = 'ml-auto flex items-center justify-end gap-1.5 sm:ml-0';
+/** The status chip may wrap inside its column instead of widening the row. */
+export const chip = 'w-fit max-w-full rounded-full px-2 py-0.5 text-xs font-medium';
