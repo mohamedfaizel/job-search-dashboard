@@ -1,7 +1,10 @@
 'use client';
 
+import { ChevronDown } from 'lucide-react';
+
 import type { ReactNode } from 'react';
 import { useEffect, useId, useRef, useState } from 'react';
+import { Icon } from './Icon';
 
 /**
  * A button that opens a small panel under it, for a toolbar. A click outside or Esc closes it.
@@ -53,7 +56,7 @@ export function Popover({
       >
         {label}
         <span aria-hidden className={`ml-1 inline-block text-[10px] ${open ? 'rotate-180' : ''}`}>
-          ▾
+          <Icon icon={ChevronDown} />
         </span>
       </button>
       <div

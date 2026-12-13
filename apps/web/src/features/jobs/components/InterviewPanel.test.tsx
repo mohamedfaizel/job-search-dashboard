@@ -182,7 +182,7 @@ describe('InterviewPanel', () => {
     expect(card).toHaveTextContent('I split the bundle at Bank X.');
 
     // "I know it" counts it and moves on.
-    await user.click(within(card).getByRole('button', { name: '✓ I know it' }));
+    await user.click(within(card).getByRole('button', { name: 'I know it' }));
     expect(screen.getByRole('article', { name: 'Question 2 of 2' })).toBeInTheDocument();
     expect(within(tabs).getByRole('tab', { name: /Questions/ })).toHaveTextContent('1/2');
 
@@ -239,7 +239,7 @@ describe('InterviewPanel', () => {
     const user = userEvent.setup();
     renderPanel();
 
-    await user.click(await screen.findByRole('button', { name: '📅 Add the interview date' }));
+    await user.click(await screen.findByRole('button', { name: 'Add the interview date' }));
     await user.type(screen.getByLabelText('Interview date and time'), '2026-11-12T10:00');
     await user.click(screen.getByRole('button', { name: 'Save' }));
 
@@ -259,7 +259,7 @@ describe('InterviewPanel', () => {
 
     await user.click(screen.getByRole('button', { name: 'Remove' }));
     expect(
-      await screen.findByRole('button', { name: '📅 Add the interview date' }),
+      await screen.findByRole('button', { name: 'Add the interview date' }),
     ).toBeInTheDocument();
   });
 

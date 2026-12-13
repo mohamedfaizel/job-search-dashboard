@@ -1,5 +1,7 @@
+import { Search } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
+import { Icon } from '../../../components/Icon';
 
 interface Props {
   search: string;
@@ -43,13 +45,10 @@ export function SearchBox({
 
   return (
     <div className={`relative ${className}`}>
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 20 20"
-        className="pointer-events-none absolute top-1/2 left-2.5 h-4 w-4 -translate-y-1/2 fill-current text-slate-400"
-      >
-        <path d="M8.5 3a5.5 5.5 0 0 1 4.38 8.83l3.65 3.64-1.06 1.06-3.64-3.65A5.5 5.5 0 1 1 8.5 3Zm0 1.5a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z" />
-      </svg>
+      <Icon
+        icon={Search}
+        className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-slate-400"
+      />
       <input
         type="search"
         aria-label={t('search')}

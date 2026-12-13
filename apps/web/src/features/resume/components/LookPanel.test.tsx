@@ -180,7 +180,7 @@ describe('Look tab', () => {
     const open = vi.spyOn(window, 'open').mockReturnValue(null);
     await user.click(screen.getByText('Make my own design'));
 
-    await user.click(screen.getByRole('button', { name: 'Copy design prompt and open Claude ↗' }));
+    await user.click(screen.getByRole('button', { name: 'Copy design prompt and open Claude' }));
     expect(await navigator.clipboard.readText()).toBe(
       'I attached my resume. Describe its design as JSON.',
     );

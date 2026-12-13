@@ -9,9 +9,22 @@ import {
   useMatchJobResume,
   useUploadJobResume,
 } from '@jobsearch/data';
+import type { LucideIcon } from 'lucide-react';
+import {
+  Check,
+  ClipboardPaste,
+  Copy,
+  Download,
+  File as FileGlyph,
+  FileType,
+  RefreshCw,
+  Replace,
+  Trash2,
+} from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import type { DragEvent } from 'react';
 import { useEffect, useRef, useState } from 'react';
+import { Icon } from '../../../components/Icon';
 import { useToast } from '../../../components/Toasts';
 import { useErrorText } from '../../../i18n/useErrorText';
 import { useAiState } from '../../../lib/ai-status';
@@ -25,7 +38,7 @@ import { ClaudeNotes } from './ClaudeNotes';
 import { ScoreRing } from './InsightsPanel';
 import { scoreTone } from './MatchPanel';
 import type { ReplyPart } from './ReplyPreview';
-import { ICON, SVG, SavedReplyPreview } from './ReplyPreview';
+import { ICON, SavedReplyPreview } from './ReplyPreview';
 
 export const BUTTON =
   'inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50';
@@ -114,16 +127,7 @@ export function ReplyInput({ jobId, onSaved }: { jobId: string; onSaved: () => v
             void pasteFromClipboard();
           }}
         >
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 24 24"
-            className="h-4 w-4 fill-none stroke-current stroke-2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <rect x="8" y="3" width="8" height="4" rx="1" />
-            <path d="M16 5h2a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2" />
-          </svg>
+          <Icon icon={ClipboardPaste} />
           {save.isPending ? t('making') : t('paste')}
         </button>
       </div>
@@ -175,7 +179,8 @@ export function ReplyInput({ jobId, onSaved }: { jobId: string; onSaved: () => v
                     : 'bg-slate-50 text-slate-600 ring-slate-200'
                 }`}
               >
-                {found ? '✓' : '–'} {label}
+                {found ? <Icon icon={Check} size="xs" inline /> : '– '}
+                {label}
                 <span className="sr-only">{found ? t('found') : t('notFound')}</span>
               </li>
             ))}
@@ -290,7 +295,7 @@ function PdfPill({ pdf }: { pdf: PdfCheckState }) {
           ? t('pdfNotYet')
           : bad
             ? `! ${t('pdfProblems', { count: bad })}`
-            : `✓ ${t('pdfOkShort')}`}
+            : t('pdfOkShort')}
     </span>
   );
 }
@@ -340,7 +345,7 @@ function PdfNotice({ pdf }: { pdf: PdfCheckState }) {
             {pdf.passed.map((item) => (
               <li key={item.code} className="flex gap-2 text-slate-700">
                 <span aria-hidden="true" className="text-emerald-600">
-                  ✓
+                  <Icon icon={Check} />
                 </span>
                 <span>{line(item)}</span>
               </li>
@@ -353,42 +358,18 @@ function PdfNotice({ pdf }: { pdf: PdfCheckState }) {
 }
 
 const ICONS = {
-  download: <path d="M12 3v12M7 10l5 5 5-5M5 21h14" />,
-  word: <path d="M4 5l3 14 5-10 5 10 3-14" />,
-  copy: (
-    <>
-      <rect x="9" y="9" width="11" height="11" rx="2" />
-      <path d="M5 15V5a2 2 0 0 1 2-2h10" />
-    </>
-  ),
-  again: (
-    <>
-      <path d="M21 12a9 9 0 1 1-2.6-6.4" />
-      <path d="M21 3v6h-6" />
-    </>
-  ),
-  replace: (
-    <>
-      <path d="M4 4v6h6" />
-      <path d="M20 20v-6h-6" />
-      <path d="M20 10A8 8 0 0 0 6 6L4 10M4 14a8 8 0 0 0 14 4l2-4" />
-    </>
-  ),
-  trash: <path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14" />,
-  file: (
-    <>
-      <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
-      <path d="M14 3v5h5" />
-    </>
-  ),
-};
+  download: Download,
+  word: FileType,
+  copy: Copy,
+  again: RefreshCw,
+  replace: Replace,
+  trash: Trash2,
+  file: FileGlyph,
+} satisfies Record<string, LucideIcon>;
 
-function Icon({ name, spin = false }: { name: keyof typeof ICONS; spin?: boolean }) {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" className={`${SVG} ${spin ? 'animate-spin' : ''}`}>
-      {ICONS[name]}
-    </svg>
-  );
+/** One of this panel's icons by name, in the app's one icon style. */
+function NamedIcon({ name, spin = false }: { name: keyof typeof ICONS; spin?: boolean }) {
+  return <Icon icon={ICONS[name]} className={spin ? 'animate-spin' : undefined} />;
 }
 
 /** A download link drawn as an icon; its name shows as a tooltip. */
@@ -406,7 +387,7 @@ function DownloadIcon({
 }) {
   return (
     <a href={href} download aria-label={label} title={hint} className={ICON}>
-      <Icon name={icon} />
+      <NamedIcon name={icon} />
     </a>
   );
 }
@@ -432,7 +413,7 @@ function CopyIcon({ text, label }: { text: string; label: string }) {
         );
       }}
     >
-      <Icon name="copy" />
+      <NamedIcon name="copy" />
     </button>
   );
 }
@@ -597,7 +578,7 @@ export function SavedReply({ insights }: { insights: JobInsights }) {
             onClick={pdf.run}
             className={ICON}
           >
-            <Icon name="again" spin={pdf.pending} />
+            <NamedIcon name="again" spin={pdf.pending} />
           </button>
         </>
       );
@@ -645,7 +626,7 @@ export function SavedReply({ insights }: { insights: JobInsights }) {
           setReplacing((open) => !open);
         }}
       >
-        <Icon name="replace" />
+        <NamedIcon name="replace" />
       </button>
       <button
         type="button"
@@ -657,7 +638,7 @@ export function SavedReply({ insights }: { insights: JobInsights }) {
           remove.mutate(jobId);
         }}
       >
-        <Icon name="trash" />
+        <NamedIcon name="trash" />
       </button>
     </>
   );

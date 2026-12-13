@@ -1,5 +1,9 @@
 'use client';
 
+import type { LucideIcon } from 'lucide-react';
+
+import { Bell, Check, CircleAlert, X } from 'lucide-react';
+
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import {
@@ -12,6 +16,7 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
+import { Icon } from './Icon';
 
 export type ToastTone = 'success' | 'error' | 'info';
 
@@ -48,7 +53,10 @@ const hasPopover = () => 'showPopover' in HTMLElement.prototype;
 const noSubscribe = () => () => undefined;
 const useHasPopover = () => useSyncExternalStore(noSubscribe, hasPopover, () => false);
 
-const ICON = { success: '✓', error: '!', info: '🔔' } satisfies Record<ToastTone, string>;
+const ICON = { success: Check, error: CircleAlert, info: Bell } satisfies Record<
+  ToastTone,
+  LucideIcon
+>;
 
 /**
  * Toasts: short messages after something happened ("Reply saved", "3 new jobs match"). They
@@ -106,9 +114,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             role={toast.tone === 'error' ? 'alert' : 'status'}
             className={`pointer-events-auto flex w-full max-w-sm items-start gap-2 rounded-lg border px-3 py-2.5 text-sm shadow-lg ${TONE[toast.tone]}`}
           >
-            <span aria-hidden className="font-semibold">
-              {ICON[toast.tone]}
-            </span>
+            <Icon icon={ICON[toast.tone]} className="mt-0.5" />
             <span className="flex-1">{toast.text}</span>
             {toast.action && (
               <button
@@ -130,7 +136,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               }}
               className="-mr-1 px-1 opacity-60 hover:opacity-100"
             >
-              ×
+              <Icon icon={X} />
             </button>
           </div>
         ))}

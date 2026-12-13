@@ -1,6 +1,8 @@
 import { useDismissWatchSuggestion, useWatchCompany, useWatchSuggestions } from '@jobsearch/data';
+import { Check, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { Icon } from '../../../components/Icon';
 import { InfoTip } from '../../../components/InfoTip';
 import { TipButton } from '../../../components/TipButton';
 import { useErrorText } from '../../../i18n/useErrorText';
@@ -56,7 +58,7 @@ export function WatchSuggestions() {
                 });
               }}
             >
-              ✓
+              <Icon icon={Check} />
             </TipButton>
             <TipButton
               tip={t('dismiss', { company: item.company })}
@@ -66,7 +68,7 @@ export function WatchSuggestions() {
                 dismiss.mutate(item.companyId);
               }}
             >
-              ✕
+              <Icon icon={X} />
             </TipButton>
           </li>
         ))}

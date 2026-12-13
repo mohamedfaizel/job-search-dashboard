@@ -10,12 +10,14 @@ import {
   useTakeBackPoolKey,
   useUpdateAppSettings,
 } from '@jobsearch/data';
+import { Check, X } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
 import { InfoTip } from '@/components/InfoTip';
 import { timeAgo } from '@/components/NotificationBell';
 import { SwapIcon, TipButton } from '@/components/TipButton';
 import { useErrorText } from '@/i18n/useErrorText';
+import { Icon } from '../../../components/Icon';
 import { StatStrip } from './StatStrip';
 
 const CARD = 'rounded-lg border border-slate-200 bg-white p-4 sm:p-5';
@@ -200,7 +202,7 @@ function Requests({ pool }: { pool: KeyPool }) {
                     approve.mutate(request.id);
                   }}
                 >
-                  ✓
+                  <Icon icon={Check} />
                 </TipButton>
                 <TipButton
                   tip={t('deny')}
@@ -210,7 +212,7 @@ function Requests({ pool }: { pool: KeyPool }) {
                     setNote('');
                   }}
                 >
-                  ✕
+                  <Icon icon={X} />
                 </TipButton>
               </div>
               {denying === request.id && (
@@ -324,14 +326,19 @@ function AddKeys() {
         disabled={add.isPending || !keys.trim()}
         className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-slate-300 bg-white font-bold text-emerald-700 hover:border-emerald-300 hover:bg-emerald-50 disabled:opacity-50"
       >
-        ✓
+        <Icon icon={Check} />
       </button>
       <InfoTip label={t('addHow')} text={t('addInfo')} />
       <span aria-live="polite" className="text-xs font-semibold whitespace-nowrap">
         {add.isError ? (
           <span className="text-red-700">{errorText(add.error)}</span>
         ) : (
-          add.data && <span className="text-emerald-700">{t('added', { ...add.data })}</span>
+          add.data && (
+            <span className="text-emerald-700">
+              <Icon icon={Check} inline />
+              {t('added', { ...add.data })}
+            </span>
+          )
         )}
       </span>
     </form>
@@ -467,7 +474,7 @@ function Keys({ pool }: { pool: KeyPool }) {
                           }
                         }}
                       >
-                        ✕
+                        <Icon icon={X} />
                       </TipButton>
                     </div>
                   </td>

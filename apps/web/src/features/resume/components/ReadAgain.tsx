@@ -1,7 +1,9 @@
 import type { ResumeBuild } from '@jobsearch/data';
 import { useRestartResumeBuild, useResumeBuildPrompt } from '@jobsearch/data';
+import { ClipboardCopy, ClipboardPaste, ExternalLink, Pencil, RefreshCw } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
+import { Icon } from '../../../components/Icon';
 import { InfoTip } from '../../../components/InfoTip';
 import { Popover } from '../../../components/Popover';
 import { useErrorText } from '../../../i18n/useErrorText';
@@ -160,10 +162,10 @@ export function SortWithAi({
             void copyPrompt();
           }}
         >
-          <span aria-hidden>📋</span>
+          <Icon icon={ClipboardCopy} size="xs" inline />
           {prompt.isFetching ? t('gettingPrompt') : t('copyPrompt', { ai: chat.name })}
           <span aria-hidden className="ml-auto text-slate-600">
-            ↗
+            <Icon icon={ExternalLink} />
           </span>
         </button>
       </div>
@@ -184,7 +186,7 @@ export function SortWithAi({
             void pasteAndApply();
           }}
         >
-          <span aria-hidden>📥</span>
+          <Icon icon={ClipboardPaste} size="xs" inline />
           {restart.isPending ? t('reading') : t('pasteReply', { ai: chat.name })}
           <span className="ml-auto text-xs font-normal opacity-85">{t('appliesItself')}</span>
         </button>
@@ -246,7 +248,8 @@ export function SortWithAi({
             setEditing((e) => !e);
           }}
         >
-          ✎ {t('editReply')}
+          <Icon icon={Pencil} size="xs" inline />
+          {t('editReply')}
         </button>
         {confirm ? (
           <div
@@ -283,7 +286,8 @@ export function SortWithAi({
               setConfirm(true);
             }}
           >
-            ↻ {t('startAgain')}
+            <Icon icon={RefreshCw} size="xs" inline />
+            {t('startAgain')}
           </button>
         )}
       </div>

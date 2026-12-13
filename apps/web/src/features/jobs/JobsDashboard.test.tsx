@@ -216,7 +216,7 @@ describe('JobsDashboard', () => {
 
     await userEvent.click(within(dialog).getByRole('tab', { name: 'Anzeige' }));
     expect(
-      within(dialog).getByRole('link', { name: 'Original-Anzeige öffnen ↗' }),
+      within(dialog).getByRole('link', { name: 'Original-Anzeige öffnen' }),
     ).toBeInTheDocument();
 
     await userEvent.click(within(dialog).getByRole('tab', { name: 'KI-Score' }));
@@ -366,7 +366,7 @@ describe('JobsDashboard', () => {
     renderDashboard();
 
     expect(await screen.findByTitle('From your StepStone job alert email')).toHaveTextContent(
-      '✉ StepStone',
+      'StepStone',
     );
     expect(screen.getByText('+ Greenhouse')).toBeInTheDocument();
   });
@@ -397,10 +397,10 @@ describe('JobsDashboard', () => {
     localStorage.setItem('jobsearch.dashboard.columns', JSON.stringify({ provider: true }));
     renderDashboard();
 
-    expect(await screen.findByText('Looking for full ad…')).toHaveAttribute(
-      'title',
-      expect.stringContaining('looks for the full ad'),
-    );
+    // A gold info mark by the title, not a chip in the Source column.
+    const mark = await screen.findByRole('button', { name: 'Looking for full ad…' });
+    expect(mark).toHaveAccessibleDescription(expect.stringContaining('looks for the full ad'));
+    expect(mark.closest('[data-looking-for-ad]')).not.toBeNull();
     // The source opens the ad, and + Job Hunter then knows which email job it is.
     const source = screen.getByRole('link', { name: 'LinkedIn' });
     expect(source).toHaveAttribute('href', 'https://www.linkedin.com/jobs/view/1');
@@ -828,7 +828,7 @@ describe('JobsDashboard', () => {
       'aria-selected',
       'true',
     );
-    await user.click(within(dialog).getByRole('button', { name: '✓ Mark Applied' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Mark Applied' }));
     await waitFor(() => {
       expect(requests).toContainEqual({
         operation: 'UpdateJobStatus',
@@ -1335,7 +1335,7 @@ describe('JobsDashboard', () => {
       expect(dialog).toHaveTextContent('Tracker status of 1 job, with its steps');
       expect(dialog).toHaveTextContent('1 apply kit (resume and cover letter)');
 
-      await user.click(within(dialog).getByRole('button', { name: '✓ Delete' }));
+      await user.click(within(dialog).getByRole('button', { name: 'Delete' }));
       await waitFor(() => {
         expect(deletes()).toEqual([{ operation: 'DeleteJobs', variables: { ids: ['job-2'] } }]);
       });
@@ -1360,7 +1360,7 @@ describe('JobsDashboard', () => {
       await deleteTicked();
       let dialog = await screen.findByRole('alertdialog', { name: 'Delete 2 jobs?' });
       await within(dialog).findByText('This also deletes, for you:');
-      await user.click(within(dialog).getByRole('button', { name: '✕ Keep' }));
+      await user.click(within(dialog).getByRole('button', { name: 'Keep' }));
       expect(screen.queryByRole('alertdialog')).toBeNull();
       expect(deletes()).toHaveLength(0);
 
@@ -1368,7 +1368,7 @@ describe('JobsDashboard', () => {
       await deleteTicked();
       dialog = await screen.findByRole('alertdialog', { name: 'Delete 2 jobs?' });
       await within(dialog).findByText('This also deletes, for you:');
-      await user.click(within(dialog).getByRole('button', { name: '✓ Delete' }));
+      await user.click(within(dialog).getByRole('button', { name: 'Delete' }));
       await waitFor(() => {
         expect(deletes()).toEqual([
           { operation: 'DeleteJobs', variables: { ids: ['job-1', 'job-2'] } },
@@ -1387,7 +1387,7 @@ describe('JobsDashboard', () => {
       expect(
         await within(dialog).findByText('You never acted on this job. Nothing else goes with it.'),
       ).toBeVisible();
-      await user.click(within(dialog).getByRole('button', { name: '✓ Delete' }));
+      await user.click(within(dialog).getByRole('button', { name: 'Delete' }));
       expect(screen.getByRole('status')).toHaveTextContent('Job deleted.');
       expect(deletes()).toHaveLength(0);
     });
@@ -1406,7 +1406,7 @@ describe('JobsDashboard', () => {
       await user.click(await screen.findByRole('button', { name: /^Delete Backend Developer/ }));
       const dialog = await screen.findByRole('alertdialog');
       expect(await within(dialog).findByText(/Could not check what goes with it/)).toBeVisible();
-      expect(within(dialog).getByRole('button', { name: '✓ Delete' })).toBeDisabled();
+      expect(within(dialog).getByRole('button', { name: 'Delete' })).toBeDisabled();
       await user.keyboard('{Escape}');
       expect(screen.queryByRole('alertdialog')).toBeNull();
 
@@ -1426,9 +1426,7 @@ describe('JobsDashboard', () => {
 
     vi.spyOn(window, 'open').mockReturnValue(null);
     await user.click(await within(dialog).findByRole('button', { name: /Fill the form/ }));
-    await user.click(
-      within(dialog).getByRole('button', { name: 'Copy prompt and open posting ↗' }),
-    );
+    await user.click(within(dialog).getByRole('button', { name: 'Copy prompt and open posting' }));
     await user.click(within(dialog).getByRole('button', { name: 'Close' }));
 
     const ask = screen.getByRole('list', { name: 'Did you apply?' });
@@ -1624,7 +1622,7 @@ describe('JobsDashboard', () => {
     const open = vi.spyOn(window, 'open').mockReturnValue(null);
     await user.click(
       await within(queue).findByRole('button', {
-        name: '1. Copy prompt for 2 jobs and open Claude ↗',
+        name: '1. Copy prompt for 2 jobs and open Claude',
       }),
     );
     expect(await navigator.clipboard.readText()).toBe('QUEUE PROMPT for job-1, job-2');
@@ -1655,7 +1653,7 @@ describe('JobsDashboard', () => {
       variables: { text: '=== JOB 1: job-1 === … === JOB 2: job-2 === …' },
     });
     expect(within(queue).getAllByText('Ready')).toHaveLength(2);
-    expect(within(queue).getByRole('link', { name: 'Open queue page ↗' })).toHaveAttribute(
+    expect(within(queue).getByRole('link', { name: 'Open queue page' })).toHaveAttribute(
       'href',
       'http://localhost:3000/apply-queue',
     );
@@ -1673,7 +1671,7 @@ describe('JobsDashboard', () => {
     );
     expect(await screen.findByRole('tab', { name: /^Apply queue\s*1$/ })).toBeInTheDocument();
 
-    await user.click(within(queue).getByRole('button', { name: '✓ Mark all Applied' }));
+    await user.click(within(queue).getByRole('button', { name: 'Mark all Applied' }));
     await waitFor(() => {
       expect(screen.getByRole('tabpanel')).toHaveTextContent('Nothing in your queue yet');
     });
@@ -1692,7 +1690,7 @@ describe('JobsDashboard', () => {
 
     await user.click(await within(dialog).findByRole('button', { name: 'Add to Apply queue' }));
     // The button sits in the popup's bottom bar, next to Mark Applied.
-    const inQueue = await within(dialog).findByRole('button', { name: '✓ In Apply queue' });
+    const inQueue = await within(dialog).findByRole('button', { name: 'In Apply queue' });
     expect(inQueue).toHaveAttribute('aria-pressed', 'true');
     expect(inQueue.closest('footer')).not.toBeNull();
   });

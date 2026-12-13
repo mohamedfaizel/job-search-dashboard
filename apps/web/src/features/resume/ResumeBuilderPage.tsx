@@ -13,10 +13,12 @@ import {
   useSaveResumeBuild,
   useStartJobResumeBuild,
 } from '@jobsearch/data';
+import { ChevronDown, ChevronUp, Download, Settings } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { Icon } from '../../components/Icon';
 import { SidePanel } from '../../components/SidePanel';
 import { useErrorText } from '../../i18n/useErrorText';
 import { useIsPhone } from '../jobs/useIsPhone';
@@ -387,7 +389,8 @@ function Builder({
                 onClick={openSetup}
                 className={SMALL_BUTTON}
               >
-                ⚙ {t('ribbon.setup')}
+                <Icon icon={Settings} size="xs" inline />
+                {t('ribbon.setup')}
               </button>
             )}
             {job && (
@@ -463,14 +466,16 @@ function Builder({
               title={t('downloadWait')}
               className="cursor-not-allowed rounded-md bg-brand-600 px-3 py-1.5 text-sm font-medium text-white opacity-50"
             >
-              ⬇ {t('download')}
+              <Icon icon={Download} size="xs" inline />
+              {t('download')}
             </span>
           ) : (
             <a
               href={jobId ? jobResumeBuildPdfUrl(jobId, true) : resumeBuildPdfUrl(language, true)}
               className="rounded-md bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-700"
             >
-              ⬇ {t('download')}
+              <Icon icon={Download} size="xs" inline />
+              {t('download')}
             </a>
           )}
         </div>
@@ -497,7 +502,7 @@ function Builder({
             >
               {t('ribbon.toggle')}
               <span aria-hidden className="text-slate-600">
-                {toolsOpen ? '▴' : '▾'}
+                <Icon icon={toolsOpen ? ChevronUp : ChevronDown} size="xs" />
               </span>
             </button>
           )}

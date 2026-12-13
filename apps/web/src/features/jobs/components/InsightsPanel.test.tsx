@@ -47,7 +47,7 @@ describe('InsightsPanel', () => {
     expect(within(missingKeywords).getByText('microfrontends')).toBeInTheDocument();
     // Skills and keywords both get a ✓ with a tooltip, and no ✕ or "I have it" text.
     const tickSkill = within(missingSkills).getByRole('button', { name: 'I have graphql' });
-    expect(tickSkill).toHaveTextContent('✓');
+    expect(tickSkill.querySelector('svg.lucide-check')).not.toBeNull();
     expect(tickSkill).toHaveAccessibleDescription('I have this skill');
     expect(within(missingSkills).queryByRole('button', { name: /Remove/ })).toBeNull();
     const tickKeyword = within(missingKeywords).getByRole('button', {

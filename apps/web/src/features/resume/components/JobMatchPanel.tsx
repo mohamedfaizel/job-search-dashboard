@@ -1,7 +1,9 @@
 import type { BuilderDoc } from '@jobsearch/data';
 import { useJobInsights, useMyProfile, useSetHaveTerm } from '@jobsearch/data';
+import { Check } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { DragEvent } from 'react';
+import { Icon } from '../../../components/Icon';
 import { useErrorText } from '../../../i18n/useErrorText';
 import { achievementLines, docText, mentions } from '../docOps';
 import { KEYWORD_TYPE } from '../keywordDrag';
@@ -120,7 +122,7 @@ export function JobMatchPanel({ jobId, doc, onAddSkill, onAddBullet }: Props) {
                     });
                   }}
                 >
-                  ✓
+                  <Icon icon={Check} />
                 </button>
               </li>
             ))}

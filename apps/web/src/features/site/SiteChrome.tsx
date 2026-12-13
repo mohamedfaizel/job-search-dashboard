@@ -1,3 +1,4 @@
+import { Check } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
@@ -7,6 +8,7 @@ import { Logo } from '@/components/Logo';
 import { MessageOpener } from '@/features/messages/MessageOpener';
 import { APP_NAME } from '@/lib/app-name';
 import { MAKER } from '@/lib/maker';
+import { Icon } from '../../components/Icon';
 import { DemoButton } from './DemoButton';
 
 /*
@@ -128,7 +130,7 @@ export function TickList({ items }: { items: string[] }) {
             aria-hidden="true"
             className="mt-1 flex h-4 w-4 shrink-0 items-center justify-center rounded bg-brand-400 text-[10px] font-black text-black"
           >
-            ✓
+            <Icon icon={Check} />
           </span>
           {item}
         </li>

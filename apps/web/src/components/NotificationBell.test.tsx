@@ -372,7 +372,7 @@ describe('NotificationBell', () => {
     renderBell();
     await user.click(await screen.findByRole('button', { name: 'Notifications, 1 unread' }));
     const list = screen.getByRole('dialog', { name: 'Notifications' });
-    expect(within(list).getByText('✉ 18 jobs from 6 alert emails')).toBeInTheDocument();
+    expect(within(list).getByText('18 jobs from 6 alert emails')).toBeInTheDocument();
     expect(
       within(list).getByText(/11 complete · 3 already in your list · 4 skipped by your rules/),
     ).toBeInTheDocument();

@@ -209,7 +209,7 @@ function LetterEditor({
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="mr-auto text-sm font-semibold text-slate-900">{title}</h2>
         <span role="status" className="text-xs text-slate-600">
-          {saving ? t('saving') : unsaved ? t('notSaved') : `✓ ${t('saved')}`}
+          {saving ? t('saving') : unsaved ? t('notSaved') : t('saved')}
         </span>
         <span className="text-xs tabular-nums text-slate-600">{t('words', { count })}</span>
         {aiJobId && (

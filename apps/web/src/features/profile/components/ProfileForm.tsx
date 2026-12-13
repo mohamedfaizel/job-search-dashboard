@@ -1,11 +1,13 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { Profile } from '@jobsearch/data';
 import { useUpdateProfile } from '@jobsearch/data';
+import { X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
 import type { FieldErrors } from 'react-hook-form';
 import { Controller, useFieldArray, useForm, useWatch } from 'react-hook-form';
 import { AutoHide } from '../../../components/AutoHide';
+import { Icon } from '../../../components/Icon';
 import { InfoTip } from '../../../components/InfoTip';
 import { useErrorText } from '../../../i18n/useErrorText';
 import { notInResume } from '../not-in-resume';
@@ -517,7 +519,7 @@ export function ProfileForm({ profile, accountName = '', tab, onTab }: Props) {
                         title={t('custom.removeTitle')}
                         className="rounded-md px-2 py-1.5 text-sm text-slate-600 hover:bg-red-50 hover:text-red-700"
                       >
-                        ✕
+                        <Icon icon={X} />
                       </button>
                     </li>
                   );

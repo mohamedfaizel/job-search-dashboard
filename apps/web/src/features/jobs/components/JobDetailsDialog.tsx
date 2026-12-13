@@ -8,9 +8,11 @@ import {
   useLastPdfCheck,
   usePeopleEnabled,
 } from '@jobsearch/data';
+import { Check, ChevronUp, Ellipsis, Maximize2, Minimize2, Minus, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { CSSProperties, KeyboardEvent, ReactNode } from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Icon, OpensElsewhere } from '../../../components/Icon';
 import { useAiState } from '../../../lib/ai-status';
 import { useDismiss } from '../../../lib/use-dismiss';
 import { capitalize } from '../format';
@@ -321,14 +323,7 @@ function JobDetails({
               title={t('minimizeHint')}
               className={`${ICON_BUTTON} inline-flex`}
             >
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 16 16"
-                className="h-4 w-4 fill-none stroke-current stroke-[1.6]"
-                strokeLinecap="round"
-              >
-                <path d="M3 12.5h10" />
-              </svg>
+              <Icon icon={Minus} />
             </button>
             <button
               type="button"
@@ -337,17 +332,7 @@ function JobDetails({
               title={maximized ? t('restore') : t('maximize')}
               className={`${ICON_BUTTON} hidden sm:inline-flex`}
             >
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 16 16"
-                className="h-4 w-4 fill-none stroke-current stroke-[1.5]"
-              >
-                {maximized ? (
-                  <path d="M6 2v4H2M10 2v4h4M6 14v-4H2M10 14v-4h4" />
-                ) : (
-                  <path d="M2 6V2h4M14 6V2h-4M2 10v4h4M14 10v4h-4" />
-                )}
-              </svg>
+              <Icon icon={maximized ? Minimize2 : Maximize2} />
             </button>
             <button
               type="button"
@@ -355,14 +340,7 @@ function JobDetails({
               aria-label={t('close')}
               className={`${ICON_BUTTON} inline-flex`}
             >
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 16 16"
-                className="h-4 w-4 fill-none stroke-current stroke-[1.6]"
-                strokeLinecap="round"
-              >
-                <path d="M3 3l10 10M13 3L3 13" />
-              </svg>
+              <Icon icon={X} />
             </button>
           </div>
         </div>
@@ -507,6 +485,7 @@ function JobDetails({
             }}
             className={`${BUTTON} disabled:opacity-50 ${queued ? 'border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100' : ''}`}
           >
+            {queued && <Icon icon={Check} inline />}
             {queued ? t('inQueue') : t('addQueue')}
           </button>
         )}
@@ -535,6 +514,7 @@ function JobDetails({
             className={BUTTON}
           >
             {t('openPosting')}
+            <OpensElsewhere />
           </a>
         )}
         {isPhone && (
@@ -576,11 +556,7 @@ function JobDetails({
               }}
               className={`${PHONE_ICON} inline-flex`}
             >
-              <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5 fill-current">
-                <circle cx="5" cy="12" r="2" />
-                <circle cx="12" cy="12" r="2" />
-                <circle cx="19" cy="12" r="2" />
-              </svg>
+              <Icon icon={Ellipsis} size="md" />
             </button>
           </>
         )}
@@ -604,6 +580,7 @@ function JobDetails({
               }}
               className={PRIMARY}
             >
+              <Icon icon={Check} inline />
               {t('markApplied')}
             </button>
           )
@@ -879,25 +856,10 @@ function JobDock({
         title={t('openAgain')}
         className={ICON}
       >
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 16 16"
-          className="h-3.5 w-3.5 fill-none stroke-current stroke-[1.6]"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="M4 10l4-4 4 4" />
-        </svg>
+        <Icon icon={ChevronUp} size="xs" />
       </button>
       <button type="button" onClick={onClose} aria-label={t('close')} className={ICON}>
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 16 16"
-          className="h-3.5 w-3.5 fill-none stroke-current stroke-[1.6]"
-          strokeLinecap="round"
-        >
-          <path d="M3 3l10 10M13 3L3 13" />
-        </svg>
+        <Icon icon={X} size="xs" />
       </button>
     </div>
   );

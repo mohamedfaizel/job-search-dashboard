@@ -24,7 +24,7 @@ describe('resume in other languages', () => {
       'de',
     );
     await user.click(
-      within(section()).getByRole('button', { name: 'Copy translation prompt and open Claude ↗' }),
+      within(section()).getByRole('button', { name: 'Copy translation prompt and open Claude' }),
     );
 
     expect(await within(section()).findByRole('status')).toHaveTextContent('Copied.');
@@ -77,7 +77,7 @@ describe('resume in other languages', () => {
     );
 
     expect(await within(section()).findByRole('status')).toHaveTextContent(
-      '✓ Your German resume is saved (read from lebenslauf.pdf).',
+      'Your German resume is saved (read from lebenslauf.pdf).',
     );
     expect(requests).toContainEqual({
       operation: 'UploadLanguageResume',

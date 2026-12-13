@@ -1,7 +1,10 @@
 'use client';
 
+import { X } from 'lucide-react';
+
 import { useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
+import { Icon } from '../../../components/Icon';
 import { Popover } from '../../../components/Popover';
 import { splitList } from '../../../lib/split-list';
 
@@ -134,7 +137,7 @@ export function ChipList({
                   }}
                   className="rounded-full px-1 text-xs text-slate-600 hover:bg-slate-200 hover:text-slate-900"
                 >
-                  ✕
+                  <Icon icon={X} />
                 </button>
               </li>
             );

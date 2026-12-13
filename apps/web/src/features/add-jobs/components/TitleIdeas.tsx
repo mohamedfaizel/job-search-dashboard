@@ -1,5 +1,7 @@
+import { Check, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { Icon } from '../../../components/Icon';
 import { InfoTip } from '../../../components/InfoTip';
 import { TipButton } from '../../../components/TipButton';
 import { MAX_TITLES, similarTitles, splitTitles } from '../titleIdeas';
@@ -59,7 +61,7 @@ export function TitleIdeas({ value, onChange }: Props) {
                   onChange([...titles, title].join(', '));
                 }}
               >
-                ✓
+                <Icon icon={Check} />
               </TipButton>
               <TipButton
                 tip={t('skip', { title })}
@@ -68,7 +70,7 @@ export function TitleIdeas({ value, onChange }: Props) {
                   setSkipped([...skipped, title]);
                 }}
               >
-                ✕
+                <Icon icon={X} />
               </TipButton>
             </li>
           ))}

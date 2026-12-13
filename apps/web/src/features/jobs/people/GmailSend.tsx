@@ -11,8 +11,10 @@ import {
   useOutreachSendAttempts,
   useResolveOutreachSend,
 } from '@jobsearch/data';
+import { Check, RefreshCw, X } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
+import { Icon } from '../../../components/Icon';
 import { useErrorText } from '../../../i18n/useErrorText';
 
 const BADGE: Record<GmailSendStatus, string> = {
@@ -37,35 +39,11 @@ const FAILURES = [
 ];
 
 function Tick() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      width="14"
-      height="14"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.5"
-      aria-hidden="true"
-    >
-      <path d="M5 12l5 5L20 7" />
-    </svg>
-  );
+  return <Icon icon={Check} size="xs" />;
 }
 
 function Cross() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      width="14"
-      height="14"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.5"
-      aria-hidden="true"
-    >
-      <path d="M6 6l12 12M18 6L6 18" />
-    </svg>
-  );
+  return <Icon icon={X} size="xs" />;
 }
 
 /** "Today: 3 / 20": mails sent (or waiting) today out of the daily limit. */
@@ -329,7 +307,8 @@ function AttemptRow({ attempt }: { attempt: OutreachSendAttempt }) {
             }}
             className="inline-flex h-8 items-center gap-1.5 rounded-md border border-slate-900 bg-white px-3 text-xs font-medium text-slate-900 hover:bg-slate-50 disabled:opacity-50"
           >
-            ↻ {t('sendAgain')}
+            <Icon icon={RefreshCw} size="xs" inline />
+            {t('sendAgain')}
           </button>
         </div>
       )}

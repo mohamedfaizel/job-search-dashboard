@@ -1,7 +1,10 @@
 'use client';
 
+import { X } from 'lucide-react';
+
 import { useTranslations } from 'next-intl';
 import { useSyncExternalStore } from 'react';
+import { Icon } from '../../components/Icon';
 import { markWhatsNewSeen, subscribeWhatsNew, whatsNewSeen } from './whats-new-seen';
 import { WhatsNext } from './WhatsNext';
 
@@ -33,7 +36,7 @@ export function WhatsNewCard() {
           }}
           className="grid size-8 place-items-center rounded-md text-slate-600 hover:bg-slate-100"
         >
-          ✕
+          <Icon icon={X} />
         </button>
       </div>
       <WhatsNext />

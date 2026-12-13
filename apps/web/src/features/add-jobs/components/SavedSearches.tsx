@@ -8,9 +8,23 @@ import {
   useSaveSearch,
   useSetSchedule,
 } from '@jobsearch/data';
+import {
+  Check,
+  ChevronDown,
+  ChevronUp,
+  Copy,
+  Ellipsis,
+  Pause,
+  Pencil,
+  Play,
+  Settings,
+  Trash2,
+  X,
+} from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import { Hint } from '../../../components/Hint';
+import { Icon } from '../../../components/Icon';
 import { TipButton } from '../../../components/TipButton';
 import { useErrorText } from '../../../i18n/useErrorText';
 import { useJobFormat } from '../../jobs/useJobFormat';
@@ -239,7 +253,7 @@ function SavedSearchRow({
             run.mutate({ id: search.id });
           }}
         >
-          <span className="text-xs text-amber-400">▶</span>
+          <Icon icon={Play} size="xs" className="text-amber-400" />
         </TipButton>
         <span className="hidden sm:contents">
           <TipButton
@@ -311,9 +325,11 @@ function SavedSearchRow({
         onClick={onToggle}
         className="flex w-full items-center justify-center gap-1 rounded-md border border-slate-200 bg-slate-50 py-1 text-xs font-medium text-slate-700 hover:border-brand-400 hover:bg-white"
       >
-        <span aria-hidden>⚙</span>
+        <Icon icon={Settings} size="xs" inline />
         {open ? t('saved.settingsHide') : t('saved.settingsShow')}
-        <span aria-hidden>{open ? '▴' : '▾'}</span>
+        <span aria-hidden>
+          <Icon icon={open ? ChevronUp : ChevronDown} size="xs" />
+        </span>
       </button>
 
       {run.data && <RunResult result={run.data} free={free} />}
@@ -465,7 +481,7 @@ function SearchMenu({
             onEdit();
           }}
         >
-          <span aria-hidden>✎</span>
+          <Icon icon={Pencil} size="xs" inline />
           {t('edit')}
         </button>
         {search.schedule !== 'OFF' && (
@@ -480,7 +496,7 @@ function SearchMenu({
               );
             }}
           >
-            <span aria-hidden>⏸</span>
+            <Icon icon={Pause} size="xs" inline />
             {t('pause')}
           </button>
         )}
@@ -500,7 +516,7 @@ function SearchMenu({
             );
           }}
         >
-          <span aria-hidden>⧉</span>
+          <Icon icon={Copy} size="xs" inline />
           {t('copy')}
         </button>
         <button
@@ -511,7 +527,7 @@ function SearchMenu({
             onRename();
           }}
         >
-          <span aria-hidden>✎</span>
+          <Icon icon={Pencil} size="xs" inline />
           {t('rename')}
         </button>
         <div className="mt-0.5 border-t border-slate-200 pt-0.5">
@@ -545,7 +561,7 @@ function SearchMenu({
                 setConfirming(true);
               }}
             >
-              <span aria-hidden>🗑</span>
+              <Icon icon={Trash2} size="xs" inline />
               {t('delete')}
             </button>
           )}
@@ -596,10 +612,10 @@ function RenameBox({ search, onDone }: { search: SavedSearch; onDone: () => void
         className="h-7 min-w-0 flex-1 rounded-md border border-slate-300 px-1.5 text-sm"
       />
       <TipButton tip={t('saveName')} tone="yes" disabled={save.isPending} onClick={submit}>
-        ✓
+        <Icon icon={Check} />
       </TipButton>
       <TipButton tip={t('cancelAutopilot')} tone="no" onClick={onDone}>
-        ✕
+        <Icon icon={X} />
       </TipButton>
       {save.isError && (
         <p role="alert" className="w-full text-xs text-red-700">
@@ -611,28 +627,11 @@ function RenameBox({ search, onDone }: { search: SavedSearch; onDone: () => void
 }
 
 function PencilIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      className="size-3.5"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-    >
-      <path d="M4 20h4L19 9l-4-4L4 16z" />
-    </svg>
-  );
+  return <Icon icon={Pencil} size="xs" />;
 }
 
 function DotsIcon() {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" className="size-3.5" fill="currentColor">
-      <circle cx="5" cy="12" r="2" />
-      <circle cx="12" cy="12" r="2" />
-      <circle cx="19" cy="12" r="2" />
-    </svg>
-  );
+  return <Icon icon={Ellipsis} size="xs" />;
 }
 
 function RunResult({ result, free }: { result: SyncJobsResult; free: boolean }) {

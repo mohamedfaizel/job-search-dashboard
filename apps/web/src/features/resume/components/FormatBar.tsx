@@ -1,5 +1,7 @@
+import { Check, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
+import { Icon } from '../../../components/Icon';
 import type { Edit } from '../formatText';
 import { addLink, clearMarks, toggleMark } from '../formatText';
 import { EraserIcon, LinkIcon } from './icons';
@@ -187,7 +189,7 @@ export function FormatBar({
             className="w-44 rounded-md border border-slate-300 px-2 py-0.5 text-xs"
           />
           <button type="submit" className={`${BUTTON} text-emerald-700`} aria-label={t('addLink')}>
-            ✓
+            <Icon icon={Check} />
           </button>
           <button
             type="button"
@@ -197,7 +199,7 @@ export function FormatBar({
               setAsking(false);
             }}
           >
-            ✕
+            <Icon icon={X} />
           </button>
         </form>
       )}

@@ -38,7 +38,7 @@ describe('Cover letter tab', () => {
     await waitFor(() => {
       expect(lastText()).toBe('Dear team,\n\nI like this role. A lot.\n\nAda');
     }, SAVE_WAIT);
-    expect(await within(panel).findByText('✓ Letter saved')).toBeInTheDocument();
+    expect(await within(panel).findByText('Letter saved')).toBeInTheDocument();
     // The resume is not touched by the letter.
     expect(requests.some((r) => r.operation === 'SaveJobResumeBuild')).toBe(false);
   });

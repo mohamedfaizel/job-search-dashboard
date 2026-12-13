@@ -5,9 +5,11 @@ import {
   useRestoreInsightTerm,
   useSetHaveTerm,
 } from '@jobsearch/data';
+import { Check, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { useId } from 'react';
+import { Icon } from '../../../components/Icon';
 import { useErrorText } from '../../../i18n/useErrorText';
 import { useJobFormat } from '../useJobFormat';
 import { Badge } from './Badge';
@@ -131,7 +133,7 @@ export function MissingChip({
         onClick={onHave}
         className="ml-0.5 font-semibold text-emerald-700 hover:bg-emerald-100"
       >
-        ✓
+        <Icon icon={Check} />
       </IconButton>
     </span>
   );
@@ -151,7 +153,8 @@ export function HaveChip({
   const t = useTranslations('Jobs.fit');
   return (
     <span className={`${CHIP} bg-sky-50 pr-0.5 text-sky-800 ring-sky-200`}>
-      ✓ {term}
+      <Icon icon={Check} size="xs" inline />
+      {term}
       {tag && <span className="text-[11px] font-normal text-sky-600">{tag}</span>}
       <IconButton
         label={t('dontHave', { term })}
@@ -159,7 +162,7 @@ export function HaveChip({
         onClick={onUndo}
         className="font-semibold text-red-600 hover:bg-red-100"
       >
-        ✕
+        <Icon icon={X} />
       </IconButton>
     </span>
   );
@@ -472,7 +475,8 @@ export function InsightsPanel({ jobId }: { jobId: string }) {
                 key={t.term}
                 className={`${CHIP} bg-emerald-50 pr-2 text-emerald-700 ring-emerald-200`}
               >
-                ✓ {t.term}
+                <Icon icon={Check} size="xs" inline />
+                {t.term}
               </li>
             ))}
           </ul>

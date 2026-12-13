@@ -1,6 +1,8 @@
 'use client';
 
+import { Check } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { Icon } from '../../../components/Icon';
 
 export interface Step<Id extends string> {
   id: Id;
@@ -68,7 +70,7 @@ export function StepBar<Id extends string>({
                         : 'bg-slate-200 text-slate-700'
                   }`}
                 >
-                  {done ? '✓' : i + 1}
+                  {done ? <Icon icon={Check} size="xs" /> : i + 1}
                 </span>
                 {step.label}
               </button>

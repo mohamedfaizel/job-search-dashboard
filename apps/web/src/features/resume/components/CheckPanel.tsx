@@ -1,7 +1,9 @@
 import type { PdfCheckItem } from '@jobsearch/data';
 import { useCheckResumePdf, useJobInsights } from '@jobsearch/data';
+import { Check, CircleAlert } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useEffect } from 'react';
+import { Icon } from '../../../components/Icon';
 import { useErrorText } from '../../../i18n/useErrorText';
 import { SMALL_BUTTON } from './ui';
 
@@ -66,7 +68,8 @@ export function CheckPanel({ jobId, version }: Props) {
           <p className="text-xs text-slate-600">{t('noFacts')}</p>
         ) : facts.length === 0 ? (
           <p role="status" className="text-sm text-emerald-800">
-            ✓ {t('factsOk')}
+            <Icon icon={Check} size="xs" inline />
+            {t('factsOk')}
           </p>
         ) : (
           <>
@@ -115,7 +118,7 @@ export function CheckPanel({ jobId, version }: Props) {
                   item.ok ? 'text-emerald-900' : 'bg-amber-50 text-amber-950'
                 }`}
               >
-                <span aria-hidden>{item.ok ? '✓ ' : '! '}</span>
+                <Icon icon={item.ok ? Check : CircleAlert} size="xs" inline />
                 {line(item)}
               </li>
             ))}

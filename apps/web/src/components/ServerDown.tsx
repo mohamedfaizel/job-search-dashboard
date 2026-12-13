@@ -1,9 +1,11 @@
 'use client';
 
+import { WifiOff } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useEffect } from 'react';
 import { APP_NAME } from '@/lib/app-name';
 import { FlagStripe } from './FlagStripe';
+import { Icon } from './Icon';
 import { Logo } from './Logo';
 
 /** How often the page asks the API again by itself. */
@@ -11,24 +13,7 @@ export const AUTO_RETRY_MS = 30_000;
 
 /** A wifi symbol with a line through it. */
 function OfflineIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className="h-10 w-10 text-red-700"
-    >
-      <path d="M2 8.8a15 15 0 0 1 20 0" />
-      <path d="M5 12.6a10 10 0 0 1 14 0" />
-      <path d="M8.5 16.4a5 5 0 0 1 7 0" />
-      <line x1="12" y1="20" x2="12.01" y2="20" />
-      <line x1="3" y1="3" x2="21" y2="21" />
-    </svg>
-  );
+  return <Icon icon={WifiOff} className="h-10 w-10 text-red-700" />;
 }
 
 /**

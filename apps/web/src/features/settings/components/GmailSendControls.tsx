@@ -1,6 +1,8 @@
 import type { GmailAccount } from '@jobsearch/data';
 import { GMAIL_SEND_CONNECT_URL, useGmailSending, useStopGmailSending } from '@jobsearch/data';
+import { Check, X } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
+import { Icon } from '../../../components/Icon';
 import { InfoTip } from '../../../components/InfoTip';
 import { TipButton } from '../../../components/TipButton';
 import { useErrorText } from '../../../i18n/useErrorText';
@@ -32,35 +34,11 @@ export function SendResultNote({ result }: { result: SendResult }) {
 }
 
 function Tick() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      width="16"
-      height="16"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.5"
-      aria-hidden="true"
-    >
-      <path d="M5 12l5 5L20 7" />
-    </svg>
-  );
+  return <Icon icon={Check} size="xs" />;
 }
 
 function Cross() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      width="16"
-      height="16"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.5"
-      aria-hidden="true"
-    >
-      <path d="M6 6l12 12M18 6L6 18" />
-    </svg>
-  );
+  return <Icon icon={X} size="xs" />;
 }
 
 /**

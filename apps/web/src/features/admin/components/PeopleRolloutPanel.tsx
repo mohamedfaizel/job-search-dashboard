@@ -8,8 +8,10 @@ import {
   useSetPeopleAllowed,
   useUpdateAppSettings,
 } from '@jobsearch/data';
+import { Check, Lock, X } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { Icon } from '../../../components/Icon';
 import { InfoTip } from '../../../components/InfoTip';
 import { TipButton } from '../../../components/TipButton';
 import { useErrorText } from '../../../i18n/useErrorText';
@@ -138,21 +140,7 @@ const dot =
   'h-6 w-6 cursor-pointer appearance-none rounded-full border-2 border-slate-300 bg-white checked:border-[7px] checked:border-slate-900 checked:bg-brand-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 disabled:opacity-60';
 
 function LockIcon() {
-  return (
-    <svg
-      viewBox="0 0 20 20"
-      width="16"
-      height="16"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      aria-hidden="true"
-      className="my-1"
-    >
-      <rect x="4" y="9" width="12" height="8" rx="2" />
-      <path d="M7 9V6a3 3 0 0 1 6 0v3" />
-    </svg>
-  );
+  return <Icon icon={Lock} className="my-1" />;
 }
 
 /** How many not-yet-chosen accounts show before you type a name. */
@@ -343,7 +331,7 @@ export function PeopleRolloutPanel({ meId }: { meId: number }) {
                     allow.mutate({ userId: user.id, allowed: !user.peopleAllowed });
                   }}
                 >
-                  {user.peopleAllowed ? '✕' : '✓'}
+                  <Icon icon={user.peopleAllowed ? X : Check} size="xs" />
                 </TipButton>
               </li>
             ))}

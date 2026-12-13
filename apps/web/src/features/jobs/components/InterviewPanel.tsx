@@ -4,8 +4,10 @@ import {
   useSaveInterviewPrep,
   useSetInterviewDate,
 } from '@jobsearch/data';
+import { Calendar, Check } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
+import { Icon } from '../../../components/Icon';
 import { useErrorText } from '../../../i18n/useErrorText';
 import { useAiChat } from '../../../lib/ai-chat';
 import { useJobFormat } from '../useJobFormat';
@@ -354,11 +356,15 @@ function InterviewDate({
       {at && !editing ? (
         <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
           <span className="rounded-md bg-brand-50 px-2 py-0.5 font-medium text-brand-800 ring-1 ring-brand-200 ring-inset">
-            📅 {t('on', { when: f.dateTime(at) })}
+            <Icon icon={Calendar} size="xs" inline />
+            {t('on', { when: f.dateTime(at) })}
           </span>
           <span className="text-xs text-slate-600">{t('reminder')}</span>
           {inCalendar ? (
-            <span className="text-xs text-emerald-700">✓ {t('inCalendar')}</span>
+            <span className="text-xs text-emerald-700">
+              <Icon icon={Check} size="xs" inline />
+              {t('inCalendar')}
+            </span>
           ) : (
             <a
               className={LINK + ' text-xs'}
@@ -435,7 +441,8 @@ function InterviewDate({
             setEditing(true);
           }}
         >
-          📅 {t('add')}
+          <Icon icon={Calendar} size="xs" inline />
+          {t('add')}
         </button>
       )}
       {set.error && (

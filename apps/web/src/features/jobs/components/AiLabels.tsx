@@ -1,5 +1,6 @@
 import { useMe, useTestAiConnection } from '@jobsearch/data';
 import { useTranslations } from 'next-intl';
+import { OpensElsewhere } from '../../../components/Icon';
 import type { AiState } from '../../../lib/ai-status';
 import { markKeyFailed, noteAiResult, useAiState } from '../../../lib/ai-status';
 import { useMatcherText } from '../../../lib/matcher-text';
@@ -82,6 +83,7 @@ export function AiOffNote({ state, compact = false }: { state: AiState; compact?
           className="text-xs font-medium text-brand-700 hover:underline"
         >
           {t('openSettings')}
+          <OpensElsewhere />
         </a>
         {test.data && !(test.data.aiConfigured && test.data.aiHealthy) && (
           <span className="basis-full break-words text-xs text-red-700">

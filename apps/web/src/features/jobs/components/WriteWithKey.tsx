@@ -1,8 +1,10 @@
 import type { QueueKitsInput } from '@jobsearch/data';
 import { useMyApiKeys, useQueueKitRun, useWriteApplyQueueKits } from '@jobsearch/data';
+import { Check } from 'lucide-react';
 import Link from 'next/link';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
+import { Icon } from '../../../components/Icon';
 import { InfoTip } from '../../../components/InfoTip';
 import { useErrorText } from '../../../i18n/useErrorText';
 import { AI_KEY_KINDS } from '../../../lib/ai-chat';
@@ -145,7 +147,7 @@ export function WriteWithKey({
                     : 'border-amber-800/50 text-amber-900'
                 }`}
               >
-                {settings[key] && <span aria-hidden>✓ </span>}
+                {settings[key] && <Icon icon={Check} size="xs" inline />}
                 {t(label)}
               </button>
             ))}
@@ -198,7 +200,10 @@ export function WriteWithKey({
           role="status"
           className="space-y-0.5 rounded-md bg-emerald-50 px-2.5 py-2 text-xs text-emerald-800"
         >
-          <p className="font-semibold">✓ {t('keyDone', { count: result.written })}</p>
+          <p className="font-semibold">
+            <Icon icon={Check} size="xs" inline />
+            {t('keyDone', { count: result.written })}
+          </p>
           {(result.usedMaster ?? 0) > 0 && (
             <p>{t('keyUsedMaster', { count: result.usedMaster ?? 0 })}</p>
           )}

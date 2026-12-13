@@ -1,7 +1,9 @@
 import { useClearBlockedContacts, useUnblockEmail } from '@jobsearch/data';
+import { Check, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { SubmitEvent } from 'react';
 import { useState } from 'react';
+import { Icon } from '../../../components/Icon';
 import { TipButton } from '../../../components/TipButton';
 import { useErrorText } from '../../../i18n/useErrorText';
 
@@ -73,7 +75,7 @@ export function BlockedListControls({ count }: { count: number }) {
               });
             }}
           >
-            ✓
+            <Icon icon={Check} />
           </TipButton>
           <TipButton
             tip={t('cancel')}
@@ -82,7 +84,7 @@ export function BlockedListControls({ count }: { count: number }) {
               setAsking(false);
             }}
           >
-            ✕
+            <Icon icon={X} />
           </TipButton>
         </div>
       ) : (

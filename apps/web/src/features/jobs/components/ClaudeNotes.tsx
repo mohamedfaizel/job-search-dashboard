@@ -4,8 +4,10 @@ import {
   useSaveClaudeAnswers,
   useSavedAnswers,
 } from '@jobsearch/data';
+import { Check, Pencil, X, type LucideIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { Icon } from '../../../components/Icon';
 import { useErrorText } from '../../../i18n/useErrorText';
 import type { NoteAnswers, NoteEntry } from '../claudeAnswers';
 import {
@@ -23,6 +25,13 @@ const STRETCHES = /stretch|dehn/i;
 const QUESTIONS = /ask me|frag/i;
 
 const BUTTON = 'h-8 rounded-lg border px-3 text-sm font-medium';
+
+/** The icon shown beside an answer once it is chosen. */
+const DONE_ICON: Record<NonNullable<NoteEntry['choice']>, LucideIcon> = {
+  keep: Check,
+  soften: Pencil,
+  drop: X,
+};
 const INPUT =
   'h-9 w-full rounded-lg border border-slate-300 bg-white px-2.5 text-sm text-slate-900';
 
@@ -174,6 +183,7 @@ export function ClaudeNotes({
                         <span
                           className={`rounded-lg px-2.5 py-1 ${choice === 'drop' ? 'bg-red-50 text-red-800' : 'bg-emerald-50 text-emerald-800'}`}
                         >
+                          <Icon icon={DONE_ICON[choice]} inline />
                           {t(`done.${choice}`)}
                         </span>
                         <button
@@ -197,6 +207,7 @@ export function ClaudeNotes({
                           }}
                           className={`${BUTTON} border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100`}
                         >
+                          <Icon icon={Check} inline />
                           {t('keep')}
                         </button>
                         <button
@@ -206,6 +217,7 @@ export function ClaudeNotes({
                           }}
                           className={`${BUTTON} ${softening === item ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-300 bg-white text-slate-800 hover:bg-slate-50'}`}
                         >
+                          <Icon icon={Pencil} inline />
                           {t('soften')}
                         </button>
                         <button
@@ -215,6 +227,7 @@ export function ClaudeNotes({
                           }}
                           className={`${BUTTON} border-red-200 bg-red-50 text-red-800 hover:bg-red-100`}
                         >
+                          <Icon icon={X} inline />
                           {t('drop')}
                         </button>
                       </span>
@@ -261,6 +274,7 @@ export function ClaudeNotes({
       {answeredBefore.length > 0 && (
         <details className="text-sm">
           <summary className="cursor-pointer text-emerald-800">
+            <Icon icon={Check} inline />
             {t('answeredBefore', { count: answeredBefore.length })}
           </summary>
           <ul aria-label={t('answeredBeforeList')} className="mt-2 space-y-2">

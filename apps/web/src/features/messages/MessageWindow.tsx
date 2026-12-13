@@ -2,12 +2,14 @@
 
 import type { ChatMessage, MessageTopic } from '@jobsearch/data';
 import { useMarkMyMessagesRead, useMyMessages, useSendMessage } from '@jobsearch/data';
+import { X } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useErrorText } from '@/i18n/useErrorText';
 import { MAKER } from '@/lib/maker';
 import { closeMessageWindow, useMessageWindowOpen } from '@/lib/message-window';
+import { Icon } from '../../components/Icon';
 
 export const TOPICS: readonly MessageTopic[] = ['QUESTION', 'SUGGESTION', 'BROKEN'];
 const MAX_BODY = 2000;
@@ -91,7 +93,7 @@ function Window() {
           aria-label={t('close')}
           className="ml-auto flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-xl text-neutral-300 hover:bg-neutral-800 hover:text-white"
         >
-          ×
+          <Icon icon={X} />
         </button>
       </MakerHeader>
       <Conversation focusBox />

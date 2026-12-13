@@ -1,8 +1,10 @@
 'use client';
 
 import { useSetSkipRules, useSkipRules } from '@jobsearch/data';
+import { Check, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { Icon } from '../../../components/Icon';
 import { TipButton } from '../../../components/TipButton';
 import { useErrorText } from '../../../i18n/useErrorText';
 import { inputClass } from './Field';
@@ -63,7 +65,7 @@ export function NeverWant() {
                   }}
                   className="grid size-5 place-items-center rounded-full text-xs text-slate-500 hover:bg-red-50 hover:text-red-700"
                 >
-                  ✕
+                  <Icon icon={X} />
                 </button>
               </li>
             ))}
@@ -110,7 +112,7 @@ export function NeverWant() {
               );
             }}
           >
-            ✓
+            <Icon icon={Check} />
           </TipButton>
         </form>
         <p className="text-xs text-slate-500">{t('perSearch')}</p>

@@ -1,5 +1,7 @@
+import { Building2, ChevronDown } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
+import { Icon } from '../../../components/Icon';
 import { splitBoards } from '../schema';
 import type { CatalogGroup } from './companies';
 import { CATALOG_GROUPS, COMPANY_CATALOG } from './companies';
@@ -62,18 +64,9 @@ export function CompanyPicker({ value, onChange }: Props) {
         }}
         className={OUTLINE}
       >
-        <svg aria-hidden="true" viewBox="0 0 20 20" fill="currentColor" className="size-4">
-          <path d="M4 3a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h4v-3h4v3h4a1 1 0 0 0 1-1V4a1 1 0 0 0-1-1H4Zm2 3h2v2H6V6Zm6 0h2v2h-2V6Zm-6 4h2v2H6v-2Zm6 0h2v2h-2v-2Z" />
-        </svg>
+        <Icon icon={Building2} />
         {open ? t('close') : t('open', { count: COMPANY_CATALOG.length })}
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 20 20"
-          fill="currentColor"
-          className={`size-4 transition-transform ${open ? 'rotate-180' : ''}`}
-        >
-          <path d="M5.2 7.2a.75.75 0 0 1 1.06 0L10 10.94l3.74-3.74a.75.75 0 1 1 1.06 1.06l-4.27 4.27a.75.75 0 0 1-1.06 0L5.2 8.26a.75.75 0 0 1 0-1.06Z" />
-        </svg>
+        <Icon icon={ChevronDown} className={`transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
       {open && (
         <div id={listId} className="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-3">

@@ -5,9 +5,11 @@ import {
   useMyPoolKey,
   useRequestPoolKey,
 } from '@jobsearch/data';
+import { X } from 'lucide-react';
 import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { useState } from 'react';
+import { Icon } from '../../../components/Icon';
 import { InfoTip } from '../../../components/InfoTip';
 import { timeAgo } from '../../../components/NotificationBell';
 import { TipButton } from '../../../components/TipButton';
@@ -95,7 +97,7 @@ function Ask({ state }: { state: MyPoolKey }) {
               cancel.mutate();
             }}
           >
-            ✕
+            <Icon icon={X} />
           </TipButton>
           <span className="text-xs text-slate-600">{t('ownCancels')}</span>
         </div>
@@ -232,7 +234,7 @@ function Lent({ state }: { state: MyPoolKey }) {
             giveBack.mutate();
           }}
         >
-          ✕
+          <Icon icon={X} />
         </TipButton>
       </div>
     </div>

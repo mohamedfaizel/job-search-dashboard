@@ -52,7 +52,7 @@ describe('JobResumePanel', () => {
     await user.type(box, 'GraphQL');
     // Text without marker lines is all resume.
     expect(screen.getByRole('list', { name: 'Found in the reply' })).toHaveTextContent(
-      '✓ Resume found– Cover letter not found– Form answers not found',
+      'Resume found– Cover letter not found– Form answers not found',
     );
     await user.click(screen.getByRole('button', { name: 'Save reply' }));
 
@@ -121,7 +121,7 @@ describe('JobResumePanel', () => {
     await user.click(
       within(card('microfrontends')).getByRole('button', { name: 'Apply to resume' }),
     );
-    expect(within(card('microfrontends')).getByText('✓ added')).toBeInTheDocument();
+    expect(within(card('microfrontends')).getByText('added')).toBeInTheDocument();
     expect(within(box).getByText('3 of 5 covered')).toBeInTheDocument();
     expect(preview().getByText('Unsaved changes')).toBeInTheDocument();
 
@@ -200,25 +200,25 @@ describe('JobResumePanel', () => {
 
     // Keep: one click, then "Kept" with Change.
     const keepLine = stretches.getAllByRole('listitem')[0]!;
-    await user.click(within(keepLine).getByRole('button', { name: '✓ Keep' }));
-    expect(within(keepLine).getByText('✓ Kept')).toBeInTheDocument();
+    await user.click(within(keepLine).getByRole('button', { name: 'Keep' }));
+    expect(within(keepLine).getByText('Kept')).toBeInTheDocument();
     expect(JSON.parse(sent()!['answers'] as string)).toEqual({
-      [keepLine.textContent.replace(/✓ Kept.*/, '')]: { choice: 'keep' },
+      [keepLine.textContent.replace(/Kept.*/, '')]: { choice: 'keep' },
     });
 
     // Soften: a box with your own words.
     const softLine = within(stretches.getAllByRole('listitem')[1]!);
-    await user.click(softLine.getByRole('button', { name: '✎ Soften' }));
+    await user.click(softLine.getByRole('button', { name: 'Soften' }));
     const box = softLine.getByRole('textbox');
     await user.clear(box);
     await user.type(box, 'React 19 (side project)');
     await user.tab();
-    expect(softLine.getByText('✎ Softened')).toBeInTheDocument();
+    expect(softLine.getByText('Softened')).toBeInTheDocument();
 
     // Change takes a Kept line back to the three buttons; Drop is one click.
     await user.click(within(keepLine).getByRole('button', { name: /Change your choice/ }));
-    await user.click(within(keepLine).getByRole('button', { name: '✕ Drop' }));
-    expect(within(keepLine).getByText('✕ Dropped')).toBeInTheDocument();
+    await user.click(within(keepLine).getByRole('button', { name: 'Drop' }));
+    expect(within(keepLine).getByText('Dropped')).toBeInTheDocument();
 
     // A question: type, leave the box, and it is kept for the next jobs.
     const school = asks.getByRole('textbox', { name: /Which year did you finish school/ });
@@ -230,7 +230,7 @@ describe('JobResumePanel', () => {
     });
     expect(notes.getByText('3 answered · 0 filled from your saved answers')).toBeInTheDocument();
 
-    await user.click(notes.getByRole('button', { name: 'Copy my answers for Claude ↗' }));
+    await user.click(notes.getByRole('button', { name: 'Copy my answers for Claude' }));
     const text = notes.getByRole<HTMLTextAreaElement>('textbox', {
       name: 'My answers for Claude',
     }).value;
@@ -272,7 +272,7 @@ describe('JobResumePanel', () => {
       variables: { question: 'Which year did you finish school?', answer: '2013' },
     });
     // Claude gets the saved answer with your copied answers.
-    await user.click(notes.getByRole('button', { name: 'Copy my answers for Claude ↗' }));
+    await user.click(notes.getByRole('button', { name: 'Copy my answers for Claude' }));
     expect(
       notes.getByRole<HTMLTextAreaElement>('textbox', { name: 'My answers for Claude' }).value,
     ).toContain('- Which year did you finish school?\n  2013');
@@ -290,13 +290,13 @@ describe('JobResumePanel', () => {
       'listitem',
     );
 
-    await user.click(within(stretches[0]!).getByRole('button', { name: '✎ Soften' }));
+    await user.click(within(stretches[0]!).getByRole('button', { name: 'Soften' }));
     expect(within(stretches[0]!).getByRole('textbox')).toHaveValue(
       'Built dashboards in React and GraphQL',
     );
     await user.tab();
     // No quoted words: an empty box with a hint, not the question again.
-    await user.click(within(stretches[1]!).getByRole('button', { name: '✎ Soften' }));
+    await user.click(within(stretches[1]!).getByRole('button', { name: 'Soften' }));
     const box = within(stretches[1]!).getByRole('textbox');
     expect(box).toHaveValue('');
     expect(box).toHaveAttribute('placeholder', 'Type the softer wording for this line');
@@ -582,7 +582,7 @@ describe('JobResumePanel', () => {
     });
     // Back to step 1, to write a new one.
     expect(
-      await screen.findByRole('button', { name: 'Copy prompt and open Claude ↗' }),
+      await screen.findByRole('button', { name: 'Copy prompt and open Claude' }),
     ).toBeInTheDocument();
   });
 });

@@ -63,17 +63,17 @@ describe('ApplyKitPanel', () => {
       'Master resume',
     );
     expect(currentStep()).toHaveTextContent('Write with Claude');
-    await user.click(screen.getByRole('button', { name: 'Copy prompt and open Claude ↗' }));
+    await user.click(screen.getByRole('button', { name: 'Copy prompt and open Claude' }));
 
     expect(await navigator.clipboard.readText()).toBe(INSIGHTS.prompt);
     expect(open).toHaveBeenCalledWith('https://claude.ai/new', '_blank', 'noopener');
     expect(currentStep()).toHaveTextContent('Save the reply');
-    expect(screen.getByText(/✓ Prompt copied/)).toBeInTheDocument();
+    expect(screen.getByText(/Prompt copied/)).toBeInTheDocument();
   });
 
   it('step 2 links to the resume builder for this job', async () => {
     const { user } = renderKit();
-    await user.click(await screen.findByRole('button', { name: 'Copy prompt and open Claude ↗' }));
+    await user.click(await screen.findByRole('button', { name: 'Copy prompt and open Claude' }));
     expect(
       screen.getByRole('link', { name: /edit a copy of your master resume for this job/ }),
     ).toHaveAttribute('href', '/resume?job=job-1&tab=match');
@@ -83,7 +83,7 @@ describe('ApplyKitPanel', () => {
     me.aiProvider = 'OPENAI';
     const { user, open } = renderKit(makeJob(), false, 'ChatGPT');
 
-    await user.click(await screen.findByRole('button', { name: 'Copy prompt and open ChatGPT ↗' }));
+    await user.click(await screen.findByRole('button', { name: 'Copy prompt and open ChatGPT' }));
 
     expect(open).toHaveBeenCalledWith('https://chatgpt.com/', '_blank', 'noopener');
     expect(currentStep()).toHaveTextContent('Save the reply');
@@ -197,7 +197,7 @@ describe('ApplyKitPanel', () => {
     jobResume.current = SAVED_RESUME;
     const { user, calls, open } = renderKit();
 
-    await user.click(await screen.findByRole('button', { name: 'Copy prompt and open posting ↗' }));
+    await user.click(await screen.findByRole('button', { name: 'Copy prompt and open posting' }));
 
     const prompt = await navigator.clipboard.readText();
     expect(prompt).toBe(chromePrompt(makeJob()));
@@ -219,7 +219,7 @@ describe('ApplyKitPanel', () => {
 
   it('says when the job is already applied for', async () => {
     renderKit(makeJob({ applicationStatus: 'INTERVIEWING' }));
-    expect(await screen.findByText('✓ On your tracker as applied.')).toBeInTheDocument();
+    expect(await screen.findByText('On your tracker as applied.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Yes, mark Applied' })).not.toBeInTheDocument();
   });
 

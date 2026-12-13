@@ -1,7 +1,9 @@
 import type { JobContact } from '@jobsearch/data';
 import { useImproveOutreachDraft, useMarkOutreachSent, useOutreachDraft } from '@jobsearch/data';
+import { Check, Undo2 } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { Icon } from '../../../components/Icon';
 import { InfoTip } from '../../../components/InfoTip';
 import { TipButton } from '../../../components/TipButton';
 import { useErrorText } from '../../../i18n/useErrorText';
@@ -205,7 +207,8 @@ export function DraftPanel({
         {sent ? (
           <>
             <span className="text-emerald-700">
-              ✓ {t('sentOn', { date: format.dateTime(new Date(sent), { dateStyle: 'medium' }) })}
+              <Icon icon={Check} size="xs" inline />
+              {t('sentOn', { date: format.dateTime(new Date(sent), { dateStyle: 'medium' }) })}
             </span>
             <TipButton
               tip={t('undoSent')}
@@ -215,7 +218,7 @@ export function DraftPanel({
                 mark.mutate({ input, sent: false }, { onSuccess: setSentAt });
               }}
             >
-              ↺
+              <Icon icon={Undo2} />
             </TipButton>
           </>
         ) : (
@@ -228,7 +231,7 @@ export function DraftPanel({
                 mark.mutate({ input, sent: true }, { onSuccess: setSentAt });
               }}
             >
-              ✓
+              <Icon icon={Check} />
             </TipButton>
             <span className="text-slate-700">{t('iSent')}</span>
           </>

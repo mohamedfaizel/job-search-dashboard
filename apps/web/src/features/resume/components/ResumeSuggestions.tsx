@@ -1,5 +1,7 @@
 import type { ResumeSuggestion } from '@jobsearch/data';
+import { Check, ChevronDown, TriangleAlert } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { Icon } from '../../../components/Icon';
 import { CopyText } from '../../jobs/components/CopyText';
 
 interface Props {
@@ -48,10 +50,12 @@ export function ResumeSuggestions({ suggestions, reviewPrompt, onUseAchievements
             : 'border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
         }`}
       >
-        <span aria-hidden>{many ? '⚠' : '✓'}</span>
+        <span aria-hidden>
+          <Icon icon={many ? TriangleAlert : Check} size="xs" />
+        </span>
         {t('count', { count: suggestions.length })}
         <span aria-hidden className="text-[10px] group-open:rotate-180">
-          ▾
+          <Icon icon={ChevronDown} />
         </span>
       </summary>
       <section

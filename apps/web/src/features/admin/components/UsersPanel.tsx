@@ -2,10 +2,12 @@
 
 import type { AdminUser } from '@jobsearch/data';
 import { useAdminUsers, useSetUserDisabled, useSetUserRole } from '@jobsearch/data';
+import { Check, Ellipsis, X } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
 import { InfoTip } from '@/components/InfoTip';
 import { useErrorText } from '@/i18n/useErrorText';
+import { Icon } from '../../../components/Icon';
 import { DeleteUserDialog } from './DeleteUserDialog';
 
 type Filter = 'all' | 'admins' | 'disabled' | 'noKey';
@@ -204,7 +206,7 @@ function KeyMark({ has }: { has: boolean }) {
       title={t(has ? 'hasKey' : 'noKey')}
       className={`font-bold ${has ? 'text-emerald-700' : 'text-red-700'}`}
     >
-      {has ? '✓' : '✗'}
+      <Icon icon={has ? Check : X} size="xs" />
     </span>
   );
 }
@@ -262,7 +264,7 @@ function Actions({ user, actions, wide }: { user: AdminUser; actions: RowActions
         }}
         className={`${BUTTON} ${wide ? '' : 'h-11 w-11'} px-2`}
       >
-        ⋯
+        <Icon icon={Ellipsis} />
       </button>
       {open && (
         <span className="flex basis-full flex-wrap gap-1.5 sm:basis-auto">

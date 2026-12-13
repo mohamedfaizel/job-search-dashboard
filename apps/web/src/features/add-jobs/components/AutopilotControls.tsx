@@ -6,11 +6,13 @@ import {
   useSetAutopilot,
   useSetSchedule,
 } from '@jobsearch/data';
+import { AlarmClock, Check, X } from 'lucide-react';
 import Link from 'next/link';
 import { useFormatter, useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { Hint } from '../../../components/Hint';
+import { Icon } from '../../../components/Icon';
 import { InfoTip } from '../../../components/InfoTip';
 import { TipButton } from '../../../components/TipButton';
 import { useErrorText } from '../../../i18n/useErrorText';
@@ -187,7 +189,7 @@ export function SearchSettings({ search }: { search: Search }) {
           <span id={`${id}-run-label`} className="text-xs font-semibold text-slate-900">
             <Hint tip={t('tipRunSelf')}>
               <span>
-                <span aria-hidden>⏰ </span>
+                <Icon icon={AlarmClock} size="xs" inline />
                 {t('runSelf')}
               </span>
             </Hint>
@@ -331,7 +333,7 @@ export function SearchSettings({ search }: { search: Search }) {
                 saveSchedule.reset();
               }}
             >
-              ✕
+              <Icon icon={X} />
             </TipButton>
             <TipButton
               tip={t('save')}
@@ -342,7 +344,7 @@ export function SearchSettings({ search }: { search: Search }) {
                 if (rulesChanged) saveRules.mutate({ id: search.id, ...rules });
               }}
             >
-              ✓
+              <Icon icon={Check} />
             </TipButton>
           </span>
         </div>
@@ -493,7 +495,7 @@ function KitsBox({
                       : 'border-amber-800/50 text-amber-900'
                   }`}
                 >
-                  {rules[key] && <span aria-hidden>✓ </span>}
+                  {rules[key] && <Icon icon={Check} size="xs" inline />}
                   {t(label)}
                 </button>
               ))}

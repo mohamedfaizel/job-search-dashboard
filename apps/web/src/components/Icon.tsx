@@ -1,3 +1,4 @@
+import { ExternalLink } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
 /**
@@ -19,20 +20,35 @@ export const ICON_STROKE = 1.75;
 export function Icon({
   icon: Glyph,
   size = 'sm',
+  inline = false,
+  filled = false,
   className,
 }: {
   icon: LucideIcon;
   size?: IconSize;
-  className?: string;
+  /** Sits inside a line of text: lined up with the letters, with a small gap after it. */
+  inline?: boolean;
+  /** Filled in with the text colour, for an "on" state such as a saved bookmark. */
+  filled?: boolean;
+  className?: string | undefined;
 }) {
+  const classes = ['shrink-0', inline && 'mr-1 inline-block align-[-0.15em]', className]
+    .filter(Boolean)
+    .join(' ');
   return (
     <Glyph
       size={ICON_SIZE[size]}
       strokeWidth={ICON_STROKE}
       nonScalingStroke
+      fill={filled ? 'currentColor' : 'none'}
       aria-hidden="true"
       focusable="false"
-      className={className ? `shrink-0 ${className}` : 'shrink-0'}
+      className={classes}
     />
   );
+}
+
+/** The small arrow after a link or button that opens another site or a new tab. */
+export function OpensElsewhere() {
+  return <Icon icon={ExternalLink} size="xs" className="ml-1 inline-block align-[-0.15em]" />;
 }

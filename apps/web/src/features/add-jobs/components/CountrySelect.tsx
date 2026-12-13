@@ -1,5 +1,7 @@
+import { Check, X } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState } from 'react';
+import { Icon } from '../../../components/Icon';
 import { splitList } from '../../../lib/split-list';
 import { countriesIn, countryName } from '../countries';
 import type { Region } from '../regions';
@@ -162,7 +164,7 @@ export function CountrySelect({ id, value, onChange, invalid, describedBy }: Pro
                 : t('regionCount', { count: option.region.codes.length })}
             </span>
           )}
-          {selected && <span className="text-brand-600">✓</span>}
+          {selected && <Icon icon={Check} size="xs" className="text-brand-600" />}
         </span>
       </div>
     );
@@ -187,7 +189,7 @@ export function CountrySelect({ id, value, onChange, invalid, describedBy }: Pro
                   toggleRegion(region);
                 }}
               >
-                ×
+                <Icon icon={X} />
               </button>
             </li>
           ))}
@@ -203,7 +205,7 @@ export function CountrySelect({ id, value, onChange, invalid, describedBy }: Pro
                   set(picked.filter((c) => c !== code));
                 }}
               >
-                ×
+                <Icon icon={X} />
               </button>
             </li>
           ))}
