@@ -1079,6 +1079,20 @@ export const DOCUMENT_TEMPLATES = /* GraphQL */ `
   }
 `;
 
+/** Phone app: Google's sign-in page for Gmail or Calendar, marked as the app's. */
+export const GOOGLE_CONNECT_URL = /* GraphQL */ `
+  query GoogleConnectUrl($calendar: Boolean!) {
+    googleConnectUrl(calendar: $calendar)
+  }
+`;
+
+/** Phone app: finishes the Google sign-in the app got back. */
+export const FINISH_GOOGLE_CONNECT = /* GraphQL */ `
+  mutation FinishGoogleConnect($code: String!, $state: String!) {
+    finishGoogleConnect(code: $code, state: $state)
+  }
+`;
+
 export const GMAIL_STATUS = /* GraphQL */ `
   query GmailStatus {
     gmailStatus {

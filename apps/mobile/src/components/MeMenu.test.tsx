@@ -19,6 +19,25 @@ function api() {
 }
 
 describe('MeMenu', () => {
+  it('opens Profile, Resume and Settings, and Admin only for admins', async () => {
+    api();
+    await renderApp(<MeMenu />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Profile' }));
+    expect(router.push).toHaveBeenCalledWith('/profile');
+    await fireEvent.press(screen.getByRole('button', { name: 'Resume' }));
+    expect(router.push).toHaveBeenCalledWith('/resume');
+    await fireEvent.press(screen.getByRole('button', { name: 'Settings' }));
+    expect(router.push).toHaveBeenCalledWith('/settings');
+    expect(screen.queryByRole('button', { name: 'Admin' })).not.toBeOnTheScreen();
+  });
+
+  it('shows Admin to an admin', async () => {
+    fakeApi({ Me: () => ({ data: { me: { ...user, role: 'ADMIN' } } }) });
+    await renderApp(<MeMenu />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Admin' }));
+    expect(router.push).toHaveBeenCalledWith('/admin');
+  });
+
   it('shows who you are and opens Account and Questions', async () => {
     api();
     await renderApp(<MeMenu />);

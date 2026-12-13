@@ -3,11 +3,42 @@ import type { SessionUser } from '../auth/auth.decorators';
 import { CurrentUser } from '../auth/auth.decorators';
 import { GmailStatusModel, GmailSyncResultModel, MailSuggestionModel } from './gmail.model';
 import { GmailService } from './gmail.service';
+import { GoogleConnectService } from './google-connect.service';
 
 /** Everything here is about the logged-in user's own accounts: the id comes from the session. */
 @Resolver()
 export class GmailResolver {
-  constructor(private readonly gmail: GmailService) {}
+  constructor(
+    private readonly gmail: GmailService,
+    private readonly connector: GoogleConnectService,
+  ) {}
+
+  @Query(() => String, {
+    nullable: true,
+    description:
+      'Phone app: Google sign-in page for Gmail (calendar false) or Google Calendar (true). ' +
+      'Null when Google sign-in is not set up on this server.',
+  })
+  googleConnectUrl(
+    @CurrentUser() user: SessionUser,
+    @Args('calendar', { type: () => Boolean }) calendar: boolean,
+  ): string | null {
+    return this.connector.appUrl(user.id, calendar);
+  }
+
+  @Mutation(() => String, {
+    description:
+      'Phone app: finishes a Google sign-in the app got back. Says connected, denied, error ' +
+      'or not-connected.',
+  })
+  async finishGoogleConnect(
+    @CurrentUser() user: SessionUser,
+    @Args('code') code: string,
+    @Args('state') state: string,
+  ): Promise<string> {
+    if (!this.connector.fromApp(state)) return 'error';
+    return (await this.connector.finish(user.id, code, state, undefined)).result;
+  }
 
   @Query(() => GmailStatusModel, { description: 'Your connected Gmail accounts.' })
   gmailStatus(@CurrentUser() user: SessionUser): Promise<GmailStatusModel> {

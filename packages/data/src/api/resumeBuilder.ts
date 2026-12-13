@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { API_URL, apiErrorFrom, graphqlClient } from './client';
+import { apiErrorFrom, apiRoot, graphqlClient } from './client';
 import { queryKeys } from './hooks';
 import { jobInsightsPrefix } from './insights';
 import {
@@ -37,11 +37,9 @@ import type {
 
 export const resumeBuildKey = (language: string | null) => ['resumeBuild', language] as const;
 
-const API_ROOT = API_URL.replace(/\/graphql\/?$/, '');
-
 /** The builder's resume as a PDF; `download` asks the browser to save it. */
 export function resumeBuildPdfUrl(language: string, download = false): string {
-  return `${API_ROOT}/resume-builder/${encodeURIComponent(language)}/resume.pdf${download ? '?download=1' : ''}`;
+  return `${apiRoot()}/resume-builder/${encodeURIComponent(language)}/resume.pdf${download ? '?download=1' : ''}`;
 }
 
 /** The builder's PDF, its page count, and whether your template was used (false = plain PDF). */
@@ -53,7 +51,7 @@ export interface BuilderPdf {
 
 /** A job's resume copy as a PDF. */
 export function jobResumeBuildPdfUrl(jobId: string, download = false): string {
-  return `${API_ROOT}/resume-builder/job/${encodeURIComponent(jobId)}/resume.pdf${download ? '?download=1' : ''}`;
+  return `${apiRoot()}/resume-builder/job/${encodeURIComponent(jobId)}/resume.pdf${download ? '?download=1' : ''}`;
 }
 
 export async function fetchResumeBuildPdf(language: string): Promise<BuilderPdf> {
@@ -66,7 +64,7 @@ export async function fetchJobResumeBuildPdf(jobId: string): Promise<BuilderPdf>
 
 /** A job's cover letter as a PDF. */
 export function jobCoverLetterPdfUrl(jobId: string, download = false): string {
-  return `${API_ROOT}/resume-builder/job/${encodeURIComponent(jobId)}/cover-letter.pdf${download ? '?download=1' : ''}`;
+  return `${apiRoot()}/resume-builder/job/${encodeURIComponent(jobId)}/cover-letter.pdf${download ? '?download=1' : ''}`;
 }
 
 export async function fetchJobCoverLetterPdf(jobId: string): Promise<BuilderPdf> {
@@ -75,7 +73,7 @@ export async function fetchJobCoverLetterPdf(jobId: string): Promise<BuilderPdf>
 
 /** Your cover letter template as a PDF, with {company} and {job} where the job's details go. */
 export function coverLetterTemplatePdfUrl(language: string, download = false): string {
-  return `${API_ROOT}/resume-builder/${encodeURIComponent(language)}/cover-letter.pdf${download ? '?download=1' : ''}`;
+  return `${apiRoot()}/resume-builder/${encodeURIComponent(language)}/cover-letter.pdf${download ? '?download=1' : ''}`;
 }
 
 export async function fetchCoverLetterTemplatePdf(language: string): Promise<BuilderPdf> {

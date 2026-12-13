@@ -1,26 +1,58 @@
-import { useLogIn } from '@jobsearch/data';
+import { useLogIn, useSignUp, useSignupState } from '@jobsearch/data';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useTranslations } from 'use-intl';
+import { useLocale, useTranslations } from 'use-intl';
 import logo from '../../assets/icon.png';
 import { colors } from '../lib/theme';
 import { isNetworkError, useErrorText } from '../lib/useErrorText';
 
-/** Email and password, the same account as on the website. */
+/** Why sign-up can't make an account now, as a message key; null when it can. */
+function blockedNote(state: string | undefined) {
+  if (state === 'CLOSED') return 'signupClosed' as const;
+  if (state === 'NEEDS_INVITE' || state === 'INVITE_INVALID') return 'needsInvite' as const;
+  return null;
+}
+
+/**
+ * Email and password, the same account as on the website. "Create an account" switches to
+ * sign-up (name, email, password); a new account goes on to the Welcome steps.
+ */
 export function LoginForm({ deleted = false }: { deleted?: boolean }) {
   const t = useTranslations('Auth');
   const tApp = useTranslations('App');
+  const locale = useLocale();
   const errorText = useErrorText();
   const logIn = useLogIn();
+  const signUp = useSignUp();
+  const [signingUp, setSigningUp] = useState(false);
+  const signupState = useSignupState(null, signingUp);
+  const blocked = signingUp ? blockedNote(signupState.data) : null;
+  const active = signingUp ? signUp : logIn;
+  const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const offline = logIn.isError && isNetworkError(logIn.error);
-  const ready = email.trim() !== '' && password !== '' && !logIn.isPending;
+  const offline = active.isError && isNetworkError(active.error);
+  const ready =
+    email.trim() !== '' &&
+    password !== '' &&
+    (!signingUp || (name.trim() !== '' && !blocked)) &&
+    !active.isPending;
 
   const submit = () => {
     if (!ready) return;
+    if (signingUp) {
+      signUp.mutate(
+        { name: name.trim(), email: email.trim(), password, locale },
+        {
+          onSuccess: () => {
+            router.replace('/welcome');
+          },
+        },
+      );
+      return;
+    }
     logIn.mutate(
       { email: email.trim(), password },
       {
@@ -32,8 +64,9 @@ export function LoginForm({ deleted = false }: { deleted?: boolean }) {
   };
 
   const buttonLabel = () => {
-    if (logIn.isPending) return t('loggingIn');
-    return offline ? t('tryAgain') : t('logIn');
+    if (active.isPending) return signingUp ? t('signingUp') : t('loggingIn');
+    if (offline) return t('tryAgain');
+    return signingUp ? t('signUp') : t('logIn');
   };
 
   return (
@@ -41,7 +74,7 @@ export function LoginForm({ deleted = false }: { deleted?: boolean }) {
       <View style={styles.card}>
         <Image source={logo} style={styles.logo} accessibilityIgnoresInvertColors />
         <Text accessibilityRole="header" style={styles.heading}>
-          {t('heading', { app: tApp('name') })}
+          {t(signingUp ? 'signUpHeading' : 'heading', { app: tApp('name') })}
         </Text>
         <Text style={styles.intro}>{t('intro')}</Text>
         {deleted && (
@@ -50,6 +83,19 @@ export function LoginForm({ deleted = false }: { deleted?: boolean }) {
           </Text>
         )}
 
+        {signingUp && (
+          <>
+            <Text style={styles.label}>{t('name')}</Text>
+            <TextInput
+              accessibilityLabel={t('name')}
+              value={name}
+              onChangeText={setName}
+              autoComplete="name"
+              textContentType="name"
+              style={styles.input}
+            />
+          </>
+        )}
         <Text style={styles.label}>{t('email')}</Text>
         <TextInput
           accessibilityLabel={t('email')}
@@ -67,8 +113,8 @@ export function LoginForm({ deleted = false }: { deleted?: boolean }) {
           value={password}
           onChangeText={setPassword}
           secureTextEntry
-          autoComplete="password"
-          textContentType="password"
+          autoComplete={signingUp ? 'new-password' : 'password'}
+          textContentType={signingUp ? 'newPassword' : 'password'}
           onSubmitEditing={submit}
           style={styles.input}
         />
@@ -79,9 +125,14 @@ export function LoginForm({ deleted = false }: { deleted?: boolean }) {
             <Text style={styles.offlineBody}>{t('offlineBody')}</Text>
           </View>
         )}
-        {logIn.isError && !offline && (
+        {active.isError && !offline && (
           <Text accessibilityRole="alert" style={styles.error}>
-            {errorText(logIn.error)}
+            {errorText(active.error)}
+          </Text>
+        )}
+        {blocked && (
+          <Text accessibilityRole="alert" style={styles.error}>
+            {t(blocked)}
           </Text>
         )}
 
@@ -97,6 +148,16 @@ export function LoginForm({ deleted = false }: { deleted?: boolean }) {
           ]}
         >
           <Text style={styles.buttonText}>{buttonLabel()}</Text>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityHint={signingUp ? t('toLogInTip') : t('toSignUpTip')}
+          onPress={() => {
+            setSigningUp(!signingUp);
+          }}
+          style={styles.switch}
+        >
+          <Text style={styles.switchText}>{signingUp ? t('toLogIn') : t('toSignUp')}</Text>
         </Pressable>
       </View>
     </SafeAreaView>
@@ -149,4 +210,6 @@ const styles = StyleSheet.create({
   buttonOff: { opacity: 0.5 },
   buttonPressed: { opacity: 0.8 },
   buttonText: { color: colors.black, fontSize: 16, fontWeight: '700' },
+  switch: { minHeight: 44, justifyContent: 'center', alignItems: 'center', marginTop: 4 },
+  switchText: { color: colors.text, fontSize: 14, textDecorationLine: 'underline' },
 });

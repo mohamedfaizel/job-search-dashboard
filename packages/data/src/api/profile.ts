@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { meKey } from './auth';
-import { API_URL, apiErrorFrom, graphqlClient } from './client';
+import type { UploadFile } from './client';
+import { API_URL, apiErrorFrom, apiRoot, graphqlClient } from './client';
 import { queryKeys } from './hooks';
 import { jobInsightsPrefix } from './insights';
 import {
@@ -41,6 +42,33 @@ export function useMyProfile() {
   });
 }
 
+/**
+ * Everything My profile saves, taken from a loaded profile. The phone edits a few fields and
+ * sends the rest back as it was, so nothing it doesn't show is lost.
+ */
+export function profileToInput(profile: Profile): ProfileInput {
+  const skip = new Set<string>(NOT_PROFILE_INPUT);
+  return Object.fromEntries(
+    Object.entries(profile).filter(([key]) => !skip.has(key)),
+  ) as ProfileInput;
+}
+
+/** The profile fields saved elsewhere (or never by the form): the ones ProfileInput leaves out. */
+const NOT_PROFILE_INPUT = [
+  'resumeFileName',
+  'resumeText',
+  'otherResumes',
+  'updatedAt',
+  'resumeSuggestions',
+  'resumeReviewPrompt',
+  'notifyNewMatches',
+  'matchFitMin',
+  'briefingOn',
+  'briefingAt',
+  'weeklyReport',
+  'mailAutoStatus',
+] as const satisfies readonly Exclude<keyof Profile, keyof ProfileInput>[];
+
 export function useUpdateProfile() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -66,9 +94,11 @@ export function useUpdateProfile() {
 export const RESUME_UPLOAD_URL = `${API_URL.replace(/\/graphql\/?$/, '')}/profile/resume`;
 
 /** Sends a resume file as multipart/form-data and returns the updated profile. */
-async function uploadResumeFile(url: string, file: File): Promise<Profile> {
+async function uploadResumeFile(path: string, file: UploadFile): Promise<Profile> {
   const body = new FormData();
-  body.append('file', file);
+  // The phone's { uri, name, type } isn't a Blob to TypeScript, but React Native sends it as one.
+  body.append('file', file as Blob);
+  const url = `${apiRoot()}/profile/resume${path}`;
   // No Content-Type header: the browser sets it, with the boundary between the parts.
   const res = await fetch(url, { method: 'POST', body, credentials: 'include' });
   const json = (await res.json().catch(() => null)) as Profile | null;
@@ -83,7 +113,7 @@ async function uploadResumeFile(url: string, file: File): Promise<Profile> {
 export function useUploadResume() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (file: File) => uploadResumeFile(RESUME_UPLOAD_URL, file),
+    mutationFn: (file: UploadFile) => uploadResumeFile('', file),
     onSuccess: (profile) => {
       queryClient.setQueryData(profileKey, profile);
       // A new file makes Resume-Matcher's copy out of date.
@@ -131,8 +161,8 @@ export function useSaveLanguageResume() {
 export function useUploadLanguageResume() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (vars: { language: string; file: File }) =>
-      uploadResumeFile(`${RESUME_UPLOAD_URL}/${encodeURIComponent(vars.language)}`, vars.file),
+    mutationFn: (vars: { language: string; file: UploadFile }) =>
+      uploadResumeFile(`/${encodeURIComponent(vars.language)}`, vars.file),
     onSuccess: refreshAfterLanguageResume(queryClient),
   });
 }

@@ -1,6 +1,14 @@
 import { ClientError } from 'graphql-request';
 import { describe, expect, it, vi } from 'vitest';
-import { API_URL, ApiError, apiErrorFrom, getErrorCode, graphqlClient, setApiUrl } from './client';
+import {
+  API_URL,
+  ApiError,
+  apiErrorFrom,
+  apiRoot,
+  getErrorCode,
+  graphqlClient,
+  setApiUrl,
+} from './client';
 
 const failed = (extensions?: Record<string, unknown>) =>
   new ClientError({ status: 200, errors: [{ message: 'English text', extensions }] } as never, {
@@ -62,5 +70,12 @@ describe('setApiUrl', () => {
     expect(seen).toEqual(['http://192.168.1.20:3000/graphql']);
     setApiUrl(API_URL);
     fetchSpy.mockRestore();
+  });
+
+  it('moves the plain HTTP routes (uploads, PDFs) along with it', () => {
+    setApiUrl('http://192.168.1.20:3000/graphql');
+    expect(apiRoot()).toBe('http://192.168.1.20:3000');
+    setApiUrl(API_URL);
+    expect(apiRoot()).toBe(API_URL.replace(/\/graphql$/, ''));
   });
 });

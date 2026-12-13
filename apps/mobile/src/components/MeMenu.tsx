@@ -2,7 +2,16 @@ import { useLogOut, useMe } from '@jobsearch/data';
 import type { Href } from 'expo-router';
 import { router } from 'expo-router';
 import type { LucideIcon } from 'lucide-react-native';
-import { ChevronRight, CircleHelp, LogOut, UserRound } from 'lucide-react-native';
+import {
+  ChevronRight,
+  CircleHelp,
+  FileText,
+  IdCard,
+  LogOut,
+  Settings,
+  ShieldCheck,
+  UserRound,
+} from 'lucide-react-native';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useTranslations } from 'use-intl';
 import { forgetThisPhone } from '../lib/push';
@@ -40,8 +49,8 @@ function MenuRow({
 }
 
 /**
- * The Me tab: who you are, then one row per place. Profile, Resume and Settings join this list
- * in the next update; for now they are on the website.
+ * The Me tab: who you are, then one row per place: Profile, Resume, Settings, Account, Admin
+ * (admins only), help, and Log out.
  */
 export function MeMenu() {
   const t = useTranslations('Me');
@@ -60,11 +69,37 @@ export function MeMenu() {
       )}
       <View style={styles.card}>
         <MenuRow
+          icon={IdCard}
+          title={t('profile')}
+          hint={t('profileHint')}
+          onPress={go('/profile')}
+        />
+        <MenuRow
+          icon={FileText}
+          title={t('resume')}
+          hint={t('resumeHint')}
+          onPress={go('/resume')}
+        />
+        <MenuRow
+          icon={Settings}
+          title={t('settings')}
+          hint={t('settingsHint')}
+          onPress={go('/settings')}
+        />
+        <MenuRow
           icon={UserRound}
           title={t('account')}
           hint={t('accountHint')}
           onPress={go('/account')}
         />
+        {me.data?.role === 'ADMIN' && (
+          <MenuRow
+            icon={ShieldCheck}
+            title={t('admin')}
+            hint={t('adminHint')}
+            onPress={go('/admin')}
+          />
+        )}
         <MenuRow
           icon={CircleHelp}
           title={t('help')}
