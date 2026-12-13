@@ -1,0 +1,135 @@
+# The whole app on one server. Start it from the deploy folder:
+#   docker compose -f docker-compose.prod.yml up -d --build
+# Settings and secrets come from deploy/.env (copy .env.example, never commit it).
+# Only Caddy has open ports (80 and 443). Everything else talks inside Docker's private network.
+# Step by step: docs/deploy.md.
+name: jobsearch
+
+x-api: &api
+  build:
+    context: ..
+    dockerfile: deploy/Dockerfile
+    target: api
+  image: jobsearch-api
+  env_file: .env
+  restart: unless-stopped
+
+services:
+  # Front door: gets free HTTPS certificates (Let's Encrypt) and renews them by itself.
+  caddy:
+    image: caddy:2.10-alpine
+    restart: unless-stopped
+    ports:
+      - '80:80'
+      - '443:443'
+      - '443:443/udp'
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN:?set APP_DOMAIN in deploy/.env}
+      API_DOMAIN: ${API_DOMAIN:?set API_DOMAIN in deploy/.env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - web
+      - api
+
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-jobsearch}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in deploy/.env}
+      POSTGRES_DB: ${POSTGRES_DB:-jobsearch}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-jobsearch}']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Same settings as docker-compose.yml (ADR-002): saved to disk every second, never drops keys.
+  redis:
+    image: redis:7.4.12-alpine
+    restart: unless-stopped
+    command:
+      - redis-server
+      - --requirepass
+      - ${REDIS_PASSWORD:?set REDIS_PASSWORD in deploy/.env}
+      - --appendonly
+      - 'yes'
+      - --appendfsync
+      - everysec
+      - --maxmemory
+      - 256mb
+      - --maxmemory-policy
+      - noeviction
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD}
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Runs new database migrations once, then stops. The API and worker wait for it.
+  migrate:
+    <<: *api
+    restart: 'no'
+    command: ['node_modules/.bin/prisma', 'migrate', 'deploy']
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    <<: *api
+    environment:
+      RUN_MODE: api
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://localhost:3000/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  # Background jobs and timed tasks (imports, apply kits, Gmail checks). No web port.
+  worker:
+    <<: *api
+    command: ['node', 'dist/worker.js']
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+
+  web:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+      target: web
+      args:
+        NEXT_PUBLIC_API_URL: https://${API_DOMAIN}/graphql
+        NEXT_PUBLIC_LEGAL_ADDRESS: ${NEXT_PUBLIC_LEGAL_ADDRESS:-}
+    image: jobsearch-web
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+
+volumes:
+  pgdata:
+  redisdata:
+  caddy_data:
+  caddy_config:

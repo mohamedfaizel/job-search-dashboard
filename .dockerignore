@@ -1,0 +1,15 @@
+# Keeps the Docker build small and free of secrets: only source code goes in.
+.git
+**/node_modules
+**/.next
+**/dist
+**/coverage
+**/coverage-e2e
+**/.turbo
+**/src/generated
+**/.env
+**/.env.*
+!**/.env.example
+apps/mobile
+apps/storybook
+deploy/backups

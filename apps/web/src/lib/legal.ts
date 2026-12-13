@@ -11,5 +11,5 @@ export const LEGAL = {
     .map((line) => line.trim())
     .filter(Boolean),
   /** When the privacy policy last changed (shown on the page). */
-  updated: '2026-11-26',
+  updated: '2026-12-14',
 } as const;

@@ -1,6 +1,11 @@
 {
   "extends": "./tsconfig.json",
-  "compilerOptions": { "rootDir": "src" },
+  "compilerOptions": {
+    "rootDir": "src",
+    // The Prisma client imports its own files as "./x.ts". This turns those into "./x.js" in
+    // dist, so `node dist/main.js` (the server) finds them.
+    "rewriteRelativeImportExtensions": true
+  },
   "include": ["src"],
   "exclude": ["src/**/*.spec.ts"]
 }
