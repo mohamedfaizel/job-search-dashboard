@@ -141,21 +141,14 @@ export default tseslint.config(
   },
 
   // Icons come from Lucide through the shared <Icon> component, never from emoji or text
-  // symbols, so they all look the same on every computer and phone. The web app is covered;
-  // the phone app joins when its screens move over.
+  // symbols, so they all look the same on every computer and phone.
   {
     files: [
       'apps/web/src/**/*.tsx',
-      'apps/mobile/src/components/{BellButton,HelpButton,Icon}.tsx',
+      'apps/mobile/src/**/*.tsx',
       'apps/storybook/stories/Icons.stories.tsx',
     ],
-    ignores: [
-      'apps/web/src/**/*.test.tsx',
-      // The API keys screen is being redesigned in its own change; it moves over after that.
-      'apps/web/src/features/settings/components/{ApiKeys,KeyList,ResumeMatcherStatus,SettingRow}.tsx',
-      'apps/web/src/features/settings/SettingsPage.tsx',
-      'apps/web/src/components/RowIcons.tsx',
-    ],
+    ignores: ['apps/web/src/**/*.test.tsx', 'apps/mobile/src/**/*.test.tsx'],
     rules: {
       'no-restricted-syntax': [
         'error',

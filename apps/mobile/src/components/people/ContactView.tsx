@@ -1,9 +1,11 @@
 import type { JobContact } from '@jobsearch/data';
 import { useRemoveContact } from '@jobsearch/data';
+import { Check, ChevronDown, ExternalLink, TriangleAlert } from 'lucide-react-native';
 import { useState } from 'react';
 import { Linking, Pressable, Text, View } from 'react-native';
 import { useFormatter, useTranslations } from 'use-intl';
 import { colors } from '../../lib/theme';
+import { IconText } from '../Icon';
 import { ReasonText, RoleSheet } from './OutreachParts';
 import { BackLink, PeopleError } from './PeopleError';
 import { Confirm, peopleStyles as s, TipButton } from './ui';
@@ -61,7 +63,8 @@ export function ContactView({
               {contact.roleKindByUser ? ` · ${t(`role.${contact.roleKindByUser}`)}` : ''}
             </Text>
             <TipButton
-              label={`${t('role.button')} ▾`}
+              label={t('role.button')}
+              lead={ChevronDown}
               tip={t('role.sheetTip')}
               onPress={() => {
                 setRoleOpen(true);
@@ -96,9 +99,13 @@ export function ContactView({
           <Text selectable style={[s.text, { fontStyle: 'italic' }]}>
             “{proof.quote}”
           </Text>
-          <Text style={[s.small, { color: proof.quoteMatched ? colors.green : colors.orange }]}>
-            {proof.quoteMatched ? `✓ ${t('quoteOk')}` : `! ${t('quoteMissing')}`}
-          </Text>
+          <IconText
+            icon={proof.quoteMatched ? Check : TriangleAlert}
+            color={proof.quoteMatched ? colors.green : colors.orange}
+            style={[s.small, { color: proof.quoteMatched ? colors.green : colors.orange }]}
+          >
+            {proof.quoteMatched ? t('quoteOk') : t('quoteMissing')}
+          </IconText>
           <Pressable
             accessibilityRole="link"
             accessibilityHint={proof.url}
@@ -107,7 +114,9 @@ export function ContactView({
             }}
             style={{ minHeight: 44, justifyContent: 'center' }}
           >
-            <Text style={s.link}>{t('openPage')} ↗</Text>
+            <IconText icon={ExternalLink} after color={colors.black} style={s.link}>
+              {t('openPage')}
+            </IconText>
           </Pressable>
         </View>
       ))}

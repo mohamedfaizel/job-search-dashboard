@@ -5,10 +5,12 @@ import {
   usePeopleSummary,
   useUnblockEmail,
 } from '@jobsearch/data';
+import { Check } from 'lucide-react-native';
 import { useState } from 'react';
 import { Text, TextInput, View } from 'react-native';
 import { useTranslations } from 'use-intl';
 import { colors } from '../../lib/theme';
+import { IconText } from '../Icon';
 import { PeopleError } from './PeopleError';
 import { Confirm, peopleStyles as s, TipButton } from './ui';
 
@@ -121,9 +123,11 @@ export function PeopleDataCard() {
           />
         ))}
       {done !== '' && (
-        <Text accessibilityLiveRegion="polite" style={[s.small, { color: colors.green }]}>
-          ✓ {done}
-        </Text>
+        <View accessibilityLiveRegion="polite">
+          <IconText icon={Check} color={colors.green} style={[s.small, { color: colors.green }]}>
+            {done}
+          </IconText>
+        </View>
       )}
 
       <View style={{ borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 10, gap: 8 }}>

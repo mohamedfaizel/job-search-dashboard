@@ -1,10 +1,12 @@
 import type { JobContact } from '@jobsearch/data';
 import { useImproveOutreachDraft, useMarkOutreachSent, useOutreachDraft } from '@jobsearch/data';
 import * as Clipboard from 'expo-clipboard';
+import { Check, Copy, RotateCcw } from 'lucide-react-native';
 import { useState } from 'react';
 import { ActivityIndicator, Linking, Text, TextInput, View } from 'react-native';
 import { useFormatter, useTranslations } from 'use-intl';
 import { colors } from '../../lib/theme';
+import { IconText } from '../Icon';
 import { BackLink, PeopleError } from './PeopleError';
 import { Box, peopleStyles as s, TipButton } from './ui';
 
@@ -146,7 +148,8 @@ export function DraftView({
 
       <View style={s.row}>
         <TipButton
-          label={copied ? `✓ ${t('copied')}` : t('copy')}
+          label={copied ? t('copied') : t('copy')}
+          lead={copied ? Check : Copy}
           tip={t('copyTip')}
           tone="dark"
           onPress={() => {
@@ -196,13 +199,15 @@ export function DraftView({
       <View style={[s.card, s.row]}>
         {sent ? (
           <>
-            <Text style={[s.text, s.grow, { color: colors.green }]}>
-              ✓ {t('sentOn', { date: format.dateTime(new Date(sent), { dateStyle: 'medium' }) })}
-            </Text>
+            <View style={s.grow}>
+              <IconText icon={Check} color={colors.green} style={[s.text, { color: colors.green }]}>
+                {t('sentOn', { date: format.dateTime(new Date(sent), { dateStyle: 'medium' }) })}
+              </IconText>
+            </View>
             <TipButton
               label={t('undoSent')}
               tip={t('undoSent')}
-              icon="↺"
+              icon={RotateCcw}
               disabled={mark.isPending}
               onPress={() => {
                 mark.mutate({ input, sent: false }, { onSuccess: setSentAt });
@@ -215,7 +220,7 @@ export function DraftView({
               label={t('iSent')}
               tip={t('iSentTip')}
               tone="yes"
-              icon="✓"
+              icon={Check}
               disabled={mark.isPending}
               onPress={() => {
                 mark.mutate({ input, sent: true }, { onSuccess: setSentAt });

@@ -384,3 +384,8 @@ export {
   useStartJobResumeBuild,
 } from './api/resumeBuilder';
 export type { BuilderPdf } from './api/resumeBuilder';
+// Texts made without AI from your facts, shared by the website and the phone app.
+export type { DraftId, DraftInput } from './text/recruiterDrafts';
+export { CONNECT_LIMIT, listWords, messagesPrompt, recruiterDrafts } from './text/recruiterDrafts';
+export type { ScriptId, ScriptInput } from './text/salaryScripts';
+export { bonusFor, money, parseAmount, salaryScripts, spokenTitle } from './text/salaryScripts';

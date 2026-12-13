@@ -31,13 +31,13 @@ describe('DeleteJob', () => {
     });
     await renderApp(<DeleteJob jobId="7" />);
 
-    await fireEvent.press(screen.getByRole('button', { name: '🗑 Delete job' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Delete job' }));
     expect(screen.getByText('Delete this job for good?')).toBeOnTheScreen();
     expect(await screen.findByText('• Your tracker status and its steps')).toBeOnTheScreen();
     expect(screen.getByText('• 2 apply kits')).toBeOnTheScreen();
     expect(screen.getByText('• Link to 1 People contact (the person stays)')).toBeOnTheScreen();
 
-    await fireEvent.press(screen.getByRole('button', { name: '✓ Delete' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Delete' }));
     await waitFor(() => {
       expect(router.back).toHaveBeenCalled();
     });
@@ -50,13 +50,13 @@ describe('DeleteJob', () => {
       JobDeleteImpact: () => ({ data: { jobDeleteImpact: impact() } }),
     });
     await renderApp(<DeleteJob jobId="7" />);
-    await fireEvent.press(screen.getByRole('button', { name: '🗑 Delete job' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Delete job' }));
     expect(
       await screen.findByText('You never acted on this job. Nothing else goes with it.'),
     ).toBeOnTheScreen();
 
-    await fireEvent.press(screen.getByRole('button', { name: '✕ Keep' }));
-    expect(screen.getByRole('button', { name: '🗑 Delete job' })).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Keep' }));
+    expect(screen.getByRole('button', { name: 'Delete job' })).toBeOnTheScreen();
     expect(calls.some((c) => c.operation === 'DeleteJobs')).toBe(false);
   });
 
@@ -66,7 +66,7 @@ describe('DeleteJob', () => {
       JobDeleteImpact: () => ({ errors: [{ message: 'Server is down' }] }),
     });
     await renderApp(<DeleteJob jobId="7" />);
-    await fireEvent.press(screen.getByRole('button', { name: '🗑 Delete job' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Delete job' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(/Server is down/);
 
     fakeApi({
@@ -74,10 +74,10 @@ describe('DeleteJob', () => {
       JobDeleteImpact: () => ({ data: { jobDeleteImpact: impact() } }),
       DeleteJobs: () => ({ errors: [{ message: 'No database' }] }),
     });
-    await fireEvent.press(screen.getByRole('button', { name: '✕ Keep' }));
-    await fireEvent.press(screen.getByRole('button', { name: '🗑 Delete job' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Keep' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Delete job' }));
     await screen.findByText(/You never acted/);
-    await fireEvent.press(screen.getByRole('button', { name: '✓ Delete' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Delete' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(/No database/);
     expect(router.back).not.toHaveBeenCalled();
   });

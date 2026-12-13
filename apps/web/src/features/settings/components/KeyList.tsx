@@ -8,7 +8,7 @@ import {
   useResumeMatcherStatus,
   useSetAiProvider,
 } from '@jobsearch/data';
-import { Plus, Search, SlidersHorizontal } from 'lucide-react';
+import { Check, Plus, Search, SlidersHorizontal } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { useId, useState } from 'react';
@@ -312,7 +312,10 @@ function GroupTitle({ name }: { name: ServiceGroup }) {
       </h3>
       <InfoTip label={l(`groups.${name}`)} text={l(`groupTips.${name}`)} />
       {name === 'people' && (
-        <span className="ml-auto text-xs text-emerald-800">✓ {l('peopleFree')}</span>
+        <span className="ml-auto text-xs text-emerald-800">
+          <Icon icon={Check} inline size="xs" />
+          {l('peopleFree')}
+        </span>
       )}
     </div>
   );

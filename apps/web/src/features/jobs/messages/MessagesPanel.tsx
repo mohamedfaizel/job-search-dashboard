@@ -1,13 +1,18 @@
-import type { Job } from '@jobsearch/data';
-import { useJobInsights, useMe, useMyProfile } from '@jobsearch/data';
+import type { DraftId, Job } from '@jobsearch/data';
+import {
+  CONNECT_LIMIT,
+  messagesPrompt,
+  recruiterDrafts,
+  useJobInsights,
+  useMe,
+  useMyProfile,
+} from '@jobsearch/data';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useAiChat } from '../../../lib/ai-chat';
 import { AiTag } from '../components/AiLabels';
 import { CopyButton } from '../components/CopyButton';
 import { CopyText } from '../components/CopyText';
-import type { DraftId } from './drafts';
-import { CONNECT_LIMIT, messagesPrompt, recruiterDrafts } from './drafts';
 
 const DRAFTS: DraftId[] = ['connect', 'recruiter', 'thanks'];
 

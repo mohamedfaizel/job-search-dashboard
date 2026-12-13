@@ -1,8 +1,8 @@
-import { render } from '@testing-library/react-native';
+import { render, screen } from '@testing-library/react-native';
 import type { LucideIcon } from 'lucide-react-native';
 import { Bell } from 'lucide-react-native';
 import { colors } from '../lib/theme';
-import { Icon, ICON_SIZE, ICON_STROKE } from './Icon';
+import { Icon, ICON_SIZE, ICON_STROKE, IconText } from './Icon';
 
 /** A stand-in Lucide icon that remembers the props Icon gives it. */
 function fakeGlyph() {
@@ -39,4 +39,22 @@ describe('Icon', () => {
       expect(((props.strokeWidth as number) * px) / 24).toBeCloseTo(ICON_STROKE);
     },
   );
+});
+
+describe('IconText', () => {
+  it('puts the icon before the text, or after it', async () => {
+    const before = fakeGlyph();
+    await render(<IconText icon={before.glyph}>Saved</IconText>);
+    expect(screen.getByText('Saved')).toBeOnTheScreen();
+    expect(before.propsOf()).toMatchObject({ size: ICON_SIZE.xs, color: colors.text });
+
+    const after = fakeGlyph();
+    await render(
+      <IconText icon={after.glyph} after size="sm" color={colors.gold}>
+        Open the page
+      </IconText>,
+    );
+    expect(screen.getByText('Open the page')).toBeOnTheScreen();
+    expect(after.propsOf()).toMatchObject({ size: ICON_SIZE.sm, color: colors.gold });
+  });
 });

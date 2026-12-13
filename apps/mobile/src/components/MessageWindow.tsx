@@ -1,6 +1,7 @@
 import type { ChatMessage, MessageTopic } from '@jobsearch/data';
 import { useMarkMyMessagesRead, useMyMessages, useSendMessage } from '@jobsearch/data';
 import { router } from 'expo-router';
+import { X } from 'lucide-react-native';
 import type { ComponentRef } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -20,6 +21,7 @@ import { useLocale, useTranslations } from 'use-intl';
 import { MAKER } from '../lib/maker';
 import { colors } from '../lib/theme';
 import { useErrorText } from '../lib/useErrorText';
+import { Icon } from './Icon';
 
 export const TOPICS: readonly MessageTopic[] = ['QUESTION', 'SUGGESTION', 'BROKEN'];
 /** The server takes up to 2,000 characters, like the website's box. */
@@ -67,7 +69,7 @@ function Bubble({ message }: { message: ChatMessage }) {
 /**
  * The "Message Mohamed Faizel" window, full screen like the website's on a phone: the photo, a
  * hello, your conversation (asked again every 30 seconds), a topic and a box to write in.
- * Answers you can see are marked read, which also clears their 🔔.
+ * Answers you can see are marked read, which also clears their bell.
  */
 export function MessageWindow() {
   const t = useTranslations('Messages');
@@ -115,7 +117,7 @@ export function MessageWindow() {
           onPress={close}
           style={({ pressed }) => [styles.close, pressed && styles.closePressed]}
         >
-          <Text style={styles.closeText}>×</Text>
+          <Icon icon={X} size="md" color={colors.gold} />
         </Pressable>
       </View>
 

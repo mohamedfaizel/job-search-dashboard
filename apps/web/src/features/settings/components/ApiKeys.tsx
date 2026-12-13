@@ -9,9 +9,11 @@ import {
   useSetApiKeyModel,
   useTestApiKey,
 } from '@jobsearch/data';
+import { Check, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { KeyboardEvent, ReactNode } from 'react';
 import { useId, useState } from 'react';
+import { Icon } from '../../../components/Icon';
 import { InfoTip } from '../../../components/InfoTip';
 import { BinIcon, OutIcon, PencilIcon, PlayIcon } from '../../../components/RowIcons';
 import { TipButton, TipLink } from '../../../components/TipButton';
@@ -494,7 +496,7 @@ export function KeyCard({
           />
         </>
       )}
-      {/* ✓ saves. A real submit button, so Enter in the box saves too. */}
+      {/* The tick saves. A real submit button, so Enter in the box saves too. */}
       <button
         type={nested ? 'button' : 'submit'}
         onClick={nested ? submit : undefined}
@@ -503,7 +505,7 @@ export function KeyCard({
         title={t('save')}
         className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-slate-300 bg-white text-base font-bold text-emerald-700 hover:border-emerald-300 hover:bg-emerald-50 disabled:opacity-50"
       >
-        <span aria-hidden="true">✓</span>
+        <Icon icon={Check} />
       </button>
       {editing && (
         <TipButton
@@ -517,7 +519,7 @@ export function KeyCard({
             save.reset();
           }}
         >
-          ✕
+          <Icon icon={X} />
         </TipButton>
       )}
       {models && <ModelBox id={modelId} models={models} value={model} onChange={setModel} />}
@@ -621,7 +623,7 @@ export function KeyCard({
               setConfirming(false);
             }}
           >
-            ✕
+            <Icon icon={X} />
           </TipButton>
         </div>
       )}
@@ -636,10 +638,11 @@ export function KeyCard({
           role={test.data.ok ? 'status' : 'alert'}
           className={`text-sm ${test.data.ok ? 'text-emerald-700' : 'text-red-700'}`}
         >
+          {test.data.ok && <Icon icon={Check} inline />}
           {test.data.ok
             ? test.data.credits === null
-              ? `✓ ${t('works')}`
-              : `✓ ${t('works')} · ${t('credits', { count: test.data.credits })}`
+              ? t('works')
+              : `${t('works')} · ${t('credits', { count: test.data.credits })}`
             : t('testFailed', { error: test.data.error ?? '' })}
         </p>
       )}
@@ -737,7 +740,8 @@ function SavedModel({
       )}
       {setModel.isSuccess && !changed && (
         <span role="status" className="text-sm text-emerald-700">
-          ✓ {t('modelSaved')}
+          <Icon icon={Check} inline />
+          {t('modelSaved')}
         </span>
       )}
       {setModel.isError && (

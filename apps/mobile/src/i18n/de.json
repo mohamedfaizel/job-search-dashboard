@@ -13,7 +13,7 @@
     "offlineTitle": "Gerade keine Verbindung",
     "offlineBody": "Prüfe dein Internet und versuche es in einer Minute erneut.",
     "tryAgain": "Erneut versuchen",
-    "deleted": "✓ Dein Konto und alle Daten wurden gelöscht."
+    "deleted": "Dein Konto und alle Daten wurden gelöscht."
   },
   "Jobs": {
     "title": "Stellen",
@@ -28,7 +28,8 @@
     "onSite": "Vor Ort",
     "loadMore": "Mehr zeigen",
     "loading": "Lädt…",
-    "openHint": "Öffnet die Stelle"
+    "openHint": "Öffnet die Stelle",
+    "emptyFilter": "Keine Stellen passen zu dieser Suche oder diesem Filter."
   },
   "Job": {
     "title": "Stelle",
@@ -94,7 +95,7 @@
     "bNewJobs": "{count, plural, one {# neuer Job} other {# neue Jobs}}",
     "bKits": "{count, plural, one {# Kit fertig} other {# Kits fertig}}",
     "bInterviews": "{count, plural, one {# Interview heute} other {# Interviews heute}}",
-    "bFollowUps": "{count}× nachfassen",
+    "bFollowUps": "{count}-mal nachfassen",
     "bReplies": "{count, plural, one {# Antwort von Arbeitgebern} other {# Antworten von Arbeitgebern}}",
     "weekly": "Deine Woche: {applied} beworben, {replies, plural, one {# Antwort} other {# Antworten}}, {good, plural, one {# guter Job} other {# gute Jobs}}",
     "mailAuto": "Gmail hat {count, plural, one {# Stelle} other {# Stellen}} in deinem Tracker verschoben",
@@ -269,7 +270,7 @@
       "searchingAuto": "Frage Brave…",
       "foundTitle": "{count, plural, one {# Person gefunden} other {# Personen gefunden}}",
       "fromResults": "aus Brave-Suchergebnissen, nicht geprüft",
-      "listNote": "Nur einmal angezeigt, nicht gespeichert. Nur Personen mit ✓ werden gespeichert, als von dir hinzugefügt. Gleicher Name kann eine andere Person sein: öffne zuerst den Link.",
+      "listNote": "Nur einmal angezeigt, nicht gespeichert. Nur Personen mit Häkchen werden gespeichert, als von dir hinzugefügt. Gleicher Name kann eine andere Person sein: öffne zuerst den Link.",
       "today": "Heute: {used} / {limit}",
       "addOne": "Als meinen Kontakt hinzufügen",
       "skipOne": "Nicht diese Person",
@@ -352,9 +353,6 @@
     "sent": "Gesendet",
     "draftButton": "Nachricht entwerfen",
     "draftTip": "Schreibe dieser Person eine Nachricht. Die App sendet sie nie.",
-    "tabDetails": "Details",
-    "tabPeople": "Personen",
-    "tabTip": "Wer in der Anzeige und auf den Firmenseiten genannt wird, mit Nachweis",
     "searchingText": "Liest höchstens 6 Seiten, 1 pro Sekunde.",
     "keep": "Behalten",
     "backToNew": "Rückgängig",
@@ -691,5 +689,155 @@
         "OTHER": "Nichts wurde gesendet."
       }
     }
+  },
+  "Tabs": {
+    "jobs": "Stellen",
+    "jobsTip": "Deine Stellenliste",
+    "me": "Ich",
+    "meTip": "Dein Konto, Hilfe und Abmelden"
+  },
+  "Me": {
+    "account": "Konto",
+    "accountHint": "Deine Daten herunterladen oder dein Konto löschen",
+    "help": "Fragen und Vorschläge",
+    "helpHint": "Schreib dem Entwickler und lies die Antworten",
+    "logOut": "Abmelden",
+    "logOutHint": "Auf diesem Handy abmelden",
+    "webNote": "Profil, Lebenslauf und Einstellungen kommen mit dem nächsten Update aufs Handy. Bis dahin nutze die Website."
+  },
+  "Filters": {
+    "search": "Titel oder Firma suchen",
+    "searchTip": "Zeigt nur Stellen mit diesen Wörtern im Titel oder Firmennamen",
+    "all": "Alle",
+    "allTip": "Alle Stellen, um die du dich noch kümmern kannst",
+    "new": "Neu",
+    "newTip": "Stellen, die seit deinem letzten Besuch dazukamen",
+    "saved": "Gemerkt",
+    "savedTip": "Stellen, die du dir gemerkt hast",
+    "skipped": "Übersprungen",
+    "skippedTip": "Stellen aus deinen Job-Alert-E-Mails, die deine Regeln zurückgehalten haben. Nach links wischen holt eine zurück.",
+    "hidden": "Ausgeblendet",
+    "hiddenTip": "Stellen, die du selbst ausgeblendet hast. Nach links wischen holt eine zurück."
+  },
+  "Row": {
+    "bookmark": "Merken",
+    "unbookmark": "Nicht mehr merken",
+    "bookmarkTip": "Diese Stelle auf deine Merkliste setzen",
+    "unbookmarkTip": "Diese Stelle von deiner Merkliste nehmen",
+    "trackedTip": "Schon in deinem Tracker",
+    "hide": "Ausblenden",
+    "hideTip": "Diese Stelle aus deiner Liste ausblenden. Du findest sie unter Ausgeblendet.",
+    "bringBack": "Zurückholen",
+    "swipeHint": "nach rechts wischen zum Merken, nach links zum Ausblenden"
+  },
+  "JobTabs": {
+    "tabs": {
+      "ad": "Anzeige",
+      "fit": "Passung",
+      "kit": "Bewerbungsset",
+      "interview": "Gespräch",
+      "salary": "Gehalt",
+      "messages": "Nachrichten",
+      "score": "KI-Score",
+      "people": "Personen"
+    },
+    "tips": {
+      "ad": "Die Stellenanzeige, dein Tracker-Status und der Link",
+      "fit": "Wie gut dein Lebenslauf passt, ohne KI geprüft",
+      "kit": "Lebenslauf, Anschreiben und Formularantworten für diese Stelle",
+      "interview": "Dein Gesprächstermin und deine Vorbereitung",
+      "salary": "Was ähnliche Stellen zahlen und was du sagen kannst",
+      "messages": "Nachrichten an Recruiter, fertig zum Kopieren",
+      "score": "Resume-Matcher bewertet deinen Lebenslauf mit deinem eigenen KI-Schlüssel. Kostet ein paar Cent.",
+      "people": "Wer in der Anzeige und auf den Firmenseiten genannt ist, mit Beleg"
+    },
+    "loading": "Wird geladen…",
+    "copy": "Kopieren",
+    "copied": "Kopiert",
+    "copyTip": "Diesen Text kopieren",
+    "share": "Teilen",
+    "shareTip": "Diesen Text mit einer anderen App senden, z. B. Mail oder LinkedIn",
+    "fitTitle": "Passung ohne KI",
+    "noResume": "Lade deinen Lebenslauf auf der Website hoch, um zu sehen, wie gut du passt.",
+    "german": "Deutsch nötig",
+    "germanLevel": "Deutsch nötig ({level})",
+    "skillsTitle": "Fähigkeiten in der Anzeige",
+    "noSkills": "Die Anzeige nennt keine uns bekannten Fähigkeiten.",
+    "have": "hast du",
+    "missing": "fehlt",
+    "iHaveThis": "Habe ich",
+    "iHaveThisTip": "{term} zu Meine Fähigkeiten hinzufügen, damit es für jede Stelle zählt",
+    "parts": {
+      "keywords": "Schlagwörter",
+      "skills": "Fähigkeiten",
+      "title": "Jobtitel",
+      "sections": "Abschnitte",
+      "dates": "Daten"
+    },
+    "scoreTitle": "KI-Score",
+    "scoreIntro": "Resume-Matcher vergleicht deinen Haupt-Lebenslauf mit dieser Anzeige, mit deinem eigenen KI-Schlüssel. Das dauert ein bis zwei Minuten.",
+    "scoreStart": "Lebenslauf bewerten",
+    "scoreAgain": "Erneut bewerten",
+    "scoreTip": "Nutzt deinen eigenen KI-Schlüssel und kostet ein paar Cent",
+    "scoreRunning": "Dein Lebenslauf wird bewertet…",
+    "scoreFailed": "Die Bewertung ist fehlgeschlagen: {error}",
+    "scoreOutdated": "Du hast seitdem einen neueren Lebenslauf geschickt. Bewerte erneut für einen aktuellen Score.",
+    "scoreValue": "{score} / 100",
+    "strong": "Passt gut",
+    "partial": "Passt teilweise",
+    "weak": "Passt kaum",
+    "scoreMissing": "Fehlt in deinem Lebenslauf: {words}",
+    "salaryTitle": "Was ähnliche Stellen zahlen",
+    "salaryNone": "Noch keine Gehälter für ähnliche Stellen in deiner Jobliste.",
+    "salaryBasis": "Jahresgehalt in {count, plural, one {# ähnlichen Anzeige} other {# ähnlichen Anzeigen}}.",
+    "salaryRange": "Niedrig {low} · üblich {median} · hoch {high}",
+    "scriptsTitle": "Was du sagen kannst",
+    "askLabel": "Deine Forderung pro Jahr ({currency})",
+    "offerLabel": "Ihr Angebot, falls vorhanden",
+    "askHint": "Starte hoch: runter geht immer, rauf nie.",
+    "needAsk": "Gib den Jahresbetrag ein, den du willst, dann erscheinen hier die Texte.",
+    "scripts": {
+      "expectation": "Wenn sie nach deiner Gehaltsvorstellung fragen",
+      "counter": "Wenn das Angebot unter deiner Forderung liegt",
+      "extras": "Wenn sie nicht mehr zahlen können"
+    },
+    "messagesTitle": "Nachrichten zum Kopieren",
+    "recipientLabel": "Name der Person (optional)",
+    "recipientPlaceholder": "z. B. Anna Schmidt",
+    "inEnglish": "Auf Englisch, aus deinem Profil. Prüfe sie vor dem Senden.",
+    "inGerman": "Auf Deutsch, weil die Stelle Deutsch verlangt. Prüfe sie vor dem Senden.",
+    "drafts": {
+      "connect": "LinkedIn-Kontaktanfrage",
+      "recruiter": "Nachricht an die Recruiterin oder den Recruiter",
+      "thanks": "Danke nach dem Gespräch"
+    },
+    "when": {
+      "connect": "Mit einer Kontaktanfrage an die Recruiter oder die Führungskraft senden.",
+      "recruiter": "Vor der Bewerbung oder direkt danach, per LinkedIn oder E-Mail.",
+      "thanks": "Am selben Tag wie das Gespräch."
+    },
+    "chars": "{count}/{limit} Zeichen",
+    "kitTitle": "Bewerbungsset",
+    "kitReady": "Dein Set für diese Stelle ist fertig. Kopiere oder teile jeden Teil.",
+    "kitNone": "Noch kein Set für diese Stelle. Setz sie in deine Bewerbungsliste, dort wird das Set geschrieben.",
+    "queueAdd": "Zur Bewerbungsliste",
+    "queueAddTip": "Diese Stelle einreihen, damit ihr Set geschrieben wird",
+    "queueRemove": "Aus der Bewerbungsliste nehmen",
+    "queueRemoveTip": "Diese Stelle aus deiner Bewerbungsliste nehmen",
+    "kitWeb": "Die PDFs und der Editor sind auf der Website.",
+    "kit": {
+      "resume": "Lebenslauf",
+      "coverLetter": "Anschreiben",
+      "formAnswers": "Formularantworten"
+    },
+    "interviewTitle": "Gespräch",
+    "interviewAt": "Dein Gespräch: {date}",
+    "interviewNoDate": "Noch kein Gesprächstermin. Trag ihn auf der Website ein.",
+    "prepTitle": "Deine Vorbereitung",
+    "promptTitle": "Mit deinem KI-Chat vorbereiten",
+    "promptHint": "Kopiere diesen Prompt in deinen KI-Chat und füge die Antwort unten ein, um sie bei der Stelle zu behalten.",
+    "replyLabel": "Antwort aus dem Chat einfügen",
+    "replySave": "Vorbereitung speichern",
+    "replySaveTip": "Diese Antwort bei der Stelle speichern"
   }
 }

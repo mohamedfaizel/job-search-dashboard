@@ -1,4 +1,4 @@
-import { CONNECT_LIMIT, listWords, messagesPrompt, recruiterDrafts } from './drafts';
+import { CONNECT_LIMIT, listWords, messagesPrompt, recruiterDrafts } from './recruiterDrafts';
 
 const base = {
   language: 'en',

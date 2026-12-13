@@ -11,6 +11,7 @@ import {
   useStartFollowUp,
   useUndoOutreach,
 } from '@jobsearch/data';
+import { Check, Pencil, X } from 'lucide-react-native';
 import { useState } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 import { useFormatter, useTranslations } from 'use-intl';
@@ -43,8 +44,8 @@ function Hint({
     <Box tone="warn">
       <View style={s.row}>
         <Text style={[s.warnText, s.grow]}>{text}</Text>
-        <TipButton label={yes} tip={yes} tone="yes" icon="✓" disabled={busy} onPress={onYes} />
-        <TipButton label={hide} tip={hide} tone="no" icon="✕" onPress={onHide} />
+        <TipButton label={yes} tip={yes} tone="yes" icon={Check} disabled={busy} onPress={onYes} />
+        <TipButton label={hide} tip={hide} tone="no" icon={X} onPress={onHide} />
       </View>
     </Box>
   );
@@ -257,7 +258,8 @@ export function MessageView({
           {thread.allowedActions.includes('START_FOLLOW_UP') &&
             !steps.some((x) => x.step === nextStep) && (
               <TipButton
-                label={`✎ ${t('writeFollowUp', { n: nextStep })}`}
+                label={t('writeFollowUp', { n: nextStep })}
+                lead={Pencil}
                 tip={t('writeFollowUpTip')}
                 tone="dark"
                 disabled={busy}
@@ -278,7 +280,8 @@ export function MessageView({
             return (
               <TipButton
                 key={status}
-                label={moves || status === 'REPLIED' ? `✓ ${label}` : label}
+                label={label}
+                lead={moves || status === 'REPLIED' ? Check : undefined}
                 tip={tip}
                 tone={moves ? 'dark' : 'outline'}
                 disabled={busy}

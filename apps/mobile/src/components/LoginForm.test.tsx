@@ -42,7 +42,7 @@ describe('LoginForm', () => {
     fakeApi({ Me: () => ({ data: { me: null } }) });
     await renderApp(<LoginForm deleted />);
     expect(
-      await screen.findByText('✓ Your account and all its data were deleted.'),
+      await screen.findByText('Your account and all its data were deleted.'),
     ).toBeOnTheScreen();
   });
 

@@ -1,5 +1,7 @@
+import { Check } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useId } from 'react';
+import { Icon } from '../../../components/Icon';
 import { InfoTip } from '../../../components/InfoTip';
 
 /**
@@ -103,7 +105,7 @@ export function StatusMark({ ok, label }: { ok: boolean; label: string }) {
         ok ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'
       }`}
     >
-      <span aria-hidden="true">{ok ? '✓' : '•'}</span>
+      {ok ? <Icon icon={Check} size="xs" /> : <span aria-hidden="true">•</span>}
       <span className="sr-only">{label}</span>
     </span>
   );

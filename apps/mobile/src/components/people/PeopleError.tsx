@@ -1,8 +1,10 @@
 import { getErrorCode } from '@jobsearch/data';
 import { router } from 'expo-router';
-import { Pressable, Text } from 'react-native';
+import { Lock } from 'lucide-react-native';
+import { Pressable, Text, View } from 'react-native';
 import { useTranslations } from 'use-intl';
 import { useErrorText } from '../../lib/useErrorText';
+import { IconText } from '../Icon';
 import { Box, peopleStyles as s, TipButton } from './ui';
 
 /**
@@ -14,9 +16,11 @@ export function PeopleBlocked({ code }: { code: 'PEOPLE_DISABLED' | 'CONTACT_NOT
   if (code === 'PEOPLE_DISABLED') {
     return (
       <Box tone="warn">
-        <Text accessibilityRole="alert" style={[s.warnText, s.bold]}>
-          🔒 {t('off.title')}
-        </Text>
+        <View accessibilityRole="alert">
+          <IconText icon={Lock} color="#7C2D12" style={[s.warnText, s.bold]}>
+            {t('off.title')}
+          </IconText>
+        </View>
         <Text style={s.warnText}>{t('off.text')}</Text>
         <TipButton
           label={t('off.open')}

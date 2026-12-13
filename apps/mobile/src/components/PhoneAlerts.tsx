@@ -38,11 +38,11 @@ function jobLines(item: AppNotification): string {
 
 /**
  * Phone alerts: while you are logged in, the app asks for notifications every minute (the same
- * as the website's 🔔). A new one pops up on the phone, the app icon shows the unread count, and
- * tapping the alert opens it. What was already there when the app opened only shows in the 🔔.
+ * as the website's bell). A new one pops up on the phone, the app icon shows the unread count, and
+ * tapping the alert opens it. What was already there when the app opened only shows in the bell.
  */
 export function PhoneAlerts() {
-  // Browsers (the web preview) have no phone alerts; the 🔔 still works there.
+  // Browsers (the web preview) have no phone alerts; the bell still works there.
   return Platform.OS === 'web' ? null : <NativeAlerts />;
 }
 
