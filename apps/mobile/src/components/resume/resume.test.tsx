@@ -92,17 +92,17 @@ describe('ResumeScreen', () => {
     });
     await renderApp(<ResumeScreen />);
     expect(await screen.findByText('German · pasted')).toBeOnTheScreen();
-    await fireEvent.press(screen.getByRole('radio', { name: 'Spanish' }));
-    await fireEvent.press(screen.getByRole('button', { name: 'Upload Spanish resume' }));
-    await waitFor(() => {
-      expect(uploads[0]?.url).toMatch(/\/profile\/resume\/es$/);
-    });
     await fireEvent.press(screen.getByRole('button', { name: 'Remove the German resume' }));
     await waitFor(() => {
       expect(calls).toContainEqual({
         operation: 'DeleteLanguageResume',
         variables: { language: 'de' },
       });
+    });
+    await fireEvent.press(screen.getByRole('radio', { name: 'Spanish' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Upload Spanish resume' }));
+    await waitFor(() => {
+      expect(uploads[0]?.url).toMatch(/\/profile\/resume\/es$/);
     });
   });
 
