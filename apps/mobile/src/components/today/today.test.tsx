@@ -169,8 +169,14 @@ describe('Apply queue', () => {
   });
 
   it('moves and removes a job', async () => {
+    // The server keeps the new order, so a later refetch of the queue shows it too.
+    let queue = QUEUE;
     const calls = today({
-      MoveInApplyQueue: () => ({ data: { moveInApplyQueue: [...QUEUE].reverse() } }),
+      ApplyQueue: () => ({ data: { myApplyQueue: queue } }),
+      MoveInApplyQueue: () => {
+        queue = [...QUEUE].reverse();
+        return { data: { moveInApplyQueue: queue } };
+      },
       RemoveFromApplyQueue: () => ({ data: { removeFromApplyQueue: [QUEUE[0]] } }),
     });
     await renderApp(<TodayScreen />);
