@@ -408,6 +408,8 @@ export interface User {
   locale: string;
   /** Your AI (Settings > API keys): for the AI score and the copy-and-open buttons. */
   aiProvider: AiProvider;
+  /** The AI asked once when yours fails (only Amazon Nova for now); null = off. */
+  aiBackup: AiProvider | null;
   /** False until you finish or skip the first-login steps (/welcome). */
   onboarded: boolean;
 }
@@ -1028,6 +1030,12 @@ export interface AppNotification {
   currency: string | null;
   /** KITS_FAILED, or a kits run that stopped early: NO_KEY, KEY_REFUSED, NO_RESUME, NONE_WRITTEN. */
   reason: string | null;
+  /** KITS_READY: kits your backup AI (Amazon Nova) wrote, and why it was asked. */
+  backupUsed: number;
+  /** DAILY_LIMIT, BUSY, UNREACHABLE or KEY_REFUSED. */
+  backupReason: string | null;
+  /** Your main AI when the backup wrote kits: ANTHROPIC, OPENAI or GEMINI. */
+  mainAi: AiProvider | null;
   /** BRIEFING: what the morning briefing counted. */
   briefing: BriefingCounts | null;
   /** WEEKLY_REPORT: what the weekly report counted. */

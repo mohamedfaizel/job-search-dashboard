@@ -1,9 +1,11 @@
+import { BadRequestException } from '@nestjs/common';
 import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { AdzunaClient } from '../adzuna/adzuna.client';
 import type { SessionUser } from '../auth/auth.decorators';
 import { CurrentUser } from '../auth/auth.decorators';
 import { UserModel } from '../auth/auth.model';
 import { toUserModel } from '../auth/auth.service';
+import { apiError } from '../common/api-error';
 import { getErrorMessage } from '../common/errors';
 import { AiProvider } from '../generated/prisma/enums';
 import { JobHunterClient } from '../jobhunter/jobhunter.client';
@@ -85,6 +87,27 @@ export class ApiKeysResolver {
   ): Promise<UserModel> {
     return toUserModel(
       await this.prisma.user.update({ where: { id: user.id }, data: { aiProvider: provider } }),
+    );
+  }
+
+  @Mutation(() => UserModel, {
+    description:
+      'Turns your backup AI on (NOVA) or off (null): asked once when your AI hits its limit, is busy or refuses the key.',
+  })
+  async setAiBackup(
+    @CurrentUser() user: SessionUser,
+    @Args('provider', { type: () => AiProvider, nullable: true }) provider: AiProvider | null,
+  ): Promise<UserModel> {
+    // Only Amazon Nova can be the backup for now.
+    if (provider !== null && provider !== AiProvider.NOVA) {
+      throw apiError(
+        BadRequestException,
+        'AI_BACKUP_INVALID',
+        'Only Amazon Nova can be the backup AI.',
+      );
+    }
+    return toUserModel(
+      await this.prisma.user.update({ where: { id: user.id }, data: { aiBackup: provider } }),
     );
   }
 

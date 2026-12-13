@@ -236,6 +236,20 @@ describe('API keys (Settings)', () => {
     expect((await t.asUser(me)).data).toEqual({ me: { aiProvider: 'NOVA' } });
   });
 
+  it('turns the Amazon Nova backup on and off, and refuses any other backup', async () => {
+    const me = `query { me { aiBackup } }`;
+    expect((await t.asUser(me)).data).toEqual({ me: { aiBackup: null } });
+
+    await t.asUser(`mutation { setAiBackup(provider: NOVA) { aiBackup } }`);
+    expect((await t.asUser(me)).data).toEqual({ me: { aiBackup: 'NOVA' } });
+
+    const wrong = await t.asUser(`mutation { setAiBackup(provider: OPENAI) { aiBackup } }`);
+    expect(wrong.errors?.[0]?.extensions?.['apiCode']).toBe('AI_BACKUP_INVALID');
+
+    await t.asUser(`mutation { setAiBackup(provider: null) { aiBackup } }`);
+    expect((await t.asUser(me)).data).toEqual({ me: { aiBackup: null } });
+  });
+
   it('tests a JobHunter token with a one-job search', async () => {
     await t.asUser(SAVE, { input: { kind: 'JOBHUNTER', value: 'jp_user_token' } });
 

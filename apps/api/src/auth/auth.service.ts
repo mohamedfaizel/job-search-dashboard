@@ -166,6 +166,7 @@ export function toUserModel(user: User): UserModel {
     role: user.role,
     locale: user.locale,
     aiProvider: user.aiProvider,
+    aiBackup: user.aiBackup,
     onboarded: user.onboardedAt !== null,
   };
 }

@@ -28,6 +28,13 @@ export class UserModel {
   })
   aiProvider!: AiProvider;
 
+  @Field(() => AiProvider, {
+    nullable: true,
+    description:
+      'The AI asked once when yours hits its limit, is busy or refuses the key. Null = off',
+  })
+  aiBackup!: AiProvider | null;
+
   @Field({ description: 'False until you finish or skip the first-login steps' })
   onboarded!: boolean;
 }

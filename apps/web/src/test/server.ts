@@ -13,6 +13,7 @@ export const ADMIN: User = {
   role: 'ADMIN',
   locale: 'en',
   aiProvider: 'ANTHROPIC',
+  aiBackup: null,
   onboarded: true,
 };
 
@@ -104,6 +105,7 @@ export const server = setupServer(
       // Like the API: the account keeps the language the sign-up page was in.
       locale: input.locale ?? 'en',
       aiProvider: 'ANTHROPIC',
+      aiBackup: null,
       // A new account starts with the first-login steps.
       onboarded: false,
     };

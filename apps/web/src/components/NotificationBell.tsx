@@ -16,6 +16,7 @@ import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useErrorText } from '../i18n/useErrorText';
+import { AI_CHATS } from '../lib/ai-chat';
 import { MAKER } from '../lib/maker';
 import { openMessageWindow } from '../lib/message-window';
 import { formatCost } from '../lib/money';
@@ -603,6 +604,15 @@ function Item({ item, onOpen }: { item: AppNotification; onOpen: () => void }) {
       {kits && item.belowTarget > 0 && item.target !== null && (
         <p className="text-xs text-amber-800">
           {t('kitsBelowTarget', { count: item.belowTarget, target: item.target })}
+        </p>
+      )}
+      {kits && item.backupUsed > 0 && (
+        <p className="text-xs text-slate-600">
+          {t('kitsBackup', {
+            count: item.backupUsed,
+            mainAi: item.mainAi ? AI_CHATS[item.mainAi].name : '',
+            reason: item.backupReason ?? 'other',
+          })}
         </p>
       )}
       {kits && item.usedMaster > 0 && (

@@ -205,6 +205,35 @@ describe('Settings > API keys > AI', () => {
     );
   });
 
+  it('offers Amazon Nova as the backup AI once a Nova key is saved', async () => {
+    const user = userEvent.setup();
+    apiKeys.push({
+      kind: 'NOVA',
+      last4: 'k9Pa',
+      model: null,
+      credits: null,
+      updatedAt: new Date().toISOString(),
+    });
+    renderWithData(<SettingsPage />);
+
+    const backup = await screen.findByRole('checkbox', { name: 'Backup AI: Amazon Nova' });
+    expect(backup).not.toBeChecked();
+    expect(
+      screen.getByRole('button', { name: 'Backup AI: Amazon Nova' }),
+    ).toHaveAccessibleDescription(/If Claude hits its daily limit/);
+    await user.click(backup);
+    expect(requests).toContainEqual({ operation: 'SetAiBackup', variables: { provider: 'NOVA' } });
+    expect(backup).toBeChecked();
+    await user.click(backup);
+    expect(requests).toContainEqual({ operation: 'SetAiBackup', variables: { provider: null } });
+  });
+
+  it('shows no backup switch without a Nova key', async () => {
+    renderWithData(<SettingsPage />);
+    await card('Claude API key');
+    expect(screen.queryByRole('checkbox', { name: 'Backup AI: Amazon Nova' })).toBeNull();
+  });
+
   it('shows Resume-Matcher under the AI key', async () => {
     renderWithData(<SettingsPage />);
     expect(await screen.findByRole('heading', { name: 'Resume-Matcher' })).toBeVisible();

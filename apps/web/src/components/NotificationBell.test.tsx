@@ -45,6 +45,9 @@ const NEW_MATCHES = {
   usedMaster: 0,
   costCents: null,
   savedPercent: 0,
+  backupUsed: 0,
+  backupReason: null,
+  mainAi: null,
   currency: null,
   reason: null,
   briefing: null,
@@ -525,6 +528,9 @@ describe('NotificationBell', () => {
         costCents: 31,
         savedPercent: 23,
         currency: 'EUR',
+        backupUsed: 1,
+        backupReason: 'DAILY_LIMIT',
+        mainAi: 'GEMINI',
       },
       { ...NEW_MATCHES, id: 13, kind: 'KITS_FAILED', count: 0, jobs: [], reason: 'NO_KEY' },
     ];
@@ -539,6 +545,9 @@ describe('NotificationBell', () => {
       within(list).getByText(
         '1 kit stayed below your 90% target: the job asks for skills you don’t have.',
       ),
+    ).toBeInTheDocument();
+    expect(
+      within(list).getByText('1 kit was written by Amazon Nova: Gemini hit its daily limit.'),
     ).toBeInTheDocument();
     expect(within(list).getByText('Cost €0.31')).toBeInTheDocument();
     expect(within(list).getByText('Cache saved 23%')).toBeInTheDocument();

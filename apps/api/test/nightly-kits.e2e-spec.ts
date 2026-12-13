@@ -53,6 +53,8 @@ describe('apply kits', () => {
   /** Status codes the fake AI answers with, one per call, before `status`. */
   const statuses: number[] = [];
   const asked: string[] = [];
+  /** Calls that reached Amazon Nova, the backup AI. */
+  const novaAsked: string[] = [];
   /** Replies the fake AI gives, in order; REPLY when it runs out. */
   const replies: string[] = [];
   /** Token counts it reports, in order; USAGE when it runs out. */
@@ -70,12 +72,17 @@ describe('apply kits', () => {
     status = 200;
     statuses.length = 0;
     asked.length = 0;
+    novaAsked.length = 0;
     replies.length = 0;
     usage.length = 0;
     await resetDatabase(t.prisma);
     await seedTestUsers(t.prisma);
     vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
       const url = String(input instanceof Request ? input.url : input);
+      if (url.includes('api.nova.amazon.com')) {
+        novaAsked.push(typeof init?.body === 'string' ? init.body : '');
+        return Promise.resolve(Response.json({ choices: [{ message: { content: REPLY } }] }));
+      }
       if (!url.includes('api.anthropic.com')) return real(input, init);
       if (url.includes('/v1/models')) {
         return Promise.resolve(Response.json({ data: [{ id: 'claude-sonnet-5-5' }] }));
@@ -147,6 +154,29 @@ describe('apply kits', () => {
     expect(asked).toHaveLength(2);
     expect(await kits.writeFor(1, jobs())).toBeNull();
     expect(asked).toHaveLength(2);
+  });
+
+  it('lets Amazon Nova write the rest of the batch after your AI hits its daily limit', async () => {
+    await setUp();
+    await saveAiKey(t.gql);
+    await t.gql(`mutation { saveApiKey(input: { kind: NOVA, value: "nova-key" }) { kind } }`);
+    await t.gql(`mutation { setAiBackup(provider: NOVA) { aiBackup } }`);
+    statuses.push(429);
+
+    expect(await kits.writeFor(1, jobs())).toEqual({ written: 2, failed: 0, belowTarget: 0 });
+    // Claude was asked once (429); Nova wrote both kits, so job b never hit Claude's limit again.
+    expect(asked).toHaveLength(1);
+    expect(novaAsked).toHaveLength(2);
+    const { data } = await t.gql<{
+      notifications: {
+        items: { backupUsed: number; backupReason: string | null; mainAi: string | null }[];
+      };
+    }>(`query { notifications { items { backupUsed backupReason mainAi } } }`);
+    expect(data!.notifications.items[0]).toEqual({
+      backupUsed: 2,
+      backupReason: 'DAILY_LIMIT',
+      mainAi: 'ANTHROPIC',
+    });
   });
 
   it('adds jobs handed over during a run to that run', async () => {

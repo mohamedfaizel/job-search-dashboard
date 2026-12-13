@@ -3,8 +3,11 @@ import { BadRequestException, Injectable, Logger, NotFoundException } from '@nes
 import { ConfigService } from '@nestjs/config';
 import { splitAdzunaKey } from '../adzuna/adzuna';
 import { apiError } from '../common/api-error';
+import type { AiProvider } from '../generated/prisma/enums';
 import { decryptToken, encryptToken } from '../gmail/token-crypto';
 import { PrismaService } from '../prisma/prisma.service';
+import type { AiChoice, AiChoices } from './ai-backup';
+import { AI_PROVIDERS } from './ai-providers';
 import type { ApiKeyKind, ApiKeyModel } from './api-keys.model';
 
 const SELECT = {
@@ -225,6 +228,30 @@ export class ApiKeysService {
       select: { model: true },
     });
     return { key, model: row?.model ?? null };
+  }
+
+  /**
+   * Your main AI with its key and model, and your backup AI when you turned it on and saved its
+   * key. Null when the main AI has no key. A backup that is the main AI itself is left out.
+   */
+  async aiChoices(userId: number): Promise<AiChoices | null> {
+    const user = await this.prisma.user.findUniqueOrThrow({
+      where: { id: userId },
+      select: { aiProvider: true, aiBackup: true },
+    });
+    const main = await this.aiChoice(userId, user.aiProvider);
+    if (!main) return null;
+    const backup =
+      user.aiBackup && user.aiBackup !== user.aiProvider
+        ? await this.aiChoice(userId, user.aiBackup)
+        : null;
+    return { main, backup };
+  }
+
+  private async aiChoice(userId: number, provider: AiProvider): Promise<AiChoice | null> {
+    const { kind, defaultModel } = AI_PROVIDERS[provider];
+    const saved = await this.aiKey(userId, kind);
+    return saved ? { provider, key: saved.key, model: saved.model ?? defaultModel } : null;
   }
 
   /** Changes the AI model used with a saved key; null goes back to the default model. */

@@ -133,6 +133,7 @@ export const session: { user: User } = {
     role: 'ADMIN',
     locale: 'en',
     aiProvider: 'ANTHROPIC',
+    aiBackup: null,
     onboarded: true,
   },
 };
