@@ -187,10 +187,11 @@ describe('Apply queue', () => {
         variables: { jobId: '1', direction: 'DOWN' },
       });
     });
+    // Now Analyst is first and Data Engineer last.
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: 'Move Analyst up' })).toBeEnabled();
+      expect(screen.getByRole('button', { name: 'Move Data Engineer up' })).toBeEnabled();
     });
-    await fireEvent.press(screen.getByRole('button', { name: 'Move Analyst up' }));
+    expect(screen.getByRole('button', { name: 'Move Analyst up' })).toBeDisabled();
     await fireEvent.press(
       screen.getByRole('button', { name: 'Remove Analyst from the Apply queue' }),
     );
