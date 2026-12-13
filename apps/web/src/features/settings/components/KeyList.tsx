@@ -20,6 +20,7 @@ import { AI_CHATS } from '../../../lib/ai-chat';
 import {
   AdzunaKey,
   AiKeyCard,
+  BackupSwitch,
   BraveKey,
   HunterKey,
   JobHunterKeys,
@@ -257,6 +258,7 @@ function useServiceView(keys: ApiKey[]) {
 
   return {
     groups: GROUPS.filter((group) => group !== 'people' || people),
+    keys,
     saved,
     status,
     listed,
@@ -665,6 +667,8 @@ function UseThisAi({ service, view }: { service: KeyService; view: ServiceView }
           if (on) pick.mutate(ai);
         }}
       />
+      {/* Nova can stand in for your AI when it is out for the day. */}
+      {ai === 'NOVA' && <BackupSwitch keys={view.keys} provider={view.inUse} />}
     </div>
   );
 }

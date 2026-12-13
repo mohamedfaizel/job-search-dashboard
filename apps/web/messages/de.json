@@ -382,7 +382,9 @@
         "saveModel": "Modell speichern",
         "modelSaved": "Modell gespeichert",
         "confirmDelete": "Diesen Schlüssel löschen? Der KI-Score stoppt, bis du wieder einen hinzufügst.",
-        "chatOpens": "Kopieren-und-öffnen-Knöpfe öffnen {chat}."
+        "chatOpens": "Kopieren-und-öffnen-Knöpfe öffnen {chat}.",
+        "backup": "Ersatz-KI: Amazon Nova",
+        "backupHint": "Wenn {ai} sein Tageslimit erreicht, ausgelastet oder nicht erreichbar ist oder deinen Schlüssel ablehnt, fragt die App einmal Amazon Nova mit demselben Prompt. Klappt es auch mit Nova nicht, hört sie dort auf. Die Glocke zeigt, welche Pakete Nova geschrieben hat."
       },
       "pool": {
         "or": "oder",
@@ -3356,6 +3358,7 @@
     "JOBHUNTER_NO_CREDITS": "Dein JobsPipe-Konto hat keine Credits mehr.",
     "SOURCE_DOWN": "{source} antwortet gerade nicht. Versuche es in ein paar Minuten erneut.",
     "JOB_ALREADY_LISTED": "Dieser Job ist schon in deiner Liste: {title} bei {company}.",
+    "AI_BACKUP_INVALID": "Nur Amazon Nova kann die Ersatz-KI sein.",
     "AI_SCORE_NEEDS_OTHER_AI": "Der KI-Score braucht Claude, OpenAI oder Gemini. Amazon Nova kann ihn noch nicht ausführen: wähle unter Einstellungen › API-Schlüssel eine andere KI.",
     "AI_KEY_MISSING": "Füge zuerst deinen Claude-, OpenAI-, Gemini- oder Amazon-Nova-API-Schlüssel unter Einstellungen › API-Schlüssel hinzu.",
     "API_KEY_NOT_FOUND": "Speichere zuerst den Schlüssel.",
@@ -3522,6 +3525,7 @@
     "kitsCostHint": "Was diese Kits mit deinem KI-Schlüssel gekostet haben. Ungefähr: Claude rechnet in US-Dollar ab.",
     "kitsSaved": "Cache sparte {percent} %",
     "kitsSavedHint": "Claude hat den Teil behalten, der für jeden Job gleich ist. Spätere Kits lesen ihn für ein Zehntel des Preises.",
+    "kitsBackup": "{count, plural, one {# Paket wurde} other {# Pakete wurden}} von Amazon Nova geschrieben: {mainAi} {reason, select, DAILY_LIMIT {hat sein Tageslimit erreicht} BUSY {war ausgelastet} UNREACHABLE {war nicht erreichbar} KEY_REFUSED {hat deinen Schlüssel abgelehnt} other {hat nicht geantwortet}}.",
     "kitsUsedMaster": "{count, plural, one {# nutzte} other {# nutzten}} deinen Master-Lebenslauf unverändert (er passte schon).",
     "keyWait": "Token-Anfrage erhalten. Bitte komm in etwa {count} Stunden wieder: dann ist dein Schlüssel von selbst eingetragen.",
     "jsearchLow": "JSearch: nur noch {count, plural, one {1 Anfrage} other {# Anfragen}} diesen Monat.",

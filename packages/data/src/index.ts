@@ -232,6 +232,7 @@ export {
   useDeleteApiKey,
   useMyApiKeys,
   useSaveApiKey,
+  useSetAiBackup,
   useSetAiProvider,
   useSetApiKeyLimit,
   useSetApiKeyModel,

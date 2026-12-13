@@ -3,6 +3,7 @@ import {
   useDeleteApiKey,
   useMe,
   useSaveApiKey,
+  useSetAiBackup,
   useSetAiProvider,
   useSetApiKeyLimit,
   useSetApiKeyModel,
@@ -19,7 +20,7 @@ import { AI_CHATS } from '../../../lib/ai-chat';
 import { noteAiResult } from '../../../lib/ai-status';
 import { JobHunterKey } from './PoolKeyRequest';
 import { ResumeMatcherStatus } from './ResumeMatcherStatus';
-import { StatusMark, keyLine, rowButtons, rowMiddle, rowName } from './SettingRow';
+import { StatusMark, SwitchRow, keyLine, rowButtons, rowMiddle, rowName } from './SettingRow';
 
 /** A small grey group title over a few key rows: "JOB SOURCES", "AI", "PEOPLE FINDER". */
 const groupTitle = 'text-xs font-bold tracking-wide text-slate-600 uppercase';
@@ -297,9 +298,32 @@ export function AiKeys({ keys, matcher = true }: { keys: ApiKey[]; matcher?: boo
           provider={provider}
           saved={keys.find((key) => key.kind === provider) ?? null}
         />
+        <BackupSwitch keys={keys} provider={provider} />
         {matcher && <ResumeMatcherStatus />}
       </div>
     </div>
+  );
+}
+
+/**
+ * Backup AI: when your AI hits its daily limit, is busy or refuses the key, Amazon Nova is asked
+ * once instead. Shown only when a Nova key is saved and Nova is not already your AI.
+ */
+export function BackupSwitch({ keys, provider }: { keys: ApiKey[]; provider: AiProvider }) {
+  const t = useTranslations('Settings.keys.ai');
+  const { data: me } = useMe();
+  const setBackup = useSetAiBackup();
+  if (provider === 'NOVA' || !keys.some((key) => key.kind === 'NOVA')) return null;
+  return (
+    <SwitchRow
+      label={t('backup')}
+      tip={t('backupHint', { ai: t(provider) })}
+      checked={me?.aiBackup === 'NOVA'}
+      disabled={setBackup.isPending}
+      onChange={(on) => {
+        setBackup.mutate(on ? 'NOVA' : null);
+      }}
+    />
   );
 }
 

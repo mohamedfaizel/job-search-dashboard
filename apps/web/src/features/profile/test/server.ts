@@ -1,4 +1,5 @@
 import type {
+  AiProvider,
   MyPoolKey,
   ApiKey,
   MyDesign,
@@ -201,7 +202,10 @@ export const poolKey: MyPoolKey = {
 };
 
 /** The AI the fake user picked in Settings. */
-export const me: { aiProvider: 'ANTHROPIC' | 'OPENAI' } = { aiProvider: 'ANTHROPIC' };
+export const me: { aiProvider: AiProvider; aiBackup: AiProvider | null } = {
+  aiProvider: 'ANTHROPIC',
+  aiBackup: null,
+};
 
 /** Sends to Resume-Matcher made in the current test. */
 export const syncs: number[] = [];
@@ -284,7 +288,12 @@ export const server = setupServer(
   api.mutation('SetAiProvider', ({ variables }) => {
     requests.push({ operation: 'SetAiProvider', variables });
     me.aiProvider = variables['provider'] as typeof me.aiProvider;
-    return HttpResponse.json({ data: { setAiProvider: { ...ME, aiProvider: me.aiProvider } } });
+    return HttpResponse.json({ data: { setAiProvider: { ...ME, ...me } } });
+  }),
+  api.mutation('SetAiBackup', ({ variables }) => {
+    requests.push({ operation: 'SetAiBackup', variables });
+    me.aiBackup = (variables['provider'] as AiProvider | null) ?? null;
+    return HttpResponse.json({ data: { setAiBackup: { ...ME, ...me } } });
   }),
   api.mutation('UpdateNotificationSettings', ({ variables }) => {
     requests.push({ operation: 'UpdateNotificationSettings', variables });
@@ -397,7 +406,7 @@ export const server = setupServer(
   api.mutation('FinishOnboarding', () => {
     requests.push({ operation: 'FinishOnboarding', variables: {} });
     return HttpResponse.json({
-      data: { finishOnboarding: { ...ME, aiProvider: me.aiProvider, onboarded: true } },
+      data: { finishOnboarding: { ...ME, ...me, onboarded: true } },
     });
   }),
   // People Intelligence is off unless a test turns it on.
@@ -405,7 +414,7 @@ export const server = setupServer(
   api.query('Me', () =>
     HttpResponse.json({
       data: {
-        me: { ...ME, aiProvider: me.aiProvider },
+        me: { ...ME, ...me },
       },
     }),
   ),

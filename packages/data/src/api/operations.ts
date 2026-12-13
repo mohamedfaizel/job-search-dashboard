@@ -437,6 +437,7 @@ const USER_FIELDS = /* GraphQL */ `
   role
   locale
   aiProvider
+  aiBackup
   onboarded
 `;
 
@@ -1195,6 +1196,9 @@ export const NOTIFICATIONS = /* GraphQL */ `
         savedPercent
         currency
         reason
+        backupUsed
+        backupReason
+        mainAi
         briefing {
           newJobs
           kits
@@ -1377,6 +1381,14 @@ export const SET_API_KEY_MODEL = /* GraphQL */ `
 export const SET_AI_PROVIDER = /* GraphQL */ `
   mutation SetAiProvider($provider: AiProvider!) {
     setAiProvider(provider: $provider) {
+      ${USER_FIELDS}
+    }
+  }
+`;
+
+export const SET_AI_BACKUP = /* GraphQL */ `
+  mutation SetAiBackup($provider: AiProvider) {
+    setAiBackup(provider: $provider) {
       ${USER_FIELDS}
     }
   }

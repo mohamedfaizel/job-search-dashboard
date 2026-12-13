@@ -382,7 +382,9 @@
         "saveModel": "Save model",
         "modelSaved": "Model saved",
         "confirmDelete": "Delete this key? The AI score stops until you add one again.",
-        "chatOpens": "Copy-and-open buttons open {chat}."
+        "chatOpens": "Copy-and-open buttons open {chat}.",
+        "backup": "Backup AI: Amazon Nova",
+        "backupHint": "If {ai} hits its daily limit, is busy, cannot be reached or refuses your key, the app asks Amazon Nova once instead, with the same prompt. If Nova fails too, it stops there. The bell says which kits Nova wrote."
       },
       "pool": {
         "or": "or",
@@ -3356,6 +3358,7 @@
     "JOBHUNTER_NO_CREDITS": "Your JobsPipe account has no credits left.",
     "SOURCE_DOWN": "{source} isn’t answering right now. Try again in a few minutes.",
     "JOB_ALREADY_LISTED": "This job is already on your list: {title} at {company}.",
+    "AI_BACKUP_INVALID": "Only Amazon Nova can be the backup AI.",
     "AI_SCORE_NEEDS_OTHER_AI": "The AI score needs Claude, OpenAI or Gemini. Amazon Nova cannot run it yet: pick another AI in Settings › API keys.",
     "AI_KEY_MISSING": "Add your Claude, OpenAI, Gemini or Amazon Nova API key in Settings › API keys first.",
     "API_KEY_NOT_FOUND": "Save the key first.",
@@ -3522,6 +3525,7 @@
     "kitsCostHint": "What these kits cost with your AI key. About: Claude bills in US dollars.",
     "kitsSaved": "Cache saved {percent}%",
     "kitsSavedHint": "Claude kept the part that is the same for every job, so later kits read it for a tenth of the price.",
+    "kitsBackup": "{count, plural, one {# kit was} other {# kits were}} written by Amazon Nova: {mainAi} {reason, select, DAILY_LIMIT {hit its daily limit} BUSY {was busy} UNREACHABLE {could not be reached} KEY_REFUSED {refused your key} other {did not answer}}.",
     "kitsUsedMaster": "{count, plural, one {# used} other {# used}} your master resume as it is (it already fit).",
     "keyWait": "Token request received. Please come back in about {count} hours: then your key is set by itself.",
     "jsearchLow": "JSearch: only {count, plural, one {1 request} other {# requests}} left this month.",

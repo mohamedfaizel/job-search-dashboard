@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { AI_PROVIDERS, AiCallError, completeWithKey } from '../api-keys/ai-providers';
+import { completeWithBackup } from '../api-keys/ai-backup';
+import { AiCallError } from '../api-keys/ai-providers';
 import { ApiKeysService } from '../api-keys/api-keys.service';
 import { apiError } from '../common/api-error';
 import type { AiProvider } from '../generated/prisma/client';
@@ -350,13 +351,8 @@ export class OutreachService {
     prompt: string,
     maxTokens = 1024,
   ): Promise<{ answer: string; aiLeftToday: number; provider: AiProvider }> {
-    const user = await this.prisma.user.findUniqueOrThrow({
-      where: { id: userId },
-      select: { aiProvider: true },
-    });
-    const provider = AI_PROVIDERS[user.aiProvider];
-    const saved = await this.apiKeys.aiKey(userId, provider.kind);
-    if (!saved) {
+    const ai = await this.apiKeys.aiChoices(userId);
+    if (!ai) {
       throw apiError(BadRequestException, 'AI_KEY_MISSING', 'Save your AI key in Settings first');
     }
     const aiLeftToday = await this.usage.take(userId, 'AI_IMPROVE');
@@ -370,14 +366,9 @@ export class OutreachService {
       );
     }
     try {
-      const answer = await completeWithKey(
-        user.aiProvider,
-        saved.key,
-        saved.model ?? provider.defaultModel,
-        prompt,
-        { maxTokens },
-      );
-      return { answer, aiLeftToday, provider: user.aiProvider };
+      // The backup try is part of this one improvement: the daily count went up once above.
+      const reply = await completeWithBackup(ai, prompt, { maxTokens });
+      return { answer: reply.text, aiLeftToday, provider: reply.used.provider };
     } catch (error) {
       if (!(error instanceof AiCallError)) throw error;
       throw apiError(BadRequestException, 'AI_CALL_FAILED', error.message, {

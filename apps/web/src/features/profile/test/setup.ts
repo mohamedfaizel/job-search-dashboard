@@ -37,6 +37,7 @@ afterEach(() => {
     askAgainAt: null,
   });
   me.aiProvider = 'ANTHROPIC';
+  me.aiBackup = null;
   syncs.length = 0;
   otherResumes.length = 0;
   savedAnswers.length = 0;

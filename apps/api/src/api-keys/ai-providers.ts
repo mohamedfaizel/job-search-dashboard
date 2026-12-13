@@ -231,7 +231,9 @@ export async function completeWithUsage(
       signal: AbortSignal.timeout(options.timeoutMs ?? COMPLETE_TIMEOUT_MS),
     });
   } catch {
-    throw new AiCallError('The AI provider is not reachable. Try again in a minute.');
+    throw new AiCallError('The AI provider is not reachable. Try again in a minute.', {
+      cause: 'UNREACHABLE',
+    });
   }
   if (!res.ok) {
     const text = await res.text().catch(() => '');

@@ -1,9 +1,10 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
-import { AI_PROVIDERS, AiCallError, completeWithKey } from '../api-keys/ai-providers';
+import type { AiChoices } from '../api-keys/ai-backup';
+import { completeWithBackup } from '../api-keys/ai-backup';
+import { AiCallError } from '../api-keys/ai-providers';
 import { ApiKeysService } from '../api-keys/api-keys.service';
 import { apiError } from '../common/api-error';
 import { LimitsService } from '../common/limits/limits.service';
-import { PrismaService } from '../prisma/prisma.service';
 import type { JobDraft } from './job-posting';
 import {
   draftFromAnswer,
@@ -37,7 +38,6 @@ const PROBLEM_TEXT: Record<string, string> = {
 @Injectable()
 export class JobPageService {
   constructor(
-    private readonly prisma: PrismaService,
     private readonly apiKeys: ApiKeysService,
     /** Pages read per user an hour (Redis), so the reader can't be used to fetch the web in bulk. */
     private readonly limits: LimitsService,
@@ -85,7 +85,7 @@ export class JobPageService {
     text: string,
     free: () => JobDraft,
   ): Promise<ReadPage> {
-    const ai = await this.aiOf(userId);
+    const ai = await this.apiKeys.aiChoices(userId);
     if (!ai) return { draft: free(), via: 'PAGE', aiProblem: null };
     try {
       return { draft: await this.withAi(ai, url, text), via: 'AI' };
@@ -95,32 +95,15 @@ export class JobPageService {
     }
   }
 
-  /** The user's AI and their saved key for it, or null without a key. */
-  private async aiOf(userId: number) {
-    const user = await this.prisma.user.findUniqueOrThrow({
-      where: { id: userId },
-      select: { aiProvider: true },
-    });
-    const saved = await this.apiKeys.aiKey(userId, AI_PROVIDERS[user.aiProvider].kind);
-    return saved ? { provider: user.aiProvider, key: saved.key, model: saved.model } : null;
-  }
-
-  private async withAi(
-    ai: NonNullable<Awaited<ReturnType<JobPageService['aiOf']>>>,
-    url: string,
-    text: string,
-  ): Promise<JobDraft> {
+  private async withAi(ai: AiChoices, url: string, text: string): Promise<JobDraft> {
     if (text.length < 200) {
       throw apiError(BadRequestException, 'NO_JOB_FOUND', 'No job ad found on this page.');
     }
-    // An AiCallError goes up to aiElseFree, which falls back to the free reading.
-    const answer = await completeWithKey(
-      ai.provider,
-      ai.key,
-      ai.model ?? AI_PROVIDERS[ai.provider].defaultModel,
-      extractPrompt(url, text),
-      { maxTokens: 4096 },
-    );
+    // Your backup AI gets one try when yours fails. An AiCallError after that goes up to
+    // aiElseFree, which falls back to the free reading.
+    const { text: answer } = await completeWithBackup(ai, extractPrompt(url, text), {
+      maxTokens: 4096,
+    });
     const draft = draftFromAnswer(answer, url);
     if (!draft)
       throw apiError(BadRequestException, 'NO_JOB_FOUND', 'No job ad found on this page.');

@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import type { OnModuleInit } from '@nestjs/common';
 import { Injectable, Logger } from '@nestjs/common';
+import type { AiChoice, AiChoices, BackupReason } from '../api-keys/ai-backup';
+import { completeWithBackup } from '../api-keys/ai-backup';
 import {
   type CallCost as KitCost,
   centsIn,
@@ -10,7 +12,7 @@ import {
   summedCost,
 } from '../api-keys/ai-cost';
 import type { AiUsage } from '../api-keys/ai-providers';
-import { AI_PROVIDERS, AiCallError, completeWithUsage } from '../api-keys/ai-providers';
+import { AiCallError, completeWithUsage } from '../api-keys/ai-providers';
 import { ApiKeysService } from '../api-keys/api-keys.service';
 import { getErrorMessage } from '../common/errors';
 import type { BackgroundJob, Prisma } from '../generated/prisma/client';
@@ -41,12 +43,6 @@ const IMPROVE_MAX_TOKENS = 6_000;
 const NO_RESUME = 'I have not added my resume here yet';
 
 /** Your AI provider, its saved key and model. */
-interface AiKey {
-  provider: AiProvider;
-  key: string;
-  model: string;
-}
-
 /** Your target score, and the facts an improve round may use. */
 interface Goal {
   target: number;
@@ -430,8 +426,8 @@ export class NightlyKitsService implements OnModuleInit {
     const run = this.runs.get(userId);
     if (run) this.track(userId, { total: Math.max(run.done, run.total - hasKit.size) });
     if (waiting.length === 0) return null;
-    const key = await this.keyFor(userId);
-    if (!key) {
+    let ai = await this.apiKeys.aiChoices(userId);
+    if (!ai) {
       this.track(userId, { reason: 'NO_KEY' });
       await this.failed(userId, 'NO_KEY');
       return null;
@@ -452,6 +448,10 @@ export class NightlyKitsService implements OnModuleInit {
     prepared.sort((a, b) => (a.fixed < b.fixed ? -1 : a.fixed > b.fixed ? 1 : 0));
 
     const written: KitJob[] = [];
+    // Kits your backup AI wrote, and why it was asked first (for the bell).
+    const mainProvider = ai.main.provider;
+    let backupUsed = 0;
+    let backupWhy: BackupReason | null = null;
     let failed = 0;
     let belowTarget = 0;
     let usedMaster = 0;
@@ -466,8 +466,18 @@ export class NightlyKitsService implements OnModuleInit {
       if (!(await this.mark(userId, job, false))) break;
       this.track(userId, { jobId: job.jobId });
       try {
-        const cache = key.provider === AiProvider.ANTHROPIC && (shared.get(item.fixed) ?? 0) > 1;
-        const { score, cost } = await this.writeOne(userId, item, key, goal, cache);
+        const cache =
+          ai.main.provider === AiProvider.ANTHROPIC && (shared.get(item.fixed) ?? 0) > 1;
+        const { score, cost, used, fellBack } = await this.writeOne(userId, item, ai, goal, cache);
+        if (used.provider !== mainProvider) {
+          backupUsed += 1;
+          backupWhy ??= fellBack;
+        }
+        // Your AI is out for today (limit or refused key): the backup writes the rest of this batch,
+        // so each kit doesn't first fail on your AI again.
+        if (ai.backup && (fellBack === 'DAILY_LIMIT' || fellBack === 'KEY_REFUSED')) {
+          ai = { main: ai.backup, backup: null };
+        }
         if (score !== null && score < goal.target && !item.master) belowTarget += 1;
         if (item.master) usedMaster += 1;
         spent.push({ searchId: job.searchId, cost });
@@ -492,7 +502,7 @@ export class NightlyKitsService implements OnModuleInit {
           break;
         }
         failed += 1;
-        const cause = failureCause(key.provider, error);
+        const cause = failureCause(ai.main.provider, error);
         if (cause) this.causes.set(userId, cause);
         this.track(userId, {
           done: doneBefore + written.length + failed,
@@ -541,6 +551,9 @@ export class NightlyKitsService implements OnModuleInit {
             }
           : {}),
         ...(stop ? { reason: stop } : {}),
+        ...(backupUsed > 0
+          ? { backupUsed, mainAi: mainProvider, ...(backupWhy ? { backupReason: backupWhy } : {}) }
+          : {}),
       });
     }
     return { written: written.length, failed, belowTarget };
@@ -621,23 +634,31 @@ export class NightlyKitsService implements OnModuleInit {
   private async writeOne(
     userId: number,
     item: Prepared,
-    key: AiKey,
+    ai: AiChoices,
     goal: Goal,
     cache: boolean,
-  ): Promise<{ score: number | null; cost: KitCost | null }> {
+  ): Promise<{
+    score: number | null;
+    cost: KitCost | null;
+    used: AiChoice;
+    fellBack: BackupReason | null;
+  }> {
     const { job } = item;
     const calls: AiUsage[] = [];
     let reply = '';
+    // The AI that writes the kit also does its improve rounds.
+    let used = ai.main;
+    let fellBack: BackupReason | null = null;
     if (!item.nothing) {
-      const answer = await completeWithUsage(
-        key.provider,
-        key.key,
-        key.model,
+      const answer = await completeWithBackup(
+        ai,
         { start: item.fixed, job: item.text, cache },
         { maxTokens: KIT_MAX_TOKENS, timeoutMs: KIT_TIMEOUT_MS },
       );
       calls.push(answer.usage);
       reply = answer.text;
+      used = answer.used;
+      fellBack = answer.fellBack;
     }
     // Your master resume goes in as the kit's resume, so the kit is complete and scored.
     if (item.master !== null) reply = `=== RESUME ===\n${item.master}\n${reply}`;
@@ -650,9 +671,9 @@ export class NightlyKitsService implements OnModuleInit {
         // Nothing left that you really have: this is the best honest score.
         if (terms.length === 0) break;
         const better = await completeWithUsage(
-          key.provider,
-          key.key,
-          key.model,
+          used.provider,
+          used.key,
+          used.model,
           buildImprovePrompt({
             title: job.title,
             company: job.company,
@@ -680,7 +701,7 @@ export class NightlyKitsService implements OnModuleInit {
         `Improving the kit for ${String(userId)}:${job.jobId} failed: ${getErrorMessage(error)}`,
       );
     }
-    const cost = costOf(key.model, calls);
+    const cost = costOf(used.model, calls);
     await this.prisma.jobResume.updateMany({
       where: { userId, jobId: job.jobId },
       data: {
@@ -689,23 +710,7 @@ export class NightlyKitsService implements OnModuleInit {
         savedMicroUsd: cost?.savedMicroUsd ?? null,
       },
     });
-    return { score: insights.jobResume?.score ?? null, cost };
-  }
-
-  /** The user's chosen AI provider with its saved key and model, or null without a key. */
-  private async keyFor(userId: number): Promise<AiKey | null> {
-    const user = await this.prisma.user.findUniqueOrThrow({
-      where: { id: userId },
-      select: { aiProvider: true },
-    });
-    const provider = AI_PROVIDERS[user.aiProvider];
-    const saved = await this.apiKeys.aiKey(userId, provider.kind);
-    if (!saved) return null;
-    return {
-      provider: user.aiProvider,
-      key: saved.key,
-      model: saved.model ?? provider.defaultModel,
-    };
+    return { score: insights.jobResume?.score ?? null, cost, used, fellBack };
   }
 
   private async failed(

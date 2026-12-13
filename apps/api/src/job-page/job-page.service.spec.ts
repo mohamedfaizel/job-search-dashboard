@@ -2,7 +2,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as AiProviders from '../api-keys/ai-providers';
 import type { ApiKeysService } from '../api-keys/api-keys.service';
 import { LimitsService } from '../common/limits/limits.service';
-import type { PrismaService } from '../prisma/prisma.service';
 import { JobPageService } from './job-page.service';
 import type * as SafeFetch from './safe-fetch';
 
@@ -14,8 +13,10 @@ vi.mock('../api-keys/ai-providers', async (load) => {
   const real = await load<typeof AiProviders>();
   return {
     ...real,
-    completeWithKey: () =>
-      ai.answer instanceof Error ? Promise.reject(ai.answer) : Promise.resolve(ai.answer),
+    completeWithUsage: () =>
+      ai.answer instanceof Error
+        ? Promise.reject(ai.answer)
+        : Promise.resolve({ text: ai.answer, usage: {} }),
   };
 });
 const pages = vi.hoisted(() => new Map<string, string>());
@@ -49,10 +50,12 @@ describe('JobPageService', () => {
   beforeEach(() => {
     pages.clear();
     key = { key: 'sk-ant-x', model: null };
-    const prisma = {
-      user: { findUniqueOrThrow: () => Promise.resolve({ aiProvider: 'ANTHROPIC' }) },
-    } as unknown as PrismaService;
-    const apiKeys = { aiKey: () => Promise.resolve(key) } as unknown as ApiKeysService;
+    const apiKeys = {
+      aiChoices: () =>
+        Promise.resolve(
+          key ? { main: { provider: 'ANTHROPIC', key: key.key, model: 'm' }, backup: null } : null,
+        ),
+    } as unknown as ApiKeysService;
     // Off for logins; pages are always counted. A Map stands in for Redis.
     const counts = new Map<string, number>();
     const counter = {
@@ -62,7 +65,7 @@ describe('JobPageService', () => {
       },
       clear: () => Promise.resolve(),
     };
-    service = new JobPageService(prisma, apiKeys, new LimitsService(counter, false));
+    service = new JobPageService(apiKeys, new LimitsService(counter, false));
     ai.answer = new AiProviders.AiCallError('unused');
   });
 

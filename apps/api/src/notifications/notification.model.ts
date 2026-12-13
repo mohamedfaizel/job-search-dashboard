@@ -235,6 +235,22 @@ export class NotificationModel {
   })
   reason!: string | null;
 
+  @Field(() => Int, { description: 'KITS_READY: kits your backup AI (Amazon Nova) wrote' })
+  backupUsed!: number;
+
+  @Field(() => String, {
+    nullable: true,
+    description:
+      'KITS_READY: why the backup AI was asked: DAILY_LIMIT, BUSY, UNREACHABLE or KEY_REFUSED',
+  })
+  backupReason!: string | null;
+
+  @Field(() => String, {
+    nullable: true,
+    description: 'KITS_READY: your main AI (ANTHROPIC, OPENAI, GEMINI) when the backup wrote kits',
+  })
+  mainAi!: string | null;
+
   @Field(() => Date, { nullable: true, description: 'When you read it. Null = unread' })
   readAt!: Date | null;
 

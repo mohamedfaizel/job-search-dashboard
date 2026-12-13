@@ -5,6 +5,7 @@ import {
   DELETE_API_KEY,
   MY_API_KEYS,
   SAVE_API_KEY,
+  SET_AI_BACKUP,
   SET_AI_PROVIDER,
   SET_API_KEY_LIMIT,
   SET_API_KEY_MODEL,
@@ -16,7 +17,6 @@ import {
 } from './operations';
 import { profileKey } from './profile';
 import type {
-  AiProvider,
   ApiKey,
   ApiKeyKind,
   ApiKeyTest,
@@ -66,25 +66,48 @@ export function useSetApiKeyModel() {
   });
 }
 
-/** Picks Claude or OpenAI. Shown at once: the copy-and-open buttons follow it everywhere. */
-export function useSetAiProvider() {
+/**
+ * Changes one AI setting on your user. It shows at once and goes back if saving fails, because
+ * the copy-and-open buttons and the Settings switch follow it everywhere.
+ */
+function useAiSetting<K extends 'aiProvider' | 'aiBackup'>(
+  field: K,
+  save: (value: User[K]) => Promise<User>,
+) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (provider: AiProvider) =>
-      (await graphqlClient.request<{ setAiProvider: User }>(SET_AI_PROVIDER, { provider }))
-        .setAiProvider,
-    onMutate: (provider) => {
+    mutationFn: save,
+    onMutate: (value: User[K]) => {
       const before = queryClient.getQueryData<User | null>(meKey);
-      if (before) queryClient.setQueryData(meKey, { ...before, aiProvider: provider });
+      if (before) queryClient.setQueryData(meKey, { ...before, [field]: value });
       return { before };
     },
-    onError: (_error, _provider, context) => {
+    onError: (_error, _value, context) => {
       if (context?.before) queryClient.setQueryData(meKey, context.before);
     },
     onSuccess: (user) => {
       queryClient.setQueryData(meKey, user);
     },
   });
+}
+
+/** Picks your AI: Claude, OpenAI, Gemini or Amazon Nova. */
+export function useSetAiProvider() {
+  return useAiSetting(
+    'aiProvider',
+    async (provider) =>
+      (await graphqlClient.request<{ setAiProvider: User }>(SET_AI_PROVIDER, { provider }))
+        .setAiProvider,
+  );
+}
+
+/** Turns the backup AI on (Amazon Nova) or off (null). */
+export function useSetAiBackup() {
+  return useAiSetting(
+    'aiBackup',
+    async (provider) =>
+      (await graphqlClient.request<{ setAiBackup: User }>(SET_AI_BACKUP, { provider })).setAiBackup,
+  );
 }
 
 /**

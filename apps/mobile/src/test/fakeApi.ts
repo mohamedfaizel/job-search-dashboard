@@ -41,6 +41,7 @@ export const user = {
   role: 'USER',
   locale: 'en',
   aiProvider: 'CLAUDE',
+  aiBackup: null,
   onboarded: true,
 };
 
@@ -101,6 +102,9 @@ export function notification(over: Partial<AppNotification> & Pick<AppNotificati
     usedMaster: 0,
     costCents: null,
     savedPercent: 0,
+    backupUsed: 0,
+    backupReason: null,
+    mainAi: null,
     currency: null,
     reason: null,
     briefing: null,

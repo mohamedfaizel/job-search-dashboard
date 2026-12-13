@@ -47,6 +47,10 @@ export interface NotificationData {
   costCents?: number;
   savedPercent?: number;
   currency?: string;
+  /** KITS_READY: kits your backup AI wrote, why it was asked, and your main AI. */
+  backupUsed?: number;
+  backupReason?: string;
+  mainAi?: string;
   /** KITS_FAILED (or a run that stopped early): NO_KEY, KEY_REFUSED, NO_RESUME, NONE_WRITTEN. */
   reason?: string;
   /** ALERT_JOBS: how many job alert emails the run read. */
@@ -96,6 +100,9 @@ function toModel(row: {
     savedPercent: data.savedPercent ?? 0,
     currency: data.currency ?? null,
     reason: data.reason ?? null,
+    backupUsed: data.backupUsed ?? 0,
+    backupReason: data.backupReason ?? null,
+    mainAi: data.mainAi ?? null,
     readAt: row.readAt,
     createdAt: row.createdAt,
   };
