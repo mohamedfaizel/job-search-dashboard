@@ -8,8 +8,10 @@ import {
   DISCONNECT_GMAIL,
   DISCONNECT_GOOGLE_CALENDAR,
   DISMISS_MAIL_SUGGESTION,
+  FINISH_GOOGLE_CONNECT,
   GMAIL_STATUS,
   GOOGLE_CALENDAR,
+  GOOGLE_CONNECT_URL,
   MAIL_SUGGESTIONS,
   SYNC_GMAIL,
 } from './operations';
@@ -23,6 +25,36 @@ export const GMAIL_CONNECT_URL = `${API_URL.replace(/\/graphql\/?$/, '')}/gmail/
 /** Where "Connect Google Calendar" sends the browser: the same Google sign-in, for calendar events. */
 export const CALENDAR_CONNECT_URL = `${GMAIL_CONNECT_URL.replace(/\/connect$/, '')}/calendar/connect`;
 export const googleCalendarKey = ['gmail', 'calendar'] as const;
+
+/**
+ * Phone app: asks for Google's sign-in page (Gmail, or Calendar with true). Null when Google
+ * sign-in isn't set up on the server. The browser comes back to the app with a code.
+ */
+export function useGoogleConnectUrl() {
+  return useMutation({
+    mutationFn: async (calendar: boolean) =>
+      (
+        await graphqlClient.request<{ googleConnectUrl: string | null }>(GOOGLE_CONNECT_URL, {
+          calendar,
+        })
+      ).googleConnectUrl,
+  });
+}
+
+/** Phone app: finishes the sign-in with the code Google gave back. */
+export function useFinishGoogleConnect() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (vars: { code: string; state: string }) =>
+      (await graphqlClient.request<{ finishGoogleConnect: string }>(FINISH_GOOGLE_CONNECT, vars))
+        .finishGoogleConnect,
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: gmailStatusKey }),
+        queryClient.invalidateQueries({ queryKey: googleCalendarKey }),
+      ]),
+  });
+}
 
 /** Your Google Calendar for interviews: connected or not, and the last problem. */
 export function useGoogleCalendar() {

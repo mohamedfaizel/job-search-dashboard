@@ -1,6 +1,6 @@
 export * from './api/types';
-export { API_URL, ApiError, getErrorCode, getErrorMessage, setApiUrl } from './api/client';
-export type { ErrorCode } from './api/client';
+export { API_URL, ApiError, apiRoot, getErrorCode, getErrorMessage, setApiUrl } from './api/client';
+export type { ErrorCode, UploadFile } from './api/client';
 export { MY_DATA_FILE, useAmLastAdmin, useDeleteMyAccount, useDownloadMyData } from './api/account';
 export {
   adminOverviewKey,
@@ -70,8 +70,10 @@ export {
   useDisconnectGmail,
   useDisconnectGoogleCalendar,
   useDismissMailSuggestion,
+  useFinishGoogleConnect,
   useGmailStatus,
   useGoogleCalendar,
+  useGoogleConnectUrl,
   useMailSuggestions,
   useSyncGmail,
 } from './api/gmail';
@@ -282,6 +284,7 @@ export { storiesKey, useDeleteStory, useSaveStory, useStories } from './api/stor
 export {
   RESUME_LANGUAGES,
   RESUME_UPLOAD_URL,
+  profileToInput,
   useDeleteLanguageResume,
   useMyProfile,
   useSaveLanguageResume,

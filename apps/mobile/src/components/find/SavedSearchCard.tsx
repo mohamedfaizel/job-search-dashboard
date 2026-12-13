@@ -12,10 +12,10 @@ import { Linking, Pressable, Switch, Text, View } from 'react-native';
 import { useFormatter, useTranslations } from 'use-intl';
 import { colors } from '../../lib/theme';
 import { useErrorText } from '../../lib/useErrorText';
+import { ChoiceChips } from '../ChoiceChips';
 import { IconText } from '../Icon';
 import { Card, tabStyles as s } from '../job/parts';
 import { TipButton } from '../people/ui';
-import { chipStyles } from './chips';
 
 /** The search's places, in the app's names: "Arbeitsagentur, JobsPipe". */
 export function useSourceNames() {
@@ -105,28 +105,16 @@ export function SavedSearchCard({ search }: { search: SavedSearch }) {
       </View>
 
       <Text style={s.label}>{t('schedule')}</Text>
-      <View style={chipStyles.chips} accessibilityRole="radiogroup">
-        {SCHEDULE_FREQUENCIES.map((key: ScheduleFrequency) => {
-          const on = search.schedule === key;
-          return (
-            <Pressable
-              key={key}
-              accessibilityRole="radio"
-              accessibilityState={{ checked: on, disabled: schedule.isPending }}
-              accessibilityHint={t(`scheduleTips.${key}`, { time: search.runAt })}
-              disabled={schedule.isPending}
-              onPress={() => {
-                schedule.mutate({ id: search.id, schedule: key, runAt: search.runAt });
-              }}
-              style={[chipStyles.chip, on && chipStyles.chipOn]}
-            >
-              <Text style={[chipStyles.chipText, on && chipStyles.chipTextOn]}>
-                {t(`schedules.${key}`)}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
+      <ChoiceChips
+        options={SCHEDULE_FREQUENCIES}
+        value={search.schedule}
+        label={(key: ScheduleFrequency) => t(`schedules.${key}`)}
+        hint={(key: ScheduleFrequency) => t(`scheduleTips.${key}`, { time: search.runAt })}
+        disabled={schedule.isPending}
+        onPick={(key) => {
+          schedule.mutate({ id: search.id, schedule: key, runAt: search.runAt });
+        }}
+      />
 
       <View style={s.row}>
         <View style={{ flex: 1 }}>

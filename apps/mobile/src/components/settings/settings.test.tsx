@@ -1,0 +1,295 @@
+import type { ApiKey } from '@jobsearch/data';
+import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { router } from 'expo-router';
+import { Linking } from 'react-native';
+import { fakeApi, profile, user } from '../../test/fakeApi';
+import { renderApp } from '../../test/render';
+import { GoogleReturn, resultKey } from './GoogleReturn';
+import { SettingsScreen } from './SettingsScreen';
+
+jest.mock('expo-router', () => ({ router: { push: jest.fn(), replace: jest.fn() } }));
+jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn(() => Promise.resolve(true)) }));
+
+afterEach(() => {
+  jest.restoreAllMocks();
+  jest.mocked(router.replace).mockClear();
+});
+
+const KEY: ApiKey = {
+  kind: 'ANTHROPIC',
+  last4: 'a9F2',
+  model: null,
+  credits: null,
+  updatedAt: '2026-12-01T08:00:00.000Z',
+};
+const CLEANUP = {
+  days: 7,
+  skippedDays: 60,
+  lastRunAt: null,
+  lastRemoved: null,
+  dueTonight: 3,
+  waitsForWarning: false,
+};
+
+/** Everything Settings loads, each overridable. */
+function settings(over: Parameters<typeof fakeApi>[0] = {}) {
+  return fakeApi({
+    Me: () => ({ data: { me: { ...user, aiProvider: 'ANTHROPIC' } } }),
+    MyApiKeys: () => ({ data: { myApiKeys: [KEY] } }),
+    MyPoolKey: () => ({
+      data: {
+        myPoolKey: {
+          state: 'APPROVED',
+          limit: 500,
+          used: 0,
+          note: null,
+          askAgainAt: null,
+          poolEmpty: false,
+        },
+      },
+    }),
+    GmailStatus: () => ({
+      data: {
+        gmailStatus: {
+          configured: true,
+          accounts: [
+            {
+              id: 3,
+              email: 'ada@gmail.com',
+              connectedAt: '2026-12-01T08:00:00.000Z',
+              lastSyncAt: null,
+              lastError: 'Token expired',
+              sendGrantedAt: null,
+            },
+          ],
+        },
+      },
+    }),
+    GoogleCalendar: () => ({
+      data: { googleCalendar: { configured: true, email: null, lastError: null } },
+    }),
+    MyProfile: () => ({ data: { myProfile: profile() } }),
+    JobCleanup: () => ({ data: { jobCleanup: CLEANUP } }),
+    ...over,
+  });
+}
+
+describe('API keys', () => {
+  it('shows saved keys by their last 4 characters and the lent key', async () => {
+    settings();
+    await renderApp(<SettingsScreen />);
+    expect(await screen.findByText('Saved: ends in a9F2')).toBeOnTheScreen();
+    expect(
+      screen.getByText(/lent JobsPipe key from the key pool \(500 credits\)/),
+    ).toBeOnTheScreen();
+    expect(screen.getAllByText('No key saved')).toHaveLength(8);
+  });
+
+  it('adds a key, and cancels another', async () => {
+    const calls = settings({ SaveApiKey: () => ({ data: { saveApiKey: KEY } }) });
+    await renderApp(<SettingsScreen />);
+    const gemini = await screen.findByText('Gemini');
+    expect(gemini).toBeOnTheScreen();
+    await fireEvent.press(screen.getAllByRole('button', { name: 'Add key' })[0]!);
+    await fireEvent.changeText(screen.getByLabelText('JobsPipe key'), ' jp_123 ');
+    await fireEvent.press(screen.getByRole('button', { name: 'Save the JobsPipe key' }));
+    await waitFor(() => {
+      expect(calls).toContainEqual({
+        operation: 'SaveApiKey',
+        variables: { input: { kind: 'JOBHUNTER', value: 'jp_123' } },
+      });
+    });
+    await waitFor(() => {
+      expect(screen.queryByLabelText('JobsPipe key')).not.toBeOnTheScreen();
+    });
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Change' }));
+    expect(screen.getByLabelText('Claude key')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByLabelText('Claude key')).not.toBeOnTheScreen();
+  });
+
+  it('deletes a key and shows a failure', async () => {
+    const calls = settings({ DeleteApiKey: () => ({ errors: [{ message: 'Try later.' }] }) });
+    await renderApp(<SettingsScreen />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Delete the Claude key' }));
+    expect(await screen.findByText(/Try later/)).toBeOnTheScreen();
+    expect(calls).toContainEqual({ operation: 'DeleteApiKey', variables: { kind: 'ANTHROPIC' } });
+  });
+});
+
+describe('AI, alerts, clean-up and language', () => {
+  it('picks the AI and the language', async () => {
+    const calls = settings({
+      SetAiProvider: () => ({ data: { setAiProvider: { ...user, aiProvider: 'GEMINI' } } }),
+      SetLocale: () => ({ data: { setLocale: { ...user, locale: 'de' } } }),
+    });
+    await renderApp(<SettingsScreen />);
+    expect(await screen.findByRole('radio', { name: 'Claude' })).toBeChecked();
+    await fireEvent.press(screen.getByRole('radio', { name: 'Gemini' }));
+    await waitFor(() => {
+      expect(calls).toContainEqual({
+        operation: 'SetAiProvider',
+        variables: { provider: 'GEMINI' },
+      });
+    });
+    await fireEvent.press(screen.getByRole('radio', { name: 'Deutsch' }));
+    await waitFor(() => {
+      expect(calls).toContainEqual({ operation: 'SetLocale', variables: { locale: 'de' } });
+    });
+  });
+
+  it('turns the alerts on and off', async () => {
+    const calls = settings({
+      UpdateNotificationSettings: () => ({
+        data: { updateNotificationSettings: profile({ notifyNewMatches: false }) },
+      }),
+      SetBriefing: () => ({ data: { setBriefing: true } }),
+      SetWeeklyReport: () => ({ errors: [{ message: 'Weekly failed.' }] }),
+    });
+    await renderApp(<SettingsScreen />);
+    await fireEvent(await screen.findByLabelText('New jobs that fit me'), 'valueChange', false);
+    await fireEvent(screen.getByLabelText('Morning briefing'), 'valueChange', true);
+    await fireEvent(screen.getByLabelText('Weekly report'), 'valueChange', false);
+    await waitFor(() => {
+      expect(calls).toContainEqual({
+        operation: 'UpdateNotificationSettings',
+        variables: { input: { notifyNewMatches: false, matchFitMin: 70 } },
+      });
+    });
+    expect(calls).toContainEqual({
+      operation: 'SetBriefing',
+      variables: { input: { on: true, at: '08:00' } },
+    });
+    expect(await screen.findByText(/Weekly failed/)).toBeOnTheScreen();
+  });
+
+  it('changes the clean-up days', async () => {
+    const calls = settings({
+      SetJobCleanup: ({ input }) => ({
+        data: { setJobCleanup: { ...CLEANUP, ...(input as object) } },
+      }),
+    });
+    await renderApp(<SettingsScreen />);
+    expect(await screen.findByText('3 jobs leave tonight.')).toBeOnTheScreen();
+    await fireEvent.press(screen.getAllByRole('radio', { name: '30 days' })[0]!);
+    await waitFor(() => {
+      expect(calls).toContainEqual({
+        operation: 'SetJobCleanup',
+        variables: { input: { days: 30, skippedDays: 60 } },
+      });
+    });
+    await waitFor(() => {
+      expect(screen.getByRole('radio', { name: 'Never' })).toBeEnabled();
+    });
+    await fireEvent.press(screen.getByRole('radio', { name: 'Never' }));
+    await waitFor(() => {
+      expect(screen.getByRole('radio', { name: 'Never' })).toBeChecked();
+    });
+    await fireEvent.press(screen.getByRole('radio', { name: 'Off' }));
+    await waitFor(() => {
+      expect(calls).toContainEqual({
+        operation: 'SetJobCleanup',
+        variables: { input: { days: null, skippedDays: null } },
+      });
+    });
+    expect(screen.queryByText(/leave tonight/)).not.toBeOnTheScreen();
+  });
+});
+
+describe('Gmail and Calendar', () => {
+  it('opens Google to connect Gmail or Calendar, and removes an account', async () => {
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    const calls = settings({
+      GoogleConnectUrl: ({ calendar }) => ({
+        data: {
+          googleConnectUrl: calendar ? 'https://google.test/cal' : 'https://google.test/mail',
+        },
+      }),
+      DisconnectGmail: () => ({ data: { disconnectGmail: true } }),
+    });
+    await renderApp(<SettingsScreen />);
+    expect(await screen.findByText('Token expired')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Connect another Gmail' }));
+    await waitFor(() => {
+      expect(open).toHaveBeenCalledWith('https://google.test/mail');
+    });
+    await fireEvent.press(screen.getByRole('button', { name: 'Connect Google Calendar' }));
+    await waitFor(() => {
+      expect(open).toHaveBeenCalledWith('https://google.test/cal');
+    });
+    await fireEvent.press(screen.getByRole('button', { name: 'Remove ada@gmail.com' }));
+    await waitFor(() => {
+      expect(calls).toContainEqual({ operation: 'DisconnectGmail', variables: { id: 3 } });
+    });
+  });
+
+  it('removes a connected calendar, and opens nothing when Google says no page', async () => {
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    const calls = settings({
+      GmailStatus: () => ({ data: { gmailStatus: { configured: true, accounts: [] } } }),
+      GoogleCalendar: () => ({
+        data: { googleCalendar: { configured: true, email: 'ada@gmail.com', lastError: 'Gone' } },
+      }),
+      GoogleConnectUrl: () => ({ data: { googleConnectUrl: null } }),
+      DisconnectGoogleCalendar: () => ({ data: { disconnectGoogleCalendar: true } }),
+    });
+    await renderApp(<SettingsScreen />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Connect Gmail' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Remove Google Calendar' }));
+    await waitFor(() => {
+      expect(calls.map((c) => c.operation)).toContain('DisconnectGoogleCalendar');
+    });
+    expect(screen.getByText('Gone')).toBeOnTheScreen();
+    expect(open).not.toHaveBeenCalled();
+  });
+
+  it('says when Google sign-in is not set up, or could not load', async () => {
+    settings({
+      GmailStatus: () => ({ data: { gmailStatus: { configured: false, accounts: [] } } }),
+    });
+    await renderApp(<SettingsScreen />);
+    expect(await screen.findByText(/not set up on this server/)).toBeOnTheScreen();
+  });
+
+  it('shows the error when the Google status failed', async () => {
+    settings({ GmailStatus: () => ({ errors: [{ message: 'Google is down.' }] }) });
+    await renderApp(<SettingsScreen />);
+    expect(await screen.findByText(/Google is down/)).toBeOnTheScreen();
+  });
+});
+
+describe('GoogleReturn', () => {
+  it('names each result', () => {
+    expect(resultKey('connected')).toBe('connected');
+    expect(resultKey('denied')).toBe('denied');
+    expect(resultKey('not-connected')).toBe('notConnected');
+    expect(resultKey('something')).toBe('error');
+  });
+
+  it('finishes the sign-in once and goes back to Settings', async () => {
+    const calls = fakeApi({
+      FinishGoogleConnect: () => ({ data: { finishGoogleConnect: 'connected' } }),
+    });
+    await renderApp(<GoogleReturn code="abc" state="app.1" />);
+    expect(await screen.findByRole('alert')).toHaveTextContent('Connected.');
+    expect(calls.filter((c) => c.operation === 'FinishGoogleConnect')).toEqual([
+      { operation: 'FinishGoogleConnect', variables: { code: 'abc', state: 'app.1' } },
+    ]);
+    await fireEvent.press(screen.getByRole('button', { name: 'Back to Settings' }));
+    expect(router.replace).toHaveBeenCalledWith('/settings');
+  });
+
+  it('says it was canceled when Google sent an error', async () => {
+    const calls = fakeApi({});
+    await renderApp(<GoogleReturn state="app.1" error="access_denied" />);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/canceled/);
+    expect(calls.map((c) => c.operation)).not.toContain('FinishGoogleConnect');
+  });
+
+  it('shows the error when finishing failed', async () => {
+    fakeApi({ FinishGoogleConnect: () => ({ errors: [{ message: 'Log in first.' }] }) });
+    await renderApp(<GoogleReturn code="abc" state="app.1" />);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Log in first/);
+  });
+});

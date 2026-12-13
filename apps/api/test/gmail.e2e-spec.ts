@@ -317,6 +317,78 @@ describe('Gmail suggestions', () => {
     expect(await t.prisma.gmailAccount.count({ where: { lastSyncAt: { not: null } } })).toBe(2);
     expect(await t.prisma.mailSuggestion.count()).toBe(1);
   });
+  describe('from the phone app', () => {
+    const URL_QUERY = `query ($calendar: Boolean!) { googleConnectUrl(calendar: $calendar) }`;
+    const FINISH = `mutation ($code: String!, $state: String!) {
+      finishGoogleConnect(code: $code, state: $state)
+    }`;
+    const appState = (userId = 2, calendar = false) =>
+      `app.${calendar ? 'cal.' : ''}${makeState(userId, KEY)}`;
+
+    async function finish(state: string) {
+      vi.spyOn(client, 'exchangeCode').mockResolvedValueOnce({
+        email: 'phone@gmail.com',
+        refreshToken: 'refresh-phone',
+      });
+      const { data } = await t.asUser<{ finishGoogleConnect: string }>(FINISH, {
+        code: 'abc',
+        state,
+      });
+      return data!.finishGoogleConnect;
+    }
+
+    it('gives the app a Google sign-in marked as the app’s, for Gmail or Calendar', async () => {
+      const gmail = await t.asUser<{ googleConnectUrl: string }>(URL_QUERY, { calendar: false });
+      const mail = new URL(gmail.data!.googleConnectUrl);
+      expect(mail.host).toBe('accounts.google.com');
+      expect(mail.searchParams.get('scope')).toContain('gmail.readonly');
+      expect(mail.searchParams.get('state')).toMatch(/^app\.2\./);
+
+      const cal = await t.asUser<{ googleConnectUrl: string }>(URL_QUERY, { calendar: true });
+      const calendar = new URL(cal.data!.googleConnectUrl);
+      expect(calendar.searchParams.get('scope')).toContain('calendar');
+      expect(calendar.searchParams.get('state')).toMatch(/^app\.cal\.2\./);
+    });
+
+    it('sends the browser back to the app without finishing there', async () => {
+      const exchange = vi.spyOn(client, 'exchangeCode');
+      const state = appState();
+      const res = await request(t.server)
+        .get('/gmail/callback')
+        .query({ code: 'abc', state })
+        .expect(302);
+      const back = new URL(res.headers['location'] as string);
+      expect(`${back.protocol}//${back.host}`).toBe('jobsearchhunter://google');
+      expect(back.searchParams.get('code')).toBe('abc');
+      expect(back.searchParams.get('state')).toBe(state);
+      expect(exchange).not.toHaveBeenCalled();
+
+      const denied = await request(t.server)
+        .get('/gmail/callback')
+        .query({ error: 'access_denied', state })
+        .expect(302);
+      const no = new URL(denied.headers['location'] as string);
+      expect(no.searchParams.get('error')).toBe('access_denied');
+      expect(no.searchParams.has('code')).toBe(false);
+    });
+
+    it('connects Gmail when the logged-in app finishes its own sign-in', async () => {
+      expect(await finish(appState())).toBe('connected');
+      const { data } = await t.asUser<{ gmailStatus: { accounts: { email: string }[] } }>(STATUS);
+      expect(data!.gmailStatus.accounts.map((a) => a.email)).toEqual(['phone@gmail.com']);
+    });
+
+    it('connects Google Calendar the same way', async () => {
+      expect(await finish(appState(2, true))).toBe('connected');
+      expect(await t.prisma.googleCalendar.count({ where: { userId: 2 } })).toBe(1);
+    });
+
+    it('refuses someone else’s sign-in, and a website one', async () => {
+      expect(await finish(appState(1))).toBe('error');
+      expect(await finish(makeState(2, KEY))).toBe('error');
+      expect(await t.prisma.gmailAccount.count()).toBe(0);
+    });
+  });
 });
 
 describe('Gmail not set up', () => {
@@ -337,5 +409,12 @@ describe('Gmail not set up', () => {
       .expect(302);
     expect(res.headers['location']).toBe('http://localhost:3001/settings?gmail=not-configured');
     await t.app.get(GmailService).syncEveryone();
+  });
+
+  it('gives the phone app no sign-in page', async () => {
+    const { data } = await t.asUser<{ googleConnectUrl: string | null }>(
+      `query { googleConnectUrl(calendar: false) }`,
+    );
+    expect(data!.googleConnectUrl).toBeNull();
   });
 });

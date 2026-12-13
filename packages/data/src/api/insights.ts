@@ -1,7 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query';
 import { useMutation, useMutationState, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
-import { API_URL, apiErrorFrom, graphqlClient } from './client';
+import { API_URL, apiErrorFrom, apiRoot, graphqlClient } from './client';
 import { queryKeys } from './hooks';
 import { useKitRun } from './kits';
 import {
@@ -170,7 +170,7 @@ export function useRecalculateFit() {
  * files go as multipart/form-data, and the login cookie goes with the link.
  */
 export function jobResumeUrl(jobId: string) {
-  return `${API_URL.replace(/\/graphql\/?$/, '')}/job-resume/${encodeURIComponent(jobId)}`;
+  return `${apiRoot()}/job-resume/${encodeURIComponent(jobId)}`;
 }
 
 /**
@@ -178,7 +178,7 @@ export function jobResumeUrl(jobId: string) {
  * letter, for Claude in Chrome to read before it fills in the application form.
  */
 export function applyKitUrl(jobId: string) {
-  return `${API_URL.replace(/\/graphql\/?$/, '')}/apply-kit/${encodeURIComponent(jobId)}`;
+  return `${apiRoot()}/apply-kit/${encodeURIComponent(jobId)}`;
 }
 
 /** A saved or deleted reply changes the job's insights and whether it is ready in the queue. */

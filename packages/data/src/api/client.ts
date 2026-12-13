@@ -22,7 +22,24 @@ export const graphqlClient = new GraphQLClient(API_URL, { credentials: 'include'
  */
 export function setApiUrl(url: string): void {
   graphqlClient.setEndpoint(url);
+  currentUrl = url;
 }
+
+let currentUrl = API_URL;
+
+/**
+ * The API's address without /graphql, for its plain HTTP routes (uploads, PDFs). Read it when
+ * the request is made, not when the code loads: the phone app sets its address after that.
+ */
+export function apiRoot(): string {
+  return currentUrl.replace(/\/graphql\/?$/, '');
+}
+
+/**
+ * A file to upload: a browser File, or on the phone the picked file's address, name and type
+ * (React Native's FormData sends those as the file).
+ */
+export type UploadFile = File | { uri: string; name: string; type: string };
 
 /** True when the API said "log in first" (no session cookie, or it expired). */
 export function isUnauthenticated(error: unknown): boolean {

@@ -99,4 +99,66 @@ describe('LoginForm', () => {
     expect(await screen.findByText('Bei Job Search Hunter anmelden')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Anmelden' })).toBeOnTheScreen();
   });
+
+  it('makes a new account and goes on to the Welcome steps', async () => {
+    const calls = fakeApi({
+      Me: () => ({ data: { me: null } }),
+      SignupState: () => ({ data: { signupState: 'OPEN' } }),
+      SignUp: () => ({ data: { signUp: { ...user, onboarded: false } } }),
+    });
+    await renderApp(<LoginForm />);
+    await fireEvent.press(
+      await screen.findByRole('button', { name: 'No account yet? Create one' }),
+    );
+    expect(screen.getByText('Create your Job Search Hunter account')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Create account' })).toBeDisabled();
+    await fireEvent.changeText(screen.getByLabelText('Name'), ' Ada ');
+    await fireEvent.changeText(screen.getByLabelText('Email'), 'ada@example.com');
+    await fireEvent.changeText(screen.getByLabelText('Password'), 'secret123');
+    await fireEvent.press(screen.getByRole('button', { name: 'Create account' }));
+    await waitFor(() => {
+      expect(router.replace).toHaveBeenCalledWith('/welcome');
+    });
+    expect(calls).toContainEqual({
+      operation: 'SignUp',
+      variables: {
+        input: { name: 'Ada', email: 'ada@example.com', password: 'secret123', locale: 'en' },
+      },
+    });
+  });
+
+  it.each([
+    ['CLOSED', /Sign-up is closed/],
+    ['NEEDS_INVITE', /by invite only/],
+  ])('says when sign-up is %s, and goes back to log in', async (state, text) => {
+    fakeApi({
+      Me: () => ({ data: { me: null } }),
+      SignupState: () => ({ data: { signupState: state } }),
+    });
+    await renderApp(<LoginForm />);
+    await fireEvent.press(
+      await screen.findByRole('button', { name: 'No account yet? Create one' }),
+    );
+    expect(await screen.findByText(text)).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Already have an account? Log in' }));
+    expect(screen.getByRole('button', { name: 'Log in' })).toBeOnTheScreen();
+    expect(screen.queryByText(text)).not.toBeOnTheScreen();
+  });
+
+  it('shows why the new account was refused', async () => {
+    fakeApi({
+      Me: () => ({ data: { me: null } }),
+      SignupState: () => ({ data: { signupState: 'OPEN' } }),
+      SignUp: () => ({ errors: [{ message: 'This email is already used.' }] }),
+    });
+    await renderApp(<LoginForm />);
+    await fireEvent.press(
+      await screen.findByRole('button', { name: 'No account yet? Create one' }),
+    );
+    await fireEvent.changeText(screen.getByLabelText('Name'), 'Ada');
+    await fireEvent.changeText(screen.getByLabelText('Email'), 'ada@example.com');
+    await fireEvent.changeText(screen.getByLabelText('Password'), 'secret123');
+    await fireEvent.press(screen.getByRole('button', { name: 'Create account' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/already used/);
+  });
 });

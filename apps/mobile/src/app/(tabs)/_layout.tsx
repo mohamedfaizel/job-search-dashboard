@@ -29,8 +29,8 @@ function BarButtons() {
 }
 
 /**
- * The tabs at the bottom: Jobs, Find, Today and Me. Only for
- * people who are logged in; everyone else goes to the login.
+ * The tabs at the bottom: Jobs, Find, Today and Me. Only for people who are logged in (everyone
+ * else goes to the login) and have done or skipped the Welcome steps.
  */
 export default function TabsLayout() {
   const t = useTranslations('Tabs');
@@ -43,6 +43,8 @@ export default function TabsLayout() {
     );
   }
   if (!me.data) return <Redirect href="/login" />;
+  // A new account sets up first, like on the website. Skipping counts as done.
+  if (!me.data.onboarded) return <Redirect href="/welcome" />;
   return (
     <Tabs
       screenOptions={{

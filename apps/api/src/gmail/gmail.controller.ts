@@ -1,31 +1,24 @@
-import { Controller, Get, Logger, Query, Res } from '@nestjs/common';
+import { Controller, Get, Query, Res } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Response } from 'express';
 import type { SessionUser } from '../auth/auth.decorators';
 import { CurrentUser, Public } from '../auth/auth.decorators';
-import { CalendarService } from '../calendar/calendar.service';
 import { PeopleService } from '../people/people.service';
 import { CALENDAR_SCOPES, GmailClient, SEND_SCOPES } from './gmail.client';
-import { GmailService } from './gmail.service';
-import { makeState, readState } from './oauth-state';
+import type { GoogleConnectKind } from './google-connect.service';
+import { CALENDAR, GoogleConnectService, SEND } from './google-connect.service';
+import { makeState } from './oauth-state';
 import { tokenSecret } from './token-crypto';
-
-/** Marks a sign-in that connects Google Calendar, so both share the one Google callback. */
-const CALENDAR = 'cal.';
-/** Marks "Allow sending" (gmail.send only, G1), asked separately from reading. */
-const SEND = 'send.';
 
 /**
  * The two browser steps of "Connect Gmail": /gmail/connect sends you to Google, Google sends you
- * back to /gmail/callback, and from there you land on Settings > Gmail with the result in the address.
+ * back to /gmail/callback, and from there you land on Settings > Gmail with the result in the
+ * address. A sign-in started in the phone app goes back to the app instead.
  */
 @Controller('gmail')
 export class GmailController {
-  private readonly logger = new Logger(GmailController.name);
-
   constructor(
-    private readonly gmail: GmailService,
-    private readonly calendar: CalendarService,
+    private readonly connector: GoogleConnectService,
     private readonly client: GmailClient,
     private readonly config: ConfigService,
     private readonly people: PeopleService,
@@ -35,11 +28,10 @@ export class GmailController {
     return tokenSecret(this.config);
   }
 
-  private back(result: string, what: 'gmail' | 'calendar' | 'gmailSend' = 'gmail'): string {
+  private back(result: string, what: GoogleConnectKind = 'gmail'): string {
     const web = this.config.get<string>('WEB_URL') || 'http://localhost:3001';
     return `${web}/settings?${what}=${result}`;
   }
-
   @Get('connect')
   connect(@CurrentUser() user: SessionUser, @Res() res: Response): void {
     res.redirect(
@@ -79,9 +71,9 @@ export class GmailController {
 
   /**
    * Public so a missing login lands on Settings with an error, not a bare 401. Google sends your
-   * browser here, so your login cookie comes along: it must belong to the same person as the
-   * signed state. Otherwise someone could send you their own connect link and, once you said yes
-   * at Google, get your mail on their account.
+   * browser here, so your login cookie comes along: the service checks it is the same person as
+   * the signed state. A phone sign-in has no cookie in the browser, so it goes back to the app,
+   * which finishes it while logged in (finishGoogleConnect).
    */
   @Public()
   @Get('callback')
@@ -92,41 +84,11 @@ export class GmailController {
     @Query('error') error: string | undefined,
     @Res() res: Response,
   ): Promise<void> {
-    res.redirect(await this.finish(user?.id, code, state, error));
-  }
-
-  /** Where to send the browser afterwards: Settings > Gmail, with the result in the address. */
-  private async finish(
-    loggedIn: number | undefined,
-    code: string | undefined,
-    state: string | undefined,
-    error: string | undefined,
-  ): Promise<string> {
-    const what = kindOf(state);
-    const prefix = { calendar: CALENDAR, gmailSend: SEND, gmail: '' }[what];
-    const signed = state?.slice(prefix.length);
-    const userId = signed ? readState(signed, this.secret) : null;
-    if (userId === null || userId !== loggedIn) return this.back('error', what);
-    if (error || !code) return this.back('denied', what);
-    try {
-      const { email, refreshToken } = await this.client.exchangeCode(code);
-      if (what === 'calendar') await this.calendar.connect(userId, email, refreshToken);
-      else if (what === 'gmail') await this.gmail.connect(userId, email, refreshToken);
-      else if (!(await this.gmail.allowSending(userId, email, refreshToken))) {
-        // Sending only for an address you connected for reading first.
-        return this.back('not-connected', what);
-      }
-      return this.back('connected', what);
-    } catch (failure) {
-      this.logger.warn(`Connecting ${what} failed: ${String(failure)}`);
-      return this.back('error', what);
+    if (state && this.connector.fromApp(state)) {
+      res.redirect(this.connector.appLink(code, state, error));
+      return;
     }
+    const { what, result } = await this.connector.finish(user?.id, code, state, error);
+    res.redirect(this.back(result, what));
   }
-}
-
-/** Which sign-in came back: reading Gmail, Google Calendar, or Gmail sending. */
-function kindOf(state: string | undefined): 'gmail' | 'calendar' | 'gmailSend' {
-  if (state?.startsWith(CALENDAR)) return 'calendar';
-  if (state?.startsWith(SEND)) return 'gmailSend';
-  return 'gmail';
 }

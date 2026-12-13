@@ -2152,6 +2152,11 @@ type Mutation {
   """
   findPeopleOnLinkedIn(jobId: ID!): LinkedInSearch!
 
+  """
+  Phone app: finishes a Google sign-in the app got back. Says connected, denied, error or not-connected.
+  """
+  finishGoogleConnect(code: String!, state: String!): String!
+
   """The first-login steps are done (or skipped)"""
   finishOnboarding: User!
 
@@ -3380,6 +3385,11 @@ type Query {
 
   """Is your Google Calendar connected (interviews become events there)?"""
   googleCalendar: GoogleCalendarStatus!
+
+  """
+  Phone app: Google sign-in page for Gmail (calendar false) or Google Calendar (true). Null when Google sign-in is not set up on this server.
+  """
+  googleConnectUrl(calendar: Boolean!): String
 
   """How many jobs you hid yourself (rule-skipped jobs are not counted)"""
   hiddenJobCount: Int!

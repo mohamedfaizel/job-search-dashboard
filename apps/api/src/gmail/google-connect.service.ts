@@ -1,0 +1,105 @@
+import { Injectable, Logger } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { CalendarService } from '../calendar/calendar.service';
+import { CALENDAR_SCOPES, GmailClient } from './gmail.client';
+import { GmailService } from './gmail.service';
+import { makeState, readState } from './oauth-state';
+import { tokenSecret } from './token-crypto';
+
+/** Marks a sign-in that connects Google Calendar, so both share the one Google callback. */
+export const CALENDAR = 'cal.';
+/** Marks "Allow sending" (gmail.send only, G1), asked separately from reading. */
+export const SEND = 'send.';
+/** Marks a sign-in started in the phone app: the callback hands the code back to the app. */
+export const APP = 'app.';
+/**
+ * The phone app's own link. The callback only ever sends a phone sign-in here, never to an
+ * address taken from the request, so nobody can redirect the code to their own site.
+ */
+export const APP_LINK = 'jobsearchhunter://google';
+
+export type GoogleConnectKind = 'gmail' | 'calendar' | 'gmailSend';
+/** How a sign-in ended, as Settings shows it. */
+export type GoogleConnectResult = 'connected' | 'denied' | 'error' | 'not-connected';
+
+/** Which sign-in came back: reading Gmail, Google Calendar, or Gmail sending. */
+export function kindOf(state: string | undefined): GoogleConnectKind {
+  const rest = state?.startsWith(APP) ? state.slice(APP.length) : state;
+  if (rest?.startsWith(CALENDAR)) return 'calendar';
+  if (rest?.startsWith(SEND)) return 'gmailSend';
+  return 'gmail';
+}
+
+/**
+ * Connecting Gmail or Google Calendar, shared by the browser callback (website) and the phone
+ * app. The phone's browser has no login cookie, so for the phone the callback does not finish
+ * the sign-in: it sends the code back to the app, and the app (logged in) finishes it.
+ */
+@Injectable()
+export class GoogleConnectService {
+  private readonly logger = new Logger(GoogleConnectService.name);
+
+  constructor(
+    private readonly gmail: GmailService,
+    private readonly calendar: CalendarService,
+    private readonly client: GmailClient,
+    private readonly config: ConfigService,
+  ) {}
+
+  private get secret(): string {
+    return tokenSecret(this.config);
+  }
+
+  /** Google's sign-in page for the phone app, or null when Google sign-in isn't set up. */
+  appUrl(userId: number, calendar: boolean): string | null {
+    if (!this.client.configured) return null;
+    const state = APP + (calendar ? CALENDAR : '') + makeState(userId, this.secret);
+    return calendar ? this.client.authUrl(state, CALENDAR_SCOPES) : this.client.authUrl(state);
+  }
+
+  /** True when the sign-in came from the phone app. */
+  fromApp(state: string | undefined): boolean {
+    return !!state?.startsWith(APP);
+  }
+
+  /** Where the callback sends a phone sign-in: back into the app, with Google's answer. */
+  appLink(code: string | undefined, state: string, error: string | undefined): string {
+    const query = new URLSearchParams({ state });
+    if (code) query.set('code', code);
+    if (error) query.set('error', error);
+    return `${APP_LINK}?${query.toString()}`;
+  }
+
+  /**
+   * Checks the signed state against the logged-in user, trades the code and saves the account.
+   * The state must belong to the logged-in user: otherwise someone could send you their own
+   * connect link and, once you said yes at Google, get your mail on their account.
+   */
+  async finish(
+    loggedIn: number | undefined,
+    code: string | undefined,
+    state: string | undefined,
+    error: string | undefined,
+  ): Promise<{ what: GoogleConnectKind; result: GoogleConnectResult }> {
+    const what = kindOf(state);
+    const prefix =
+      (this.fromApp(state) ? APP : '') + { calendar: CALENDAR, gmailSend: SEND, gmail: '' }[what];
+    const signed = state?.slice(prefix.length);
+    const userId = signed ? readState(signed, this.secret) : null;
+    if (userId === null || userId !== loggedIn) return { what, result: 'error' };
+    if (error || !code) return { what, result: 'denied' };
+    try {
+      const { email, refreshToken } = await this.client.exchangeCode(code);
+      if (what === 'calendar') await this.calendar.connect(userId, email, refreshToken);
+      else if (what === 'gmail') await this.gmail.connect(userId, email, refreshToken);
+      else if (!(await this.gmail.allowSending(userId, email, refreshToken))) {
+        // Sending only for an address you connected for reading first.
+        return { what, result: 'not-connected' };
+      }
+      return { what, result: 'connected' };
+    } catch (failure) {
+      this.logger.warn(`Connecting ${what} failed: ${String(failure)}`);
+      return { what, result: 'error' };
+    }
+  }
+}

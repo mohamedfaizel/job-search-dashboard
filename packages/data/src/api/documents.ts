@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { API_URL, apiErrorFrom, graphqlClient } from './client';
+import { apiErrorFrom, apiRoot, graphqlClient } from './client';
 import {
   DELETE_MY_DESIGN,
   DOCUMENT_STYLE,
@@ -12,9 +12,8 @@ import type { DocumentStyle, DocumentStyleInput, DocumentTemplates } from './typ
 export const documentStyleKey = ['documentStyle'] as const;
 export const documentTemplatesKey = ['documentTemplates'] as const;
 
-const API_ROOT = API_URL.replace(/\/graphql\/?$/, '');
 /** Your resume photo (GET shows it, POST uploads one, DELETE removes it). */
-export const PHOTO_URL = `${API_ROOT}/documents/photo`;
+export const PHOTO_URL = `${apiRoot()}/documents/photo`;
 
 /**
  * A sample resume or cover letter in a template, to open in a new tab and compare.
@@ -25,7 +24,7 @@ export function documentPreviewUrl(
   options: Record<string, string>,
 ): string {
   const query = new URLSearchParams(options).toString();
-  return `${API_ROOT}/documents/preview/${kind}.pdf${query ? `?${query}` : ''}`;
+  return `${apiRoot()}/documents/preview/${kind}.pdf${query ? `?${query}` : ''}`;
 }
 
 /** How your resume and cover letter PDFs look. */

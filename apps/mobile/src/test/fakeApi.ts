@@ -1,4 +1,4 @@
-import type { AppNotification, Job } from '@jobsearch/data';
+import type { AppNotification, Job, Profile } from '@jobsearch/data';
 
 /** What a fake operation answers: GraphQL's { data } or { errors }. */
 type Answer = { data: unknown } | { errors: { message: string; extensions?: object }[] };
@@ -114,4 +114,55 @@ export function notification(over: Partial<AppNotification> & Pick<AppNotificati
     createdAt: '2026-11-09T08:00:00.000Z',
     ...over,
   } satisfies AppNotification;
+}
+
+/** A saved profile with a resume; the rest is empty. */
+export function profile(over: Partial<Profile> = {}): Profile {
+  return {
+    firstName: 'Ada',
+    lastName: 'Lovelace',
+    gender: '',
+    dateOfBirth: '',
+    nationality: '',
+    headline: 'Data engineer',
+    targetRoles: ['Data Engineer'],
+    locations: ['Berlin'],
+    skills: ['SQL', 'Python'],
+    keywords: [],
+    languages: ['German A2'],
+    yearsExperience: null,
+    linkedinUrl: null,
+    githubUrl: null,
+    websiteUrl: null,
+    resumeText: 'resume text',
+    resumeFileName: 'cv.pdf',
+    resumeLanguage: 'en',
+    otherResumes: [],
+    phone: '',
+    address: '',
+    workPermit: '',
+    noticePeriod: '',
+    salaryExpectation: '',
+    relocation: '',
+    employmentType: '',
+    workplacePreference: '',
+    drivingLicence: '',
+    applicationNotes: '',
+    achievements: '',
+    resumeMaxPages: 2,
+    keepMySections: false,
+    notifyNewMatches: true,
+    fillSavedAnswers: true,
+    showStretches: false,
+    matchFitMin: 70,
+    briefingOn: false,
+    briefingAt: '08:00',
+    weeklyReport: true,
+    mailAutoStatus: false,
+    resumeSuggestions: [],
+    resumeReviewPrompt: '',
+    customFields: [],
+    updatedAt: '2026-12-01T08:00:00.000Z',
+    ...over,
+  };
 }
