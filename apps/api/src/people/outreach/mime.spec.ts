@@ -63,3 +63,11 @@ describe('mime', () => {
     expect(newMailId('broken')).toMatch(/@localhost>$/);
   });
 });
+
+describe('mime drafts', () => {
+  it('leaves out the To header when there is no address yet', () => {
+    const raw = buildMime({ ...parts, to: ' ' }, '<m@x>');
+    expect(raw).not.toContain('To:');
+    expect(raw).toContain('From: me@gmail.com\r\nSubject: Frontend role\r\n');
+  });
+});

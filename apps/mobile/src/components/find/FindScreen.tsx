@@ -3,6 +3,7 @@ import { RefreshControl, ScrollView, Text } from 'react-native';
 import { useTranslations } from 'use-intl';
 import { Card, TabState, tabStyles as s } from '../job/parts';
 import { SavedSearchCard } from './SavedSearchCard';
+import { SearchTipsCard } from './SearchTipsCard';
 
 /**
  * The Find tab (the website's Job Market): your saved searches, each with its places, schedule,
@@ -23,6 +24,7 @@ export function FindScreen() {
         />
       }
     >
+      <SearchTipsCard />
       {searches.data ? (
         searches.data.length === 0 ? (
           <Card title={t('emptyTitle')}>

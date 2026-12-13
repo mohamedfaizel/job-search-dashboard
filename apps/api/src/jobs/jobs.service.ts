@@ -12,6 +12,8 @@ import { ApplicationStatus, JobSource } from '../generated/prisma/enums';
 import { FitService } from '../insights/fit.service';
 import { detectLanguage } from '../insights/text';
 import type { MappedJob } from '../jobhunter/jobhunter.mapper';
+import { offerNotesJob } from '../offer-notes/offer-job';
+import { OutboxService } from '../outbox/outbox.service';
 import { PrismaService } from '../prisma/prisma.service';
 import type { CreateJobInput } from './dto/create-job.input';
 import type { JobFilterInput, JobsArgs, JobSortInput } from './dto/jobs.args';
@@ -99,6 +101,7 @@ export class JobsService implements OnApplicationBootstrap {
   constructor(
     private readonly prisma: PrismaService,
     private readonly fit: FitService,
+    private readonly outbox: OutboxService,
   ) {}
 
   /** Jobs saved before the visa tag existed get it on the next start. */
@@ -508,14 +511,19 @@ export class JobsService implements OnApplicationBootstrap {
       });
       // Choosing the same status again doesn't restart the follow-up clock.
       if (current?.status !== status) {
-        await this.prisma.$transaction([
-          this.prisma.application.upsert({
+        await this.prisma.$transaction(async (tx) => {
+          await tx.application.upsert({
             where: { userId_jobId: { userId, jobId } },
             create: { userId, jobId, status },
             update: { status, statusChangedAt: new Date() },
-          }),
-          this.prisma.applicationEvent.create({ data: { userId, jobId, status } }),
-        ]);
+          });
+          await tx.applicationEvent.create({ data: { userId, jobId, status } });
+          // Offer helper: the notes are written in the background, saved with the move.
+          if (status === ApplicationStatus.OFFER) {
+            await this.outbox.enqueue(offerNotesJob(userId, jobId), tx);
+          }
+        });
+        if (status === ApplicationStatus.OFFER) this.outbox.nudge();
       }
     }
     // Applied (or further along): it no longer waits in your Apply queue.

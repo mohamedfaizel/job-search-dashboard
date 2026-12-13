@@ -166,6 +166,9 @@ export const API_ERROR_CODES = [
   'FOLLOW_UP_LIMIT',
   'OUTREACH_LIMIT',
   'AI_ANSWER_INVALID',
+  'OFFER_AMOUNT_INVALID',
+  'OFFER_NOTE_NOT_FOUND',
+  'NOT_AN_OFFER',
 ] as const;
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];

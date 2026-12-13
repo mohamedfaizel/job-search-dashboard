@@ -67,6 +67,7 @@ const NOT_PROFILE_INPUT = [
   'briefingAt',
   'weeklyReport',
   'mailAutoStatus',
+  'autoNoReply',
 ] as const satisfies readonly Exclude<keyof Profile, keyof ProfileInput>[];
 
 export function useUpdateProfile() {

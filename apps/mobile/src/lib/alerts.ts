@@ -18,7 +18,9 @@ export function freshAlerts(
 export function alertLink(item: AppNotification): string {
   if (item.kind === 'MESSAGE_REPLY') return '/messages';
   const first = item.jobs[0];
-  return item.kind === 'INTERVIEW_SOON' && first ? `/job/${first.id}` : '/alerts';
+  return (item.kind === 'INTERVIEW_SOON' || item.kind === 'OFFER_NOTES') && first
+    ? `/job/${first.id}`
+    : '/alerts';
 }
 
 /** Key pool notifications: one line each, no jobs. */
@@ -84,6 +86,11 @@ export function useHeadline() {
       }
       if (item.kind === 'KITS_FAILED') return t('kitsFailed');
       if (item.kind === 'MAIL_AUTO') return t('mailAuto', { count: item.count });
+      if (item.kind === 'NO_REPLY_AUTO') return t('noReplyAuto', { count: item.count });
+      if (item.kind === 'FOLLOW_UP_DRAFTS') return t('followUpDrafts', { count: item.count });
+      if (item.kind === 'OFFER_NOTES') {
+        return t('offerNotes', { company: item.jobs[0]?.company ?? '' });
+      }
       if (item.kind === 'AUTOPILOT') {
         return t('autopilot', { search: item.searchName, count: item.count });
       }

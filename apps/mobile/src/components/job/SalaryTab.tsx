@@ -3,6 +3,7 @@ import { money, parseAmount, salaryScripts, useSalaryResearch } from '@jobsearch
 import { useState } from 'react';
 import { Text, TextInput } from 'react-native';
 import { useTranslations } from 'use-intl';
+import { OfferCard } from './OfferCard';
 import { Card, CopyShare, TabState, tabStyles as s } from './parts';
 
 const SCRIPTS: ScriptId[] = ['expectation', 'counter', 'extras'];
@@ -35,6 +36,7 @@ export function SalaryTab({ job }: { job: Job }) {
         });
   return (
     <>
+      {job.applicationStatus === 'OFFER' && <OfferCard job={job} currency={data.currency} />}
       <Card title={t('salaryTitle')}>
         {data.basis === 'NONE' ||
         data.low === null ||

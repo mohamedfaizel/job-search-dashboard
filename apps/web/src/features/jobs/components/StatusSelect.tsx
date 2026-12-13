@@ -9,6 +9,7 @@ const TONE: Record<ApplicationStatus, string> = {
   INTERVIEWING: 'text-amber-700',
   OFFER: 'text-emerald-700',
   REJECTED: 'text-red-700',
+  NO_REPLY: 'text-slate-700',
 };
 
 interface Props {

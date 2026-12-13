@@ -72,7 +72,8 @@
     "APPLIED": "Beworben",
     "INTERVIEWING": "Im Gespräch",
     "OFFER": "Angebot",
-    "REJECTED": "Abgesagt"
+    "REJECTED": "Abgesagt",
+    "NO_REPLY": "Keine Antwort"
   },
   "Alerts": {
     "bell": "Benachrichtigungen",
@@ -112,7 +113,19 @@
     "keyWait": "Token-Anfrage erhalten. Bitte komm in etwa {count} Stunden wieder: dann ist dein Schlüssel von selbst eingetragen.",
     "peopleAllowed": "Du kannst jetzt Personen nutzen: Der Tab Personen eines Jobs zeigt, wer dort einstellt.",
     "cleanupSoon": "{count, plural, one {# alte Anzeige} other {# alte Anzeigen}}, die du nicht angefasst hast, {count, plural, one {wird} other {werden}} in 2 Nächten entfernt.",
-    "cleanupDone": "{count, plural, one {# alte Anzeige wurde} other {# alte Anzeigen wurden}} entfernt (unberührt oder übersprungen)."
+    "cleanupDone": "{count, plural, one {# alte Anzeige wurde} other {# alte Anzeigen wurden}} entfernt (unberührt oder übersprungen).",
+    "noReplyAuto": "{count, plural, one {# Stelle} other {# Stellen}} nach Keine Antwort verschoben",
+    "noReplyHint": "Vor 30 Tagen beworben, keine Nachricht",
+    "undo": "Rückgängig",
+    "undone": "Rückgängig gemacht",
+    "noReplyUndoTip": "Verschiebt diese Jobs zurück nach Beworben",
+    "followUpDrafts": "{count, plural, one {# Nachfass-E-Mail liegt} other {# Nachfass-E-Mails liegen}} in deinen Gmail-Entwürfen",
+    "followUpDraftsHint": "Trag die Adresse ein und drück in Gmail auf Senden. Die App sendet sie nie.",
+    "openDrafts": "Gmail-Entwürfe öffnen",
+    "openDraftsTip": "Öffnet den Entwürfe-Ordner dieser Gmail-Adresse",
+    "offerNotes": "Deine Angebotsnotizen für {company} sind fertig",
+    "offerNotesHint": "Tipp auf den Job, dann auf den Gehalt-Tab.",
+    "weeklyTips": "Such-Tuner: {count, plural, one {# Tipp} other {# Tipps}} im Finden-Tab"
   },
   "Maker": {
     "help": "Fragen und Vorschläge"
@@ -195,7 +208,10 @@
     "SEND_NOT_ALLOWED": "Diese Nachricht kann jetzt nicht gesendet werden.",
     "SEND_TOO_EARLY": "Sende eine Nachfassung frühestens {days} Tage nach deiner letzten Mail.",
     "SEND_DAILY_LIMIT": "Du hast heute {limit} Mails gesendet. Bitte sende morgen weitere.",
-    "SEND_NOT_UNKNOWN": "Diese Mail wartet nicht mehr auf deine Antwort."
+    "SEND_NOT_UNKNOWN": "Diese Mail wartet nicht mehr auf deine Antwort.",
+    "OFFER_AMOUNT_INVALID": "Gib den Jahresbetrag als ganze Zahl ein.",
+    "OFFER_NOTE_NOT_FOUND": "Für diesen Job gibt es noch keine Angebotsnotizen.",
+    "NOT_AN_OFFER": "Dieser Job steht nicht mehr auf Angebot."
   },
   "Account": {
     "title": "Konto",
@@ -860,7 +876,23 @@
     "promptHint": "Kopiere diesen Prompt in deinen KI-Chat und füge die Antwort unten ein, um sie bei der Stelle zu behalten.",
     "replyLabel": "Antwort aus dem Chat einfügen",
     "replySave": "Vorbereitung speichern",
-    "replySaveTip": "Diese Antwort bei der Stelle speichern"
+    "replySaveTip": "Diese Antwort bei der Stelle speichern",
+    "offer": {
+      "title": "Angebots-Helfer",
+      "writing": "Deine Angebotsnotizen werden geschrieben. Das dauert ein paar Sekunden.",
+      "byAi": "Deine KI hat diese Notizen geschrieben.",
+      "free": "Feste Tipps (kein KI-Schlüssel).",
+      "amountLabel": "Ihr Angebot, pro Jahr ({currency})",
+      "save": "Angebot speichern",
+      "saveTip": "Speichert den Betrag und zeigt, wo er im Markt liegt",
+      "rewrite": "Notizen jetzt neu schreiben",
+      "place": {
+        "LOW": "{amount} liegt unter der Marktspanne",
+        "BELOW_MIDDLE": "{amount} liegt unter der Mitte des Marktes",
+        "ABOVE_MIDDLE": "{amount} liegt über der Mitte des Marktes",
+        "HIGH": "{amount} liegt über der Marktspanne"
+      }
+    }
   },
   "Find": {
     "loading": "Lädt…",
@@ -905,6 +937,17 @@
       "JSEARCH": "JSearch",
       "ADZUNA": "Adzuna",
       "ARBEITNOW": "Arbeitnow"
+    },
+    "tips": {
+      "heading": "Tipps aus den Jobs, die du ausgeblendet hast",
+      "title": "Titel mit „{word}“ überspringen?",
+      "german": "Jobs überspringen, die mehr Deutsch brauchen, als du kannst?",
+      "why": "Du hast {hidden} von {total} solchen Jobs ausgeblendet.",
+      "yes": "Fügt „{word}“ zu Jobs, die ich nie will, und jeder gespeicherten Suche hinzu",
+      "yesGerman": "Überspringt Jobs mit mehr Deutsch, in jeder Quelle",
+      "no": "Nicht mehr fragen",
+      "yesLabel": "Ja",
+      "noLabel": "Nein"
     }
   },
   "Today": {
@@ -1041,7 +1084,11 @@
       "denied": "Die Google-Anmeldung wurde abgebrochen. Nichts wurde verbunden.",
       "notConnected": "Verbinde diese Adresse zuerst zum Lesen.",
       "error": "Das hat nicht geklappt. Versuche es bitte noch einmal in den Einstellungen."
-    }
+    },
+    "draftsOn": "Nachfass-Entwürfe sind an",
+    "allowDrafts": "Entwürfe erlauben",
+    "allowDraftsTip": "Die App darf Nachfass-E-Mails in die Gmail-Entwürfe dieser Adresse schreiben. Sie sendet sie nie.",
+    "stopDrafts": "Nachfass-Entwürfe in {email} stoppen"
   },
   "Settings": {
     "title": "Einstellungen",
@@ -1066,7 +1113,9 @@
     "languages": {
       "en": "English",
       "de": "Deutsch"
-    }
+    },
+    "noReply": "Stille Bewerbungen nach Keine Antwort verschieben",
+    "noReplyHint": "30 Tage keine Nachricht nach der Bewerbung: Der Job wandert nach Keine Antwort, mit Rückgängig in den Hinweisen."
   },
   "Resume": {
     "title": "Lebenslauf",

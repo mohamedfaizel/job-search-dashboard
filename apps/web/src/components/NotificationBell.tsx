@@ -9,6 +9,7 @@ import {
   useSetSchedule,
   useUndoAutopilot,
   useUndoMailAuto,
+  useUndoNoReply,
 } from '@jobsearch/data';
 import { ArrowRight, Bell, Check, X } from 'lucide-react';
 import Link from 'next/link';
@@ -68,6 +69,15 @@ const KEY_POOL: Partial<
 const AUTOPILOT = 'AUTOPILOT';
 /** Clear employer emails moved jobs in the tracker by themselves. */
 const MAIL_AUTO = 'MAIL_AUTO';
+/** Applied jobs with no news for 30 days moved to No reply by themselves (Undo). */
+const NO_REPLY_AUTO = 'NO_REPLY_AUTO';
+/** Follow-up emails were saved in your Gmail Drafts (searchName is the address). */
+const FOLLOW_UP_DRAFTS = 'FOLLOW_UP_DRAFTS';
+/** Salary and negotiation notes for a job at Offer are ready. */
+const OFFER_NOTES = 'OFFER_NOTES';
+/** Gmail's Drafts folder of one address. */
+export const draftsLink = (email: string) =>
+  `https://mail.google.com/mail/u/${encodeURIComponent(email)}/#drafts`;
 /** Apply kits (Autopilot): some were written with your AI key, or none could be. */
 const KITS_READY = 'KITS_READY';
 /** The morning briefing: what needs you today. */
@@ -116,6 +126,11 @@ function useHeadline() {
       }
       if (item.kind === KITS_READY) return t('kitsReady', { count: item.count });
       if (item.kind === MAIL_AUTO) return t('mailAuto', { count: item.count });
+      if (item.kind === NO_REPLY_AUTO) return t('noReplyAuto', { count: item.count });
+      if (item.kind === FOLLOW_UP_DRAFTS) return t('followUpDrafts', { count: item.count });
+      if (item.kind === OFFER_NOTES) {
+        return t('offerNotes', { company: item.jobs[0]?.company ?? '' });
+      }
       if (item.kind === ALERT_JOBS) {
         return t('alertJobs', { count: item.count, mails: item.mails });
       }
@@ -278,8 +293,11 @@ function AutopilotItem({ item, onOpen }: { item: AppNotification; onOpen: () => 
   const errorText = useErrorText();
   const undoAutopilot = useUndoAutopilot();
   const undoMail = useUndoMailAuto();
-  const mail = item.kind === MAIL_AUTO;
-  const undo = mail ? undoMail : undoAutopilot;
+  const undoNoReply = useUndoNoReply();
+  const noReply = item.kind === NO_REPLY_AUTO;
+  // Both moved jobs in your tracker: each row shows the status it moved to, no Fit %.
+  const mail = item.kind === MAIL_AUTO || noReply;
+  const undo = noReply ? undoNoReply : item.kind === MAIL_AUTO ? undoMail : undoAutopilot;
   const undone = item.undone || undo.isSuccess;
   return (
     <li className={`space-y-1.5 px-3 py-2.5 ${item.readAt ? '' : 'bg-brand-50'}`}>
@@ -309,8 +327,12 @@ function AutopilotItem({ item, onOpen }: { item: AppNotification; onOpen: () => 
         )}
       </div>
       <p className="text-xs text-slate-600">
-        {mail ? t('mailAutoHint') : t('autopilotHint', { hidden: item.hidden, kept: item.kept })} ·{' '}
-        {timeAgo(item.createdAt, locale)}
+        {noReply
+          ? t('noReplyHint')
+          : mail
+            ? t('mailAutoHint')
+            : t('autopilotHint', { hidden: item.hidden, kept: item.kept })}{' '}
+        · {timeAgo(item.createdAt, locale)}
       </p>
       {!undone && item.jobs.length > 0 && (
         <ul className="space-y-1">
@@ -363,6 +385,15 @@ function WeeklyItem({ item, onOpen }: { item: AppNotification; onOpen: () => voi
       )}
       {item.weekly && item.weekly.alerts > 0 && (
         <p className="text-xs text-slate-700">{t('weeklyAlerts', { count: item.weekly.alerts })}</p>
+      )}
+      {item.weekly && item.weekly.tips > 0 && (
+        <Link
+          href="/jobs/add"
+          onClick={onOpen}
+          className="block text-xs text-brand-700 hover:underline"
+        >
+          {t('weeklyTips', { count: item.weekly.tips })}
+        </Link>
       )}
       {item.jobs.length > 0 && (
         <ul className="space-y-1">
@@ -516,6 +547,8 @@ function Item({ item, onOpen }: { item: AppNotification; onOpen: () => void }) {
   const interview = item.kind === 'INTERVIEW_SOON';
   const kits = item.kind === KITS_READY;
   const briefing = item.kind === BRIEFING;
+  const drafts = item.kind === FOLLOW_UP_DRAFTS;
+  const offer = item.kind === OFFER_NOTES;
   const alerts = [ALERT_JOBS, CHROME_DONE, CHROME_REMINDER].includes(item.kind);
   if (OUTREACH_KINDS.has(item.kind) && item.refId !== null) {
     return (
@@ -580,22 +613,30 @@ function Item({ item, onOpen }: { item: AppNotification; onOpen: () => void }) {
         {headline(item)}
       </p>
       <p className="text-xs text-slate-600">
-        {interview
-          ? t('interviewHint')
-          : kits
-            ? t('kitsHint')
-            : briefing
-              ? t('briefingHint')
-              : alerts
-                ? t(
-                    item.kind === CHROME_DONE
-                      ? 'chromeDoneHint'
-                      : item.kind === CHROME_REMINDER
-                        ? 'chromeReminderHint'
-                        : 'alertJobsHint',
-                    { kept: item.kept, hidden: item.hidden, already: item.alerts?.already ?? 0 },
-                  )
-                : t('fitAtLeast', { fit: item.fitMin })}{' '}
+        {drafts
+          ? t('followUpDraftsHint')
+          : offer
+            ? t('offerNotesHint')
+            : interview
+              ? t('interviewHint')
+              : kits
+                ? t('kitsHint')
+                : briefing
+                  ? t('briefingHint')
+                  : alerts
+                    ? t(
+                        item.kind === CHROME_DONE
+                          ? 'chromeDoneHint'
+                          : item.kind === CHROME_REMINDER
+                            ? 'chromeReminderHint'
+                            : 'alertJobsHint',
+                        {
+                          kept: item.kept,
+                          hidden: item.hidden,
+                          already: item.alerts?.already ?? 0,
+                        },
+                      )
+                    : t('fitAtLeast', { fit: item.fitMin })}{' '}
         · {timeAgo(item.createdAt, locale)}
       </p>
       {kits && item.failed > 0 && (
@@ -643,9 +684,26 @@ function Item({ item, onOpen }: { item: AppNotification; onOpen: () => void }) {
       )}
       <ul className="space-y-1">
         {item.jobs.map((job) => (
-          <JobRow key={job.id} job={job} onOpen={onOpen} showFit={!interview} />
+          <JobRow
+            key={job.id}
+            job={job}
+            onOpen={onOpen}
+            showFit={!interview && !drafts && !offer}
+          />
         ))}
       </ul>
+      {drafts && item.searchName && (
+        <a
+          href={draftsLink(item.searchName)}
+          target="_blank"
+          rel="noreferrer"
+          title={t('openDraftsTip')}
+          className="inline-flex items-center gap-1 rounded-md bg-slate-900 px-2 py-0.5 text-xs font-semibold text-amber-300 hover:bg-slate-800"
+        >
+          <Icon icon={Check} size="xs" />
+          {t('openDrafts')}
+        </a>
+      )}
       {item.alerts && <AlertSummaryLines alerts={item.alerts} onOpen={onOpen} />}
       {item.count > item.jobs.length && (
         <Link href="/jobs" onClick={onOpen} className="text-xs text-brand-700 hover:underline">
@@ -761,7 +819,9 @@ export function NotificationBell() {
                       setOpen(false);
                     }}
                   />
-                ) : item.kind === AUTOPILOT || item.kind === MAIL_AUTO ? (
+                ) : item.kind === AUTOPILOT ||
+                  item.kind === MAIL_AUTO ||
+                  item.kind === NO_REPLY_AUTO ? (
                   <AutopilotItem
                     key={item.id}
                     item={item}

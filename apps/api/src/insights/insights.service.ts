@@ -715,6 +715,7 @@ export class InsightsService implements OnApplicationBootstrap {
       ApplicationStatus.NONE,
       ApplicationStatus.SAVED,
       ApplicationStatus.APPLIED,
+      ApplicationStatus.NO_REPLY,
     ];
     if (!current) {
       if (at) {

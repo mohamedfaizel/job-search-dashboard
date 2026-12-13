@@ -18,6 +18,8 @@ export const APPLICATION_STATUSES = [
   'INTERVIEWING',
   'OFFER',
   'REJECTED',
+  // No news for 30 days after applying: the app moved it here by itself (Undo in the bell).
+  'NO_REPLY',
 ] as const;
 export type ApplicationStatus = (typeof APPLICATION_STATUSES)[number];
 
@@ -506,6 +508,8 @@ export interface Profile {
   weeklyReport: boolean;
   /** Gmail moves a job by itself when an email is clearly a rejection or an interview invitation. */
   mailAutoStatus: boolean;
+  /** Applied jobs with no news for 30 days move to No reply by themselves (Undo in the bell). */
+  autoNoReply: boolean;
   /** Suggestions for your master resume, worked out without AI. */
   resumeSuggestions: ResumeSuggestion[];
   /** A prompt to paste into Claude for a recruiter review of your resume. Empty without one. */
@@ -542,6 +546,7 @@ export type ProfileInput = Omit<
   | 'briefingAt'
   | 'weeklyReport'
   | 'mailAutoStatus'
+  | 'autoNoReply'
 >;
 
 /** Settings > Notifications. */
@@ -944,6 +949,8 @@ export interface GmailAccount {
   lastError: string | null;
   /** When you allowed sending from this address (a separate Google permission), or null. */
   sendGrantedAt: string | null;
+  /** When you allowed follow-up drafts in this address (gmail.compose), or null. */
+  draftGrantedAt: string | null;
 }
 
 /** Your Google Calendar for interviews (Settings > Gmail). */
@@ -1078,6 +1085,8 @@ export interface WeeklyReport {
   goodJobs: number;
   /** Of the new jobs, the ones from your job alert emails. */
   alerts: number;
+  /** Search tuner tips waiting for your answer. */
+  tips: number;
   /** The saved search that found the most good jobs. */
   best: WeeklySearch | null;
   /** A scheduled search to pause: many new jobs, none good. */
@@ -1726,4 +1735,31 @@ export interface WatchSuggestion {
 export interface SkipRules {
   words: string[];
   skipGerman: boolean;
+}
+
+/** Search tuner: a change to your searches, learnt from the jobs you hid (no AI). */
+export interface SearchTip {
+  /** TITLE_WORD (skip titles with `value`) or FLUENT_GERMAN. */
+  kind: 'TITLE_WORD' | 'FLUENT_GERMAN';
+  /** The title word, lower case. Empty for FLUENT_GERMAN. */
+  value: string;
+  /** Jobs like this you hid, of `total`. */
+  hidden: number;
+  total: number;
+}
+
+/** Where an offer sits in the market range. */
+export type OfferPlace = 'LOW' | 'BELOW_MIDDLE' | 'ABOVE_MIDDLE' | 'HIGH';
+
+/** Offer helper: salary and negotiation notes, written when the job moved to Offer. */
+export interface OfferNote {
+  jobId: string;
+  /** Markdown. */
+  notes: string;
+  /** True when your AI key wrote them; false for the free fixed tips. */
+  aiWritten: boolean;
+  /** The yearly amount they offered, if typed. */
+  offerAmount: number | null;
+  place: OfferPlace | null;
+  writtenAt: string;
 }

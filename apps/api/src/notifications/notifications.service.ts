@@ -60,7 +60,7 @@ export interface NotificationData {
   /** BRIEFING: what the morning briefing counted. */
   briefing?: BriefingCountsModel;
   /** WEEKLY_REPORT: what the weekly report counted (no `alerts` before the Alerts line). */
-  weekly?: Omit<WeeklyReportModel, 'alerts'> & { alerts?: number };
+  weekly?: Omit<WeeklyReportModel, 'alerts' | 'tips'> & { alerts?: number; tips?: number };
   /** ALERT_JOBS: the rest of the 8:00 alert summary. */
   alerts?: AlertSummaryModel;
 }
@@ -90,7 +90,9 @@ function toModel(row: {
     mails: data.mails ?? 0,
     undone: data.undone ?? false,
     briefing: data.briefing ?? null,
-    weekly: data.weekly ? { ...data.weekly, alerts: data.weekly.alerts ?? 0 } : null,
+    weekly: data.weekly
+      ? { ...data.weekly, alerts: data.weekly.alerts ?? 0, tips: data.weekly.tips ?? 0 }
+      : null,
     alerts: data.alerts ?? null,
     failed: data.failed ?? 0,
     belowTarget: data.belowTarget ?? 0,

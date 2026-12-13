@@ -6,6 +6,7 @@ import { InfoTip } from '../../../components/InfoTip';
 import { useErrorText } from '../../../i18n/useErrorText';
 import { closestFitOption, MATCH_FIT_OPTIONS } from '../../profile/schema';
 import { BriefingSettings } from './BriefingSettings';
+import { NoReplySettings } from './NoReplySettings';
 import { CardTitle, SwitchRow } from './SettingRow';
 import { WeeklySettings } from './WeeklySettings';
 
@@ -33,6 +34,7 @@ export function NotificationSettings() {
           <NotificationForm profile={profile.data} />
           <BriefingSettings profile={profile.data} />
           <WeeklySettings profile={profile.data} />
+          <NoReplySettings profile={profile.data} />
           <div className="flex min-h-11 items-center gap-1.5 py-1.5 text-sm text-slate-800">
             <span>{t('interview')}</span>
             <InfoTip label={t('interview')} text={t('interviewHint')} />

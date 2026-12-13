@@ -67,6 +67,9 @@ enum ApplicationStatus {
   INTERVIEWING
   OFFER
   REJECTED
+  /// No news for 30 days after you applied (or followed up): the app moved it here by itself,
+  /// with Undo in the bell. Settings › Notifications can turn that off.
+  NO_REPLY
 }
 
 /// ADMIN can import from JobHunter and manage saved searches (it spends the server's credits).
@@ -151,6 +154,8 @@ model User {
   applicationEvents   ApplicationEvent[]
   documentStyle       DocumentStyle?
   hiddenJobs          HiddenJob[]
+  offerNotes          OfferNote[]
+  searchTipAnswers    SearchTipAnswer[]
   /// The jobs on your Job posts list: the ones you imported or added.
   listedJobs          UserJob[]
   applications        Application[]
@@ -334,6 +339,8 @@ model Profile {
   weeklySentAt        DateTime?
   /// Gmail moves a job by itself when an email is clearly a rejection or an interview invitation.
   mailAutoStatus      Boolean   @default(true)
+  /// Applied jobs with no news for 30 days move to No reply by themselves (Undo in the bell).
+  autoNoReply         Boolean   @default(true)
   /// Add the jobs in job alert emails (StepStone, LinkedIn, Indeed, XING...) to Job posts.
   alertJobs           Boolean   @default(false)
   /// Alert senders the user switched off, by board id (e.g. "linkedin").
@@ -615,6 +622,7 @@ model Job {
   contactLinks      ContactJob[]
   contactEvidence   ContactEvidence[]
   peopleSearches    PeopleSearch[]
+  offerNotes        OfferNote[]
 
   @@index([postedAt])
   @@index([companyId])
@@ -639,12 +647,50 @@ model Application {
   interviewRemindedAt DateTime?
   /// The Google Calendar event made for that interview, when your calendar is connected.
   calendarEventId     String?
+  /// When the app took this job's follow-up draft in hand. Set before the draft is written, so
+  /// a job never gets two drafts, also when the background job runs twice.
+  followUpDraftAt     DateTime?
+  /// Gmail's id of that draft, once it is saved in your Drafts.
+  followUpDraftId     String?
   createdAt           DateTime          @default(now())
   updatedAt           DateTime          @updatedAt
 
   @@id([userId, jobId])
   @@index([userId, status])
   @@index([interviewAt])
+}
+
+/// Offer helper: when a job moves to Offer, the app writes salary and negotiation notes for it.
+/// One per user and job. Removed with the job or the user.
+model OfferNote {
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId      Int
+  job         Job      @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  jobId       String
+  /// The yearly amount they offered, as you typed it (in the job's currency). Null until then.
+  offerAmount Int?
+  /// The notes, as Markdown. Your AI key wrote them, or the free fixed tips when you have none.
+  notes       String
+  /// True when your AI wrote the notes; false for the free fixed tips.
+  aiWritten   Boolean  @default(false)
+  writtenAt   DateTime @default(now())
+
+  @@id([userId, jobId])
+}
+
+/// Search tuner: a tip you answered ("Exclude titles with Manager?"), so it is not asked again.
+model SearchTipAnswer {
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId     Int
+  /// TITLE_WORD or FLUENT_GERMAN.
+  kind       String
+  /// The title word, lower case. Empty for FLUENT_GERMAN.
+  value      String
+  /// True when you said yes (the rule was added), false for no.
+  accepted   Boolean
+  answeredAt DateTime @default(now())
+
+  @@id([userId, kind, value])
 }
 
 /// Each status a tracked job moved to, and when: the Funnel stats count how far your
@@ -998,6 +1044,11 @@ model GmailAccount {
   sendToken       String?
   /// When you allowed sending. Cleared, with sendToken, when you turn sending off.
   sendGrantedAt   DateTime?
+  /// Follow-up drafts: a separate Google sign-in that asked only for gmail.compose. Encrypted
+  /// like refreshToken and never returned. The app only ever creates drafts with it.
+  draftToken      String?
+  /// When you allowed drafts. Cleared, with draftToken, when you turn drafts off.
+  draftGrantedAt  DateTime?
   suggestions     MailSuggestion[]
   sendAttempts    OutreachSendAttempt[]
 

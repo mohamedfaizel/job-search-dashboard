@@ -60,6 +60,7 @@ function settings(over: Parameters<typeof fakeApi>[0] = {}) {
               lastSyncAt: null,
               lastError: 'Token expired',
               sendGrantedAt: null,
+              draftGrantedAt: null,
             },
           ],
         },
@@ -195,6 +196,68 @@ describe('AI, alerts, clean-up and language', () => {
     await waitFor(() => {
       expect(screen.queryByText(/leave tonight/)).not.toBeOnTheScreen();
     });
+  });
+});
+
+describe('No reply', () => {
+  it('moves quiet applications by itself until you switch it off', async () => {
+    const calls = settings({ SetAutoNoReply: () => ({ data: { setAutoNoReply: false } }) });
+    await renderApp(<SettingsScreen />);
+    const box = await screen.findByLabelText('Move quiet applications to No reply');
+    await fireEvent(box, 'valueChange', false);
+    await waitFor(() => {
+      expect(calls).toContainEqual({ operation: 'SetAutoNoReply', variables: { on: false } });
+    });
+  });
+});
+
+describe('Follow-up drafts', () => {
+  const account = {
+    id: 3,
+    email: 'ada@gmail.com',
+    connectedAt: '2026-12-01T08:00:00.000Z',
+    lastSyncAt: null,
+    lastError: null,
+    sendGrantedAt: null,
+  };
+
+  it('opens Google to allow drafts', async () => {
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    const calls = settings({
+      GoogleConnectUrl: () => ({ data: { googleConnectUrl: 'https://google.test/drafts' } }),
+    });
+    await renderApp(<SettingsScreen />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Allow drafts' }));
+    await waitFor(() => {
+      expect(open).toHaveBeenCalledWith('https://google.test/drafts');
+    });
+    expect(calls).toContainEqual({
+      operation: 'GoogleConnectUrl',
+      variables: { calendar: false, drafts: true },
+    });
+  });
+
+  it('stops drafts in an address, and shows a failure', async () => {
+    const calls = settings({
+      GmailStatus: () => ({
+        data: {
+          gmailStatus: {
+            configured: true,
+            accounts: [{ ...account, draftGrantedAt: '2026-12-13T08:00:00.000Z' }],
+          },
+        },
+      }),
+      StopGmailDrafts: () => ({ errors: [{ message: 'Drafts failed.' }] }),
+    });
+    await renderApp(<SettingsScreen />);
+    expect(await screen.findByText('Follow-up drafts are on')).toBeOnTheScreen();
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Stop follow-up drafts in ada@gmail.com' }),
+    );
+    await waitFor(() => {
+      expect(calls).toContainEqual({ operation: 'StopGmailDrafts', variables: { id: 3 } });
+    });
+    expect(await screen.findByText(/Drafts failed/)).toBeOnTheScreen();
   });
 });
 

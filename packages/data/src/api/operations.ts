@@ -533,6 +533,7 @@ const PROFILE_FIELDS = /* GraphQL */ `
   briefingAt
   weeklyReport
   mailAutoStatus
+  autoNoReply
   resumeSuggestions {
     code
     detail
@@ -1081,8 +1082,8 @@ export const DOCUMENT_TEMPLATES = /* GraphQL */ `
 
 /** Phone app: Google's sign-in page for Gmail or Calendar, marked as the app's. */
 export const GOOGLE_CONNECT_URL = /* GraphQL */ `
-  query GoogleConnectUrl($calendar: Boolean!) {
-    googleConnectUrl(calendar: $calendar)
+  query GoogleConnectUrl($calendar: Boolean!, $drafts: Boolean) {
+    googleConnectUrl(calendar: $calendar, drafts: $drafts)
   }
 `;
 
@@ -1104,6 +1105,7 @@ export const GMAIL_STATUS = /* GraphQL */ `
         lastSyncAt
         lastError
         sendGrantedAt
+        draftGrantedAt
       }
     }
   }
@@ -1227,6 +1229,7 @@ export const NOTIFICATIONS = /* GraphQL */ `
           newJobs
           goodJobs
           alerts
+          tips
           best {
             id
             name
@@ -2191,6 +2194,77 @@ export const SET_SKIP_RULES = /* GraphQL */ `
     setSkipRules(input: $input) {
       words
       skipGerman
+    }
+  }
+`;
+
+/** Settings: Applied jobs with no news for 30 days move to No reply by themselves. */
+export const SET_AUTO_NO_REPLY = /* GraphQL */ `
+  mutation SetAutoNoReply($on: Boolean!) {
+    setAutoNoReply(on: $on)
+  }
+`;
+
+/** Undo in the bell: the jobs moved to No reply go back to Applied. */
+export const UNDO_NO_REPLY = /* GraphQL */ `
+  mutation UndoNoReply($notificationId: Int!) {
+    undoNoReply(notificationId: $notificationId)
+  }
+`;
+
+/** Stops follow-up drafts in one Gmail address. */
+export const STOP_GMAIL_DRAFTS = /* GraphQL */ `
+  mutation StopGmailDrafts($id: Int!) {
+    stopGmailDrafts(id: $id)
+  }
+`;
+
+export const SEARCH_TIPS = /* GraphQL */ `
+  query SearchTips {
+    searchTips {
+      kind
+      value
+      hidden
+      total
+    }
+  }
+`;
+
+export const ANSWER_SEARCH_TIP = /* GraphQL */ `
+  mutation AnswerSearchTip($input: SearchTipAnswerInput!) {
+    answerSearchTip(input: $input)
+  }
+`;
+
+const OFFER_NOTE_FIELDS = /* GraphQL */ `
+  jobId
+  notes
+  aiWritten
+  offerAmount
+  place
+  writtenAt
+`;
+
+export const OFFER_NOTE = /* GraphQL */ `
+  query OfferNote($jobId: ID!) {
+    offerNote(jobId: $jobId) {
+      ${OFFER_NOTE_FIELDS}
+    }
+  }
+`;
+
+export const SET_OFFER_AMOUNT = /* GraphQL */ `
+  mutation SetOfferAmount($jobId: ID!, $amount: Int) {
+    setOfferAmount(jobId: $jobId, amount: $amount) {
+      ${OFFER_NOTE_FIELDS}
+    }
+  }
+`;
+
+export const REWRITE_OFFER_NOTES = /* GraphQL */ `
+  mutation RewriteOfferNotes($jobId: ID!) {
+    rewriteOfferNotes(jobId: $jobId) {
+      ${OFFER_NOTE_FIELDS}
     }
   }
 `;

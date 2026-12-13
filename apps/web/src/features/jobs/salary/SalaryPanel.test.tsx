@@ -1,9 +1,10 @@
 import { createQueryClient, DataProvider, makeStore } from '@jobsearch/data';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { HttpResponse } from 'msw';
 import { Intl } from '@/test/intl';
 import { makeJob } from '../test/fixtures';
-import { salary } from '../test/server';
+import { api, offerNote, requests, salary, server } from '../test/server';
 import { SalaryPanel } from './SalaryPanel';
 
 function renderPanel(language: string | null = 'en') {
@@ -89,5 +90,89 @@ describe('SalaryPanel', () => {
     renderPanel();
     expect(await screen.findByText(/same job function and country/)).toBeInTheDocument();
     expect(screen.queryByText(/This ad:/)).not.toBeInTheDocument();
+  });
+});
+
+describe('Offer helper', () => {
+  const NOTE = {
+    jobId: 'j1',
+    notes: '## Your numbers\nAsk for about 74,000 EUR.',
+    aiWritten: false,
+    offerAmount: null,
+    place: null,
+    writtenAt: '2026-12-13T10:00:00Z',
+  };
+
+  function renderOffer() {
+    render(
+      <Intl locale="en">
+        <DataProvider store={makeStore()} queryClient={createQueryClient()}>
+          <SalaryPanel job={makeJob({ id: 'j1', applicationStatus: 'OFFER' })} active />
+        </DataProvider>
+      </Intl>,
+    );
+  }
+
+  it('says the notes are being written', async () => {
+    salary.current = RESEARCH;
+    renderOffer();
+    expect(await screen.findByText(/Writing your offer notes/)).toBeInTheDocument();
+  });
+
+  it('shows the notes, saves their offer and writes again', async () => {
+    salary.current = RESEARCH;
+    offerNote.current = NOTE;
+    renderOffer();
+    const section = await screen.findByRole('region', { name: 'Offer helper' });
+    expect(within(section).getByText('Standard tips')).toBeInTheDocument();
+    expect(within(section).getByText(/Ask for about 74,000 EUR/)).toBeInTheDocument();
+
+    const amount = within(section).getByLabelText('Their offer, a year (EUR)');
+    await userEvent.type(amount, 'abc');
+    expect(within(section).getByRole('button', { name: /Save/ })).toBeDisabled();
+    await userEvent.clear(amount);
+    await userEvent.type(amount, '60000');
+    await userEvent.click(within(section).getByRole('button', { name: /Save/ }));
+    expect(requests).toContainEqual({
+      operation: 'SetOfferAmount',
+      variables: { jobId: 'j1', amount: 60000 },
+    });
+    expect(
+      await within(section).findByText('60.000 € is below the middle of the market'),
+    ).toBeInTheDocument();
+
+    await userEvent.clear(amount);
+    await userEvent.click(within(section).getByRole('button', { name: /Save/ }));
+    expect(requests).toContainEqual({
+      operation: 'SetOfferAmount',
+      variables: { jobId: 'j1', amount: null },
+    });
+
+    await userEvent.click(
+      within(section).getByRole('button', { name: 'Write the notes again now' }),
+    );
+    expect(await within(section).findByText('Your AI wrote these')).toBeInTheDocument();
+    expect(within(section).getByText('New AI notes')).toBeInTheDocument();
+  });
+
+  it('shows an error when the notes cannot be read or saved', async () => {
+    salary.current = RESEARCH;
+    offerNote.current = NOTE;
+    server.use(
+      api.mutation('RewriteOfferNotes', () => HttpResponse.json({ errors: [{ message: 'nope' }] })),
+    );
+    renderOffer();
+    const section = await screen.findByRole('region', { name: 'Offer helper' });
+    await userEvent.click(
+      within(section).getByRole('button', { name: 'Write the notes again now' }),
+    );
+    expect(await within(section).findByRole('alert')).toBeInTheDocument();
+  });
+
+  it('shows a read error', async () => {
+    salary.current = RESEARCH;
+    server.use(api.query('OfferNote', () => HttpResponse.json({ errors: [{ message: 'nope' }] })));
+    renderOffer();
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
   });
 });

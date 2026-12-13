@@ -169,4 +169,19 @@ describe('GmailClient', () => {
     expect(url.searchParams.get('q')).toBe('in:sent rfc822msgid:<jsh.1@gmail.com>');
     expect(await make().findSent('a', '<x@y>')).toBeNull();
   });
+
+  it('saves a draft and returns its id, or fails clearly', async () => {
+    const fetchMock = vi.fn().mockReturnValueOnce(reply({ id: 'd1' }));
+    vi.stubGlobal('fetch', fetchMock);
+    expect(await make().createDraft('access', 'Subject: Hi\r\n\r\nBody')).toBe('d1');
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toMatch(/\/drafts$/);
+    expect(JSON.parse(init.body as string)).toEqual({
+      message: { raw: Buffer.from('Subject: Hi\r\n\r\nBody').toString('base64url') },
+    });
+    vi.stubGlobal('fetch', vi.fn().mockReturnValueOnce(reply({})));
+    expect(await make().createDraft('access', 'x')).toBe('');
+    vi.stubGlobal('fetch', vi.fn().mockReturnValueOnce(reply({}, 500)));
+    await expect(make().createDraft('access', 'x')).rejects.toThrow('Gmail answered 500');
+  });
 });

@@ -27,16 +27,18 @@ export const CALENDAR_CONNECT_URL = `${GMAIL_CONNECT_URL.replace(/\/connect$/, '
 export const googleCalendarKey = ['gmail', 'calendar'] as const;
 
 /**
- * Phone app: asks for Google's sign-in page (Gmail, or Calendar with true). Null when Google
- * sign-in isn't set up on the server. The browser comes back to the app with a code.
+ * Phone app: asks for Google's sign-in page (Gmail, Calendar with true, or follow-up drafts with
+ * 'drafts'). Null when Google sign-in isn't set up on the server. The browser comes back to the
+ * app with a code.
  */
 export function useGoogleConnectUrl() {
   return useMutation({
-    mutationFn: async (calendar: boolean) =>
+    mutationFn: async (what: boolean | 'drafts') =>
       (
-        await graphqlClient.request<{ googleConnectUrl: string | null }>(GOOGLE_CONNECT_URL, {
-          calendar,
-        })
+        await graphqlClient.request<{ googleConnectUrl: string | null }>(
+          GOOGLE_CONNECT_URL,
+          what === 'drafts' ? { calendar: false, drafts: true } : { calendar: what },
+        )
       ).googleConnectUrl,
   });
 }

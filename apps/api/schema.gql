@@ -337,6 +337,7 @@ enum ApplicationStatus {
   APPLIED
   INTERVIEWING
   NONE
+  NO_REPLY
   OFFER
   REJECTED
   SAVED
@@ -866,6 +867,11 @@ type FunnelSource {
 
 type GmailAccount {
   connectedAt: DateTime!
+
+  """
+  When you allowed follow-up drafts in this address (gmail.compose), or null
+  """
+  draftGrantedAt: DateTime
   email: String!
   id: Int!
 
@@ -2032,6 +2038,11 @@ type Mutation {
   """Adds jobs to your Apply queue. Jobs already in it keep their place."""
   addToApplyQueue(jobIds: [ID!]!): [ApplyQueueItem!]!
 
+  """
+  Yes adds the rule to Jobs I never want and every saved search; no is remembered
+  """
+  answerSearchTip(input: SearchTipAnswerInput!): Boolean!
+
   """Lends the next free key to this request"""
   approveKeyRequest(id: Int!): KeyPool!
 
@@ -2291,6 +2302,9 @@ type Mutation {
   """Puts a given-up background job back in the queue"""
   retryFailedJob(id: Int!): Boolean!
 
+  """Writes the offer notes again, now"""
+  rewriteOfferNotes(jobId: ID!): OfferNote!
+
   """Import from JobHunter with a saved search"""
   runSavedSearch(
     id: Int!
@@ -2364,6 +2378,11 @@ type Mutation {
   sendMessage(input: SendMessageInput!): Message!
 
   """
+  Turns your backup AI on (NOVA) or off (null): asked once when your AI hits its limit, is busy or refuses the key.
+  """
+  setAiBackup(provider: AiProvider): User!
+
+  """
   Picks your AI: Claude, OpenAI, Gemini or Amazon Nova, for the AI score and the copy-and-open buttons.
   """
   setAiProvider(provider: AiProvider!): User!
@@ -2384,6 +2403,11 @@ type Mutation {
   Changes the AI model used with a saved key. Empty means the default model.
   """
   setApiKeyModel(kind: ApiKeyKind!, model: String): ApiKey!
+
+  """
+  Settings: move Applied jobs with no news for 30 days to No reply (true) or not
+  """
+  setAutoNoReply(on: Boolean!): Boolean!
 
   """Turn the morning briefing on or off, and set its time"""
   setBriefing(input: BriefingInput!): Boolean!
@@ -2426,6 +2450,9 @@ type Mutation {
   Settings > Gmail: let clear emails move jobs by themselves (true) or not
   """
   setMailAutoStatus(on: Boolean!): Boolean!
+
+  """Saves the yearly amount they offered (null clears it)"""
+  setOfferAmount(amount: Int, jobId: ID!): OfferNote!
 
   """Sets or clears the reminder date"""
   setOutreachFollowUp(input: SetOutreachFollowUpInput!): OutreachThread!
@@ -2472,6 +2499,11 @@ type Mutation {
   Starts a message to a person about a job, or opens the one already there
   """
   startOutreach(input: StartOutreachInput!): StartOutreachResult!
+
+  """
+  Stops follow-up drafts in this Gmail address at once; reading stays connected.
+  """
+  stopGmailDrafts(id: Int!): Boolean!
 
   """
   Stops sending from this Gmail address at once; reading stays connected.
@@ -2521,6 +2553,9 @@ type Mutation {
   Undo in the bell: the jobs clear emails moved go back to where they were
   """
   undoMailAuto(notificationId: Int!): Boolean!
+
+  """Undo in the bell: the jobs moved to No reply go back to Applied"""
+  undoNoReply(notificationId: Int!): Boolean!
 
   """Undoes your last change of this thread"""
   undoOutreachStatus(threadId: Int!): OutreachThread!
@@ -2645,6 +2680,14 @@ type Notification {
   at: DateTime
 
   """
+  KITS_READY: why the backup AI was asked: DAILY_LIMIT, BUSY, UNREACHABLE or KEY_REFUSED
+  """
+  backupReason: String
+
+  """KITS_READY: kits your backup AI (Amazon Nova) wrote"""
+  backupUsed: Int!
+
+  """
   KITS_READY: kits whose resume stayed below `target`, because the job needs skills you do not have
   """
   belowTarget: Int!
@@ -2687,6 +2730,11 @@ type Notification {
 
   """ALERT_JOBS: how many job alert emails were read"""
   mails: Int!
+
+  """
+  KITS_READY: your main AI (ANTHROPIC, OPENAI, GEMINI) when the backup wrote kits
+  """
+  mainAi: String
 
   """When you read it. Null = unread"""
   readAt: DateTime
@@ -2746,6 +2794,27 @@ input NotificationSettingsInput {
 type Notifications {
   items: [Notification!]!
   unread: Int!
+}
+
+"""
+Offer helper: salary and negotiation notes, written when the job moved to Offer
+"""
+type OfferNote {
+  """True when your AI key wrote them; false for the standard fixed tips"""
+  aiWritten: Boolean!
+  jobId: ID!
+
+  """The notes, as Markdown"""
+  notes: String!
+
+  """The yearly amount they offered, if typed"""
+  offerAmount: Int
+
+  """
+  Where the offer sits in the market: LOW, BELOW_MIDDLE, ABOVE_MIDDLE or HIGH
+  """
+  place: String
+  writtenAt: DateTime!
 }
 
 enum OutreachAction {
@@ -3132,6 +3201,9 @@ type Profile {
   """Short answers you reuse on applications, as free text"""
   applicationNotes: String!
 
+  """Applied jobs with no news for 30 days move to No reply by themselves"""
+  autoNoReply: Boolean!
+
   """Morning briefing time, "HH:mm" in the server’s local time"""
   briefingAt: String!
 
@@ -3389,7 +3461,12 @@ type Query {
   """
   Phone app: Google sign-in page for Gmail (calendar false) or Google Calendar (true). Null when Google sign-in is not set up on this server.
   """
-  googleConnectUrl(calendar: Boolean!): String
+  googleConnectUrl(
+    calendar: Boolean!
+
+    """True asks for follow-up drafts (gmail.compose) instead"""
+    drafts: Boolean
+  ): String
 
   """How many jobs you hid yourself (rule-skipped jobs are not counted)"""
   hiddenJobCount: Int!
@@ -3498,6 +3575,9 @@ type Query {
   """Your bell list, newest first"""
   notifications: Notifications!
 
+  """Offer helper: the notes for this job, or null until they are written"""
+  offerNote(jobId: ID!): OfferNote
+
   """
   A message draft to a person, from your profile and Story Bank only. Never sent.
   """
@@ -3557,6 +3637,9 @@ type Query {
 
   """Your saved searches, by name, with their last import"""
   savedSearches: [SavedSearch!]!
+
+  """Search tuner: changes to your searches, learnt from the jobs you hid"""
+  searchTips: [SearchTip!]!
 
   """
   Whether the sign-up page can make an account, with this invite code or none
@@ -4008,6 +4091,32 @@ input ScheduleInput {
   schedule: ScheduleFrequency!
 }
 
+"""
+Search tuner: a change to your searches, learnt from the jobs you hid (no AI)
+"""
+type SearchTip {
+  """Jobs like this you hid"""
+  hidden: Int!
+
+  """TITLE_WORD (skip titles with `value`) or FLUENT_GERMAN"""
+  kind: String!
+
+  """All your jobs like this"""
+  total: Int!
+
+  """The title word, lower case. Empty for FLUENT_GERMAN"""
+  value: String!
+}
+
+input SearchTipAnswerInput {
+  """
+  True adds the rule; false means "don't ask again"
+  """
+  accept: Boolean!
+  kind: String!
+  value: String!
+}
+
 type SearchedPage {
   found: Int!
 
@@ -4440,6 +4549,11 @@ input UpdateAppSettingsInput {
 
 type User {
   """
+  The AI asked once when yours hits its limit, is busy or refuses the key. Null = off
+  """
+  aiBackup: AiProvider
+
+  """
   Your AI for the AI score and the copy-and-open buttons (Settings > API keys)
   """
   aiProvider: AiProvider!
@@ -4508,6 +4622,9 @@ type WeeklyReport {
 
   """Employer replies: Interviewing, Offer or Rejected"""
   replies: Int!
+
+  """Search tuner tips waiting for your answer"""
+  tips: Int!
 }
 
 """A saved search in the weekly report"""

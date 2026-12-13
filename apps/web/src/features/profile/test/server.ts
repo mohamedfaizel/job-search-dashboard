@@ -110,6 +110,7 @@ export const PROFILE: Profile = {
   briefingAt: '07:30',
   weeklyReport: true,
   mailAutoStatus: true,
+  autoNoReply: true,
   resumeSuggestions: [],
   resumeReviewPrompt: '',
   updatedAt: '2026-10-27T08:00:00.000Z',
@@ -307,6 +308,17 @@ export const server = setupServer(
   api.mutation('SetBriefing', ({ variables }) => {
     requests.push({ operation: 'SetBriefing', variables });
     return HttpResponse.json({ data: { setBriefing: true } });
+  }),
+  api.mutation('SetAutoNoReply', ({ variables }) => {
+    requests.push({ operation: 'SetAutoNoReply', variables });
+    return HttpResponse.json({ data: { setAutoNoReply: variables['on'] } });
+  }),
+  api.mutation('StopGmailDrafts', ({ variables }) => {
+    requests.push({ operation: 'StopGmailDrafts', variables });
+    for (const account of gmail.accounts) {
+      if (account.id === variables['id']) account.draftGrantedAt = null;
+    }
+    return HttpResponse.json({ data: { stopGmailDrafts: true } });
   }),
   api.mutation('SetWeeklyReport', ({ variables }) => {
     requests.push({ operation: 'SetWeeklyReport', variables });

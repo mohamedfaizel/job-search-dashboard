@@ -34,6 +34,7 @@ import { savedSearchToForm, toSavedSearchInput } from '../schema';
 import { useWarningText } from '../useWarningText';
 import { SearchSettings } from './AutopilotControls';
 import { EmailAlertSetup } from './EmailAlertSetup';
+import { SearchTips } from './SearchTips';
 
 interface Props {
   /** Put a saved search into the import form to edit it. */
@@ -128,6 +129,7 @@ export function SavedSearches({ onLoad, loadedId = null, inPanel = false }: Prop
         </p>
       )}
       {empty && <p className="text-sm text-slate-700">{t('saved.none')}</p>}
+      {!empty && <SearchTips />}
       <div id="saved-list" className={hidden ? 'hidden lg:block' : undefined}>
         <ul className="space-y-1.5">
           {searches?.map((search) => (

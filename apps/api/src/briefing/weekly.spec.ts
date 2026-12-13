@@ -17,6 +17,7 @@ const counts: WeeklyCounts = {
   newJobs: 20,
   goodJobs: 1,
   alerts: 0,
+  tips: 0,
 };
 
 describe('weekly report', () => {
@@ -62,6 +63,13 @@ describe('weekly report', () => {
     // The Alerts line: what your job alert emails brought this week.
     expect(weeklyText({ ...counts, alerts: 7 }, 'en', null, null).body).toBe(
       'Alerts: 7 jobs from your job alert emails',
+    );
+    // The search tuner line: tips waiting for your answer.
+    expect(weeklyText({ ...counts, tips: 1 }, 'en', null, null).body).toBe(
+      'Search tuner: 1 tip from the jobs you hid',
+    );
+    expect(weeklyText({ ...counts, tips: 2 }, 'de', null, null).body).toBe(
+      'Such-Tuner: 2 Tipps aus den Jobs, die du ausgeblendet hast',
     );
   });
 });

@@ -5,7 +5,15 @@ import { useEffect, useRef, useState } from 'react';
 import { Icon } from '../../../components/Icon';
 
 export type StatCardKey =
-  'total' | 'SAVED' | 'APPLIED' | 'INTERVIEWING' | 'OFFER' | 'REJECTED' | 'skipped' | 'hidden';
+  | 'total'
+  | 'SAVED'
+  | 'APPLIED'
+  | 'INTERVIEWING'
+  | 'OFFER'
+  | 'NO_REPLY'
+  | 'REJECTED'
+  | 'skipped'
+  | 'hidden';
 
 interface Props {
   /** Jobs matching the current search and filters, whatever their status. */
@@ -34,6 +42,7 @@ const ORDER = [
   'APPLIED',
   'INTERVIEWING',
   'OFFER',
+  'NO_REPLY',
   'REJECTED',
   'skipped',
   'hidden',

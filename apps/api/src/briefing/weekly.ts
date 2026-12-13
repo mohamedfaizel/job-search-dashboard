@@ -24,6 +24,8 @@ export interface WeeklyCounts {
   goodJobs: number;
   /** Of the new jobs, the ones from your job alert emails. */
   alerts: number;
+  /** Search tuner tips waiting for your answer (Saved searches). */
+  tips: number;
 }
 
 /** A search needs this many new jobs in a week, none of them good, before the report says pause. */
@@ -66,6 +68,7 @@ const WORDS: Record<
     replies: (n: number) => string;
     goodJobs: (n: number) => string;
     alerts: (n: number) => string;
+    tips: (n: number) => string;
     best: (name: string, n: number) => string;
     pause: (name: string) => string;
   }
@@ -76,6 +79,7 @@ const WORDS: Record<
     replies: (n) => `${String(n)} ${n === 1 ? 'reply' : 'replies'}`,
     goodJobs: (n) => `${String(n)} good ${n === 1 ? 'job' : 'jobs'}`,
     alerts: (n) => `Alerts: ${String(n)} ${n === 1 ? 'job' : 'jobs'} from your job alert emails`,
+    tips: (n) => `Search tuner: ${String(n)} ${n === 1 ? 'tip' : 'tips'} from the jobs you hid`,
     best: (name, n) => `Best search: ${name} (${String(n)} good)`,
     pause: (name) => `Pause "${name}"? No good jobs this week`,
   },
@@ -85,6 +89,8 @@ const WORDS: Record<
     replies: (n) => `${String(n)} ${n === 1 ? 'Antwort' : 'Antworten'}`,
     goodJobs: (n) => `${String(n)} ${n === 1 ? 'guter Job' : 'gute Jobs'}`,
     alerts: (n) => `Alerts: ${String(n)} ${n === 1 ? 'Job' : 'Jobs'} aus deinen Job-Alert-E-Mails`,
+    tips: (n) =>
+      `Such-Tuner: ${String(n)} ${n === 1 ? 'Tipp' : 'Tipps'} aus den Jobs, die du ausgeblendet hast`,
     best: (name, n) => `Beste Suche: ${name} (${String(n)} gute)`,
     pause: (name) => `„${name}“ pausieren? Diese Woche keine guten Jobs`,
   },
@@ -103,6 +109,7 @@ export function weeklyText(
     best ? w.best(best.name, best.good) : '',
     pause ? w.pause(pause.name) : '',
     counts.alerts > 0 ? w.alerts(counts.alerts) : '',
+    counts.tips > 0 ? w.tips(counts.tips) : '',
   ];
   return { title: `${w.title}: ${parts.join(', ')}`, body: lines.filter(Boolean).join('\n') };
 }

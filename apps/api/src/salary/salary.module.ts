@@ -3,5 +3,5 @@ import { SalaryResolver } from './salary.resolver';
 import { SalaryService } from './salary.service';
 
 /** Salary research and negotiation help for a job. */
-@Module({ providers: [SalaryService, SalaryResolver] })
+@Module({ providers: [SalaryService, SalaryResolver], exports: [SalaryService] })
 export class SalaryModule {}

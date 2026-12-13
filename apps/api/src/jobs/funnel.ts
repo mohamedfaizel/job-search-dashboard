@@ -38,6 +38,7 @@ export interface Funnel extends FunnelCounts {
 
 const AFTER_APPLY: ApplicationStatus[] = [
   ApplicationStatus.APPLIED,
+  ApplicationStatus.NO_REPLY,
   ApplicationStatus.INTERVIEWING,
   ApplicationStatus.OFFER,
   ApplicationStatus.REJECTED,

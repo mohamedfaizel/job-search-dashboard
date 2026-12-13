@@ -50,7 +50,8 @@ export function buildMime(parts: MailParts, mailId: string, now = new Date()): s
   const body = Buffer.from(text, 'utf8').toString('base64').replace(/.{76}/g, '$&\r\n');
   return [
     `From: ${oneLine(parts.from)}`,
-    `To: ${oneLine(parts.to)}`,
+    // A draft may have no address yet: you add it in Gmail before you press Send.
+    ...(parts.to.trim() ? [`To: ${oneLine(parts.to)}`] : []),
     `Subject: ${encodeHeader(parts.subject)}`,
     `Message-ID: ${mailId}`,
     `Date: ${now.toUTCString().replace('GMT', '+0000')}`,

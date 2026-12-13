@@ -17,6 +17,7 @@ describe('alertLink', () => {
     expect(alertLink(notification({ id: 1, kind: 'INTERVIEW_SOON' }))).toBe('/job/5');
     expect(alertLink(notification({ id: 1 }))).toBe('/alerts');
     expect(alertLink(notification({ id: 1, kind: 'INTERVIEW_SOON', jobs: [] }))).toBe('/alerts');
+    expect(alertLink(notification({ id: 1, kind: 'OFFER_NOTES' }))).toBe('/job/5');
   });
 
   it('opens the message window for an answer to your message', () => {

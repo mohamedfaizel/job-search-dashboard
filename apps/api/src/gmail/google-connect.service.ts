@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { CalendarService } from '../calendar/calendar.service';
-import { CALENDAR_SCOPES, GmailClient } from './gmail.client';
+import { CALENDAR_SCOPES, DRAFT_SCOPES, GmailClient } from './gmail.client';
 import { GmailService } from './gmail.service';
 import { makeState, readState } from './oauth-state';
 import { tokenSecret } from './token-crypto';
@@ -10,6 +10,8 @@ import { tokenSecret } from './token-crypto';
 export const CALENDAR = 'cal.';
 /** Marks "Allow sending" (gmail.send only, G1), asked separately from reading. */
 export const SEND = 'send.';
+/** Marks "Allow drafts" (gmail.compose only), for follow-up drafts. */
+export const DRAFTS = 'draft.';
 /** Marks a sign-in started in the phone app: the callback hands the code back to the app. */
 export const APP = 'app.';
 /**
@@ -18,7 +20,7 @@ export const APP = 'app.';
  */
 export const APP_LINK = 'jobsearchhunter://google';
 
-export type GoogleConnectKind = 'gmail' | 'calendar' | 'gmailSend';
+export type GoogleConnectKind = 'gmail' | 'calendar' | 'gmailSend' | 'gmailDrafts';
 /** How a sign-in ended, as Settings shows it. */
 export type GoogleConnectResult = 'connected' | 'denied' | 'error' | 'not-connected';
 
@@ -27,6 +29,7 @@ export function kindOf(state: string | undefined): GoogleConnectKind {
   const rest = state?.startsWith(APP) ? state.slice(APP.length) : state;
   if (rest?.startsWith(CALENDAR)) return 'calendar';
   if (rest?.startsWith(SEND)) return 'gmailSend';
+  if (rest?.startsWith(DRAFTS)) return 'gmailDrafts';
   return 'gmail';
 }
 
@@ -50,9 +53,14 @@ export class GoogleConnectService {
     return tokenSecret(this.config);
   }
 
-  /** Google's sign-in page for the phone app, or null when Google sign-in isn't set up. */
-  appUrl(userId: number, calendar: boolean): string | null {
+  /**
+   * Google's sign-in page for the phone app, or null when Google sign-in isn't set up. `drafts`
+   * asks for follow-up drafts (gmail.compose) on an address you already connected.
+   */
+  appUrl(userId: number, calendar: boolean, drafts = false): string | null {
     if (!this.client.configured) return null;
+    if (drafts)
+      return this.client.authUrl(APP + DRAFTS + makeState(userId, this.secret), DRAFT_SCOPES);
     const state = APP + (calendar ? CALENDAR : '') + makeState(userId, this.secret);
     return calendar ? this.client.authUrl(state, CALENDAR_SCOPES) : this.client.authUrl(state);
   }
@@ -83,7 +91,8 @@ export class GoogleConnectService {
   ): Promise<{ what: GoogleConnectKind; result: GoogleConnectResult }> {
     const what = kindOf(state);
     const prefix =
-      (this.fromApp(state) ? APP : '') + { calendar: CALENDAR, gmailSend: SEND, gmail: '' }[what];
+      (this.fromApp(state) ? APP : '') +
+      { calendar: CALENDAR, gmailSend: SEND, gmailDrafts: DRAFTS, gmail: '' }[what];
     const signed = state?.slice(prefix.length);
     const userId = signed ? readState(signed, this.secret) : null;
     if (userId === null || userId !== loggedIn) return { what, result: 'error' };
@@ -92,7 +101,12 @@ export class GoogleConnectService {
       const { email, refreshToken } = await this.client.exchangeCode(code);
       if (what === 'calendar') await this.calendar.connect(userId, email, refreshToken);
       else if (what === 'gmail') await this.gmail.connect(userId, email, refreshToken);
-      else if (!(await this.gmail.allowSending(userId, email, refreshToken))) {
+      else if (what === 'gmailDrafts') {
+        // Drafts only for an address you connected for reading first.
+        if (!(await this.gmail.allowDrafts(userId, email, refreshToken))) {
+          return { what, result: 'not-connected' };
+        }
+      } else if (!(await this.gmail.allowSending(userId, email, refreshToken))) {
         // Sending only for an address you connected for reading first.
         return { what, result: 'not-connected' };
       }

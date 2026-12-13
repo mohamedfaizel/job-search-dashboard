@@ -23,6 +23,12 @@ export class GmailAccountModel {
     description: 'When you allowed sending from this address (gmail.send), or null',
   })
   sendGrantedAt!: Date | null;
+
+  @Field(() => GraphQLISODateTime, {
+    nullable: true,
+    description: 'When you allowed follow-up drafts in this address (gmail.compose), or null',
+  })
+  draftGrantedAt!: Date | null;
 }
 
 @ObjectType('MailSuggestion')

@@ -1,13 +1,50 @@
 import type { AppNotification } from '@jobsearch/data';
-import { useMarkNotificationsRead, useNotifications } from '@jobsearch/data';
+import { useMarkNotificationsRead, useNotifications, useUndoNoReply } from '@jobsearch/data';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  FlatList,
+  Linking,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { useTranslations } from 'use-intl';
 import { useHeadline } from '../lib/alerts';
 import { colors } from '../lib/theme';
 import { useErrorText } from '../lib/useErrorText';
 import { FitPill } from './JobRow';
+import { TipButton } from './people/ui';
+
+/** Kinds whose jobs show no Fit %: they are about your tracker, not new matches. */
+const NO_FIT = new Set(['INTERVIEW_SOON', 'NO_REPLY_AUTO', 'FOLLOW_UP_DRAFTS', 'OFFER_NOTES']);
+
+/** Gmail's Drafts folder of one address, the same link as the website's bell. */
+export const draftsLink = (email: string) =>
+  `https://mail.google.com/mail/u/${encodeURIComponent(email)}/#drafts`;
+
+/** Undo for jobs that moved to No reply by themselves, or "Undone" once pressed. */
+function UndoNoReply({ item }: { item: AppNotification }) {
+  const t = useTranslations('Alerts');
+  const errorText = useErrorText();
+  const undo = useUndoNoReply();
+  if (item.undone || undo.isSuccess) return <Text style={styles.hint}>{t('undone')}</Text>;
+  return (
+    <View style={styles.actions}>
+      <TipButton
+        label={t('undo')}
+        tip={t('noReplyUndoTip')}
+        disabled={undo.isPending}
+        onPress={() => {
+          undo.mutate(item.id);
+        }}
+      />
+      {undo.error && <Text style={styles.error}>{errorText(undo.error)}</Text>}
+    </View>
+  );
+}
 
 /**
  * Your notifications, newest first: new jobs from scheduled searches, interview reminders and
@@ -97,10 +134,37 @@ function Alert({ item, unread }: { item: AppNotification; unread: boolean }) {
               {job.company}
             </Text>
           </View>
-          {item.kind !== 'INTERVIEW_SOON' && <FitPill score={job.fit} />}
+          {!NO_FIT.has(item.kind) && <FitPill score={job.fit} />}
         </Pressable>
       ))}
       {item.kind === 'INTERVIEW_SOON' && <Text style={styles.hint}>{t('interviewHint')}</Text>}
+      {item.kind === 'NO_REPLY_AUTO' && (
+        <>
+          <Text style={styles.hint}>{t('noReplyHint')}</Text>
+          <UndoNoReply item={item} />
+        </>
+      )}
+      {item.kind === 'FOLLOW_UP_DRAFTS' && (
+        <>
+          <Text style={styles.hint}>{t('followUpDraftsHint')}</Text>
+          {item.searchName !== '' && (
+            <View style={styles.actions}>
+              <TipButton
+                label={t('openDrafts')}
+                tip={t('openDraftsTip')}
+                tone="dark"
+                onPress={() => {
+                  void Linking.openURL(draftsLink(item.searchName));
+                }}
+              />
+            </View>
+          )}
+        </>
+      )}
+      {item.kind === 'OFFER_NOTES' && <Text style={styles.hint}>{t('offerNotesHint')}</Text>}
+      {item.kind === 'WEEKLY_REPORT' && (item.weekly?.tips ?? 0) > 0 && (
+        <Text style={styles.hint}>{t('weeklyTips', { count: item.weekly?.tips ?? 0 })}</Text>
+      )}
       {item.kind !== 'INTERVIEW_SOON' && more > 0 && (
         <Text style={styles.hint}>{t('more', { count: more })}</Text>
       )}
@@ -138,4 +202,5 @@ const styles = StyleSheet.create({
   jobTitle: { fontSize: 14, fontWeight: '600', color: colors.text },
   company: { fontSize: 13, color: colors.muted },
   hint: { fontSize: 13, color: colors.muted },
+  actions: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
 });

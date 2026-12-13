@@ -612,6 +612,20 @@
           "off": "Gmail sending is not turned on for you yet. An admin can turn it on.",
           "not-connected": "Connect this address for reading first, then allow sending. At Google, pick an address you already connected."
         }
+      },
+      "drafts": {
+        "allow": "Allow drafts",
+        "allowTip": "Lets the app write follow-up emails into this address's Gmail Drafts. Google asks you once. The app never sends them.",
+        "allowLabel": "Allow follow-up drafts in {email}",
+        "allowedBadge": "Follow-up drafts",
+        "stopLabel": "Stop follow-up drafts in {email}",
+        "result": {
+          "connected": "Drafts allowed. Follow-up emails will wait in your Gmail Drafts 7 days after you apply.",
+          "denied": "You did not allow drafts, so nothing changed.",
+          "error": "Allowing drafts did not work. Please try again.",
+          "not-configured": "Gmail is not set up on this server yet.",
+          "not-connected": "Connect this address for reading first, then allow drafts. At Google, pick an address you already connected."
+        }
       }
     },
     "matcher": {
@@ -768,6 +782,11 @@
         "last": "Last clean-up: {when}, {count, plural, one {# job} other {# jobs}} removed.",
         "lastNone": "Last clean-up: none yet."
       }
+    },
+    "noReply": {
+      "heading": "Move quiet applications to No reply",
+      "hint": "An Applied job with no news for 30 days (since you applied or followed up) moves to No reply by itself. The bell shows which ones, with Undo.",
+      "saved": "Saved."
     }
   },
   "Resume": {
@@ -1317,7 +1336,8 @@
       "APPLIED": "Applied",
       "INTERVIEWING": "Interviewing",
       "OFFER": "Offer",
-      "REJECTED": "Rejected"
+      "REJECTED": "Rejected",
+      "NO_REPLY": "No reply"
     },
     "visa": {
       "OFFERS": "Visa support",
@@ -1363,7 +1383,9 @@
       "skippedHint": "Jobs from your alert emails that your rules held back (title words, German level). Bring one back any time.",
       "hiddenHint": "Jobs you hid yourself",
       "more": "More",
-      "moreHint": "Statuses with no jobs, and your hidden jobs"
+      "moreHint": "Statuses with no jobs, and your hidden jobs",
+      "NO_REPLY": "No reply",
+      "NO_REPLYHint": "Applied, but no news for 30 days"
     },
     "quick": {
       "label": "Quick filters",
@@ -2760,7 +2782,23 @@
     "skippedTitle": "Skipped by your rules",
     "skippedIntro": "Jobs from your alert emails that broke one of your rules: a word in “Skip titles with”, or an ad that needs fluent German. They wait here 60 days (change it in Settings › Account). Press the eye to bring one back.",
     "skippedEdit": "Edit the rules in your saved searches ›",
-    "noSkipped": "No skipped jobs match."
+    "noSkipped": "No skipped jobs match.",
+    "offer": {
+      "title": "Offer helper",
+      "writing": "Writing your offer notes. This takes a few seconds.",
+      "byAi": "Your AI wrote these",
+      "free": "Standard tips",
+      "rewrite": "Write the notes again now",
+      "amountLabel": "Their offer, a year ({currency})",
+      "save": "Save",
+      "saveTip": "Saves the amount and shows where it sits in the market",
+      "place": {
+        "LOW": "{amount} is under the market range",
+        "BELOW_MIDDLE": "{amount} is below the middle of the market",
+        "ABOVE_MIDDLE": "{amount} is above the middle of the market",
+        "HIGH": "{amount} is above the market range"
+      }
+    }
   },
   "Tracker": {
     "title": "Tracker",
@@ -3292,6 +3330,15 @@
       "none": "No more ideas for these titles. Type your own, comma separated.",
       "typeFirst": "Type a job title first, then we suggest similar ones.",
       "full": "{max} titles is the most for one search, so a run stays cheap. Remove one to add another."
+    },
+    "tips": {
+      "heading": "Tips from the jobs you hid",
+      "title": "Skip titles with \"{word}\"?",
+      "german": "Skip jobs that need more German than you have?",
+      "why": "You hid {hidden} of {total} such jobs.",
+      "yes": "Yes: skip \"{word}\" in Jobs I never want and every saved search",
+      "yesGerman": "Yes: skip jobs that need more German, in every source",
+      "no": "No, don't ask again"
     }
   },
   "Errors": {
@@ -3454,7 +3501,10 @@
     "SEND_NOT_ALLOWED": "This message can't be sent now.",
     "SEND_TOO_EARLY": "Send a follow-up at least {days} days after your last mail.",
     "SEND_DAILY_LIMIT": "You reached {limit} mails today. Please send more tomorrow.",
-    "SEND_NOT_UNKNOWN": "This mail is not waiting for your answer any more."
+    "SEND_NOT_UNKNOWN": "This mail is not waiting for your answer any more.",
+    "OFFER_AMOUNT_INVALID": "Type the yearly amount as a whole number.",
+    "OFFER_NOTE_NOT_FOUND": "There are no offer notes for this job yet.",
+    "NOT_AN_OFFER": "This job is not at Offer any more."
   },
   "Notifications": {
     "bell": "Notifications",
@@ -3547,7 +3597,16 @@
     "cleanupSoon": "{count, plural, one {# old job ad} other {# old job ads}} you didn't touch will be removed in 2 nights.",
     "cleanupDone": "{count, plural, one {# old job ad was} other {# old job ads were}} removed (untouched or skipped).",
     "cleanupSettings": "Settings",
-    "cleanupSettingsTip": "Change the days or switch the clean-up off"
+    "cleanupSettingsTip": "Change the days or switch the clean-up off",
+    "noReplyAuto": "{count, plural, one {# job} other {# jobs}} moved to No reply",
+    "noReplyHint": "Applied 30 days ago with no news",
+    "followUpDrafts": "{count, plural, one {# follow-up email is} other {# follow-up emails are}} ready in Gmail Drafts",
+    "followUpDraftsHint": "Add the address and press Send in Gmail. The app never sends them",
+    "openDrafts": "Open Gmail Drafts",
+    "openDraftsTip": "Opens the Drafts folder of this Gmail address in a new tab",
+    "offerNotes": "Your offer notes for {company} are ready",
+    "offerNotesHint": "Salary range, a number to ask for and what to say. Open the job's Salary tab",
+    "weeklyTips": "Search tuner: {count, plural, one {# tip} other {# tips}} from the jobs you hid"
   },
   "Welcome": {
     "title": "Welcome, {name}!",

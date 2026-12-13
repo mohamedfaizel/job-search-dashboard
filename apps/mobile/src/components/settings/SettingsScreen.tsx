@@ -4,6 +4,7 @@ import {
   useMe,
   useMyProfile,
   useSetAiProvider,
+  useSetAutoNoReply,
   useSetBriefing,
   useSetJobCleanup,
   useSetLocale,
@@ -56,7 +57,8 @@ function NotifyCard({ profile }: { profile: Profile }) {
   const notify = useUpdateNotificationSettings();
   const briefing = useSetBriefing();
   const weekly = useSetWeeklyReport();
-  const error = notify.error ?? briefing.error ?? weekly.error;
+  const noReply = useSetAutoNoReply();
+  const error = notify.error ?? briefing.error ?? weekly.error ?? noReply.error;
   return (
     <Card title={t('notifyTitle')}>
       <SwitchRow
@@ -84,6 +86,15 @@ function NotifyCard({ profile }: { profile: Profile }) {
         disabled={weekly.isPending}
         onChange={(on) => {
           weekly.mutate(on);
+        }}
+      />
+      <SwitchRow
+        label={t('noReply')}
+        hint={t('noReplyHint')}
+        value={profile.autoNoReply}
+        disabled={noReply.isPending}
+        onChange={(on) => {
+          noReply.mutate(on);
         }}
       />
       <ErrorLine text={error && errorText(error)} />

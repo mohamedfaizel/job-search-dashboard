@@ -7,6 +7,7 @@ import { useAiChat } from '../../../lib/ai-chat';
 import { AiTag } from '../components/AiLabels';
 import { CopyButton } from '../components/CopyButton';
 import { CopyText } from '../components/CopyText';
+import { OfferNotes } from './OfferNotes';
 
 const SCRIPTS: ScriptId[] = ['expectation', 'counter', 'extras'];
 const INPUT =
@@ -99,6 +100,7 @@ export function SalaryPanel({ job, active }: { job: Job; active: boolean }) {
 
   return (
     <div className="space-y-6">
+      {job.applicationStatus === 'OFFER' && <OfferNotes job={job} currency={data.currency} />}
       <section aria-labelledby="salary-market" className="space-y-3">
         <h3 id="salary-market" className="text-sm font-semibold text-slate-900">
           {t('marketTitle')}
