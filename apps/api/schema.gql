@@ -142,6 +142,7 @@ type AdminUserModel {
 enum AiProvider {
   ANTHROPIC
   GEMINI
+  NOVA
   OPENAI
 }
 
@@ -249,6 +250,7 @@ enum ApiKeyKind {
   HUNTER
   JOBHUNTER
   JSEARCH
+  NOVA
   OPENAI
 }
 
@@ -2357,7 +2359,7 @@ type Mutation {
   sendMessage(input: SendMessageInput!): Message!
 
   """
-  Picks your AI: Claude, OpenAI or Gemini, for the AI score and the copy-and-open buttons.
+  Picks your AI: Claude, OpenAI, Gemini or Amazon Nova, for the AI score and the copy-and-open buttons.
   """
   setAiProvider(provider: AiProvider!): User!
 
@@ -2493,7 +2495,7 @@ type Mutation {
   takeBackPoolKey(id: Int!, passOn: Boolean! = false): KeyPool!
 
   """
-  Tries a saved key: JobHunter with a one-job search (at most 1 credit), JSearch with one search (1 request), Adzuna with one search (1 call), Brave with one 1-result search (1 request), Claude and OpenAI by listing their models (free).
+  Tries a saved key: JobHunter with a one-job search (at most 1 credit), JSearch with one search (1 request), Adzuna with one search (1 call), Brave with one 1-result search (1 request), Claude, OpenAI, Gemini and Amazon Nova by listing their models (free).
   """
   testApiKey(kind: ApiKeyKind!): ApiKeyTest!
 

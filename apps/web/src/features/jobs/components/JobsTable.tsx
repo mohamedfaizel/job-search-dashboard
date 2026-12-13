@@ -53,7 +53,9 @@ export interface HeaderControls {
  */
 const STICKY: Record<string, string> = {
   select: 'sticky left-0 z-[1]',
-  title: 'sticky left-10 z-[1] min-w-52 shadow-[inset_-1px_0_0_var(--color-slate-200)]',
+  // z-[2] while hovered or focused, so a tooltip in the title cell sits over the next row.
+  title:
+    'sticky left-10 z-[1] min-w-52 hover:z-[2] focus-within:z-[2] shadow-[inset_-1px_0_0_var(--color-slate-200)]',
 };
 
 const NO_HIDDEN_COLUMNS: Record<string, boolean> = {};
