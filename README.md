@@ -567,6 +567,13 @@ Run a script for one app with a filter, for example `pnpm --filter @jobsearch/we
 A pre-commit hook (Husky + lint-staged) lints and formats the files you commit, so
 unformatted code never lands in the repo.
 
+## Claude Code helpers
+
+Three skills for your own job search (`/tailor-resume`, `/triage-new-jobs`, `/fill-apply-queue`), a
+nightly job-source check that opens a "Source broken" issue, and two Claude Code scheduled runs
+(fix broken sources, check Dependabot PRs). None of them merges, sends or presses Submit. See
+[docs/automation/claude-code-runs.md](docs/automation/claude-code-runs.md).
+
 ## Roadmap
 
 1. **Foundation:** monorepo, apps, tooling, CI

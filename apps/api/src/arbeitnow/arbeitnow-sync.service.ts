@@ -1,5 +1,4 @@
-import { Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
-import { apiError } from '../common/api-error';
+import { Injectable, Logger } from '@nestjs/common';
 import { fitsSearch, mapPosting } from '../company-boards/company-boards.mapper';
 import type { BoardPosting } from '../company-boards/company-boards.types';
 import { ImportSource, JobSource } from '../generated/prisma/enums';
@@ -8,9 +7,8 @@ import { PrismaService } from '../prisma/prisma.service';
 import { doneResult, recordRun } from '../sync/record-run';
 import type { SyncJobsInput, SyncJobsResult } from '../sync/sync.input';
 import type { ArbeitnowPage } from './arbeitnow';
-import { fromArbeitnow } from './arbeitnow';
+import { fromArbeitnow, readArbeitnowPage } from './arbeitnow';
 
-const API = 'https://www.arbeitnow.com/api/job-board-api';
 /** Each page has about 100 jobs, newest first; a run reads at most this many pages. */
 const MAX_PAGES = 5;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -71,19 +69,7 @@ export class ArbeitnowSyncService {
   }
 
   /** One page of the board, newest first. Also read by the job alert completer. */
-  async page(page: number): Promise<ArbeitnowPage> {
-    const res = await fetch(`${API}?page=${page}`, {
-      headers: { Accept: 'application/json' },
-      signal: AbortSignal.timeout(30_000),
-    }).catch(() => null);
-    if (!res?.ok) {
-      throw apiError(
-        ServiceUnavailableException,
-        'SOURCE_DOWN',
-        `Arbeitnow isn't answering right now${res ? ` (${res.status})` : ''}. Try again in a few minutes.`,
-        { source: 'Arbeitnow' },
-      );
-    }
-    return (await res.json()) as ArbeitnowPage;
+  page(page: number): Promise<ArbeitnowPage> {
+    return readArbeitnowPage(page);
   }
 }

@@ -1,0 +1,39 @@
+name: Job-source doctor
+
+# Every night: reads a few jobs from each free job source with the app's own readers. A source
+# that fails or finds nothing gets an issue "Source broken: <name>" (label source-broken); one
+# that works again gets its issue closed. A Claude Code run twice a week fixes open ones (PR only).
+on:
+  schedule:
+    - cron: '0 3 * * *' # 03:00 UTC = 04:00 in Berlin (winter)
+  workflow_dispatch:
+
+# Read the code, write issues. Nothing else.
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  doctor:
+    name: Check job sources
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile --filter @jobsearch/api...
+
+      - name: Build the API
+        run: pnpm --filter @jobsearch/api build
+
+      - name: Check every free job source
+        run: node apps/api/dist/source-doctor-cli.js
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

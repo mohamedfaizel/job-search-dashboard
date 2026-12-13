@@ -91,4 +91,5 @@ pnpm dev
 ## Skills in this repo
 
 `.claude/skills/`: `architecture-review`, `people-discovery`, `nestjs-feature`,
-`prisma-migration-review`, `production-readiness-review`.
+`prisma-migration-review`, `production-readiness-review`. For the owner's own job search:
+`tailor-resume`, `triage-new-jobs`, `fill-apply-queue` (see `docs/automation/claude-code-runs.md`).
