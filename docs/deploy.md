@@ -67,7 +67,7 @@ cp .env.example .env
 
 Fill in `deploy/.env` with `nano .env`:
 
-- Change every `example.de` to your domain.
+- The addresses already use `jobsearchhunter.online`. If the domain changes, change them all.
 - Make each password and secret with `openssl rand -hex 32` and paste it in. The same database and
   Redis passwords go into `DATABASE_URL` and `REDIS_URL`.
 - Paste your JobsPipe token into `JOBHUNTER_API_TOKEN` (only for the first start).
@@ -82,7 +82,7 @@ docker compose -f docker-compose.prod.yml up -d --build
 docker compose -f docker-compose.prod.yml ps        # all "running", migrate "exited (0)"
 ```
 
-Open `https://app.<domain>`. Caddy gets the HTTPS certificate on the first visit.
+Open `https://app.jobsearchhunter.online`. Caddy gets the HTTPS certificate on the first visit.
 
 ## 4. Right after the first start
 
