@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Intl } from '@/test/intl';
 import { ADMIN, api, queuesState, server, session } from '@/test/server';
 import { AdminPage } from './AdminPage';
+import { failedReason } from './components/QueuesPanel';
 
 const ago = (seconds: number) => new Date(Date.now() - seconds * 1000).toISOString();
 
@@ -182,5 +183,13 @@ describe('Admin › Queues', () => {
     renderQueues();
     await userEvent.setup().click(await screen.findByRole('tab', { name: /Queues/ }));
     expect(await screen.findByRole('alert')).toBeInTheDocument();
+  });
+});
+
+describe('failedReason', () => {
+  it('names Amazon Nova when it was busy', () => {
+    const t = (key: string, values?: Record<string, string>) =>
+      `${key} ${values?.provider ?? ''} ${values?.status ?? ''}`;
+    expect(failedReason('NOVA_BUSY_503', t)).toBe('reason.busy Amazon Nova 503');
   });
 });

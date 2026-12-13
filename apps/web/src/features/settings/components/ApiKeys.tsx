@@ -31,8 +31,9 @@ export const MODELS: Record<AiProvider, { default: string; more: string[] }> = {
   ANTHROPIC: { default: 'claude-sonnet-5-5', more: ['claude-haiku-5-5', 'claude-opus-5-5'] },
   OPENAI: { default: 'gpt-5-mini', more: ['gpt-5', 'gpt-5-nano'] },
   GEMINI: { default: 'gemini-3.8-flash', more: ['gemini-4-hydrogen', 'gemini-3.5-flash-lite'] },
+  NOVA: { default: 'nova-2-lite-v1', more: ['nova-pro-v1'] },
 };
-const PROVIDERS: AiProvider[] = ['ANTHROPIC', 'OPENAI', 'GEMINI'];
+const PROVIDERS: AiProvider[] = ['ANTHROPIC', 'OPENAI', 'GEMINI', 'NOVA'];
 
 /**
  * Your JobHunter token, or one lent from the Key pool. Also step 1 of the first-login setup,
@@ -245,8 +246,8 @@ function JSearchUsage({ saved }: { saved: ApiKey }) {
 }
 
 /**
- * Your AI: Claude, OpenAI or Gemini (free key), with its key and model. The AI score runs on it, and the
- * copy-and-open buttons everywhere open its chat. Resume-Matcher's status sits below, since it
+ * Your AI: Claude, OpenAI, Gemini or Amazon Nova, with its key and model. The AI score runs on
+ * it (not on Nova yet), and the copy-and-open buttons everywhere open its chat. Resume-Matcher's status sits below, since it
  * is what uses the key (`matcher` false leaves it out, as in the first-login setup).
  */
 export function AiKeys({ keys, matcher = true }: { keys: ApiKey[]; matcher?: boolean }) {

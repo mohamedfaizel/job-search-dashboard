@@ -77,7 +77,7 @@ export class ApiKeysResolver {
 
   @Mutation(() => UserModel, {
     description:
-      'Picks your AI: Claude, OpenAI or Gemini, for the AI score and the copy-and-open buttons.',
+      'Picks your AI: Claude, OpenAI, Gemini or Amazon Nova, for the AI score and the copy-and-open buttons.',
   })
   async setAiProvider(
     @CurrentUser() user: SessionUser,
@@ -108,7 +108,7 @@ export class ApiKeysResolver {
 
   @Mutation(() => ApiKeyTestModel, {
     description:
-      'Tries a saved key: JobHunter with a one-job search (at most 1 credit), JSearch with one search (1 request), Adzuna with one search (1 call), Brave with one 1-result search (1 request), Claude and OpenAI by listing their models (free).',
+      'Tries a saved key: JobHunter with a one-job search (at most 1 credit), JSearch with one search (1 request), Adzuna with one search (1 call), Brave with one 1-result search (1 request), Claude, OpenAI, Gemini and Amazon Nova by listing their models (free).',
   })
   async testApiKey(
     @CurrentUser() user: SessionUser,

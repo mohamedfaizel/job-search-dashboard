@@ -37,6 +37,7 @@ export const KEY_SERVICES: readonly KeyService[] = [
   { id: 'ANTHROPIC', group: 'ai', initials: 'C', kind: 'ANTHROPIC', ai: 'ANTHROPIC' },
   { id: 'OPENAI', group: 'ai', initials: 'OA', kind: 'OPENAI', ai: 'OPENAI' },
   { id: 'GEMINI', group: 'ai', initials: 'G', kind: 'GEMINI', ai: 'GEMINI' },
+  { id: 'NOVA', group: 'ai', initials: 'N', kind: 'NOVA', ai: 'NOVA' },
   { id: 'MATCHER', group: 'ai', initials: 'RM', matcher: true },
   { id: 'HUNTER', group: 'people', initials: 'H', kind: 'HUNTER' },
   { id: 'BRAVE', group: 'people', initials: 'B', kind: 'BRAVE' },

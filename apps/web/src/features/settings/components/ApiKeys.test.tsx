@@ -228,6 +228,25 @@ describe('Settings > API keys > AI', () => {
     );
   });
 
+  it('offers Amazon Nova with its key, model and where to get one', async () => {
+    const user = userEvent.setup();
+    renderWithData(<SettingsPage />);
+    await open(user, 'Amazon Nova');
+    expect(screen.getByRole('button', { name: 'Use this AI' })).toHaveAccessibleDescription(
+      /Copy-and-open buttons open Amazon Nova\./,
+    );
+
+    await user.click(screen.getByRole('checkbox', { name: 'Use this AI' }));
+
+    expect(requests).toContainEqual({
+      operation: 'SetAiProvider',
+      variables: { provider: 'NOVA' },
+    });
+    const nova = await card('Amazon Nova API key');
+    expect(nova.getByLabelText('Model')).toHaveAttribute('placeholder', 'nova-2-lite-v1');
+    expect(nova.getByText(/nova\.amazon\.com\/dev/)).toBeVisible();
+  });
+
   it('shows Resume-Matcher in the AI group, with its details in its panel', async () => {
     const user = userEvent.setup();
     renderWithData(<SettingsPage />);

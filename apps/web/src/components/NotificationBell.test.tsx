@@ -333,7 +333,7 @@ describe('NotificationBell', () => {
     expect(within(list).getByText('Gmail moved 1 job in your tracker')).toBeInTheDocument();
     expect(within(list).getByText(/The emails were clear/)).toBeInTheDocument();
     expect(
-      within(list).getByRole('link', { name: /React Developer.*→ Rejected/ }),
+      within(list).getByRole('link', { name: /React Developer.*Rejected/ }),
     ).toBeInTheDocument();
     expect(within(list).queryByRole('link', { name: 'Open Apply queue' })).toBeNull();
 
@@ -545,7 +545,9 @@ describe('NotificationBell', () => {
     expect(within(list).getByText(/1 used your master resume as it is/)).toBeInTheDocument();
     expect(within(list).getByRole('link', { name: /React Developer/ })).toBeInTheDocument();
     expect(within(list).getByText('Apply kits were not written')).toBeInTheDocument();
-    expect(within(list).getByText(/Add your Claude, OpenAI or Gemini key/)).toBeInTheDocument();
+    expect(
+      within(list).getByText(/Add your Claude, OpenAI, Gemini or Amazon Nova key/),
+    ).toBeInTheDocument();
     expect(within(list).getByRole('link', { name: 'Open Settings' })).toHaveAttribute(
       'href',
       '/settings',

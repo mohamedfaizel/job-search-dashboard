@@ -1,10 +1,12 @@
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { CircleHelp } from 'lucide-react-native';
+import { Pressable, StyleSheet } from 'react-native';
 import { useTranslations } from 'use-intl';
 import { colors } from '../lib/theme';
+import { Icon } from './Icon';
 
 /**
- * The ? in the black bar, next to the 🔔: opens Queries and suggestions, where you write to the
+ * The ? in the black bar, next to the bell: opens Queries and suggestions, where you write to the
  * maker and read the answers. It took the place of the line under the lists.
  */
 export function HelpButton() {
@@ -19,7 +21,7 @@ export function HelpButton() {
         router.push('/messages');
       }}
     >
-      <Text style={styles.icon}>?</Text>
+      <Icon icon={CircleHelp} size="md" color={colors.gold} />
     </Pressable>
   );
 }
@@ -29,12 +31,8 @@ const styles = StyleSheet.create({
     width: 26,
     height: 26,
     marginHorizontal: 6,
-    borderRadius: 13,
-    borderWidth: 2,
-    borderColor: colors.gold,
     alignItems: 'center',
     justifyContent: 'center',
   },
   pressed: { opacity: 0.6 },
-  icon: { fontSize: 14, fontWeight: '800', color: colors.gold },
 });

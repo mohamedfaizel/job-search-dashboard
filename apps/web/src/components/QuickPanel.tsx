@@ -15,6 +15,7 @@ import { useEffect, useState } from 'react';
 import { SavedSearches } from '../features/add-jobs/components/SavedSearches';
 import { ApplyQueuePanel } from '../features/jobs/components/ApplyQueuePanel';
 import { OneClickPanel } from '../features/jobs/components/OneClickPanel';
+import { QuickPanelIcon } from './NavIcons';
 import type { QuickTab as Tab } from './quickPanelEvents';
 import { editSavedSearch, OPEN_QUICK_PANEL } from './quickPanelEvents';
 import { SidePanel } from './SidePanel';
@@ -82,20 +83,7 @@ export function QuickPanel() {
         title={t('openHint', { oneClick, queued, saved })}
         className="flex h-9 items-center gap-1.5 rounded-md border border-brand-400 px-2 text-brand-400 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-brand-400"
       >
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 24 24"
-          className="h-5 w-5"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <rect x="3" y="4" width="18" height="16" rx="2" />
-          <path d="M15 4v16" />
-          <path d="M7 12h5m-2-2 2 2-2 2" />
-        </svg>
+        <QuickPanelIcon size="md" />
         {total > 0 && (
           <span className="rounded-full bg-brand-400 px-1.5 text-xs font-bold text-black tabular-nums">
             {total > 99 ? '99+' : total}

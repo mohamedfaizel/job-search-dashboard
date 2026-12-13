@@ -25,13 +25,25 @@ export const AI_PROVIDERS = {
     defaultModel: 'gemini-3.8-flash',
     modelsUrl: 'https://generativelanguage.googleapis.com/v1beta/openai/models',
   },
+  [AiProvider.NOVA]: {
+    kind: ApiKeyKind.NOVA,
+    // Resume-Matcher can't talk to Nova, so the AI score needs one of the other three.
+    rmName: null,
+    // Amazon's free Nova key (nova.amazon.com/dev), with rate limits.
+    defaultModel: 'nova-2-lite-v1',
+    modelsUrl: 'https://api.nova.amazon.com/v1/models',
+  },
 } as const;
 
-/** Where each provider answers a chat call. Gemini speaks the OpenAI format at its own address. */
+/**
+ * Where each provider answers a chat call. Gemini and Amazon Nova speak the OpenAI format at
+ * their own address. The addresses are fixed here, never typed by a user.
+ */
 const CHAT_URL: Record<AiProvider, string> = {
   [AiProvider.ANTHROPIC]: 'https://api.anthropic.com/v1/messages',
   [AiProvider.OPENAI]: 'https://api.openai.com/v1/chat/completions',
   [AiProvider.GEMINI]: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions',
+  [AiProvider.NOVA]: 'https://api.nova.amazon.com/v1/chat/completions',
 };
 
 const KEY_REFUSED = 'The key was refused (401): it is wrong, revoked or has no access.';
@@ -50,6 +62,7 @@ export function providerOfKind(kind: ApiKeyKind): AiProvider | null {
   if (kind === ApiKeyKind.ANTHROPIC) return AiProvider.ANTHROPIC;
   if (kind === ApiKeyKind.OPENAI) return AiProvider.OPENAI;
   if (kind === ApiKeyKind.GEMINI) return AiProvider.GEMINI;
+  if (kind === ApiKeyKind.NOVA) return AiProvider.NOVA;
   return null;
 }
 
@@ -76,12 +89,9 @@ export async function checkAiKey(
   } catch {
     return `${new URL(modelsUrl).host} is not reachable. Try again in a minute.`;
   }
-  if (!res.ok) {
-    const text = await res.text().catch(() => '');
-    if (keyRefused(res.status, text)) return KEY_REFUSED;
-    if (res.status === 429) return DAILY_LIMIT;
-    return `The provider answered ${res.status}. Try again in a minute.`;
-  }
+  // Not every OpenAI-style address lists its models. Then one tiny question checks the key.
+  if (res.status === 404 && provider === AiProvider.NOVA) return probeChat(provider, key, model);
+  if (!res.ok) return checkProblem(res.status, await res.text().catch(() => ''));
   const body = (await res.json().catch(() => null)) as { data?: { id?: unknown }[] } | null;
   const ids = (body?.data ?? [])
     .map((m) => m.id)
@@ -94,6 +104,38 @@ export async function checkAiKey(
     return `The model "${model}" is not available for this key.`;
   }
   return null;
+}
+
+/** What a failed key check says, in one sentence. */
+function checkProblem(status: number, body: string): string {
+  if (keyRefused(status, body)) return KEY_REFUSED;
+  if (status === 429) return DAILY_LIMIT;
+  return `The provider answered ${String(status)}. Try again in a minute.`;
+}
+
+/**
+ * Checks a key with a one-word question (at most 1 answer token), for providers that don't list
+ * their models. On a free key this costs nothing; it uses one request of its rate limit.
+ */
+async function probeChat(provider: AiProvider, key: string, model: string): Promise<string | null> {
+  let res: Response;
+  try {
+    res = await fetch(CHAT_URL[provider], {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', Authorization: `Bearer ${key}` },
+      body: JSON.stringify({ model, max_tokens: 1, messages: [{ role: 'user', content: 'Hi' }] }),
+      signal: AbortSignal.timeout(CHECK_TIMEOUT_MS),
+    });
+  } catch {
+    return `${new URL(CHAT_URL[provider]).host} is not reachable. Try again in a minute.`;
+  }
+  if (res.ok) return null;
+  const text = await res.text().catch(() => '');
+  // An unknown model comes back as 404, or as 400 that names the model.
+  if (res.status === 404 || (res.status === 400 && /model/i.test(text))) {
+    return `The model "${model}" is not available for this key.`;
+  }
+  return checkProblem(res.status, text);
 }
 
 const COMPLETE_TIMEOUT_MS = 90_000;

@@ -32,12 +32,17 @@ afterAll(() => {
   server.close();
 });
 
-/** User 1 picked Claude with a key; user 2 picked OpenAI with its own model; user 3 has no key. */
+/**
+ * User 1 picked Claude with a key; user 2 picked OpenAI with its own model; user 3 has no key;
+ * user 4 picked Amazon Nova with a key.
+ */
 function queue() {
   const prisma = {
     user: {
       findUnique: ({ where }: { where: { id: number } }) =>
-        Promise.resolve({ aiProvider: where.id === 2 ? 'OPENAI' : 'ANTHROPIC' }),
+        Promise.resolve({
+          aiProvider: where.id === 2 ? 'OPENAI' : where.id === 4 ? 'NOVA' : 'ANTHROPIC',
+        }),
     },
   } as unknown as PrismaService;
   const keys = {
@@ -47,7 +52,9 @@ function queue() {
           ? { key: 'sk-ant-one', model: null }
           : userId === 2 && kind === 'OPENAI'
             ? { key: 'sk-two', model: 'gpt-5' }
-            : null,
+            : userId === 4 && kind === 'NOVA'
+              ? { key: 'nova-four', model: null }
+              : null,
       ),
   } as unknown as ApiKeysService;
   const client = new ResumeMatcherClient(new ConfigService({ RESUME_MATCHER_URL: RM_URL }));
@@ -80,6 +87,12 @@ describe('RmAiQueue', () => {
   it('asks a user without a key to add one in Settings', async () => {
     await expect(queue().userAi(3)).rejects.toMatchObject({
       response: { code: 'AI_KEY_MISSING' },
+    });
+  });
+
+  it('says the AI score needs another AI when the user picked Amazon Nova', async () => {
+    await expect(queue().userAi(4)).rejects.toMatchObject({
+      response: { code: 'AI_SCORE_NEEDS_OTHER_AI' },
     });
   });
 

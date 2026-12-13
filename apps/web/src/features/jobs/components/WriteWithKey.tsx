@@ -35,7 +35,7 @@ function saveSettings(settings: QueueKitsInput): void {
 
 /**
  * "Write with my key": the server writes the kits of every queued job with no reply yet, with
- * your own Claude, OpenAI or Gemini key. It costs API money; the copy-and-paste prompt next to it is free.
+ * your own Claude, OpenAI, Gemini or Amazon Nova key. It costs API money; the copy-and-paste prompt next to it is free.
  */
 export function WriteWithKey({
   waiting,

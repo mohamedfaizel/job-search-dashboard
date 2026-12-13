@@ -12,10 +12,11 @@ export const AI_CHATS: Record<AiProvider, { name: string; url: string }> = {
   ANTHROPIC: { name: 'Claude', url: 'https://claude.ai/new' },
   OPENAI: { name: 'ChatGPT', url: 'https://chatgpt.com/' },
   GEMINI: { name: 'Gemini', url: 'https://gemini.google.com/app' },
+  NOVA: { name: 'Amazon Nova', url: 'https://nova.amazon.com/' },
 };
 
 /** The saved keys that are AI keys (any of them makes "write with my key" work). */
-export const AI_KEY_KINDS: readonly ApiKeyKind[] = ['ANTHROPIC', 'OPENAI', 'GEMINI'];
+export const AI_KEY_KINDS: readonly ApiKeyKind[] = ['ANTHROPIC', 'OPENAI', 'GEMINI', 'NOVA'];
 
 /** Your AI chat: its name for the texts and the page the copy-and-open buttons open. */
 export function useAiChat(): { name: string; url: string } {

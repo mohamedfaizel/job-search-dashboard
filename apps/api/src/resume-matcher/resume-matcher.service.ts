@@ -6,7 +6,12 @@ import { RmAiQueue } from './rm-ai-queue';
 
 const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
-const PROVIDER_NAME = { ANTHROPIC: 'Claude', OPENAI: 'OpenAI', GEMINI: 'Gemini' } as const;
+const PROVIDER_NAME = {
+  ANTHROPIC: 'Claude',
+  OPENAI: 'OpenAI',
+  GEMINI: 'Gemini',
+  NOVA: 'Amazon Nova',
+} as const;
 
 @Injectable()
 export class ResumeMatcherService {

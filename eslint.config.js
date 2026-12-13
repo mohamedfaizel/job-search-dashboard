@@ -8,6 +8,11 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
+/** Emoji and text symbols that were used as icons. Plain arrows in sentences are fine. */
+const ICON_SYMBOLS = '/[✓✔✕✗×↗↺↻▸▾▴▼▲▶⋯✎⚙ⓘ⧉⬇✉★☆⚠]|\\p{Extended_Pictographic}/u';
+const ICON_MESSAGE =
+  'Use a Lucide icon through <Icon> (or TipButton icon=…) instead of an emoji or text symbol.';
+
 export default tseslint.config(
   {
     ignores: [
@@ -132,6 +137,34 @@ export default tseslint.config(
     rules: {
       'import-x/no-named-as-default': 'off',
       'import-x/no-named-as-default-member': 'off',
+    },
+  },
+
+  // Icons come from Lucide through the shared <Icon> component, never from emoji or text
+  // symbols, so they all look the same on every computer and phone. Files join this list as
+  // they move over; at the end of the icon work it covers every screen.
+  {
+    files: [
+      'apps/web/src/components/{AppFrame,AccountMenu,Icon,NavIcons,NotificationBell,QuickPanel}.tsx',
+      'apps/mobile/src/components/{BellButton,HelpButton,Icon}.tsx',
+      'apps/storybook/stories/Icons.stories.tsx',
+    ],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: `JSXText[value=${ICON_SYMBOLS}]`,
+          message: ICON_MESSAGE,
+        },
+        {
+          selector: `Literal[value=${ICON_SYMBOLS}]`,
+          message: ICON_MESSAGE,
+        },
+        {
+          selector: `TemplateElement[value.raw=${ICON_SYMBOLS}]`,
+          message: ICON_MESSAGE,
+        },
+      ],
     },
   },
 

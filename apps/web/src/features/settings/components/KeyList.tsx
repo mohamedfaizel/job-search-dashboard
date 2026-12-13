@@ -8,11 +8,12 @@ import {
   useResumeMatcherStatus,
   useSetAiProvider,
 } from '@jobsearch/data';
+import { Plus, Search, SlidersHorizontal } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { useId, useState } from 'react';
+import { Icon } from '../../../components/Icon';
 import { InfoTip } from '../../../components/InfoTip';
-import { PlusIcon, SearchIcon, SlidersIcon } from '../../../components/RowIcons';
 import { SidePanel } from '../../../components/SidePanel';
 import { useErrorText } from '../../../i18n/useErrorText';
 import { AI_CHATS } from '../../../lib/ai-chat';
@@ -99,7 +100,7 @@ export function KeyList() {
             setAdding(true);
           }}
         >
-          <PlusIcon />
+          <Icon icon={Plus} />
           {l('add')}
         </button>
       </div>
@@ -108,7 +109,7 @@ export function KeyList() {
           {l('search')}
         </label>
         <span className="flex h-8 w-full items-center gap-1.5 rounded-md border border-slate-300 px-2 text-slate-500 sm:w-56">
-          <SearchIcon />
+          <Icon icon={Search} />
           <input
             id={searchId}
             type="search"
@@ -161,7 +162,7 @@ export function KeyList() {
                         setAdding(true);
                       }}
                     >
-                      <PlusIcon />
+                      <Icon icon={Plus} />
                       {l('addKey')}
                     </button>
                   </p>
@@ -435,7 +436,7 @@ function ServiceButton({
         className={addButton}
         onClick={onClick}
       >
-        <PlusIcon />
+        <Icon icon={Plus} />
         {l('addKey')}
       </button>
     );
@@ -448,7 +449,7 @@ function ServiceButton({
       className={manageButton}
       onClick={onClick}
     >
-      <SlidersIcon />
+      <Icon icon={SlidersHorizontal} />
       {short === 'phone' && <span className="hidden sm:inline">{l('manage')}</span>}
     </button>
   );
@@ -601,7 +602,7 @@ function AddPanel({
           {l('searchAll')}
         </label>
         <span className="flex h-8 items-center gap-1.5 rounded-md border border-slate-300 px-2 text-slate-500">
-          <SearchIcon />
+          <Icon icon={Search} />
           <input
             id={searchId}
             type="search"
