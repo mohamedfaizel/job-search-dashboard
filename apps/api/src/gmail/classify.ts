@@ -52,7 +52,15 @@ export function clearMailKind(text: string): 'REJECTED' | 'INTERVIEWING' | null 
   return kind === 'REJECTED' || kind === 'INTERVIEWING' ? kind : null;
 }
 
-const ORDER: ApplicationStatus[] = ['SAVED', 'APPLIED', 'INTERVIEWING', 'OFFER', 'REJECTED'];
+// No reply sits with Applied: an answer that comes late still moves the job on.
+const ORDER: ApplicationStatus[] = [
+  'SAVED',
+  'APPLIED',
+  'NO_REPLY',
+  'INTERVIEWING',
+  'OFFER',
+  'REJECTED',
+];
 
 /**
  * The status to suggest, or null when the email changes nothing: an acknowledgement, a

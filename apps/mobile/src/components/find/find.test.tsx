@@ -208,3 +208,49 @@ describe('Alert emails', () => {
     expect(screen.queryByText('Could not load the alert emails.')).not.toBeOnTheScreen();
   });
 });
+
+describe('Search tuner on the Find tab', () => {
+  const tips = [
+    { kind: 'FLUENT_GERMAN', value: '', hidden: 6, total: 7 },
+    { kind: 'TITLE_WORD', value: 'senior', hidden: 5, total: 5 },
+  ];
+
+  it('asks about each tip and sends yes or no', async () => {
+    const calls = fakeApi({
+      SavedSearches: () => ({ data: { savedSearches: [] } }),
+      SearchTips: () => ({ data: { searchTips: tips } }),
+      AnswerSearchTip: () => ({ data: { answerSearchTip: true } }),
+    });
+    await renderApp(<FindScreen />);
+    expect(await screen.findByText('Tips from the jobs you hid')).toBeOnTheScreen();
+    expect(screen.getByText('Skip jobs that need more German than you have?')).toBeOnTheScreen();
+    expect(screen.getByText('Skip titles with "senior"?')).toBeOnTheScreen();
+    expect(screen.getByText('You hid 6 of 7 such jobs.')).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getAllByRole('button', { name: 'Yes' })[1]!);
+    await waitFor(() => {
+      expect(calls).toContainEqual({
+        operation: 'AnswerSearchTip',
+        variables: { input: { kind: 'TITLE_WORD', value: 'senior', accept: true } },
+      });
+    });
+    await fireEvent.press(screen.getAllByRole('button', { name: 'No' })[0]!);
+    await waitFor(() => {
+      expect(calls).toContainEqual({
+        operation: 'AnswerSearchTip',
+        variables: { input: { kind: 'FLUENT_GERMAN', value: '', accept: false } },
+      });
+    });
+  });
+
+  it('shows the error when an answer could not be saved', async () => {
+    fakeApi({
+      SavedSearches: () => ({ data: { savedSearches: [] } }),
+      SearchTips: () => ({ data: { searchTips: tips.slice(1) } }),
+      AnswerSearchTip: () => ({ errors: [{ message: 'Could not save.' }] }),
+    });
+    await renderApp(<FindScreen />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Yes' }));
+    expect(await screen.findByText(/Could not save/)).toBeOnTheScreen();
+  });
+});

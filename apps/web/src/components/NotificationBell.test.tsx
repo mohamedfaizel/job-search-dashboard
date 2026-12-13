@@ -6,7 +6,7 @@ import { closeMessageWindow, useMessageWindowOpen } from '@/lib/message-window';
 import { Intl } from '../test/intl';
 import { router } from '../test/navigation';
 import { bell, keyPool } from '../test/server';
-import { NotificationBell } from './NotificationBell';
+import { draftsLink, NotificationBell } from './NotificationBell';
 import { ToastProvider } from './Toasts';
 
 /** Shows whether the message window is open, so a test can see the bell open it. */
@@ -433,6 +433,80 @@ describe('NotificationBell', () => {
     expect(within(list).getByRole('link', { name: /React Developer/ })).toBeInTheDocument();
   });
 
+  it('says which jobs moved to No reply and undoes it', async () => {
+    bell.items = [
+      {
+        ...NEW_MATCHES,
+        id: 21,
+        kind: 'NO_REPLY_AUTO',
+        count: 1,
+        jobs: [
+          { id: 'job-1', title: 'React Developer', company: 'Acme', fit: 0, status: 'NO_REPLY' },
+        ],
+      },
+    ];
+    bell.unread = 1;
+    const user = userEvent.setup();
+    renderBell();
+    await user.click(await screen.findByRole('button', { name: 'Notifications, 1 unread' }));
+    const list = screen.getByRole('dialog', { name: 'Notifications' });
+    expect(within(list).getByText('1 job moved to No reply')).toBeInTheDocument();
+    expect(within(list).getByText(/Applied 30 days ago with no news/)).toBeInTheDocument();
+    expect(
+      within(list).getByRole('link', { name: /React Developer.*No reply/ }),
+    ).toBeInTheDocument();
+
+    await user.click(within(list).getByRole('button', { name: 'Undo' }));
+    expect(keyPool.sent).toContainEqual({
+      operation: 'UndoNoReply',
+      variables: { notificationId: 21 },
+    });
+    expect(await within(list).findByText('Undone')).toBeInTheDocument();
+  });
+
+  it('says follow-up drafts are in Gmail, with a link to its Drafts', async () => {
+    bell.items = [
+      {
+        ...NEW_MATCHES,
+        id: 22,
+        kind: 'FOLLOW_UP_DRAFTS',
+        searchName: 'me@gmail.com',
+        count: 2,
+        jobs: [
+          { id: 'job-1', title: 'React Developer', company: 'Acme', fit: 0 },
+          { id: 'job-2', title: 'Frontend Engineer', company: 'Globex', fit: 0 },
+        ],
+      },
+      {
+        ...NEW_MATCHES,
+        id: 23,
+        kind: 'OFFER_NOTES',
+        searchName: '',
+        count: 1,
+        jobs: [{ id: 'job-3', title: 'Vue Developer', company: 'Initech', fit: 0 }],
+      },
+    ];
+    bell.unread = 2;
+    const user = userEvent.setup();
+    renderBell();
+    await user.click(await screen.findByRole('button', { name: 'Notifications, 2 unread' }));
+    const list = screen.getByRole('dialog', { name: 'Notifications' });
+    expect(
+      within(list).getByText('2 follow-up emails are ready in Gmail Drafts'),
+    ).toBeInTheDocument();
+    expect(within(list).getByText(/The app never sends them/)).toBeInTheDocument();
+    expect(within(list).getByRole('link', { name: 'Open Gmail Drafts' })).toHaveAttribute(
+      'href',
+      draftsLink('me@gmail.com'),
+    );
+    expect(draftsLink('me@gmail.com')).toBe(
+      'https://mail.google.com/mail/u/me%40gmail.com/#drafts',
+    );
+    expect(within(list).getByText('Your offer notes for Initech are ready')).toBeInTheDocument();
+    expect(within(list).getByText(/Open the job's Salary tab/)).toBeInTheDocument();
+    expect(within(list).queryByText(/% fit/)).toBeNull();
+  });
+
   it('shows the weekly report and pauses the search that brings only low Fit', async () => {
     bell.items = [
       {
@@ -442,6 +516,7 @@ describe('NotificationBell', () => {
         count: 2,
         fitMin: 70,
         weekly: {
+          tips: 2,
           applied: 3,
           replies: 1,
           interviews: 1,
@@ -465,6 +540,9 @@ describe('NotificationBell', () => {
       within(list).getByText('Best search: Frontend Berlin (2 good jobs)'),
     ).toBeInTheDocument();
     expect(within(list).getByText('Alerts: 4 jobs from your job alert emails')).toBeInTheDocument();
+    expect(
+      within(list).getByRole('link', { name: 'Search tuner: 2 tips from the jobs you hid' }),
+    ).toHaveAttribute('href', '/jobs/add');
     expect(within(list).getByRole('link', { name: /React Developer/ })).toBeInTheDocument();
     expect(
       within(list).getByText('“Sales” brought 12 jobs, none with 70% or more. Pause it?'),
@@ -488,6 +566,7 @@ describe('NotificationBell', () => {
         count: 0,
         jobs: [],
         weekly: {
+          tips: 0,
           applied: 1,
           replies: 0,
           interviews: 0,

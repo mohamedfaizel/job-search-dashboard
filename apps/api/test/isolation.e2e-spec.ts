@@ -77,7 +77,8 @@ const COVERAGE: Record<string, Coverage> = {
   MailSuggestion: { cases: ['mailSuggestions', 'approveMailSuggestion', 'dismissMailSuggestion'] },
   MatcherResume: { cases: ['myMatcherResume'] },
   Message: { cases: ['myMessages', 'markMyMessagesRead'] },
-  Notification: { cases: ['notifications', 'undoAutopilot', 'undoMailAuto'] },
+  Notification: { cases: ['notifications', 'undoAutopilot', 'undoMailAuto', 'undoNoReply'] },
+  OfferNote: { cases: ['offerNote shared', 'setOfferAmount shared', 'rewriteOfferNotes shared'] },
   OutreachEvent: { cases: ['outreachThread', 'undoOutreachStatus'] },
   OutreachMessage: { cases: ['outreachRevisions', 'regenerateOutreachDraft'] },
   OutreachSendAttempt: {
@@ -94,6 +95,7 @@ const COVERAGE: Record<string, Coverage> = {
   ResumeBuild: { cases: ['resumeBuild'] },
   SavedAnswer: { cases: ['savedAnswers', 'deleteSavedAnswer'] },
   SavedSearch: { cases: ['savedSearches', 'updateSavedSearch', 'deleteSavedSearch'] },
+  SearchTipAnswer: { cases: ['searchTips', 'answerSearchTip'] },
   Session: { serverOnly: 'sign-in sessions; looked up only by the signed cookie of their owner' },
   Story: { cases: ['stories', 'deleteStory', 'saveStory'] },
   SyncRun: { cases: ['syncRuns', 'continueImport'] },
@@ -446,6 +448,12 @@ describe('multi-user isolation', () => {
       })
     ).id;
     await p.tableSettings.create({ data: { userId: A, settings: 'A-SECRET table' } });
+    await p.offerNote.create({
+      data: { userId: A, jobId: 'shared', notes: 'A-SECRET offer notes', offerAmount: 99_000 },
+    });
+    await p.searchTipAnswer.create({
+      data: { userId: A, kind: 'TITLE_WORD', value: 'asecretword', accepted: false },
+    });
     await p.tailoredResume.create({
       data: { userId: A, jobId: 'a-only', status: 'READY', startedAt: now },
     });
@@ -630,6 +638,27 @@ describe('multi-user isolation', () => {
     await asUserB('disconnectGmail', m('disconnectGmail', `id: ${id('gmail')}`));
     await asUserB('undoAutopilot', m('undoAutopilot', `notificationId: ${id('notification')}`));
     await asUserB('undoMailAuto', m('undoMailAuto', `notificationId: ${id('notification')}`));
+    await asUserB('undoNoReply', m('undoNoReply', `notificationId: ${id('notification')}`));
+    await asUserB('stopGmailDrafts', m('stopGmailDrafts', `id: ${id('gmail')}`));
+    // A has offer notes for the shared job; B has none and must not see or change A's.
+    await asUserB('offerNote shared', q('offerNote', 'jobId: $jobId', '$jobId: ID!'), shared);
+    await asUserB(
+      'setOfferAmount shared',
+      m('setOfferAmount', 'jobId: $jobId, amount: 1', '$jobId: ID!'),
+      shared,
+    );
+    await asUserB(
+      'rewriteOfferNotes shared',
+      m('rewriteOfferNotes', 'jobId: $jobId', '$jobId: ID!'),
+      shared,
+    );
+    await asUserB('searchTips', q('searchTips'), {}, false);
+    await asUserB(
+      'answerSearchTip',
+      m('answerSearchTip', 'input: { kind: "TITLE_WORD", value: "asecretword", accept: true }'),
+      {},
+      false,
+    );
     await asUserB('contactDetail', q('contactDetail', `contactId: ${id('contact')}`));
     await asUserB('deleteContact', m('deleteContact', `contactId: ${id('contact')}`));
     await asUserB('blockContact', m('blockContact', `contactId: ${id('contact')}`));

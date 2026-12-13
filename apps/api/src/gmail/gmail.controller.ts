@@ -4,9 +4,9 @@ import type { Response } from 'express';
 import type { SessionUser } from '../auth/auth.decorators';
 import { CurrentUser, Public } from '../auth/auth.decorators';
 import { PeopleService } from '../people/people.service';
-import { CALENDAR_SCOPES, GmailClient, SEND_SCOPES } from './gmail.client';
+import { CALENDAR_SCOPES, DRAFT_SCOPES, GmailClient, SEND_SCOPES } from './gmail.client';
 import type { GoogleConnectKind } from './google-connect.service';
-import { CALENDAR, GoogleConnectService, SEND } from './google-connect.service';
+import { CALENDAR, DRAFTS, GoogleConnectService, SEND } from './google-connect.service';
 import { makeState } from './oauth-state';
 import { tokenSecret } from './token-crypto';
 
@@ -67,6 +67,19 @@ export class GmailController {
       return;
     }
     res.redirect(this.client.authUrl(SEND + makeState(user.id, this.secret), SEND_SCOPES));
+  }
+
+  /**
+   * "Allow drafts": asks Google for gmail.compose only, so the app can put follow-up emails in
+   * your Drafts. It never sends them: you press Send in Gmail. Pick the address you connected.
+   */
+  @Get('drafts/connect')
+  connectDrafts(@CurrentUser() user: SessionUser, @Res() res: Response): void {
+    res.redirect(
+      this.client.configured
+        ? this.client.authUrl(DRAFTS + makeState(user.id, this.secret), DRAFT_SCOPES)
+        : this.back('not-configured', 'gmailDrafts'),
+    );
   }
 
   /**

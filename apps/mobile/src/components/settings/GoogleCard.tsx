@@ -4,8 +4,9 @@ import {
   useGmailStatus,
   useGoogleCalendar,
   useGoogleConnectUrl,
+  useStopGmailDrafts,
 } from '@jobsearch/data';
-import { CalendarDays, Mail, X } from 'lucide-react-native';
+import { CalendarDays, FilePen, Mail, X } from 'lucide-react-native';
 import { Linking, Text, View } from 'react-native';
 import { useTranslations } from 'use-intl';
 import { useErrorText } from '../../lib/useErrorText';
@@ -21,8 +22,8 @@ function useConnect() {
   const url = useGoogleConnectUrl();
   return {
     ...url,
-    start: (calendar: boolean) => {
-      url.mutate(calendar, {
+    start: (what: boolean | 'drafts') => {
+      url.mutate(what, {
         onSuccess: (link) => {
           if (link) void Linking.openURL(link);
         },
@@ -40,6 +41,7 @@ export function GoogleCard() {
   const connect = useConnect();
   const disconnect = useDisconnectGmail();
   const disconnectCalendar = useDisconnectGoogleCalendar();
+  const stopDrafts = useStopGmailDrafts();
   if (!gmail.data || !calendar.data) {
     return (
       <Card title={t('title')}>
@@ -54,7 +56,7 @@ export function GoogleCard() {
       </Card>
     );
   }
-  const error = connect.error ?? disconnect.error ?? disconnectCalendar.error;
+  const error = connect.error ?? disconnect.error ?? disconnectCalendar.error ?? stopDrafts.error;
   return (
     <Card title={t('title')}>
       <Text style={s.label}>{t('gmail')}</Text>
@@ -64,7 +66,30 @@ export function GoogleCard() {
           <View style={{ flex: 1 }}>
             <Text style={s.text}>{account.email}</Text>
             {account.lastError && <Text style={s.error}>{account.lastError}</Text>}
+            {account.draftGrantedAt && <Text style={s.muted}>{t('draftsOn')}</Text>}
           </View>
+          {account.draftGrantedAt ? (
+            <TipButton
+              label={t('stopDrafts', { email: account.email })}
+              tip={t('stopDrafts', { email: account.email })}
+              icon={FilePen}
+              tone="no"
+              disabled={stopDrafts.isPending}
+              onPress={() => {
+                stopDrafts.mutate(account.id);
+              }}
+            />
+          ) : (
+            <TipButton
+              label={t('allowDrafts')}
+              tip={t('allowDraftsTip')}
+              lead={FilePen}
+              disabled={connect.isPending}
+              onPress={() => {
+                connect.start('drafts');
+              }}
+            />
+          )}
           <TipButton
             label={t('remove', { email: account.email })}
             tip={t('remove', { email: account.email })}

@@ -16,6 +16,7 @@ import { CalendarModule } from './calendar/calendar.module';
 import { formatApiError } from './common/api-error';
 import { LimitsModule } from './common/limits/limits.module';
 import { queryLimits } from './common/query-limits';
+import { FollowUpDraftsModule } from './follow-up-drafts/follow-up-drafts.module';
 import { GmailModule } from './gmail/gmail.module';
 import { HealthModule } from './health/health.module';
 import { InsightsModule } from './insights/insights.module';
@@ -25,7 +26,9 @@ import { KeyPoolModule } from './key-pool/key-pool.module';
 import { LivenessModule } from './liveness/liveness.module';
 import { MessagesModule } from './messages/messages.module';
 import { NightlyKitsModule } from './nightly-kits/nightly-kits.module';
+import { NoReplyModule } from './no-reply/no-reply.module';
 import { NotificationsModule } from './notifications/notifications.module';
+import { OfferNotesModule } from './offer-notes/offer-notes.module';
 import { OutboxModule } from './outbox/outbox.module';
 import { PeopleModule } from './people/people.module';
 import { PrismaModule } from './prisma/prisma.module';
@@ -40,6 +43,7 @@ import { runsBackground } from './run-mode';
 import { SalaryModule } from './salary/salary.module';
 import { SavedAnswersModule } from './saved-answers/saved-answers.module';
 import { SavedSearchesModule } from './saved-searches/saved-searches.module';
+import { SearchTipsModule } from './search-tips/search-tips.module';
 import { SettingsModule } from './settings/settings.module';
 import { StoriesModule } from './stories/stories.module';
 import { SyncModule } from './sync/sync.module';
@@ -96,6 +100,10 @@ import { SyncModule } from './sync/sync.module';
     JobPageModule,
     CalendarModule,
     MessagesModule,
+    NoReplyModule,
+    FollowUpDraftsModule,
+    SearchTipsModule,
+    OfferNotesModule,
   ],
 })
 export class AppModule {

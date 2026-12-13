@@ -4,6 +4,7 @@ import type {
   MyPoolKey,
   Profile,
   SavedSearch,
+  SearchTip,
   SyncRun,
   User,
 } from '@jobsearch/data';
@@ -119,6 +120,7 @@ const PROFILE: Profile = {
   briefingAt: '07:30',
   weeklyReport: true,
   mailAutoStatus: true,
+  autoNoReply: true,
   resumeSuggestions: [],
   resumeReviewPrompt: '',
   updatedAt: null,
@@ -170,7 +172,18 @@ export function noPoolKey(): MyPoolKey {
 /** The latest apply-kits run the fake API reports. */
 export const kitRun: { current: KitRun | null } = { current: null };
 
+/** The search tuner's tips; tests fill it. */
+export const searchTips: SearchTip[] = [];
+
 export const server = setupServer(
+  api.query('SearchTips', () => HttpResponse.json({ data: { searchTips: searchTips } })),
+  api.mutation('AnswerSearchTip', ({ variables }) => {
+    requests.push({ operation: 'AnswerSearchTip', variables });
+    const input = variables['input'] as { kind: string; value: string };
+    const at = searchTips.findIndex((tip) => tip.kind === input.kind && tip.value === input.value);
+    if (at >= 0) searchTips.splice(at, 1);
+    return HttpResponse.json({ data: { answerSearchTip: true } });
+  }),
   api.query('Me', () => HttpResponse.json({ data: { me: session.user } })),
   api.query('MyProfile', () => HttpResponse.json({ data: { myProfile: PROFILE } })),
   api.query('MyApiKeys', () => HttpResponse.json({ data: { myApiKeys: apiKeys } })),

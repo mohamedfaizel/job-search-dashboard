@@ -191,6 +191,10 @@ export class ProfileModel {
       'Gmail moves a job by itself when an email is clearly a rejection or an interview invitation',
   })
   mailAutoStatus!: boolean;
+  @Field({
+    description: 'Applied jobs with no news for 30 days move to No reply by themselves',
+  })
+  autoNoReply!: boolean;
 
   @Field(() => [ResumeSuggestionModel], {
     description: 'Suggestions for your master resume, worked out without AI',

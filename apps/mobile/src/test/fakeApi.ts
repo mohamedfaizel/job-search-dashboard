@@ -159,6 +159,7 @@ export function profile(over: Partial<Profile> = {}): Profile {
     briefingAt: '08:00',
     weeklyReport: true,
     mailAutoStatus: false,
+    autoNoReply: true,
     resumeSuggestions: [],
     resumeReviewPrompt: '',
     customFields: [],

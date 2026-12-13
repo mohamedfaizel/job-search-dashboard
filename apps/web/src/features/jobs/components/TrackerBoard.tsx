@@ -12,13 +12,21 @@ import { StatusSelect } from './StatusSelect';
 import { isExpired } from './StillOpen';
 
 /** The board's columns, in the order a job moves through them. */
-const BOARD_COLUMNS = ['SAVED', 'APPLIED', 'INTERVIEWING', 'OFFER', 'REJECTED'] as const;
+const BOARD_COLUMNS = [
+  'SAVED',
+  'APPLIED',
+  'INTERVIEWING',
+  'OFFER',
+  'NO_REPLY',
+  'REJECTED',
+] as const;
 
 const COLUMN_TONE: Record<(typeof BOARD_COLUMNS)[number], string> = {
   SAVED: 'border-t-sky-400',
   APPLIED: 'border-t-brand-400',
   INTERVIEWING: 'border-t-amber-400',
   OFFER: 'border-t-emerald-400',
+  NO_REPLY: 'border-t-slate-400',
   REJECTED: 'border-t-red-400',
 };
 

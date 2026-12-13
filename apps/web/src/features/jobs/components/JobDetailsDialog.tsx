@@ -102,6 +102,7 @@ const SENT: ReadonlySet<ApplicationStatus> = new Set([
   'INTERVIEWING',
   'OFFER',
   'REJECTED',
+  'NO_REPLY',
 ]);
 
 /**

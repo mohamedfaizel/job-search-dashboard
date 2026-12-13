@@ -7,6 +7,7 @@ import { FitService } from '../insights/fit.service';
 import { NotificationsService, TOP_JOBS } from '../notifications/notifications.service';
 import { CronLockService } from '../prisma/cron-lock.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { SearchTipsService } from '../search-tips/search-tips.service';
 import { PushService } from './push.service';
 import type { SearchWeek, WeeklyCounts } from './weekly';
 import { bestSearch, hasWeek, isWeeklyDue, pauseSearch, weeklyText } from './weekly';
@@ -35,6 +36,7 @@ export class WeeklyService {
     private readonly notifications: NotificationsService,
     private readonly push: PushService,
     private readonly config: ConfigService,
+    private readonly tips: SearchTipsService,
   ) {}
 
   /**
@@ -135,6 +137,7 @@ export class WeeklyService {
       newJobs: jobs.length,
       goodJobs: good.length,
       alerts: jobs.filter((job) => job.alert).length,
+      tips: (await this.tips.tips(userId)).length,
     };
     if (!hasWeek(counts)) return false;
 

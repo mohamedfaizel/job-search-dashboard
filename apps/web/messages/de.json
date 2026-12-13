@@ -612,6 +612,20 @@
           "off": "Senden über Gmail ist für dich noch nicht eingeschaltet. Ein Admin kann es einschalten.",
           "not-connected": "Verbinde diese Adresse zuerst zum Lesen und erlaube dann das Senden. Wähle bei Google eine Adresse, die du schon verbunden hast."
         }
+      },
+      "drafts": {
+        "allow": "Entwürfe erlauben",
+        "allowTip": "Die App darf Nachfass-E-Mails in die Gmail-Entwürfe dieser Adresse schreiben. Google fragt dich einmal. Die App sendet sie nie.",
+        "allowLabel": "Nachfass-Entwürfe in {email} erlauben",
+        "allowedBadge": "Nachfass-Entwürfe",
+        "stopLabel": "Nachfass-Entwürfe in {email} stoppen",
+        "result": {
+          "connected": "Entwürfe erlaubt. Nachfass-E-Mails liegen 7 Tage nach deiner Bewerbung in deinen Gmail-Entwürfen.",
+          "denied": "Du hast die Entwürfe nicht erlaubt, nichts wurde geändert.",
+          "error": "Entwürfe erlauben hat nicht geklappt. Bitte versuche es noch einmal.",
+          "not-configured": "Gmail ist auf diesem Server noch nicht eingerichtet.",
+          "not-connected": "Verbinde diese Adresse zuerst zum Lesen und erlaube dann Entwürfe. Wähle bei Google eine Adresse, die du schon verbunden hast."
+        }
       }
     },
     "matcher": {
@@ -768,6 +782,11 @@
         "last": "Letztes Aufräumen: {when}, {count, plural, one {# Job} other {# Jobs}} entfernt.",
         "lastNone": "Letztes Aufräumen: noch keins."
       }
+    },
+    "noReply": {
+      "heading": "Stille Bewerbungen nach Keine Antwort verschieben",
+      "hint": "Ein beworbener Job ohne Nachricht seit 30 Tagen (seit der Bewerbung oder dem Nachfassen) wandert von selbst nach Keine Antwort. Die Glocke zeigt welche, mit Rückgängig.",
+      "saved": "Gespeichert."
     }
   },
   "Resume": {
@@ -1317,7 +1336,8 @@
       "APPLIED": "Beworben",
       "INTERVIEWING": "Im Gespräch",
       "OFFER": "Angebot",
-      "REJECTED": "Abgesagt"
+      "REJECTED": "Abgesagt",
+      "NO_REPLY": "Keine Antwort"
     },
     "visa": {
       "OFFERS": "Visa-Unterstützung",
@@ -1363,7 +1383,9 @@
       "skippedHint": "Jobs aus deinen Job-Alert-E-Mails, die deine Regeln zurückgehalten haben (Wörter im Titel, Deutschniveau). Du kannst jeden zurückholen.",
       "hiddenHint": "Jobs, die du selbst ausgeblendet hast",
       "more": "Mehr",
-      "moreHint": "Status ohne Jobs und deine ausgeblendeten Jobs"
+      "moreHint": "Status ohne Jobs und deine ausgeblendeten Jobs",
+      "NO_REPLY": "Keine Antwort",
+      "NO_REPLYHint": "Beworben, aber seit 30 Tagen keine Nachricht"
     },
     "quick": {
       "label": "Schnellfilter",
@@ -2760,7 +2782,23 @@
     "skippedTitle": "Von deinen Regeln übersprungen",
     "skippedIntro": "Jobs aus deinen Job-Alert-E-Mails, die gegen eine deiner Regeln verstoßen: ein Wort aus „Titel überspringen mit“ oder eine Anzeige, die fließend Deutsch verlangt. Sie bleiben hier 60 Tage (änderbar in Einstellungen › Konto). Mit dem Auge holst du einen zurück.",
     "skippedEdit": "Regeln in deinen gespeicherten Suchen ändern ›",
-    "noSkipped": "Keine übersprungenen Jobs passen."
+    "noSkipped": "Keine übersprungenen Jobs passen.",
+    "offer": {
+      "title": "Angebots-Helfer",
+      "writing": "Deine Angebotsnotizen werden geschrieben. Das dauert ein paar Sekunden.",
+      "byAi": "Deine KI hat sie geschrieben",
+      "free": "Feste Tipps",
+      "rewrite": "Notizen jetzt neu schreiben",
+      "amountLabel": "Ihr Angebot, pro Jahr ({currency})",
+      "save": "Speichern",
+      "saveTip": "Speichert den Betrag und zeigt, wo er im Markt liegt",
+      "place": {
+        "LOW": "{amount} liegt unter der Marktspanne",
+        "BELOW_MIDDLE": "{amount} liegt unter der Mitte des Marktes",
+        "ABOVE_MIDDLE": "{amount} liegt über der Mitte des Marktes",
+        "HIGH": "{amount} liegt über der Marktspanne"
+      }
+    }
   },
   "Tracker": {
     "title": "Tracker",
@@ -3292,6 +3330,15 @@
       "none": "Keine weiteren Ideen für diese Titel. Gib eigene ein, mit Komma getrennt.",
       "typeFirst": "Gib zuerst einen Jobtitel ein, dann schlagen wir ähnliche vor.",
       "full": "{max} Titel sind das Maximum für eine Suche, damit ein Lauf günstig bleibt. Entferne einen, um einen anderen hinzuzufügen."
+    },
+    "tips": {
+      "heading": "Tipps aus den Jobs, die du ausgeblendet hast",
+      "title": "Titel mit „{word}“ überspringen?",
+      "german": "Jobs überspringen, die mehr Deutsch brauchen, als du kannst?",
+      "why": "Du hast {hidden} von {total} solchen Jobs ausgeblendet.",
+      "yes": "Ja: „{word}“ in Jobs, die ich nie will, und in jeder gespeicherten Suche überspringen",
+      "yesGerman": "Ja: Jobs mit mehr Deutsch in jeder Quelle überspringen",
+      "no": "Nein, nicht mehr fragen"
     }
   },
   "Errors": {
@@ -3454,7 +3501,10 @@
     "SEND_NOT_ALLOWED": "Diese Nachricht kann jetzt nicht gesendet werden.",
     "SEND_TOO_EARLY": "Sende eine Nachfassung frühestens {days} Tage nach deiner letzten Mail.",
     "SEND_DAILY_LIMIT": "Du hast heute {limit} Mails gesendet. Bitte sende morgen weitere.",
-    "SEND_NOT_UNKNOWN": "Diese Mail wartet nicht mehr auf deine Antwort."
+    "SEND_NOT_UNKNOWN": "Diese Mail wartet nicht mehr auf deine Antwort.",
+    "OFFER_AMOUNT_INVALID": "Gib den Jahresbetrag als ganze Zahl ein.",
+    "OFFER_NOTE_NOT_FOUND": "Für diesen Job gibt es noch keine Angebotsnotizen.",
+    "NOT_AN_OFFER": "Dieser Job steht nicht mehr auf Angebot."
   },
   "Notifications": {
     "bell": "Benachrichtigungen",
@@ -3547,7 +3597,16 @@
     "cleanupSoon": "{count, plural, one {# alte Anzeige} other {# alte Anzeigen}}, die du nicht angefasst hast, {count, plural, one {wird} other {werden}} in 2 Nächten entfernt.",
     "cleanupDone": "{count, plural, one {# alte Anzeige wurde} other {# alte Anzeigen wurden}} entfernt (unberührt oder übersprungen).",
     "cleanupSettings": "Einstellungen",
-    "cleanupSettingsTip": "Tage ändern oder das Aufräumen ausschalten"
+    "cleanupSettingsTip": "Tage ändern oder das Aufräumen ausschalten",
+    "noReplyAuto": "{count, plural, one {# Stelle} other {# Stellen}} nach Keine Antwort verschoben",
+    "noReplyHint": "Vor 30 Tagen beworben, keine Nachricht",
+    "followUpDrafts": "{count, plural, one {# Nachfass-E-Mail liegt} other {# Nachfass-E-Mails liegen}} in deinen Gmail-Entwürfen",
+    "followUpDraftsHint": "Trag die Adresse ein und drück in Gmail auf Senden. Die App sendet sie nie",
+    "openDrafts": "Gmail-Entwürfe öffnen",
+    "openDraftsTip": "Öffnet den Entwürfe-Ordner dieser Gmail-Adresse in einem neuen Tab",
+    "offerNotes": "Deine Angebotsnotizen für {company} sind fertig",
+    "offerNotesHint": "Gehaltsspanne, eine Zahl zum Fragen und was du sagen kannst. Öffne den Gehalt-Tab des Jobs",
+    "weeklyTips": "Such-Tuner: {count, plural, one {# Tipp} other {# Tipps}} aus den Jobs, die du ausgeblendet hast"
   },
   "Welcome": {
     "title": "Willkommen, {name}!",

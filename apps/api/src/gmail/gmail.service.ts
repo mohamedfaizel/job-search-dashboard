@@ -32,9 +32,10 @@ interface ClearMove {
   status: ApplicationStatus;
 }
 
-/** Only jobs you applied to can get a reply. */
+/** Only jobs you applied to can get a reply (also late, after they moved to No reply). */
 const WAITING_FOR_REPLY: ApplicationStatus[] = [
   ApplicationStatus.APPLIED,
+  ApplicationStatus.NO_REPLY,
   ApplicationStatus.INTERVIEWING,
   ApplicationStatus.OFFER,
 ];
@@ -97,6 +98,7 @@ export class GmailService implements OnModuleInit {
         lastSyncAt: true,
         lastError: true,
         sendGrantedAt: true,
+        draftGrantedAt: true,
       },
     });
     return { configured: this.client.configured, accounts };
@@ -137,6 +139,38 @@ export class GmailService implements OnModuleInit {
       where: { id: account.id },
       data: { sendToken: token, sendGrantedAt: new Date() },
     });
+    return true;
+  }
+
+  /**
+   * "Allow drafts" came back from Google: keep the drafts-only token on the address you already
+   * connected for reading. Returns false when that address is not connected here.
+   */
+  async allowDrafts(userId: number, email: string, draftToken: string | null): Promise<boolean> {
+    const account = await this.prisma.gmailAccount.findUnique({
+      where: { userId_email: { userId, email } },
+      select: { id: true, draftToken: true },
+    });
+    if (!account) return false;
+    // Google sends a refresh token only on a first consent: without one keep the old one.
+    const token = draftToken ? encryptToken(draftToken, this.key) : account.draftToken;
+    if (!token) throw new Error('Google sent no refresh token for drafts');
+    await this.prisma.gmailAccount.update({
+      where: { id: account.id },
+      data: { draftToken: token, draftGrantedAt: new Date() },
+    });
+    return true;
+  }
+
+  /** Turns follow-up drafts off for one address: the app forgets the drafts token at once. */
+  async stopDrafts(userId: number, accountId: number): Promise<boolean> {
+    const { count } = await this.prisma.gmailAccount.updateMany({
+      where: { id: accountId, userId },
+      data: { draftToken: null, draftGrantedAt: null },
+    });
+    if (count === 0) {
+      throw apiError(NotFoundException, 'GMAIL_ACCOUNT_NOT_FOUND', 'Gmail account not found');
+    }
     return true;
   }
 

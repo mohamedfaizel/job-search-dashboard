@@ -13,6 +13,7 @@ import { Icon } from '../../../components/Icon';
 import { TipButton } from '../../../components/TipButton';
 import { useErrorText } from '../../../i18n/useErrorText';
 import { AlertJobsSettings } from './AlertJobsSettings';
+import { DraftResultNote, draftCameBackWith, GmailDraftControls } from './GmailDraftControls';
 import { GmailSendControls, SendResultNote, sendCameBackWith } from './GmailSendControls';
 import { CardTitle, SwitchRow } from './SettingRow';
 
@@ -26,12 +27,12 @@ function cameBackWith(): Result | null {
   return RESULTS.find((known) => known === value) ?? null;
 }
 
-/** Takes ?gmail= and ?gmailSend= out of the address so a reload doesn't show them again. */
+/** Takes ?gmail=, ?gmailSend= and ?gmailDrafts= out of the address so a reload keeps them away. */
 function clearCameBack(): void {
   const url = new URL(window.location.href);
-  if (!url.searchParams.has('gmail') && !url.searchParams.has('gmailSend')) return;
-  url.searchParams.delete('gmail');
-  url.searchParams.delete('gmailSend');
+  const keys = ['gmail', 'gmailSend', 'gmailDrafts'];
+  if (!keys.some((key) => url.searchParams.has(key))) return;
+  for (const key of keys) url.searchParams.delete(key);
   window.history.replaceState(null, '', url);
 }
 
@@ -49,6 +50,7 @@ export function GmailAccounts() {
   const disconnect = useDisconnectGmail();
   const [result] = useState(cameBackWith);
   const [sendResult] = useState(sendCameBackWith);
+  const [draftResult] = useState(draftCameBackWith);
   // After the page has drawn: changing the address while drawing makes Next.js complain.
   useEffect(clearCameBack, []);
 
@@ -86,6 +88,7 @@ export function GmailAccounts() {
         </p>
       )}
       {sendResult && <SendResultNote result={sendResult} />}
+      {draftResult && <DraftResultNote result={draftResult} />}
 
       {status.isPending ? (
         <p className="text-sm text-slate-600">{t('loading')}</p>
@@ -119,6 +122,7 @@ export function GmailAccounts() {
                       </p>
                     )}
                   </div>
+                  <GmailDraftControls account={account} />
                   <GmailSendControls account={account} />
                   <TipButton
                     tip={t('disconnectLabel', { email: account.email })}

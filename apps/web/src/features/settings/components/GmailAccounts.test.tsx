@@ -1,4 +1,9 @@
-import { API_URL, GMAIL_CONNECT_URL, GMAIL_SEND_CONNECT_URL } from '@jobsearch/data';
+import {
+  API_URL,
+  GMAIL_CONNECT_URL,
+  GMAIL_DRAFTS_CONNECT_URL,
+  GMAIL_SEND_CONNECT_URL,
+} from '@jobsearch/data';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { HttpResponse } from 'msw';
@@ -13,6 +18,7 @@ const ACCOUNT = {
   lastSyncAt: null,
   lastError: null,
   sendGrantedAt: null as string | null,
+  draftGrantedAt: null as string | null,
 };
 
 async function openGmailTab() {
@@ -200,6 +206,59 @@ describe('Gmail accounts in Settings', () => {
     ['off', 'Gmail sending is not turned on for you yet. An admin can turn it on.'],
   ])('tells what Allow sending did (%s) and clears the address', async (result, text) => {
     window.history.replaceState(null, '', `/settings?gmailSend=${result}`);
+    const { section } = await openGmailTab();
+    expect(await within(section).findByText(text)).toBeVisible();
+    expect(window.location.search).toBe('');
+  });
+});
+
+describe('Follow-up drafts in Settings', () => {
+  it('asks Google for drafts per address, and stops them again', async () => {
+    gmail.accounts = [
+      { ...ACCOUNT },
+      { ...ACCOUNT, id: 2, email: 'work@gmail.com', draftGrantedAt: '2026-12-13T08:00:00.000Z' },
+    ];
+    const { user, section } = await openGmailTab();
+    const allow = await within(section).findByRole('link', {
+      name: 'Allow follow-up drafts in me@gmail.com',
+    });
+    expect(allow).toHaveAttribute('href', GMAIL_DRAFTS_CONNECT_URL);
+    expect(within(section).getByText('Follow-up drafts')).toBeVisible();
+
+    await user.click(
+      within(section).getByRole('button', { name: 'Stop follow-up drafts in work@gmail.com' }),
+    );
+    expect(requests).toContainEqual({ operation: 'StopGmailDrafts', variables: { id: 2 } });
+    expect(
+      await within(section).findByRole('link', {
+        name: 'Allow follow-up drafts in work@gmail.com',
+      }),
+    ).toBeVisible();
+  });
+
+  it('shows when stopping fails', async () => {
+    gmail.accounts = [{ ...ACCOUNT, draftGrantedAt: '2026-12-13T08:00:00.000Z' }];
+    server.use(
+      api.mutation('StopGmailDrafts', () => HttpResponse.json({ errors: [{ message: 'nope' }] })),
+    );
+    const { user, section } = await openGmailTab();
+    await user.click(
+      await within(section).findByRole('button', { name: 'Stop follow-up drafts in me@gmail.com' }),
+    );
+    expect(await within(section).findByRole('alert')).toBeVisible();
+  });
+
+  it.each([
+    [
+      'connected',
+      'Drafts allowed. Follow-up emails will wait in your Gmail Drafts 7 days after you apply.',
+    ],
+    [
+      'not-connected',
+      'Connect this address for reading first, then allow drafts. At Google, pick an address you already connected.',
+    ],
+  ])('tells what Allow drafts did (%s) and clears the address', async (result, text) => {
+    window.history.replaceState(null, '', `/settings?gmailDrafts=${result}`);
     const { section } = await openGmailTab();
     expect(await within(section).findByText(text)).toBeVisible();
     expect(window.location.search).toBe('');

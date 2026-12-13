@@ -22,8 +22,14 @@ export class GmailResolver {
   googleConnectUrl(
     @CurrentUser() user: SessionUser,
     @Args('calendar', { type: () => Boolean }) calendar: boolean,
+    @Args('drafts', {
+      type: () => Boolean,
+      nullable: true,
+      description: 'True asks for follow-up drafts (gmail.compose) instead',
+    })
+    drafts?: boolean | null,
   ): string | null {
-    return this.connector.appUrl(user.id, calendar);
+    return this.connector.appUrl(user.id, calendar, drafts ?? false);
   }
 
   @Mutation(() => String, {
@@ -84,6 +90,16 @@ export class GmailResolver {
     @Args('id', { type: () => Int }) id: number,
   ): Promise<boolean> {
     return this.gmail.stopSending(user.id, id);
+  }
+
+  @Mutation(() => Boolean, {
+    description: 'Stops follow-up drafts in this Gmail address at once; reading stays connected.',
+  })
+  stopGmailDrafts(
+    @CurrentUser() user: SessionUser,
+    @Args('id', { type: () => Int }) id: number,
+  ): Promise<boolean> {
+    return this.gmail.stopDrafts(user.id, id);
   }
 
   @Mutation(() => Boolean, { description: 'Removes a Gmail account and its pending suggestions.' })

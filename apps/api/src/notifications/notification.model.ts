@@ -92,6 +92,9 @@ export class WeeklyReportModel {
 
   @Field(() => Int, { description: 'Of the new jobs, the ones from your job alert emails' })
   alerts!: number;
+
+  @Field(() => Int, { description: 'Search tuner tips waiting for your answer' })
+  tips!: number;
 }
 
 @ObjectType()

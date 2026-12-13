@@ -7,6 +7,7 @@ import {
   funnel,
   trust,
   salary,
+  offerNote,
   downloads,
   applyQueue,
   savedSearches,
@@ -56,6 +57,7 @@ afterEach(() => {
   funnel.current = null;
   trust.clear();
   salary.current = null;
+  offerNote.current = null;
   mailSuggestions.length = 0;
   Object.assign(gmailAccounts, { configured: false, count: 0, found: 0 });
   applyQueue.length = 0;

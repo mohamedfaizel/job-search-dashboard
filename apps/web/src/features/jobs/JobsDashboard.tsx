@@ -66,7 +66,14 @@ import { useSavedTableSettings } from './useSavedTableSettings';
 /** How long the "Job hidden · Undo" bar stays before it goes away by itself. */
 const UNDO_SHOW_MS = 8000;
 const NO_JOBS: Job[] = [];
-const STATUS_CARDS: StatCardKey[] = ['SAVED', 'APPLIED', 'INTERVIEWING', 'OFFER', 'REJECTED'];
+const STATUS_CARDS: StatCardKey[] = [
+  'SAVED',
+  'APPLIED',
+  'INTERVIEWING',
+  'OFFER',
+  'NO_REPLY',
+  'REJECTED',
+];
 
 const ERROR_BOX = 'rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800';
 

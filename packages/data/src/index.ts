@@ -64,6 +64,19 @@ export {
   useUndoMailAuto,
 } from './api/notifications';
 export {
+  GMAIL_DRAFTS_CONNECT_URL,
+  offerNoteKey,
+  searchTipsKey,
+  useAnswerSearchTip,
+  useOfferNote,
+  useRewriteOfferNotes,
+  useSearchTips,
+  useSetAutoNoReply,
+  useSetOfferAmount,
+  useStopGmailDrafts,
+  useUndoNoReply,
+} from './api/autoHelpers';
+export {
   CALENDAR_CONNECT_URL,
   GMAIL_CONNECT_URL,
   useApproveMailSuggestion,

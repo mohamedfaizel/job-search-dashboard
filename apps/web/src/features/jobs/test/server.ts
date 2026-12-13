@@ -2,6 +2,7 @@ import type {
   Funnel,
   JobTrust,
   KitRun,
+  OfferNote,
   SalaryResearch,
   Application,
   ApplicationStatus,
@@ -68,6 +69,8 @@ const NO_SIGNS: JobTrust = { level: 'OK', flags: [], reposts: 0, firstPostedAt: 
 
 /** What the Salary tab gets; null = no similar jobs with a salary. */
 export const salary: { current: SalaryResearch | null } = { current: null };
+/** The offer helper's notes for the job at Offer; null while they are being written. */
+export const offerNote: { current: OfferNote | null } = { current: null };
 const NO_SALARIES: SalaryResearch = {
   currency: 'USD',
   basis: 'NONE',
@@ -355,6 +358,7 @@ export const PROFILE: Profile = {
   briefingAt: '07:30',
   weeklyReport: true,
   mailAutoStatus: true,
+  autoNoReply: true,
   resumeSuggestions: [],
   resumeReviewPrompt: '',
   updatedAt: '2026-10-27T08:00:00.000Z',
@@ -934,6 +938,22 @@ const handlers = [
   api.query<{ jobTrust: JobTrust }, { id: string }>('JobTrust', ({ variables }) =>
     HttpResponse.json({ data: { jobTrust: trust.get(variables.id) ?? NO_SIGNS } }),
   ),
+  api.query('OfferNote', () => HttpResponse.json({ data: { offerNote: offerNote.current } })),
+  api.mutation('SetOfferAmount', ({ variables }) => {
+    requests.push({ operation: 'SetOfferAmount', variables });
+    const amount = variables['amount'] as number | null;
+    offerNote.current = {
+      ...offerNote.current!,
+      offerAmount: amount,
+      place: amount === null ? null : 'BELOW_MIDDLE',
+    };
+    return HttpResponse.json({ data: { setOfferAmount: offerNote.current } });
+  }),
+  api.mutation('RewriteOfferNotes', ({ variables }) => {
+    requests.push({ operation: 'RewriteOfferNotes', variables });
+    offerNote.current = { ...offerNote.current!, aiWritten: true, notes: 'New AI notes' };
+    return HttpResponse.json({ data: { rewriteOfferNotes: offerNote.current } });
+  }),
   api.query('SalaryResearch', () =>
     HttpResponse.json({ data: { salaryResearch: salary.current ?? NO_SALARIES } }),
   ),

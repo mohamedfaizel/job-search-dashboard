@@ -1,8 +1,9 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
+import { Linking } from 'react-native';
 import { fakeApi, notification, user } from '../test/fakeApi';
 import { renderApp } from '../test/render';
-import { AlertList } from './AlertList';
+import { AlertList, draftsLink } from './AlertList';
 import { BellButton } from './BellButton';
 
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
@@ -136,5 +137,85 @@ describe('BellButton', () => {
     api([]);
     await renderApp(<BellButton />);
     expect(await screen.findByRole('button', { name: 'Notifications' })).toBeOnTheScreen();
+  });
+});
+
+describe('AlertList automation notes', () => {
+  const moved = notification({
+    id: 9,
+    kind: 'NO_REPLY_AUTO',
+    count: 1,
+    jobs: [{ id: '5', title: 'Data Engineer', company: 'HelloFresh', fit: 0 }],
+  });
+  const drafts = notification({
+    id: 8,
+    kind: 'FOLLOW_UP_DRAFTS',
+    searchName: 'ada@gmail.com',
+    count: 2,
+    jobs: [{ id: '6', title: 'BI Analyst', company: 'Zalando', fit: 0 }],
+  });
+  const offer = notification({
+    id: 7,
+    kind: 'OFFER_NOTES',
+    count: 1,
+    jobs: [{ id: '4', title: 'ML Engineer', company: 'N26', fit: 0 }],
+  });
+  const weekly = notification({
+    id: 6,
+    kind: 'WEEKLY_REPORT',
+    jobs: [],
+    weekly: {
+      applied: 1,
+      replies: 0,
+      interviews: 0,
+      newJobs: 3,
+      goodJobs: 1,
+      alerts: 0,
+      tips: 2,
+      best: null,
+      pause: null,
+    },
+  });
+
+  it('says what moved, where the drafts are and that offer notes are ready', async () => {
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    const calls = fakeApi({
+      Me: () => ({ data: { me: user } }),
+      Notifications: () => ({
+        data: { notifications: { items: [moved, drafts, offer, weekly], unread: 4 } },
+      }),
+      MarkNotificationsRead: () => ({ data: { markNotificationsRead: 4 } }),
+      UndoNoReply: () => ({ data: { undoNoReply: true } }),
+    });
+    await renderApp(<AlertList />);
+    expect(await screen.findByText('1 job moved to No reply')).toBeOnTheScreen();
+    expect(screen.getByText('Applied 30 days ago with no news')).toBeOnTheScreen();
+    expect(screen.getByText('2 follow-up emails are ready in Gmail Drafts')).toBeOnTheScreen();
+    expect(screen.getByText('Your offer notes for N26 are ready')).toBeOnTheScreen();
+    expect(screen.getByText('Tap the job, then the Salary tab.')).toBeOnTheScreen();
+    expect(screen.getByText('Search tuner: 2 tips on the Find tab')).toBeOnTheScreen();
+    expect(screen.queryByText(/^Fit /)).toBeNull();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Open Gmail Drafts' }));
+    expect(open).toHaveBeenCalledWith(draftsLink('ada@gmail.com'));
+    expect(draftsLink('ada@gmail.com')).toBe(
+      'https://mail.google.com/mail/u/ada%40gmail.com/#drafts',
+    );
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Undo' }));
+    expect(await screen.findByText('Undone')).toBeOnTheScreen();
+    expect(calls).toContainEqual({ operation: 'UndoNoReply', variables: { notificationId: 9 } });
+  });
+
+  it('shows the error when Undo fails', async () => {
+    fakeApi({
+      Me: () => ({ data: { me: user } }),
+      Notifications: () => ({ data: { notifications: { items: [moved], unread: 1 } } }),
+      MarkNotificationsRead: () => ({ data: { markNotificationsRead: 1 } }),
+      UndoNoReply: () => ({ errors: [{ message: 'Undo failed.' }] }),
+    });
+    await renderApp(<AlertList />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Undo' }));
+    expect(await screen.findByText(/Undo failed/)).toBeOnTheScreen();
   });
 });

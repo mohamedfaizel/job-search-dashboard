@@ -12,6 +12,11 @@ const SCOPES = ['openid', 'email', 'https://www.googleapis.com/auth/gmail.readon
  * and nothing else: it can't read, change or delete any.
  */
 export const SEND_SCOPES = ['openid', 'email', 'https://www.googleapis.com/auth/gmail.send'];
+/**
+ * Follow-up drafts: asked separately, only when you click "Allow drafts". The app only ever
+ * creates drafts with it (you press Send in Gmail yourself); it never reads or sends with it.
+ */
+export const DRAFT_SCOPES = ['openid', 'email', 'https://www.googleapis.com/auth/gmail.compose'];
 /** Google Calendar: add, move and remove the interview events the app made. Nothing else. */
 export const CALENDAR_SCOPES = [
   'openid',
@@ -288,6 +293,19 @@ export class GmailClient {
       const refused = reply.status >= 400 && reply.status < 500;
       throw new SendError(`Gmail answered ${reply.status}`, refused);
     }
+    const body = (await reply.json()) as { id?: string };
+    return body.id ?? '';
+  }
+
+  /** Saves one mail in Drafts (`raw` is the whole RFC 2822 message). Returns the draft's id. */
+  async createDraft(accessToken: string, raw: string): Promise<string> {
+    const reply = await fetch(`${GMAIL_URL}/drafts`, {
+      method: 'POST',
+      headers: { authorization: `Bearer ${accessToken}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ message: { raw: Buffer.from(raw, 'utf8').toString('base64url') } }),
+      signal: AbortSignal.timeout(30_000),
+    });
+    if (!reply.ok) throw new Error(`Gmail answered ${reply.status}`);
     const body = (await reply.json()) as { id?: string };
     return body.id ?? '';
   }

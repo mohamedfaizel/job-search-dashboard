@@ -26,6 +26,8 @@ const MY_DATA = {
     },
     hiddenJobs: true,
     applications: true,
+    offerNotes: true,
+    searchTipAnswers: true,
     applicationEvents: true,
     applyQueue: true,
     jobResumes: { omit: { file: true } },
@@ -46,7 +48,13 @@ const MY_DATA = {
     apiKeys: { select: { kind: true, last4: true, model: true, createdAt: true } },
     poolKey: { select: { assignedAt: true } },
     gmailAccounts: {
-      select: { email: true, connectedAt: true, lastSyncAt: true, sendGrantedAt: true },
+      select: {
+        email: true,
+        connectedAt: true,
+        lastSyncAt: true,
+        sendGrantedAt: true,
+        draftGrantedAt: true,
+      },
     },
     googleCalendar: { select: { email: true, connectedAt: true } },
     pushTokens: { select: { createdAt: true } },

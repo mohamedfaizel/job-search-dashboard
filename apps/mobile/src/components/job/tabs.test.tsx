@@ -380,3 +380,87 @@ describe('MessagesTab', () => {
     expect(await screen.findByText(/^In German/)).toBeOnTheScreen();
   });
 });
+
+describe('Offer helper on the Salary tab', () => {
+  const offerJob = { ...ad, applicationStatus: 'OFFER' as const };
+  const NOTE = {
+    jobId: '7',
+    notes: '## Your numbers\nAsk for about 74,000 EUR.',
+    aiWritten: false,
+    offerAmount: null,
+    place: null,
+    writtenAt: '2026-12-13T10:00:00Z',
+  };
+
+  it('says the notes are being written', async () => {
+    fakeApi({
+      SalaryResearch: () => ({ data: { salaryResearch: RESEARCH } }),
+      OfferNote: () => ({ data: { offerNote: null } }),
+    });
+    await renderApp(<SalaryTab job={offerJob} />);
+    expect(await screen.findByText(/Writing your offer notes/)).toBeOnTheScreen();
+  });
+
+  it('shows the notes, saves their offer and writes again', async () => {
+    const calls = fakeApi({
+      SalaryResearch: () => ({ data: { salaryResearch: RESEARCH } }),
+      OfferNote: () => ({ data: { offerNote: NOTE } }),
+      SetOfferAmount: (v) => ({
+        data: {
+          setOfferAmount: {
+            ...NOTE,
+            offerAmount: v['amount'],
+            place: v['amount'] === null ? null : 'BELOW_MIDDLE',
+          },
+        },
+      }),
+      RewriteOfferNotes: () => ({
+        data: { rewriteOfferNotes: { ...NOTE, aiWritten: true, notes: 'New AI notes' } },
+      }),
+    });
+    await renderApp(<SalaryTab job={offerJob} />);
+    expect(await screen.findByText('Standard tips (no AI key).')).toBeOnTheScreen();
+    const input = screen.getByLabelText('Their offer, a year (EUR)');
+    await fireEvent.changeText(input, 'abc');
+    expect(screen.getByRole('button', { name: 'Save offer' })).toBeDisabled();
+    await fireEvent.changeText(input, '60000');
+    await fireEvent.press(screen.getByRole('button', { name: 'Save offer' }));
+    expect(await screen.findByText(/is below the middle of the market/)).toBeOnTheScreen();
+    expect(calls).toContainEqual({
+      operation: 'SetOfferAmount',
+      variables: { jobId: '7', amount: 60000 },
+    });
+    await fireEvent.changeText(input, '');
+    await fireEvent.press(screen.getByRole('button', { name: 'Save offer' }));
+    await waitFor(() => {
+      expect(calls).toContainEqual({
+        operation: 'SetOfferAmount',
+        variables: { jobId: '7', amount: null },
+      });
+    });
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Write the notes again now' }));
+    expect(await screen.findByText('Your AI wrote these notes.')).toBeOnTheScreen();
+    expect(screen.getByText('New AI notes')).toBeOnTheScreen();
+  });
+
+  it('shows errors from reading and from writing again', async () => {
+    fakeApi({
+      SalaryResearch: () => ({ data: { salaryResearch: RESEARCH } }),
+      OfferNote: () => ({ errors: [{ message: 'Notes are down.' }] }),
+    });
+    await renderApp(<SalaryTab job={offerJob} />);
+    expect(await screen.findByText(/Notes are down/)).toBeOnTheScreen();
+  });
+
+  it('shows the error when writing again fails', async () => {
+    fakeApi({
+      SalaryResearch: () => ({ data: { salaryResearch: RESEARCH } }),
+      OfferNote: () => ({ data: { offerNote: NOTE } }),
+      RewriteOfferNotes: () => ({ errors: [{ message: 'AI is down.' }] }),
+    });
+    await renderApp(<SalaryTab job={offerJob} />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Write the notes again now' }));
+    expect(await screen.findByText(/AI is down/)).toBeOnTheScreen();
+  });
+});
