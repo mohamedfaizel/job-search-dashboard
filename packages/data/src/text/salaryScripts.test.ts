@@ -1,4 +1,4 @@
-import { bonusFor, money, salaryScripts, spokenTitle } from './scripts';
+import { bonusFor, money, parseAmount, salaryScripts, spokenTitle } from './salaryScripts';
 
 /** Intl puts a no-break space before €; compare with plain spaces. */
 const plain = (text: string) => text.replaceAll('\u00a0', ' ');
@@ -31,5 +31,15 @@ describe('salary scripts', () => {
     expect(plain(de.expectation)).toContain('etwa 76.000 € brutto im Jahr');
     expect(de.counter).toContain('Vielen Dank für Ihr Angebot, ich freue mich');
     expect(plain(de.extras)).toContain('Antrittsprämie von 4.000 €');
+  });
+});
+
+describe('parseAmount', () => {
+  it('reads the ways people type amounts', () => {
+    expect(parseAmount('76000')).toBe(76000);
+    expect(parseAmount('76.000 €')).toBe(76000);
+    expect(parseAmount('76k')).toBe(76000);
+    expect(parseAmount('')).toBeNull();
+    expect(parseAmount('abc')).toBeNull();
   });
 });

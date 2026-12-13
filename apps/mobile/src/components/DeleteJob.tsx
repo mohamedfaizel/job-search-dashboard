@@ -1,15 +1,17 @@
 import type { JobDeleteImpact } from '@jobsearch/data';
 import { fetchJobDeleteImpact, useDeleteJobs } from '@jobsearch/data';
 import { router } from 'expo-router';
+import { Check, Trash2, X } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslations } from 'use-intl';
 import { colors } from '../lib/theme';
 import { useErrorText } from '../lib/useErrorText';
+import { Icon } from './Icon';
 
 /**
  * "Delete job" at the bottom of a job. It first asks what goes with it (your status, kits,
- * People links), then ✕ Keep or ✓ Delete. After a delete you are back on the list.
+ * People links), then X Keep or tick Delete. After a delete you are back on the list.
  */
 export function DeleteJob({ jobId }: { jobId: string }) {
   const t = useTranslations('Job');
@@ -36,7 +38,10 @@ export function DeleteJob({ jobId }: { jobId: string }) {
         onPress={ask}
         style={styles.bin}
       >
-        <Text style={styles.binText}>🗑 {t('deleteJob')}</Text>
+        <View style={styles.iconRow}>
+          <Icon icon={Trash2} size="sm" color={colors.redText} />
+          <Text style={styles.binText}>{t('deleteJob')}</Text>
+        </View>
       </Pressable>
     );
   }
@@ -76,7 +81,10 @@ export function DeleteJob({ jobId }: { jobId: string }) {
           }}
           style={[styles.choice, styles.keep]}
         >
-          <Text style={styles.keepText}>✕ {t('keep')}</Text>
+          <View style={styles.iconRow}>
+            <Icon icon={X} size="sm" color={colors.black} />
+            <Text style={styles.keepText}>{t('keep')}</Text>
+          </View>
         </Pressable>
         <Pressable
           accessibilityRole="button"
@@ -92,7 +100,10 @@ export function DeleteJob({ jobId }: { jobId: string }) {
           }}
           style={[styles.choice, styles.yes, !impact && styles.off]}
         >
-          <Text style={styles.yesText}>✓ {t('confirmDelete')}</Text>
+          <View style={styles.iconRow}>
+            <Icon icon={Check} size="sm" color={colors.white} />
+            <Text style={styles.yesText}>{t('confirmDelete')}</Text>
+          </View>
         </Pressable>
       </View>
     </View>
@@ -100,6 +111,7 @@ export function DeleteJob({ jobId }: { jobId: string }) {
 }
 
 const styles = StyleSheet.create({
+  iconRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   bin: {
     minHeight: 44,
     borderRadius: 8,

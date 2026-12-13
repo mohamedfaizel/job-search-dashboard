@@ -1,9 +1,11 @@
 import type { ContactRoleKind, JobContact, OutreachThreadSummary } from '@jobsearch/data';
 import { splitReasons, useSetContactRole } from '@jobsearch/data';
+import { Check, RotateCcw, TriangleAlert } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslations } from 'use-intl';
 import { colors } from '../../lib/theme';
+import { Icon, IconText } from '../Icon';
 import { PeopleError } from './PeopleError';
 import { peopleStyles as s, TipButton } from './ui';
 
@@ -21,9 +23,13 @@ export function ReasonText({ contact }: { contact: JobContact }) {
     <>
       {main && <Text style={s.small}>{t(`reason.${main.code}`, { days: main.days ?? 0 })}</Text>}
       {warning && (
-        <Text style={[s.small, { color: colors.orange }]}>
-          ⚠ {t(`reason.${warning.code}`, { days: warning.days ?? 0 })}
-        </Text>
+        <IconText
+          icon={TriangleAlert}
+          color={colors.orange}
+          style={[s.small, { color: colors.orange }]}
+        >
+          {t(`reason.${warning.code}`, { days: warning.days ?? 0 })}
+        </IconText>
       )}
     </>
   );
@@ -127,13 +133,16 @@ export function RoleSheet({
           }}
           style={styles.option}
         >
-          <Text style={[s.text, styles.tick]}>{current === role ? '✓' : ''}</Text>
+          <View style={styles.tick}>
+            {current === role && <Icon icon={Check} size="sm" color={colors.text} />}
+          </View>
           <Text style={s.text}>{t(role)}</Text>
         </Pressable>
       ))}
       {contact.roleKindByUser && (
         <TipButton
-          label={`↺ ${t('reset')}`}
+          label={t('reset')}
+          lead={RotateCcw}
           tip={t('reset')}
           disabled={setRole.isPending}
           onPress={() => {
@@ -167,5 +176,5 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   option: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8 },
-  tick: { width: 18, color: colors.green },
+  tick: { width: 18 },
 });

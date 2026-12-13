@@ -1,26 +1,32 @@
+import type { LucideIcon } from 'lucide-react-native';
+import { Check, X } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors } from '../../lib/theme';
+import { Icon } from '../Icon';
 
 type Tone = 'dark' | 'outline' | 'danger' | 'yes' | 'no';
 
 /**
  * A button with a tooltip: screen readers read the tip as the hint, and a long press shows it
- * under the button (phones have no hover). `icon` buttons are round, 44 × 44, like the mockup.
+ * under the button (phones have no hover). `icon` buttons are round, 44 by 44, like the mockup,
+ * and show only the Lucide icon; `lead` puts a small icon before the label.
  */
 export function TipButton({
   label,
   tip,
   tone = 'outline',
   icon,
+  lead,
   disabled = false,
   onPress,
 }: {
   label: string;
   tip: string;
   tone?: Tone;
-  icon?: string;
+  icon?: LucideIcon;
+  lead?: LucideIcon;
   disabled?: boolean;
   onPress: () => void;
 }) {
@@ -44,9 +50,14 @@ export function TipButton({
           pressed && styles.pressed,
         ]}
       >
-        <Text style={[styles.text, textStyles[tone], icon ? styles.iconText : null]}>
-          {icon ?? label}
-        </Text>
+        {icon ? (
+          <Icon icon={icon} size="md" color={textStyles[tone].color} />
+        ) : (
+          <View style={styles.labelRow}>
+            {lead && <Icon icon={lead} size="sm" color={textStyles[tone].color} />}
+            <Text style={[styles.text, textStyles[tone]]}>{label}</Text>
+          </View>
+        )}
       </Pressable>
       {showTip && (
         <Text accessibilityRole="text" style={styles.tip}>
@@ -84,8 +95,8 @@ export function Confirm({
   return (
     <View style={styles.confirm}>
       <Text style={styles.confirmText}>{question}</Text>
-      <TipButton label={yes} tip={yes} tone="danger" icon="✓" disabled={busy} onPress={onYes} />
-      <TipButton label={cancel} tip={cancel} tone="no" icon="✕" onPress={onCancel} />
+      <TipButton label={yes} tip={yes} tone="danger" icon={Check} disabled={busy} onPress={onYes} />
+      <TipButton label={cancel} tip={cancel} tone="no" icon={X} onPress={onCancel} />
     </View>
   );
 }
@@ -133,7 +144,7 @@ const styles = StyleSheet.create({
   yes: { backgroundColor: colors.black },
   no: { backgroundColor: colors.white, borderWidth: 1.5, borderColor: colors.black },
   text: { fontSize: 14, fontWeight: '600' },
-  iconText: { fontSize: 18, fontWeight: '700' },
+  labelRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   off: { opacity: 0.5 },
   pressed: { opacity: 0.8 },
   tip: {

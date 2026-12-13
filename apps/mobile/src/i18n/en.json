@@ -13,7 +13,7 @@
     "offlineTitle": "Can’t connect right now",
     "offlineBody": "Check your internet and try again in a minute.",
     "tryAgain": "Try again",
-    "deleted": "✓ Your account and all its data were deleted."
+    "deleted": "Your account and all its data were deleted."
   },
   "Jobs": {
     "title": "Jobs",
@@ -28,7 +28,8 @@
     "onSite": "On-site",
     "loadMore": "Show more",
     "loading": "Loading…",
-    "openHint": "Opens the job"
+    "openHint": "Opens the job",
+    "emptyFilter": "No jobs match this search or filter."
   },
   "Job": {
     "title": "Job",
@@ -269,7 +270,7 @@
       "searchingAuto": "Asking Brave…",
       "foundTitle": "{count, plural, one {# person found} other {# people found}}",
       "fromResults": "from Brave search results, not checked",
-      "listNote": "Shown once and not saved. Only people you tick ✓ are saved, as added by you. The same name can be a different person: open the link first.",
+      "listNote": "Shown once and not saved. Only people you tick are saved, as added by you. The same name can be a different person: open the link first.",
       "today": "Today: {used} / {limit}",
       "addOne": "Add as my contact",
       "skipOne": "Not this person",
@@ -352,9 +353,6 @@
     "sent": "Sent",
     "draftButton": "Draft message",
     "draftTip": "Write a message to this person. The app never sends it.",
-    "tabDetails": "Details",
-    "tabPeople": "People",
-    "tabTip": "Who is named in the ad and on the company pages, with proof",
     "searchingText": "Reads at most 6 pages, 1 per second.",
     "keep": "Keep",
     "backToNew": "Undo",
@@ -691,5 +689,155 @@
         "OTHER": "Nothing was sent."
       }
     }
+  },
+  "Tabs": {
+    "jobs": "Jobs",
+    "jobsTip": "Your job list",
+    "me": "Me",
+    "meTip": "Your account, help and log out"
+  },
+  "Me": {
+    "account": "Account",
+    "accountHint": "Download your data or delete your account",
+    "help": "Questions and suggestions",
+    "helpHint": "Write to the maker and read the answers",
+    "logOut": "Log out",
+    "logOutHint": "Log out on this phone",
+    "webNote": "Profile, Resume and Settings come to the phone in the next update. Until then, use the website."
+  },
+  "Filters": {
+    "search": "Search title or company",
+    "searchTip": "Shows only jobs with these words in the title or company",
+    "all": "All",
+    "allTip": "All jobs still to act on",
+    "new": "New",
+    "newTip": "Jobs added since your last visit",
+    "saved": "Bookmarked",
+    "savedTip": "Jobs you bookmarked",
+    "skipped": "Skipped",
+    "skippedTip": "Jobs from your alert emails that your rules held back. Swipe left to bring one back.",
+    "hidden": "Hidden",
+    "hiddenTip": "Jobs you hid yourself. Swipe left to bring one back."
+  },
+  "Row": {
+    "bookmark": "Bookmark",
+    "unbookmark": "Remove bookmark",
+    "bookmarkTip": "Keep this job on your Bookmarked list",
+    "unbookmarkTip": "Take this job off your Bookmarked list",
+    "trackedTip": "Already on your tracker",
+    "hide": "Hide",
+    "hideTip": "Hide this job from your list. Find it again under Hidden.",
+    "bringBack": "Bring back",
+    "swipeHint": "swipe right to bookmark, left to hide"
+  },
+  "JobTabs": {
+    "tabs": {
+      "ad": "Ad",
+      "fit": "Fit",
+      "kit": "Apply kit",
+      "interview": "Interview",
+      "salary": "Salary",
+      "messages": "Messages",
+      "score": "AI score",
+      "people": "People"
+    },
+    "tips": {
+      "ad": "The job ad, your tracker status and the link",
+      "fit": "How well your resume fits, checked without AI",
+      "kit": "Resume, cover letter and form answers for this job",
+      "interview": "Your interview date and prep",
+      "salary": "What similar jobs pay and what to say",
+      "messages": "Messages to the recruiter, ready to copy",
+      "score": "Resume-Matcher scores your resume with your own AI key. Costs a few cents.",
+      "people": "Who is named in the ad and on the company pages, with proof"
+    },
+    "loading": "Loading…",
+    "copy": "Copy",
+    "copied": "Copied",
+    "copyTip": "Copy this text",
+    "share": "Share",
+    "shareTip": "Send this text with another app, like Mail or LinkedIn",
+    "fitTitle": "Fit without AI",
+    "noResume": "Upload your resume on the website to see how well you fit.",
+    "german": "Needs German",
+    "germanLevel": "Needs German ({level})",
+    "skillsTitle": "Skills in the ad",
+    "noSkills": "The ad names no skills we know.",
+    "have": "you have it",
+    "missing": "missing",
+    "iHaveThis": "I have this",
+    "iHaveThisTip": "Add {term} to My skills, so it counts for every job",
+    "parts": {
+      "keywords": "Keywords",
+      "skills": "Skills",
+      "title": "Job title",
+      "sections": "Sections",
+      "dates": "Dates"
+    },
+    "scoreTitle": "AI score",
+    "scoreIntro": "Resume-Matcher compares your master resume with this ad, using your own AI key. It takes a minute or two.",
+    "scoreStart": "Score my resume",
+    "scoreAgain": "Score again",
+    "scoreTip": "Uses your own AI key and costs a few cents",
+    "scoreRunning": "Scoring your resume…",
+    "scoreFailed": "The score failed: {error}",
+    "scoreOutdated": "You sent a newer resume since this score. Score again for a current one.",
+    "scoreValue": "{score} / 100",
+    "strong": "Strong fit",
+    "partial": "Partial fit",
+    "weak": "Weak fit",
+    "scoreMissing": "Missing from your resume: {words}",
+    "salaryTitle": "What similar jobs pay",
+    "salaryNone": "No salaries for similar jobs in your job list yet.",
+    "salaryBasis": "Yearly pay in {count, plural, one {# similar ad} other {# similar ads}}.",
+    "salaryRange": "Low {low} · typical {median} · high {high}",
+    "scriptsTitle": "What to say",
+    "askLabel": "Your ask, yearly ({currency})",
+    "offerLabel": "Their offer, if you have one",
+    "askHint": "Start high: you can come down, but never up.",
+    "needAsk": "Type the yearly amount you want, and the scripts appear here.",
+    "scripts": {
+      "expectation": "When they ask your salary expectation",
+      "counter": "When the offer is below your ask",
+      "extras": "If they can't pay more"
+    },
+    "messagesTitle": "Messages to copy",
+    "recipientLabel": "Their name (optional)",
+    "recipientPlaceholder": "e.g. Anna Schmidt",
+    "inEnglish": "In English, from your profile. Check them before you send.",
+    "inGerman": "In German, because the job needs German. Check them before you send.",
+    "drafts": {
+      "connect": "LinkedIn connection note",
+      "recruiter": "Message to the recruiter",
+      "thanks": "Thank-you after the interview"
+    },
+    "when": {
+      "connect": "Send with a connection request to the recruiter or the hiring manager.",
+      "recruiter": "Before you apply or right after, by LinkedIn or email.",
+      "thanks": "The same day as the interview."
+    },
+    "chars": "{count}/{limit} characters",
+    "kitTitle": "Apply kit",
+    "kitReady": "Your kit for this job is ready. Copy or share each part.",
+    "kitNone": "No kit for this job yet. Put it in your Apply queue and the kit is written there.",
+    "queueAdd": "Add to Apply queue",
+    "queueAddTip": "Line this job up, so its kit gets written",
+    "queueRemove": "Remove from Apply queue",
+    "queueRemoveTip": "Take this job out of your Apply queue",
+    "kitWeb": "The PDFs and the editor are on the website.",
+    "kit": {
+      "resume": "Resume",
+      "coverLetter": "Cover letter",
+      "formAnswers": "Form answers"
+    },
+    "interviewTitle": "Interview",
+    "interviewAt": "Your interview: {date}",
+    "interviewNoDate": "No interview date yet. Set it on the website.",
+    "prepTitle": "Your prep",
+    "promptTitle": "Prep with your AI chat",
+    "promptHint": "Copy this prompt, paste it into your AI chat, then paste the answer below to keep it with the job.",
+    "replyLabel": "Paste the chat's answer",
+    "replySave": "Save prep",
+    "replySaveTip": "Keep this answer with the job"
   }
 }

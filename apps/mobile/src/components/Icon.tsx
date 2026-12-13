@@ -1,4 +1,7 @@
 import type { LucideIcon } from 'lucide-react-native';
+import type { ReactNode } from 'react';
+import type { StyleProp, TextStyle } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { colors } from '../lib/theme';
 
 /**
@@ -37,3 +40,36 @@ export function Icon({
     />
   );
 }
+
+/**
+ * An icon in front of a line of text. A phone can't draw an icon inside <Text>, so the two sit
+ * side by side in a row. `after` puts the icon after the text (e.g. "Open page" and an arrow).
+ */
+export function IconText({
+  icon,
+  color = colors.text,
+  size = 'xs',
+  style,
+  after = false,
+  children,
+}: {
+  icon: LucideIcon;
+  color?: string;
+  size?: IconSize;
+  style?: StyleProp<TextStyle>;
+  after?: boolean;
+  children: ReactNode;
+}) {
+  const glyph = <Icon icon={icon} size={size} color={color} />;
+  return (
+    <View style={iconTextStyles.row}>
+      {!after && glyph}
+      <Text style={style}>{children}</Text>
+      {after && glyph}
+    </View>
+  );
+}
+
+const iconTextStyles = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center', gap: 5, flexShrink: 1 },
+});

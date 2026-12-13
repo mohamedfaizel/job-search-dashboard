@@ -503,7 +503,7 @@ describe('Settings > Notifications', () => {
     const user = userEvent.setup();
     renderWithData(<SettingsPage />);
     expect((await screen.findAllByRole('heading', { name: 'People finder' }))[0]).toBeVisible();
-    expect(screen.getByText('✓ Job ad, job page and company website: always on')).toBeVisible();
+    expect(screen.getByText('Job ad, job page and company website: always on')).toBeVisible();
     // No key yet: the group says so, and its "Add key" opens the catalogue on this group.
     expect(screen.getByText('No keys here yet.')).toBeVisible();
     await user.click(screen.getAllByRole('button', { name: 'Add key' })[0] as HTMLElement);

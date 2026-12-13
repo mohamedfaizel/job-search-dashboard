@@ -1,5 +1,7 @@
 import type { Job } from '@jobsearch/data';
 import { useJob, usePeopleEnabled, useUpdateJobStatus } from '@jobsearch/data';
+import { ExternalLink } from 'lucide-react-native';
+import type { ReactNode } from 'react';
 import { useState } from 'react';
 import {
   ActivityIndicator,
@@ -14,6 +16,13 @@ import { useFormatter, useTranslations } from 'use-intl';
 import { colors } from '../lib/theme';
 import { useErrorText } from '../lib/useErrorText';
 import { DeleteJob } from './DeleteJob';
+import { Icon } from './Icon';
+import { AiScoreTab } from './job/AiScoreTab';
+import { ApplyKitTab } from './job/ApplyKitTab';
+import { FitTab } from './job/FitTab';
+import { InterviewTab } from './job/InterviewTab';
+import { MessagesTab } from './job/MessagesTab';
+import { SalaryTab } from './job/SalaryTab';
 import { FitPill, placeOf } from './JobRow';
 import { PeopleTab } from './people/PeopleTab';
 import { StatusPicker } from './StatusPicker';
@@ -32,9 +41,22 @@ function Salary({ job }: { job: Job }) {
   return <Text style={styles.text}>{t('salary', { salary })}</Text>;
 }
 
+/** The job's tabs, in the website popup's order. People shows only when it is on for you. */
+export const JOB_TABS = [
+  'ad',
+  'fit',
+  'kit',
+  'interview',
+  'salary',
+  'messages',
+  'score',
+  'people',
+] as const;
+export type JobTab = (typeof JOB_TABS)[number];
+
 /**
- * One job, like the website's popup: title, company, Fit %, your tracker status (tap to move
- * it), the link to the ad and the ad's text.
+ * One job, like the website's popup: a row of tabs on top. The Ad tab has the title, company,
+ * Fit %, your tracker status (tap to move it), the link to the ad and the ad's text.
  */
 export function JobDetails({ id }: { id: string }) {
   const t = useTranslations('Job');
@@ -45,7 +67,7 @@ export function JobDetails({ id }: { id: string }) {
   const status = useUpdateJobStatus();
   // The People tab is there only when the server says People is on for you.
   const peopleOn = usePeopleEnabled().data === true;
-  const [tab, setTab] = useState<'details' | 'people'>('details');
+  const [tab, setTab] = useState<JobTab>('ad');
 
   if (job.isPending) {
     return (
@@ -67,12 +89,22 @@ export function JobDetails({ id }: { id: string }) {
   // The status shown moves at once; the server's answer follows.
   const current = status.isPending ? status.variables.status : data.applicationStatus;
 
-  const tabs = peopleOn && <Tabs tab={tab} onChange={setTab} />;
-  if (peopleOn && tab === 'people') {
+  const tabs = <Tabs tab={tab} people={peopleOn} onChange={setTab} />;
+  const other: Partial<Record<JobTab, ReactNode>> = {
+    fit: <FitTab jobId={data.id} />,
+    kit: <ApplyKitTab jobId={data.id} />,
+    interview: <InterviewTab jobId={data.id} />,
+    salary: <SalaryTab job={data} />,
+    messages: <MessagesTab job={data} />,
+    score: <AiScoreTab jobId={data.id} />,
+    people: peopleOn ? <PeopleTab jobId={data.id} /> : undefined,
+  };
+  const content = other[tab];
+  if (content) {
     return (
       <ScrollView contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
         {tabs}
-        <PeopleTab jobId={data.id} />
+        {content}
       </ScrollView>
     );
   }
@@ -106,7 +138,10 @@ export function JobDetails({ id }: { id: string }) {
             }}
             style={styles.button}
           >
-            <Text style={styles.buttonText}>{t('openAd')} ↗</Text>
+            <View style={styles.iconRow}>
+              <Text style={styles.buttonText}>{t('openAd')}</Text>
+              <Icon icon={ExternalLink} size="sm" color={colors.black} />
+            </View>
           </Pressable>
         )}
       </View>
@@ -139,46 +174,54 @@ export function JobDetails({ id }: { id: string }) {
   );
 }
 
-/** "Details | People", shown only when People is on for you. */
+/** The tab row: chips you can scroll sideways, the open one black with gold text. */
 function Tabs({
   tab,
+  people,
   onChange,
 }: {
-  tab: 'details' | 'people';
-  onChange: (tab: 'details' | 'people') => void;
+  tab: JobTab;
+  people: boolean;
+  onChange: (tab: JobTab) => void;
 }) {
-  const t = useTranslations('People');
+  const t = useTranslations('JobTabs.tabs');
+  const tips = useTranslations('JobTabs.tips');
   return (
-    <View accessibilityRole="tablist" style={styles.tabs}>
-      {(['details', 'people'] as const).map((key) => (
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      accessibilityRole="tablist"
+      contentContainerStyle={styles.tabs}
+    >
+      {JOB_TABS.filter((key) => key !== 'people' || people).map((key) => (
         <Pressable
           key={key}
           accessibilityRole="tab"
           accessibilityState={{ selected: tab === key }}
-          accessibilityHint={key === 'people' ? t('tabTip') : undefined}
+          accessibilityHint={tips(key)}
           onPress={() => {
             onChange(key);
           }}
           style={[styles.tab, tab === key && styles.tabOn]}
         >
-          <Text style={[styles.tabText, tab === key && styles.tabTextOn]}>
-            {key === 'details' ? t('tabDetails') : t('tabPeople')}
-          </Text>
+          <Text style={[styles.tabText, tab === key && styles.tabTextOn]}>{t(key)}</Text>
         </Pressable>
       ))}
-    </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  tabs: {
-    flexDirection: 'row',
+  iconRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  tabs: { gap: 6 },
+  tab: {
+    minHeight: 40,
+    paddingHorizontal: 14,
+    borderRadius: 999,
     backgroundColor: colors.white,
-    borderRadius: 12,
-    padding: 4,
-    gap: 4,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  tab: { flex: 1, minHeight: 44, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
   tabOn: { backgroundColor: colors.black },
   tabText: { fontSize: 15, fontWeight: '600', color: colors.text },
   tabTextOn: { color: colors.gold },

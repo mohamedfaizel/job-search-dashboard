@@ -1,9 +1,8 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { fakeApi, job, user } from '../test/fakeApi';
 import { renderApp } from '../test/render';
 import { JobList, PAGE_SIZE } from './JobList';
-import { LogOutButton } from './LogOutButton';
 
 jest.mock('expo-router', () => ({ router: { replace: jest.fn(), push: jest.fn() } }));
 
@@ -41,14 +40,18 @@ describe('JobList', () => {
     const calls = api();
     await renderApp(<JobList />);
     expect(await screen.findByText('Data Engineer')).toBeOnTheScreen();
-    expect(screen.getByText('2 jobs')).toBeOnTheScreen();
+    expect(screen.getByText(/^2 jobs ·/)).toBeOnTheScreen();
     expect(screen.getByText('HelloFresh')).toBeOnTheScreen();
     expect(screen.getByText('Berlin · Hybrid')).toBeOnTheScreen();
     expect(screen.getByText('Fit 82%')).toBeOnTheScreen();
     expect(screen.getByText('Fit –')).toBeOnTheScreen();
     await waitFor(() => {
-      expect(screen.getAllByText('New')).toHaveLength(1);
+      const row = screen.getByRole('button', { name: /Data Engineer/ });
+      expect(within(row).getByText('New')).toBeOnTheScreen();
     });
+    expect(
+      within(screen.getByRole('button', { name: /BI Analyst/ })).queryByText('New'),
+    ).toBeNull();
     expect(calls).toContainEqual({
       operation: 'JobsPage',
       variables: { page: 1, pageSize: PAGE_SIZE, sort: { field: 'POSTED_AT', direction: 'DESC' } },
@@ -74,7 +77,7 @@ describe('JobList', () => {
     api('de');
     await renderApp(<JobList />);
     expect(await screen.findByText('Fit 82 %')).toBeOnTheScreen();
-    expect(screen.getByText('2 Stellen')).toBeOnTheScreen();
+    expect(screen.getByText(/^2 Stellen ·/)).toBeOnTheScreen();
     expect(screen.getByText('Berlin · Hybrid')).toBeOnTheScreen();
   });
 
@@ -109,13 +112,110 @@ describe('JobList', () => {
     expect(router.push).toHaveBeenCalledWith('/job/1');
   });
 
-  it('logs out and goes back to the login', async () => {
+  it('asks for the chip you pick', async () => {
     const calls = api();
-    await renderApp(<LogOutButton />);
-    await fireEvent.press(await screen.findByRole('button', { name: 'Log out' }));
+    await renderApp(<JobList />);
+    await screen.findByText('Data Engineer');
+    await fireEvent.press(screen.getByRole('tab', { name: 'Bookmarked' }));
     await waitFor(() => {
-      expect(router.replace).toHaveBeenCalledWith('/login');
+      expect(calls).toContainEqual(
+        expect.objectContaining({
+          operation: 'JobsPage',
+          variables: expect.objectContaining({ filter: { applicationStatuses: ['SAVED'] } }),
+        }),
+      );
     });
-    expect(calls.map((c) => c.operation)).toContain('LogOut');
+    await fireEvent.press(screen.getByRole('tab', { name: 'New' }));
+    await waitFor(() => {
+      expect(calls).toContainEqual(
+        expect.objectContaining({
+          variables: expect.objectContaining({
+            filter: { createdAfter: '2026-11-05T00:00:00.000Z' },
+          }),
+        }),
+      );
+    });
+    expect(screen.getByRole('tab', { name: 'New' })).toBeSelected();
+  });
+
+  it('searches once you stop typing', async () => {
+    const calls = api();
+    await renderApp(<JobList />);
+    await screen.findByText('Data Engineer');
+    await fireEvent.changeText(screen.getByLabelText('Search title or company'), 'data');
+    await waitFor(() => {
+      expect(calls).toContainEqual(
+        expect.objectContaining({
+          operation: 'JobsPage',
+          variables: expect.objectContaining({ filter: { search: 'data' } }),
+        }),
+      );
+    });
+  });
+
+  it('says when nothing matches a filter', async () => {
+    fakeApi({
+      Me: () => ({ data: { me: user } }),
+      StartJobsVisit: () => ({ data: { startJobsVisit: null } }),
+      JobsPage: () => ({ data: { jobsPage: { items: [], total: 0, page: 1, pageSize: 30 } } }),
+    });
+    await renderApp(<JobList />);
+    await fireEvent.press(await screen.findByRole('tab', { name: 'Hidden' }));
+    expect(await screen.findByText('No jobs match this search or filter.')).toBeOnTheScreen();
+  });
+
+  it('bookmarks and hides a job (what a swipe does)', async () => {
+    const calls = fakeApi({
+      Me: () => ({ data: { me: user } }),
+      StartJobsVisit: () => ({ data: { startJobsVisit: null } }),
+      JobsPage: () => ({ data: { jobsPage: { items: jobs, total: 2, page: 1, pageSize: 30 } } }),
+      UpdateJobStatus: (v) => ({
+        data: { updateJobStatus: { id: v['id'], applicationStatus: v['status'] } },
+      }),
+      HideJob: () => ({ data: { hideJob: true } }),
+    });
+    await renderApp(<JobList />);
+    const row = await screen.findByRole('button', { name: /Data Engineer/ });
+    await fireEvent(row, 'accessibilityAction', { nativeEvent: { actionName: 'bookmark' } });
+    await waitFor(() => {
+      expect(calls).toContainEqual({
+        operation: 'UpdateJobStatus',
+        variables: { id: '1', status: 'SAVED' },
+      });
+    });
+    await fireEvent(row, 'accessibilityAction', { nativeEvent: { actionName: 'hide' } });
+    await waitFor(() => {
+      expect(calls).toContainEqual({ operation: 'HideJob', variables: { id: '1' } });
+    });
+  });
+
+  it('brings a hidden job back and offers no bookmark there', async () => {
+    const calls = fakeApi({
+      Me: () => ({ data: { me: user } }),
+      StartJobsVisit: () => ({ data: { startJobsVisit: null } }),
+      JobsPage: () => ({ data: { jobsPage: { items: jobs, total: 2, page: 1, pageSize: 30 } } }),
+      UnhideJob: () => ({ data: { unhideJob: true } }),
+    });
+    await renderApp(<JobList />);
+    await fireEvent.press(await screen.findByRole('tab', { name: 'Hidden' }));
+    const row = await screen.findByRole('button', { name: /Data Engineer/ });
+    expect(row.props.accessibilityActions).toEqual([{ name: 'hide', label: 'Bring back' }]);
+    await fireEvent(row, 'accessibilityAction', { nativeEvent: { actionName: 'hide' } });
+    await waitFor(() => {
+      expect(calls).toContainEqual({ operation: 'UnhideJob', variables: { id: '1' } });
+    });
+  });
+
+  it('says when a bookmark failed', async () => {
+    fakeApi({
+      Me: () => ({ data: { me: user } }),
+      StartJobsVisit: () => ({ data: { startJobsVisit: null } }),
+      JobsPage: () => ({ data: { jobsPage: { items: jobs, total: 2, page: 1, pageSize: 30 } } }),
+      UpdateJobStatus: () => ({ errors: [{ message: 'Job 1 was not found.' }] }),
+    });
+    await renderApp(<JobList />);
+    const row = await screen.findByRole('button', { name: /Data Engineer/ });
+    await fireEvent(row, 'accessibilityAction', { nativeEvent: { actionName: 'bookmark' } });
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Job 1 was not found/);
   });
 });

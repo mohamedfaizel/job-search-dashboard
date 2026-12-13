@@ -1,11 +1,13 @@
 import { useAmLastAdmin, useDeleteMyAccount, useDownloadMyData, useMe } from '@jobsearch/data';
 import { router } from 'expo-router';
+import { Download, Trash2 } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useTranslations } from 'use-intl';
 import { shareMyData } from '../lib/my-data';
 import { colors } from '../lib/theme';
 import { useErrorText } from '../lib/useErrorText';
+import { Icon } from './Icon';
 import { PeopleDataCard } from './people/PeopleDataCard';
 
 /** Where you land after deleting your account: the login screen, saying it worked. */
@@ -23,9 +25,12 @@ export function AccountPanel() {
   return (
     <ScrollView contentContainerStyle={styles.page}>
       <View style={styles.card}>
-        <Text accessibilityRole="header" style={styles.title}>
-          ⬇ {t('download.title')}
-        </Text>
+        <View style={styles.iconRow}>
+          <Icon icon={Download} size="md" color={colors.text} />
+          <Text accessibilityRole="header" style={styles.title}>
+            {t('download.title')}
+          </Text>
+        </View>
         <Text style={styles.text}>{t('download.intro')}</Text>
         <Pressable
           accessibilityRole="button"
@@ -43,9 +48,12 @@ export function AccountPanel() {
           }}
           style={({ pressed }) => [styles.dark, pressed && styles.pressed]}
         >
-          <Text style={styles.darkText}>
-            {download.isPending ? t('download.working') : `⬇ ${t('download.button')}`}
-          </Text>
+          <View style={styles.iconRow}>
+            {!download.isPending && <Icon icon={Download} size="sm" color={colors.gold} />}
+            <Text style={styles.darkText}>
+              {download.isPending ? t('download.working') : t('download.button')}
+            </Text>
+          </View>
         </Pressable>
         {(download.isError || shareError) && (
           <Text accessibilityRole="alert" style={styles.error}>
@@ -57,9 +65,12 @@ export function AccountPanel() {
       <PeopleDataCard />
 
       <View style={[styles.card, styles.danger]}>
-        <Text accessibilityRole="header" style={[styles.title, styles.red]}>
-          🗑 {t('delete.title')}
-        </Text>
+        <View style={styles.iconRow}>
+          <Icon icon={Trash2} size="md" color={colors.redText} />
+          <Text accessibilityRole="header" style={[styles.title, styles.red]}>
+            {t('delete.title')}
+          </Text>
+        </View>
         <Text style={styles.text}>{t('delete.intro')}</Text>
         {asking ? (
           <DeleteMe
@@ -170,6 +181,7 @@ function DeleteMe({ onCancel }: { onCancel: () => void }) {
 }
 
 const styles = StyleSheet.create({
+  iconRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   page: { padding: 16, gap: 16 },
   card: {
     backgroundColor: colors.white,

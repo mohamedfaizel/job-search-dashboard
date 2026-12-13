@@ -31,8 +31,26 @@ export function FitPill({ score, estimate = false }: { score: number | null; est
   );
 }
 
-/** One job: title, company and place, with its Fit %, a New badge and your tracker status. */
-export const JobRow = memo(function JobRow({ job, isNew }: { job: Job; isNew: boolean }) {
+/** A screen reader action on a row, e.g. Bookmark or Hide (what a swipe does by touch). */
+export interface RowAction {
+  name: string;
+  label: string;
+  run: () => void;
+}
+
+/**
+ * One job: title, company and place, with its Fit %, a New badge and your tracker status.
+ * `actions` are what a swipe does, offered to screen readers too.
+ */
+export const JobRow = memo(function JobRow({
+  job,
+  isNew,
+  actions = [],
+}: {
+  job: Job;
+  isNew: boolean;
+  actions?: RowAction[];
+}) {
   const t = useTranslations('Jobs');
   const tStatus = useTranslations('Status');
   const place = placeOf(job, t);
@@ -40,6 +58,10 @@ export const JobRow = memo(function JobRow({ job, isNew }: { job: Job; isNew: bo
     <Pressable
       accessibilityRole="button"
       accessibilityHint={t('openHint')}
+      accessibilityActions={actions.map(({ name, label }) => ({ name, label }))}
+      onAccessibilityAction={(event) => {
+        actions.find((a) => a.name === event.nativeEvent.actionName)?.run();
+      }}
       onPress={() => {
         router.push(`/job/${job.id}`);
       }}

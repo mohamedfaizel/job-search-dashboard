@@ -1,0 +1,77 @@
+import { useMe } from '@jobsearch/data';
+import { Redirect } from 'expo-router';
+import { Tabs } from 'expo-router/js-tabs';
+import type { LucideIcon } from 'lucide-react-native';
+import { BriefcaseBusiness, CircleUserRound } from 'lucide-react-native';
+import { ActivityIndicator, View } from 'react-native';
+import { useTranslations } from 'use-intl';
+import { BellButton } from '../../components/BellButton';
+import { HelpButton } from '../../components/HelpButton';
+import { Icon } from '../../components/Icon';
+import { colors } from '../../lib/theme';
+
+/** A tab's colour when it is not the open one. */
+const OFF = '#BBBBBB';
+
+/** A tab's icon: gold when open, grey otherwise. */
+function TabIcon({ icon, focused }: { icon: LucideIcon; focused: boolean }) {
+  return <Icon icon={icon} size="lg" color={focused ? colors.gold : OFF} />;
+}
+
+/** The bell and ? on the right of every tab's black bar. */
+function BarButtons() {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', paddingRight: 6 }}>
+      <BellButton />
+      <HelpButton />
+    </View>
+  );
+}
+
+/**
+ * The tabs at the bottom, like the plan: Jobs and Me now; Find and Today come next. Only for
+ * people who are logged in; everyone else goes to the login.
+ */
+export default function TabsLayout() {
+  const t = useTranslations('Tabs');
+  const me = useMe();
+  if (me.isPending) {
+    return (
+      <View style={{ flex: 1, justifyContent: 'center' }}>
+        <ActivityIndicator color={colors.black} />
+      </View>
+    );
+  }
+  if (!me.data) return <Redirect href="/login" />;
+  return (
+    <Tabs
+      screenOptions={{
+        headerStyle: { backgroundColor: colors.black },
+        headerTintColor: colors.gold,
+        headerTitleStyle: { fontWeight: '700' },
+        headerRight: () => <BarButtons />,
+        tabBarStyle: { backgroundColor: colors.black, borderTopColor: '#333333' },
+        tabBarActiveTintColor: colors.gold,
+        tabBarInactiveTintColor: OFF,
+        sceneStyle: { backgroundColor: colors.page },
+      }}
+    >
+      <Tabs.Screen
+        name="index"
+        options={{
+          title: t('jobs'),
+          tabBarAccessibilityLabel: t('jobsTip'),
+          tabBarIcon: ({ focused }) => <TabIcon icon={BriefcaseBusiness} focused={focused} />,
+        }}
+      />
+      <Tabs.Screen
+        name="me"
+        options={{
+          title: t('me'),
+          tabBarAccessibilityLabel: t('meTip'),
+          tabBarIcon: ({ focused }) => <TabIcon icon={CircleUserRound} focused={focused} />,
+        }}
+      />
+    </Tabs>
+  );
+}

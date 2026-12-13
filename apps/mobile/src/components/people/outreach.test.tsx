@@ -170,18 +170,18 @@ describe('People › Outreach on the phone', () => {
       ]),
     );
     await renderApp(<PeopleTab jobId="7" />);
-    expect(await screen.findByText('★ Anna Weber')).toBeOnTheScreen();
+    expect(await screen.findByText('Anna Weber')).toBeOnTheScreen();
     expect(
       screen.getByText('The job ad names them as the manager for this role.'),
     ).toBeOnTheScreen();
     expect(screen.getByText(/The newest proof is 140 days old/)).toBeOnTheScreen();
-    expect(screen.getByText('🔔 Follow-up due: your message to Anna Weber')).toBeOnTheScreen();
+    expect(screen.getByText('Follow-up due: your message to Anna Weber')).toBeOnTheScreen();
     expect(
       screen.getByRole('button', { name: 'Hiring manager intro · Follow-up due' }),
     ).toBeOnTheScreen();
 
-    await fireEvent.press(screen.getByText('★ Anna Weber'));
-    await fireEvent.press(screen.getByRole('button', { name: 'Role ▾' }));
+    await fireEvent.press(screen.getByText('Anna Weber'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Role' }));
     await fireEvent.press(screen.getByRole('radio', { name: /Recruiter/ }));
     await waitFor(() => {
       expect(sent(calls, 'SetContactRole')[0]).toEqual({
@@ -193,7 +193,7 @@ describe('People › Outreach on the phone', () => {
   it('starts a message in a sheet, saves your text, notes "I sent it" and sets a reminder', async () => {
     const calls = api(tab([contact({ email: null })]));
     await renderApp(<PeopleTab jobId="7" />);
-    await fireEvent.press(await screen.findByRole('button', { name: '✎ Write a message' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Write a message' }));
     expect(screen.getByText('New message to Anna Weber')).toBeOnTheScreen();
     // No published address: email cannot be picked.
     expect(screen.getByRole('radio', { name: 'Email' })).toBeDisabled();
@@ -220,20 +220,18 @@ describe('People › Outreach on the phone', () => {
       screen.getByText('Where I found your details: the team page of Nordlicht.'),
     ).toBeOnTheScreen();
     await fireEvent.changeText(screen.getByLabelText('Message'), 'Hello Anna, mine.');
-    await fireEvent.press(screen.getByRole('button', { name: '💾 Save' }));
-    expect(await screen.findByText('✓ Saved as a new version')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('Saved as a new version')).toBeOnTheScreen();
 
-    await fireEvent.press(screen.getByRole('button', { name: '⧉ Copy' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Copy' }));
     await waitFor(() => {
       expect(Clipboard.setStringAsync).toHaveBeenCalledWith(
         'Data Engineer at Nordlicht\n\nHello Anna, mine.\n\n--\nWhere I found your details: the team page of Nordlicht.',
       );
     });
 
-    await fireEvent.press(screen.getByRole('button', { name: '✓ I sent it' }));
-    expect(
-      await screen.findByRole('button', { name: '✎ Write follow-up 1 of 2' }),
-    ).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'I sent it' }));
+    expect(await screen.findByRole('button', { name: 'Write follow-up 1 of 2' })).toBeOnTheScreen();
     expect(sent(calls, 'SetOutreachStatus')[0]).toEqual({
       input: { status: 'SENT', threadId: 7 },
     });
@@ -275,7 +273,7 @@ describe('People › Outreach on the phone', () => {
       due,
     );
     await renderApp(<PeopleTab jobId="7" />);
-    await fireEvent.press(await screen.findByText('🔔 Follow-up due: your message to Anna Weber'));
+    await fireEvent.press(await screen.findByText('Follow-up due: your message to Anna Weber'));
     expect(await screen.findByText(/Looks like Anna Weber replied/)).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'Yes, mark as replied' }));
     await waitFor(() => {
@@ -288,7 +286,7 @@ describe('People › Outreach on the phone', () => {
     const sixDaysAgo = new Date(Date.now() - 6 * 86_400_000).toISOString();
     api(tab([contact({ wroteRecently: { jobId: '8', jobTitle: 'Analyst', sentAt: sixDaysAgo } })]));
     await renderApp(<PeopleTab jobId="7" />);
-    await fireEvent.press(await screen.findByRole('button', { name: '✎ Write a message' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Write a message' }));
     expect(
       screen.getByText(
         'You wrote to Anna Weber about another job 6 days ago (Analyst). Writing again so soon can feel pushy.',
@@ -371,7 +369,7 @@ describe('People › Outreach on the phone', () => {
     await fireEvent.press(
       await screen.findByRole('button', { name: 'Hiring manager intro · Drafted' }),
     );
-    await fireEvent.press(await screen.findByRole('button', { name: '✓ Send with Gmail' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Send with Gmail' }));
     expect(screen.getByText('Today: 3 / 20')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Send' })).toBeDisabled();
     expect(screen.getByText('Tick "I checked this message" first')).toBeOnTheScreen();
@@ -384,7 +382,7 @@ describe('People › Outreach on the phone', () => {
     });
     expect(await screen.findByText('Queued')).toBeOnTheScreen();
     expect(screen.getByText('Gmail refused this mail, so nothing was sent.')).toBeOnTheScreen();
-    expect(screen.queryByRole('button', { name: '✓ Send with Gmail' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Send with Gmail' })).toBeNull();
 
     await fireEvent.press(screen.getByRole('button', { name: 'It was sent' }));
     await waitFor(() => {
@@ -423,10 +421,10 @@ describe('People › Outreach on the phone', () => {
     await fireEvent.press(
       await screen.findByRole('button', { name: 'Hiring manager intro · Drafted' }),
     );
-    await fireEvent.press(await screen.findByRole('button', { name: '✓ Send with Gmail' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Send with Gmail' }));
     expect(await screen.findByText(/Allow sending on the website/)).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Send' })).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Cancel' }));
-    expect(screen.getByRole('button', { name: '✓ Send with Gmail' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Send with Gmail' })).toBeOnTheScreen();
   });
 });

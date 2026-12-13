@@ -1,5 +1,6 @@
 import type { LinkedInPerson, useFindPeopleOnLinkedIn } from '@jobsearch/data';
 import { useAddFromSearch, useLinkedInSearchUsage, useMyApiKeys } from '@jobsearch/data';
+import { Check, X, Zap } from 'lucide-react-native';
 import { useState } from 'react';
 import { Linking, Pressable, Text, View } from 'react-native';
 import { useTranslations } from 'use-intl';
@@ -21,7 +22,8 @@ export function FindButton({ find }: { find: Find }) {
   return (
     <View style={{ gap: 4 }}>
       <TipButton
-        label={find.isPending ? t('searchingAuto') : `⚡ ${t('auto')}`}
+        label={find.isPending ? t('searchingAuto') : t('auto')}
+        lead={find.isPending ? undefined : Zap}
         tip={hasKey ? t('autoTip') : t('autoNoKey')}
         tone="dark"
         disabled={!hasKey || find.isPending}
@@ -34,7 +36,7 @@ export function FindButton({ find }: { find: Find }) {
   );
 }
 
-/** What Brave found: shown once, never saved. ✓ adds the person, ✕ hides them. */
+/** What Brave found: shown once, never saved. The tick adds the person, the X hides them. */
 export function LinkedInResults({ jobId, find }: { jobId: string; find: Find }) {
   const t = useTranslations('People.yourself');
   const tr = useTranslations('People.role');
@@ -95,7 +97,7 @@ export function LinkedInResults({ jobId, find }: { jobId: string; find: Find }) 
             label={t('addOne')}
             tip={t('addOne')}
             tone="yes"
-            icon="✓"
+            icon={Check}
             disabled={add.isPending}
             onPress={() => {
               void add.add(person, t('savedNote')).then(() => {
@@ -107,7 +109,7 @@ export function LinkedInResults({ jobId, find }: { jobId: string; find: Find }) 
             label={t('skipOne')}
             tip={t('skipOne')}
             tone="no"
-            icon="✕"
+            icon={X}
             onPress={() => {
               hide(person);
             }}

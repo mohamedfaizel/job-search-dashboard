@@ -187,7 +187,7 @@ describe('People on the phone', () => {
       await screen.findByText('Found what we could, but not every page could be read.'),
     ).toBeOnTheScreen();
     expect(
-      screen.getByText('– Team page · skipped: robots.txt asks apps not to read it'),
+      screen.getByText('Team page · skipped: robots.txt asks apps not to read it'),
     ).toBeOnTheScreen();
     await first.unmount();
     jest.restoreAllMocks();
@@ -207,7 +207,7 @@ describe('People on the phone', () => {
     await renderApp(<PeopleTab jobId="7" />);
     expect(await screen.findByText('No named people found')).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: /Where we looked/ }));
-    expect(screen.getByText('✓ Impressum · 1 person')).toBeOnTheScreen();
+    expect(screen.getByText('Impressum · 1 person')).toBeOnTheScreen();
   });
 
   it('says when People was switched off, and links to Account', async () => {
@@ -227,8 +227,8 @@ describe('People on the phone', () => {
     await renderApp(<PeopleTab jobId="7" />);
     await fireEvent.press(await screen.findByText('Anna Weber'));
     expect(screen.getByText('“Anna Weber, Head of Data”')).toBeOnTheScreen();
-    expect(screen.getByText('✓ Exact quote found on the page')).toBeOnTheScreen();
-    await fireEvent.press(screen.getByRole('link', { name: 'Open the page ↗' }));
+    expect(screen.getByText('Exact quote found on the page')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('link', { name: 'Open the page' }));
     expect(openUrl).toHaveBeenCalledWith('https://nordlicht.test/team');
     await fireEvent.press(screen.getByRole('button', { name: 'Do not contact' }));
     expect(screen.getByText('Delete this person and never show them again?')).toBeOnTheScreen();
@@ -266,7 +266,7 @@ describe('People on the phone', () => {
         'Data Engineer role\n\nHello Anna\n\n--\nI found your details on the team page of Nordlicht GmbH.',
       );
     });
-    expect(await screen.findByRole('button', { name: '✓ Copied' })).toBeOnTheScreen();
+    expect(await screen.findByRole('button', { name: 'Copied' })).toBeOnTheScreen();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Open in my mail app' }));
     expect(openUrl).toHaveBeenLastCalledWith(
@@ -339,14 +339,14 @@ describe('Account › People data', () => {
 
     await fireEvent.changeText(screen.getByLabelText('Email to unblock'), 'anna@acme.de');
     await fireEvent.press(screen.getByRole('button', { name: 'Unblock this email' }));
-    expect(await screen.findByText('✓ Unblocked. They can be found again.')).toBeOnTheScreen();
+    expect(await screen.findByText('Unblocked. They can be found again.')).toBeOnTheScreen();
     expect(calls.find((c) => c.operation === 'UnblockEmail')?.variables).toEqual({
       email: 'anna@acme.de',
     });
 
     await fireEvent.press(screen.getByRole('button', { name: 'Clear "do not contact" list' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Yes, delete' }));
-    expect(await screen.findByText('✓ Your "do not contact" list is empty.')).toBeOnTheScreen();
+    expect(await screen.findByText('Your "do not contact" list is empty.')).toBeOnTheScreen();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Delete all people' }));
     expect(
@@ -363,7 +363,7 @@ describe('Account › People data', () => {
   it('is hidden when People is off and nothing is kept', async () => {
     account(false, { contacts: 0, jobs: 0, blocked: 0, hasData: false });
     await renderApp(<AccountPanel />);
-    expect(await screen.findByText('⬇ Download my-data.json')).toBeOnTheScreen();
+    expect(await screen.findByText('Download my-data.json')).toBeOnTheScreen();
     await waitFor(() => {
       expect(screen.queryByText('People you keep')).toBeNull();
     });
@@ -395,7 +395,7 @@ describe('Find automatically (Brave) on the phone', () => {
     api(people(), { MyApiKeys: keys([]), LinkedInSearchUsage: usage });
     await renderApp(<PeopleTab jobId="7" />);
     expect(await screen.findByText('Not the right people?')).toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: '⚡ Find automatically' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Find automatically' })).toBeDisabled();
     expect(
       screen.getByText('Add a Brave key in Settings › API keys to search automatically.'),
     ).toBeOnTheScreen();
@@ -412,7 +412,7 @@ describe('Find automatically (Brave) on the phone', () => {
       AddContact: () => ({ data: { addContact: { id: 99 } } }),
     });
     await renderApp(<PeopleTab jobId="7" />);
-    const button = await screen.findByRole('button', { name: '⚡ Find automatically' });
+    const button = await screen.findByRole('button', { name: 'Find automatically' });
     await waitFor(() => {
       expect(button).toBeEnabled();
     });
@@ -452,14 +452,14 @@ describe('Find automatically (Brave) on the phone', () => {
           : { data: { findPeopleOnLinkedIn: { people: [], left: 6, limit: 10 } } },
     });
     await renderApp(<PeopleTab jobId="7" />);
-    const button = await screen.findByRole('button', { name: '⚡ Find automatically' });
+    const button = await screen.findByRole('button', { name: 'Find automatically' });
     await waitFor(() => {
       expect(button).toBeEnabled();
     });
     await fireEvent.press(button);
     expect(await screen.findByText('No people found')).toBeOnTheScreen();
     fail = true;
-    await fireEvent.press(screen.getByRole('button', { name: '⚡ Find automatically' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Find automatically' }));
     expect(
       await screen.findByText('Your Brave plan has no searches left this month.'),
     ).toBeOnTheScreen();

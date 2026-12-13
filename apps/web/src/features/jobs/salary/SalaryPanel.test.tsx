@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { Intl } from '@/test/intl';
 import { makeJob } from '../test/fixtures';
 import { salary } from '../test/server';
-import { parseAmount, SalaryPanel } from './SalaryPanel';
+import { SalaryPanel } from './SalaryPanel';
 
 function renderPanel(language: string | null = 'en') {
   render(
@@ -31,16 +31,6 @@ const RESEARCH = {
   expectation: '65k',
   prompt: 'Please help me negotiate',
 };
-
-describe('parseAmount', () => {
-  it('reads the ways people type amounts', () => {
-    expect(parseAmount('76000')).toBe(76000);
-    expect(parseAmount('76.000 €')).toBe(76000);
-    expect(parseAmount('76k')).toBe(76000);
-    expect(parseAmount('')).toBeNull();
-    expect(parseAmount('abc')).toBeNull();
-  });
-});
 
 describe('SalaryPanel', () => {
   it('shows the market range and scripts with the suggested ask', async () => {

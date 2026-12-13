@@ -11,10 +11,12 @@ import {
   useOutreachSendAttempts,
   useResolveOutreachSend,
 } from '@jobsearch/data';
+import { Check, X } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useFormatter, useTranslations } from 'use-intl';
 import { colors } from '../../lib/theme';
+import { Icon } from '../Icon';
 import { PeopleError } from './PeopleError';
 import { peopleStyles as s, TipButton } from './ui';
 
@@ -40,7 +42,7 @@ const FAILURES = [
 
 /**
  * Send with Gmail on the phone (same rules as the website): the saved version, "I checked this
- * message", ✓ Send or ✕ Cancel. A phone has no hover, so a greyed Send says why underneath.
+ * message", tick Send or X Cancel. A phone has no hover, so a greyed Send says why underneath.
  */
 export function GmailSendBox({
   threadId,
@@ -69,7 +71,8 @@ export function GmailSendBox({
   if (!open) {
     return (
       <TipButton
-        label={`✓ ${t('open')}`}
+        label={t('open')}
+        lead={Check}
         tip={t('openTip')}
         tone="dark"
         onPress={() => {
@@ -107,7 +110,7 @@ export function GmailSendBox({
             style={styles.check}
           >
             <View style={[styles.tick, checked && styles.ticked]}>
-              {checked && <Text style={styles.tickMark}>✓</Text>}
+              {checked && <Icon icon={Check} size="xs" color={colors.gold} />}
             </View>
             <Text style={s.text}>{t('checked')}</Text>
           </Pressable>
@@ -120,7 +123,7 @@ export function GmailSendBox({
           label={t('cancel')}
           tip={t('cancelTip')}
           tone="no"
-          icon="✕"
+          icon={X}
           onPress={() => {
             setOpen(false);
           }}
@@ -130,7 +133,7 @@ export function GmailSendBox({
             label={t('send')}
             tip={t('sendTip')}
             tone="yes"
-            icon="✓"
+            icon={Check}
             disabled={reason !== null || approve.isPending}
             onPress={() => {
               approve.mutate(
@@ -246,7 +249,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   ticked: { backgroundColor: colors.black },
-  tickMark: { color: colors.gold, fontWeight: '700' },
   row: { gap: 8, borderWidth: 1, borderColor: colors.line, borderRadius: 10, padding: 10 },
   unknown: { borderWidth: 2, borderColor: '#F59E0B' },
   badge: {

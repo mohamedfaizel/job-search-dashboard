@@ -9,10 +9,12 @@ import {
   useSaveOutreachRevision,
 } from '@jobsearch/data';
 import * as Clipboard from 'expo-clipboard';
+import { Check, ChevronDown, ChevronRight, Copy, Lock, RefreshCw, Save } from 'lucide-react-native';
 import { useState } from 'react';
 import { Linking, Pressable, Text, TextInput, View } from 'react-native';
 import { useFormatter, useTranslations } from 'use-intl';
 import { colors } from '../../lib/theme';
+import { IconText } from '../Icon';
 import { PeopleError } from './PeopleError';
 import { Box, peopleStyles as s, TipButton } from './ui';
 
@@ -44,10 +46,9 @@ function Versions({
         }}
         style={{ minHeight: 44, justifyContent: 'center' }}
       >
-        <Text style={s.link}>
-          {open ? '▾ ' : '▸ '}
+        <IconText icon={open ? ChevronDown : ChevronRight} color={colors.black} style={s.link}>
           {t('versions', { count })}
-        </Text>
+        </IconText>
       </Pressable>
       {open &&
         (revisions.data ?? []).map((message, i) => (
@@ -147,7 +148,9 @@ export function MessageEditor({
         )}
         {latest.sourceLine !== '' && (
           <View accessibilityHint={t('sourceLineTip')} style={{ gap: 2 }}>
-            <Text style={[s.small, s.bold]}>🔒 {t('sourceLine')}</Text>
+            <IconText icon={Lock} color={colors.muted} style={[s.small, s.bold]}>
+              {t('sourceLine')}
+            </IconText>
             <Text style={s.small}>{latest.sourceLine}</Text>
           </View>
         )}
@@ -167,7 +170,8 @@ export function MessageEditor({
 
       <View style={s.row}>
         <TipButton
-          label={copied ? `✓ ${t('copied')}` : `⧉ ${t('copy')}`}
+          label={copied ? t('copied') : t('copy')}
+          lead={copied ? Check : Copy}
           tip={t('copyTip')}
           onPress={() => {
             const copy = outreachCopyText(
@@ -193,7 +197,8 @@ export function MessageEditor({
         )}
         {open && (
           <TipButton
-            label={`💾 ${t('save')}`}
+            label={t('save')}
+            lead={Save}
             tip={t('saveTip')}
             tone="dark"
             disabled={!dirty || busy}
@@ -204,7 +209,8 @@ export function MessageEditor({
         )}
         {open && thread.allowedActions.includes('REGENERATE') && (
           <TipButton
-            label={`↻ ${t('regenerate')}`}
+            label={t('regenerate')}
+            lead={RefreshCw}
             tip={t('regenerateTip')}
             disabled={busy}
             onPress={() => {
@@ -214,9 +220,11 @@ export function MessageEditor({
         )}
       </View>
       {save.isSuccess && !dirty && (
-        <Text accessibilityLiveRegion="polite" style={[s.small, { color: colors.green }]}>
-          ✓ {t('saved')}
-        </Text>
+        <View accessibilityLiveRegion="polite">
+          <IconText icon={Check} color={colors.green} style={[s.small, { color: colors.green }]}>
+            {t('saved')}
+          </IconText>
+        </View>
       )}
       {open && (
         <View style={s.row}>

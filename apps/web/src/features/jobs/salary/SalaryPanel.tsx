@@ -1,5 +1,5 @@
-import type { Job, SalaryResearch } from '@jobsearch/data';
-import { useSalaryResearch } from '@jobsearch/data';
+import type { Job, SalaryResearch, ScriptId } from '@jobsearch/data';
+import { money, parseAmount, salaryScripts, useSalaryResearch } from '@jobsearch/data';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { useErrorText } from '../../../i18n/useErrorText';
@@ -7,25 +7,10 @@ import { useAiChat } from '../../../lib/ai-chat';
 import { AiTag } from '../components/AiLabels';
 import { CopyButton } from '../components/CopyButton';
 import { CopyText } from '../components/CopyText';
-import type { ScriptId } from './scripts';
-import { money, salaryScripts } from './scripts';
 
 const SCRIPTS: ScriptId[] = ['expectation', 'counter', 'extras'];
 const INPUT =
   'h-9 w-36 rounded-lg border border-slate-300 bg-white px-2.5 text-sm text-slate-900 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30 focus:outline-none';
-
-/** "76000", "76.000", "76k" → 76000; empty or unreadable → null. */
-export function parseAmount(text: string): number | null {
-  const clean = text
-    .trim()
-    .toLowerCase()
-    .replaceAll(/[\s.,'€$]/g, '');
-  if (!clean) return null;
-  const k = clean.endsWith('k');
-  const n = Number(k ? clean.slice(0, -1) : clean);
-  if (!Number.isFinite(n) || n <= 0) return null;
-  return Math.round(k ? n * 1000 : n);
-}
 
 /** Where a value sits on the bar, in percent. */
 const at = (value: number, min: number, max: number) =>

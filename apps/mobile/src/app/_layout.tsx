@@ -20,7 +20,10 @@ export default function RootLayout() {
             headerTitleStyle: { fontWeight: '700' },
             contentStyle: { backgroundColor: colors.page },
           }}
-        />
+        >
+          {/* The tabs draw their own black bar. */}
+          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        </Stack>
       </Providers>
     </ShareIntentProvider>
   );

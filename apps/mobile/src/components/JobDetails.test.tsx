@@ -55,7 +55,7 @@ describe('JobDetails', () => {
     api();
     const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
     await renderApp(<JobDetails id="7" />);
-    await fireEvent.press(await screen.findByRole('link', { name: 'Open the job ad ↗' }));
+    await fireEvent.press(await screen.findByRole('link', { name: 'Open the job ad' }));
     expect(open).toHaveBeenCalledWith('https://jobs.example.com/7');
   });
 
@@ -97,5 +97,32 @@ describe('JobDetails', () => {
     expect(await screen.findByRole('alert', {}, { timeout: 5000 })).toHaveTextContent(
       /Job 9 was not found/,
     );
+  });
+
+  it('opens the other tabs from the tab row', async () => {
+    fakeApi({
+      Me: () => ({ data: { me: user } }),
+      Job: () => ({ data: { job: ad } }),
+      PeopleEnabled: () => ({ data: { peopleEnabled: false } }),
+      JobInsights: () => ({
+        data: {
+          jobInsights: {
+            jobId: '7',
+            hasResume: false,
+            score: null,
+            skills: [],
+            germanRequired: false,
+            jobResume: null,
+          },
+        },
+      }),
+    });
+    await renderApp(<JobDetails id="7" />);
+    expect(await screen.findByRole('tab', { name: 'Ad' })).toBeSelected();
+    expect(screen.getByRole('tab', { name: 'AI score' })).toBeOnTheScreen();
+    expect(screen.queryByRole('tab', { name: 'People' })).toBeNull();
+    await fireEvent.press(screen.getByRole('tab', { name: 'Fit' }));
+    expect(await screen.findByText('Fit without AI')).toBeOnTheScreen();
+    expect(screen.queryByRole('header', { name: 'Data Engineer' })).toBeNull();
   });
 });

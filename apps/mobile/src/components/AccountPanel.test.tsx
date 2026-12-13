@@ -35,7 +35,7 @@ describe('AccountPanel', () => {
   it('shares my-data.json', async () => {
     api();
     await renderApp(<AccountPanel />);
-    await fireEvent.press(await screen.findByRole('button', { name: '⬇ Download my-data.json' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Download my-data.json' }));
     await waitFor(() => {
       expect(shareMyData).toHaveBeenCalledWith('{"id":1}', 'Download my data');
     });
@@ -45,7 +45,7 @@ describe('AccountPanel', () => {
     api();
     jest.mocked(shareMyData).mockRejectedValueOnce(new Error('no share sheet'));
     await renderApp(<AccountPanel />);
-    await fireEvent.press(await screen.findByRole('button', { name: '⬇ Download my-data.json' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Download my-data.json' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'The file could not be shared. Try again.',
     );

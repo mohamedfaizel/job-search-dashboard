@@ -8,11 +8,24 @@ import {
   useOutreachEnabled,
   useSetContactState,
 } from '@jobsearch/data';
+import {
+  Bell,
+  Check,
+  ChevronDown,
+  ChevronRight,
+  Minus,
+  Pencil,
+  RotateCcw,
+  Star,
+  UserRound,
+  X,
+} from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { ActivityIndicator, Linking, Pressable, Text, View } from 'react-native';
 import { useTranslations } from 'use-intl';
 import { colors } from '../../lib/theme';
+import { IconText } from '../Icon';
 import { ContactView } from './ContactView';
 import { DraftView } from './DraftView';
 import { FindButton, LinkedInResults } from './FindOnLinkedIn';
@@ -46,8 +59,12 @@ function PagesList({ pages }: { pages: SearchedPage[] }) {
   return (
     <View style={{ gap: 4 }}>
       {pages.map((page, i) => (
-        <Text key={`${page.source}-${i}`} style={s.small}>
-          {page.skipped ? '– ' : '✓ '}
+        <IconText
+          key={`${page.source}-${i}`}
+          icon={page.skipped ? Minus : Check}
+          color={colors.muted}
+          style={s.small}
+        >
           {t.has(`page.${page.source}`) ? t(`page.${page.source}`) : page.source}
           {' · '}
           {page.skipped
@@ -55,7 +72,7 @@ function PagesList({ pages }: { pages: SearchedPage[] }) {
               ? t(`skipped.${page.skipped}`)
               : page.skipped
             : t('foundOnPage', { count: page.found })}
-        </Text>
+        </IconText>
       ))}
     </View>
   );
@@ -94,10 +111,14 @@ function ContactRow({
         onPress={onOpen}
         style={{ gap: 2 }}
       >
-        <Text style={s.name}>
-          {contact.recommended ? '★ ' : ''}
+        <IconText
+          icon={contact.recommended ? Star : UserRound}
+          size="sm"
+          color={contact.recommended ? colors.orange : colors.muted}
+          style={s.name}
+        >
           {contact.name}
-        </Text>
+        </IconText>
         {contact.recommended && (
           <Text accessibilityHint={t('recommendedTip')} style={[s.small, s.bold]}>
             {t('recommended')}
@@ -112,7 +133,9 @@ function ContactRow({
           {t('evidenceCount', { count: contact.evidence.length })}
         </Text>
         {contact.sentAt && !(outreachOn && contact.threads.length) && (
-          <Text style={[s.small, { color: colors.green }]}>✓ {t('sent')}</Text>
+          <IconText icon={Check} color={colors.green} style={[s.small, { color: colors.green }]}>
+            {t('sent')}
+          </IconText>
         )}
       </Pressable>
       {outreachOn && <ThreadChips threads={contact.threads} onOpen={onThread} />}
@@ -123,7 +146,7 @@ function ContactRow({
               label={t('keep')}
               tip={t('keepTip')}
               tone="yes"
-              icon="✓"
+              icon={Check}
               disabled={setState.isPending}
               onPress={() => {
                 move('KEPT');
@@ -133,7 +156,7 @@ function ContactRow({
               label={t('notRelevant')}
               tip={t('notRelevantTip')}
               tone="no"
-              icon="✕"
+              icon={X}
               disabled={setState.isPending}
               onPress={() => {
                 move('NOT_RELEVANT');
@@ -146,7 +169,7 @@ function ContactRow({
             <TipButton
               label={t('backToNew')}
               tip={t('backToNewTip')}
-              icon="↺"
+              icon={RotateCcw}
               disabled={setState.isPending}
               onPress={() => {
                 move('NEW');
@@ -157,7 +180,8 @@ function ContactRow({
         <View style={s.grow} />
         {contact.state === 'KEPT' && (
           <TipButton
-            label={outreachOn ? `✎ ${t('outreach.write')}` : t('draftButton')}
+            label={outreachOn ? t('outreach.write') : t('draftButton')}
+            lead={outreachOn ? Pencil : undefined}
             tip={outreachOn ? t('outreach.writeTip') : t('draftTip')}
             tone="dark"
             onPress={onDraft}
@@ -198,10 +222,9 @@ function Group({
           }}
           style={{ minHeight: 44, justifyContent: 'center' }}
         >
-          <Text style={s.section}>
-            {open ? '▾ ' : '▸ '}
+          <IconText icon={open ? ChevronDown : ChevronRight} color={colors.muted} style={s.section}>
             {heading}
-          </Text>
+          </IconText>
           {hint && <Text style={s.small}>{hint}</Text>}
         </Pressable>
       ) : (
@@ -370,7 +393,9 @@ export function PeopleTab({ jobId }: { jobId: string }) {
           }}
           style={{ backgroundColor: colors.gold, borderRadius: 14, padding: 12, minHeight: 44 }}
         >
-          <Text style={[s.text, s.bold]}>🔔 {t('outreach.dueBanner', { name: contact.name })}</Text>
+          <IconText icon={Bell} size="sm" color={colors.black} style={[s.text, s.bold]}>
+            {t('outreach.dueBanner', { name: contact.name })}
+          </IconText>
         </Pressable>
       ))}
       {starting && (
@@ -455,10 +480,9 @@ export function PeopleTab({ jobId }: { jobId: string }) {
             }}
             style={{ minHeight: 44, justifyContent: 'center' }}
           >
-            <Text style={s.link}>
-              {where ? '▾ ' : '▸ '}
+            <IconText icon={where ? ChevronDown : ChevronRight} color={colors.black} style={s.link}>
               {t('whereWeLooked')}
-            </Text>
+            </IconText>
           </Pressable>
           {where && <PagesList pages={pages} />}
         </View>

@@ -26,6 +26,19 @@ export function money(amount: number, currency: string, language: string | null)
   }).format(amount);
 }
 
+/** "76000", "76.000", "76k" → 76000; empty or unreadable → null. */
+export function parseAmount(text: string): number | null {
+  const clean = text
+    .trim()
+    .toLowerCase()
+    .replaceAll(/[\s.,'€$]/g, '');
+  if (!clean) return null;
+  const k = clean.endsWith('k');
+  const n = Number(k ? clean.slice(0, -1) : clean);
+  if (!Number.isFinite(n) || n <= 0) return null;
+  return Math.round(k ? n * 1000 : n);
+}
+
 /** A signing bonus worth asking for: the gap to your ask, or 5% of it; at least 1,000. */
 export function bonusFor(ask: number, offer: number | null): number {
   const gap = offer !== null && offer < ask ? ask - offer : ask * 0.05;
