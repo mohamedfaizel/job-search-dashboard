@@ -4,6 +4,7 @@ import { useTranslations } from 'use-intl';
 import type { JobView } from '../lib/jobActions';
 import { JOB_VIEWS } from '../lib/jobActions';
 import { colors } from '../lib/theme';
+import { chipStyles } from './find/chips';
 import { Icon } from './Icon';
 
 /** The search box and the quick filter chips above the job list. */
@@ -50,9 +51,11 @@ export function JobFilters({
             onPress={() => {
               onView(key);
             }}
-            style={[styles.chip, view === key && styles.chipOn]}
+            style={[chipStyles.chip, view === key && chipStyles.chipOn]}
           >
-            <Text style={[styles.chipText, view === key && styles.chipTextOn]}>{t(key)}</Text>
+            <Text style={[chipStyles.chipText, view === key && chipStyles.chipTextOn]}>
+              {t(key)}
+            </Text>
           </Pressable>
         ))}
       </ScrollView>
@@ -74,16 +77,4 @@ const styles = StyleSheet.create({
   },
   input: { flex: 1, minHeight: 42, fontSize: 15, color: colors.text },
   chips: { gap: 6 },
-  chip: {
-    minHeight: 34,
-    justifyContent: 'center',
-    paddingHorizontal: 12,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.white,
-  },
-  chipOn: { backgroundColor: colors.black, borderColor: colors.black },
-  chipText: { fontSize: 14, color: colors.text },
-  chipTextOn: { color: colors.gold, fontWeight: '600' },
 });

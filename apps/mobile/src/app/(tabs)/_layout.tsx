@@ -2,7 +2,7 @@ import { useMe } from '@jobsearch/data';
 import { Redirect } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
 import type { LucideIcon } from 'lucide-react-native';
-import { BriefcaseBusiness, CircleUserRound } from 'lucide-react-native';
+import { BriefcaseBusiness, CircleUserRound, Search, Zap } from 'lucide-react-native';
 import { ActivityIndicator, View } from 'react-native';
 import { useTranslations } from 'use-intl';
 import { BellButton } from '../../components/BellButton';
@@ -29,7 +29,7 @@ function BarButtons() {
 }
 
 /**
- * The tabs at the bottom, like the plan: Jobs and Me now; Find and Today come next. Only for
+ * The tabs at the bottom: Jobs, Find, Today and Me. Only for
  * people who are logged in; everyone else goes to the login.
  */
 export default function TabsLayout() {
@@ -62,6 +62,22 @@ export default function TabsLayout() {
           title: t('jobs'),
           tabBarAccessibilityLabel: t('jobsTip'),
           tabBarIcon: ({ focused }) => <TabIcon icon={BriefcaseBusiness} focused={focused} />,
+        }}
+      />
+      <Tabs.Screen
+        name="find"
+        options={{
+          title: t('find'),
+          tabBarAccessibilityLabel: t('findTip'),
+          tabBarIcon: ({ focused }) => <TabIcon icon={Search} focused={focused} />,
+        }}
+      />
+      <Tabs.Screen
+        name="today"
+        options={{
+          title: t('today'),
+          tabBarAccessibilityLabel: t('todayTip'),
+          tabBarIcon: ({ focused }) => <TabIcon icon={Zap} focused={focused} />,
         }}
       />
       <Tabs.Screen
