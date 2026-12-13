@@ -1,6 +1,8 @@
 import { useDeleteAllContacts, usePeopleEnabled, usePeopleSummary } from '@jobsearch/data';
+import { Check, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { Icon } from '../../../components/Icon';
 import { InfoTip } from '../../../components/InfoTip';
 import { MoreIcon } from '../../../components/RowIcons';
 import { TipButton } from '../../../components/TipButton';
@@ -68,7 +70,7 @@ export function PeopleDataCard() {
                   });
                 }}
               >
-                ✓
+                <Icon icon={Check} />
               </TipButton>
               <TipButton
                 tip={t('cancel')}
@@ -77,7 +79,7 @@ export function PeopleDataCard() {
                   setAsking(false);
                 }}
               >
-                ✕
+                <Icon icon={X} />
               </TipButton>
             </div>
           ) : (

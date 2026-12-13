@@ -76,7 +76,7 @@ describe('Resume for one job', () => {
       });
     }, SAVE_WAIT);
     expect(requests.some((r) => r.operation === 'SaveResumeBuild')).toBe(false);
-    expect(await screen.findByText('✓ Saved')).toBeInTheDocument();
+    expect((await screen.findAllByText('Saved'))[0]).toBeInTheDocument();
     await waitFor(() => {
       expect(requests.some((r) => r.operation === 'JobResumePdf')).toBe(true);
     });
@@ -216,7 +216,7 @@ describe('Resume for one job', () => {
     expect(router.replace).toHaveBeenCalledWith('/resume?job=j1&tab=edit');
     await user.click(screen.getByRole('button', { name: 'Check & download' }));
     expect(router.replace).toHaveBeenLastCalledWith('/resume?job=j1&tab=check');
-    expect(screen.getByRole('link', { name: '⬇ Download PDF' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Download PDF' })).toHaveAttribute(
       'href',
       expect.stringMatching(/\/job\/j1\/resume\.pdf\?download=1$/),
     );

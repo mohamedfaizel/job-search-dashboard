@@ -1,6 +1,8 @@
+import { ChevronDown, Funnel } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { useEffect, useId, useRef, useState } from 'react';
+import { Icon } from '../../../components/Icon';
 
 interface Option {
   value: string;
@@ -103,9 +105,7 @@ export function ColumnFilter({
               {selectedCount}
             </span>
           )}
-          <svg aria-hidden="true" viewBox="0 0 16 16" className="h-3 w-3 fill-current opacity-60">
-            <path d="M4 6l4 4 4-4z" />
-          </svg>
+          <Icon icon={ChevronDown} size="xs" className="opacity-60" />
         </button>
       ) : (
         <button
@@ -120,9 +120,7 @@ export function ColumnFilter({
           }}
           className={`flex items-center gap-0.5 rounded px-1 py-0.5 text-xs hover:bg-slate-200 ${active ? 'bg-brand-50 text-brand-700' : 'text-slate-400'}`}
         >
-          <svg aria-hidden="true" viewBox="0 0 16 16" className="h-3.5 w-3.5 fill-current">
-            <path d="M1.5 2h13l-5 6.2V13l-3 1.5V8.2z" />
-          </svg>
+          <Icon icon={Funnel} size="xs" />
           {active && <span>{selectedCount}</span>}
         </button>
       )}

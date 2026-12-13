@@ -1,6 +1,8 @@
+import { Funnel } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { useEffect, useId, useRef, useState } from 'react';
+import { Icon } from '../../../components/Icon';
 import { SearchBox } from './SearchBox';
 
 interface Props {
@@ -71,9 +73,7 @@ export function Toolbar({
           }}
           className="flex h-11 shrink-0 items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-700 shadow-sm"
         >
-          <svg aria-hidden="true" viewBox="0 0 16 16" className="h-4 w-4 fill-current">
-            <path d="M1.5 2h13l-5 6.2V13l-3 1.5V8.2z" />
-          </svg>
+          <Icon icon={Funnel} />
           {activeFilterCount > 0 && (
             <span
               aria-hidden="true"

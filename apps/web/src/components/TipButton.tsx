@@ -1,3 +1,4 @@
+import { ArrowLeftRight } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useId } from 'react';
@@ -54,20 +55,7 @@ export function TipButton({
 
 /** ⇄: give to someone else. */
 export function SwapIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      width="16"
-      height="16"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.5"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M17 3l4 4-4 4M3 7h18M7 21l-4-4 4-4M21 17H3" />
-    </svg>
-  );
+  return <Icon icon={ArrowLeftRight} />;
 }
 
 /**

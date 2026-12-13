@@ -1,6 +1,8 @@
 'use client';
 
+import { Download } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { Icon } from '../../../components/Icon';
 
 /** The last step: one big download button (waits while a change is still being saved). */
 export function DownloadCard({ href, waiting }: { href: string; waiting: boolean }) {
@@ -19,14 +21,16 @@ export function DownloadCard({ href, waiting }: { href: string; waiting: boolean
           aria-disabled
           className="inline-block cursor-not-allowed rounded-md bg-brand-600 px-4 py-2 text-sm font-semibold text-white opacity-50"
         >
-          ⬇ {t('button')}
+          <Icon icon={Download} size="xs" inline />
+          {t('button')}
         </span>
       ) : (
         <a
           href={href}
           className="inline-block rounded-md bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700"
         >
-          ⬇ {t('button')}
+          <Icon icon={Download} size="xs" inline />
+          {t('button')}
         </a>
       )}
     </section>

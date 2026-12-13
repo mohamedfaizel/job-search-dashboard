@@ -22,8 +22,10 @@ import {
   useStartFollowUp,
   useUndoOutreach,
 } from '@jobsearch/data';
+import { Check, ExternalLink, Lock, Pencil, RefreshCw, X } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { Icon } from '../../../components/Icon';
 import { InfoTip } from '../../../components/InfoTip';
 import { TipButton } from '../../../components/TipButton';
 import { useErrorText } from '../../../i18n/useErrorText';
@@ -66,10 +68,10 @@ function HintBox({
     >
       <p className="flex-1">{text}</p>
       <TipButton tip={yesTip} tone="yes" disabled={busy} onClick={onYes}>
-        ✓
+        <Icon icon={Check} />
       </TipButton>
       <TipButton tip={hideTip} tone="plain" onClick={onHide}>
-        ✕
+        <Icon icon={X} />
       </TipButton>
     </div>
   );
@@ -297,7 +299,8 @@ function StepEditor({
       {latest.sourceLine && (
         <div className="rounded-lg bg-slate-50 p-2.5 text-xs text-slate-600">
           <p className="mb-1 flex items-center gap-1 font-medium text-slate-800">
-            🔒 {t('sourceLine')} <InfoTip label={t('sourceLine')} text={t('sourceLineTip')} />
+            <Icon icon={Lock} size="xs" inline />
+            {t('sourceLine')} <InfoTip label={t('sourceLine')} text={t('sourceLineTip')} />
           </p>
           <p>{latest.sourceLine}</p>
         </div>
@@ -323,7 +326,8 @@ function StepEditor({
         <CopyButton text={copyText(linkedIn ? '' : text.subject, text.body, latest.sourceLine)} />
         {mailto && (
           <a href={mailto} className={BUTTON}>
-            ↗ {t('channel.EMAIL')}
+            <Icon icon={ExternalLink} size="xs" inline />
+            {t('channel.EMAIL')}
           </a>
         )}
         {open && (
@@ -349,14 +353,16 @@ function StepEditor({
                   regenerate.mutate(step);
                 }}
               >
-                ↻ {t('regenerate')}
+                <Icon icon={RefreshCw} size="xs" inline />
+                {t('regenerate')}
               </button>
             )}
           </>
         )}
         {save.isSuccess && !dirty && (
           <span role="status" className="text-xs text-emerald-700">
-            ✓ {t('saved')}
+            <Icon icon={Check} size="xs" inline />
+            {t('saved')}
           </span>
         )}
       </div>
@@ -576,7 +582,8 @@ export function ThreadView({
                   });
                 }}
               >
-                ✎ {t('writeFollowUp', { n: nextStep })}
+                <Icon icon={Pencil} size="xs" inline />
+                {t('writeFollowUp', { n: nextStep })}
               </button>
             )}
           {buttons.map((status) => (
@@ -590,7 +597,9 @@ export function ThreadView({
                 setStatus.mutate({ status });
               }}
             >
-              {status === 'SENT' || status === 'FOLLOW_UP_SENT' || status === 'REPLIED' ? '✓ ' : ''}
+              {(status === 'SENT' || status === 'FOLLOW_UP_SENT' || status === 'REPLIED') && (
+                <Icon icon={Check} size="xs" inline />
+              )}
               {statusLabel(status)}
             </button>
           ))}
@@ -633,7 +642,7 @@ export function ThreadView({
               remove.mutate(thread.id, { onSuccess: onBack });
             }}
           >
-            ✓
+            <Icon icon={Check} />
           </TipButton>
           <TipButton
             tip={t('hintHide')}
@@ -642,7 +651,7 @@ export function ThreadView({
               setConfirmDelete(false);
             }}
           >
-            ✕
+            <Icon icon={X} />
           </TipButton>
         </div>
       ) : (

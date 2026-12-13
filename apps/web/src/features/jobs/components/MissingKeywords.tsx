@@ -1,7 +1,9 @@
 import type { JobInsights } from '@jobsearch/data';
 import { useSetHaveTerm } from '@jobsearch/data';
+import { Check, Copy } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
+import { Icon } from '../../../components/Icon';
 import { useToast } from '../../../components/Toasts';
 import { bestSkillsLine, closeSpelling, placeFor, placesFor } from '../keywordPlace';
 import type { KeywordPlace } from '../keywordPlace';
@@ -314,16 +316,7 @@ function CopyTerm({ term }: { term: string }) {
       }}
       className="ml-1 inline-flex h-6 w-6 items-center justify-center rounded align-middle text-slate-400 hover:bg-slate-100 hover:text-slate-800"
     >
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 24 24"
-        className="h-3.5 w-3.5 fill-none stroke-current stroke-2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        <rect x="9" y="9" width="11" height="11" rx="2" />
-        <path d="M5 15V5a2 2 0 0 1 2-2h10" />
-      </svg>
+      <Icon icon={Copy} size="xs" />
     </button>
   );
 }
@@ -469,7 +462,12 @@ export function MissingKeywords({
                     </span>
                   )}
                 </span>
-                {isIn && <span className="text-xs text-emerald-700">{t('added')}</span>}
+                {isIn && (
+                  <span className="text-xs text-emerald-700">
+                    <Icon icon={Check} inline />
+                    {t('added')}
+                  </span>
+                )}
                 {focus === term && !isIn && !isSkipped && (
                   <BestLines
                     places={placesFor(resume, term, adText, relatedOf(term))}

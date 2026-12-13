@@ -37,12 +37,14 @@ import {
   useSetJobHidden,
   useUpdateJobStatus,
 } from '@jobsearch/data';
+import { RefreshCw, X } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { InfoTip } from '@/components/InfoTip';
 import { WhatsNewCard } from '@/features/welcome/WhatsNewCard';
+import { Icon } from '../../components/Icon';
 import { useErrorText } from '../../i18n/useErrorText';
 import { DEFAULT_HIDDEN_COLUMNS, MENU_COLUMNS } from './components/columns';
 import { ColumnsMenu } from './components/ColumnsMenu';
@@ -347,7 +349,7 @@ export function JobsDashboard() {
       }`}
     >
       <span aria-hidden="true" className={recalculateFit.isPending ? 'animate-spin' : undefined}>
-        ↻
+        <Icon icon={RefreshCw} />
       </span>
     </button>
   );
@@ -463,7 +465,7 @@ export function JobsDashboard() {
             }}
             className="text-slate-400 hover:text-white"
           >
-            ✕
+            <Icon icon={X} />
           </button>
         </p>
       )}

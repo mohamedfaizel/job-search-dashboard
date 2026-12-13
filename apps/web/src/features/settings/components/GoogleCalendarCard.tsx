@@ -4,8 +4,10 @@ import {
   useGoogleCalendar,
   useMe,
 } from '@jobsearch/data';
+import { X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
+import { Icon } from '../../../components/Icon';
 import { TipButton } from '../../../components/TipButton';
 import { useErrorText } from '../../../i18n/useErrorText';
 import { CardTitle } from './SettingRow';
@@ -63,7 +65,7 @@ export function GoogleCalendarCard() {
                 disconnect.mutate();
               }}
             >
-              ✕
+              <Icon icon={X} />
             </TipButton>
           </>
         ) : status.data.configured ? (

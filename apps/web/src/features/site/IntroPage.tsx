@@ -1,5 +1,7 @@
+import { Check } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
+import { Icon } from '../../components/Icon';
 import { DifferentSlider } from './DifferentSlider';
 import { LegalLinks } from './LegalLinks';
 import { MakerWelcome, Shot, SiteHeader, Tag, TickList, WRAP } from './SiteChrome';
@@ -43,6 +45,7 @@ function DeletedNote() {
         role="status"
         className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-3 text-sm font-medium text-emerald-800"
       >
+        <Icon icon={Check} inline />
         {t('deleted')}
       </p>
     </div>

@@ -1,6 +1,8 @@
 import type { Application } from '@jobsearch/data';
+import { ChevronDown } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
+import { Icon } from '../../../components/Icon';
 
 export type StatCardKey =
   'total' | 'SAVED' | 'APPLIED' | 'INTERVIEWING' | 'OFFER' | 'REJECTED' | 'skipped' | 'hidden';
@@ -144,7 +146,7 @@ export function StatCards({
             }}
             className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-[13px] whitespace-nowrap text-slate-700 hover:bg-slate-50"
           >
-            {t('more')} <span aria-hidden="true">▾</span>
+            {t('more')} <Icon icon={ChevronDown} size="xs" inline />
           </button>
           {moreOpen && (
             <div

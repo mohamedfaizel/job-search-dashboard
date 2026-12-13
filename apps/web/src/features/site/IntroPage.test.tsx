@@ -62,7 +62,7 @@ describe('IntroPage', () => {
       </Intl>,
     );
     expect(screen.getByRole('status')).toHaveTextContent(
-      '✓ Your account and all its data were deleted.',
+      'Your account and all its data were deleted.',
     );
   });
 

@@ -59,7 +59,7 @@ describe('CountrySelect', () => {
       within(picked)
         .getAllByRole('listitem')
         .map((li) => li.textContent),
-    ).toEqual(['DACH · 3×', 'Luxembourg · LU×']);
+    ).toEqual(['DACH · 3', 'Luxembourg · LU']);
     expect(screen.getByRole('option', { name: /DACH/ })).toHaveAttribute('aria-selected', 'true');
 
     await userEvent.click(screen.getByRole('button', { name: 'Remove DACH' }));

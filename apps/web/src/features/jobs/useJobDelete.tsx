@@ -2,8 +2,10 @@
 
 import type { Job, JobDeleteImpact } from '@jobsearch/data';
 import { fetchJobDeleteImpact, useDeleteJobs } from '@jobsearch/data';
+import { Check, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Icon } from '../../components/Icon';
 import { useErrorText } from '../../i18n/useErrorText';
 
 /** How long "Job deleted · Undo" waits before the delete is really sent. */
@@ -164,7 +166,7 @@ export function DeleteUndoBar({
         onClick={onDismiss}
         className="text-slate-400 hover:text-white"
       >
-        ✕
+        <Icon icon={X} />
       </button>
     </p>
   );
@@ -245,7 +247,8 @@ export function DeleteJobsDialog({
             onClick={onCancel}
             className="rounded-md px-3 py-2 text-sm font-medium text-slate-700 ring-1 ring-slate-300 hover:bg-slate-50"
           >
-            ✕ {t('keep')}
+            <Icon icon={X} size="xs" inline />
+            {t('keep')}
           </button>
           <button
             type="button"
@@ -256,7 +259,8 @@ export function DeleteJobsDialog({
             }}
             className="rounded-md bg-red-600 px-3 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-50"
           >
-            ✓ {t('confirm')}
+            <Icon icon={Check} size="xs" inline />
+            {t('confirm')}
           </button>
         </div>
       </div>

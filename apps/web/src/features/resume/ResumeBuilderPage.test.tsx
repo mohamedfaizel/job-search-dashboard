@@ -29,7 +29,7 @@ describe('Resume builder', () => {
         .getAllByRole('textbox', { name: 'Section title' })
         .map((i) => (i as HTMLInputElement).value),
     ).toEqual(['Summary', 'Experience', 'Languages']);
-    expect(screen.getByRole('status', { name: '' })).toHaveTextContent('✓ Saved');
+    expect(screen.getByRole('status', { name: '' })).toHaveTextContent('Saved');
 
     const bullet = within(card('Experience')).getByRole('textbox', { name: 'Bullet 2' });
     await user.clear(bullet);
@@ -43,7 +43,7 @@ describe('Resume builder', () => {
     }, SAVE_WAIT);
     // One save for the whole burst of typing, not one per key.
     expect(requests.filter((r) => r.operation === 'SaveResumeBuild')).toHaveLength(1);
-    expect(await screen.findByText('✓ Saved')).toBeInTheDocument();
+    expect(await screen.findByText('Saved')).toBeInTheDocument();
   });
 
   it('folds the text and design tools on a phone, and opens them on a tap', async () => {
@@ -211,7 +211,7 @@ describe('Resume builder', () => {
     expect(screen.queryByRole('tablist')).toBeNull();
     const tools = screen.getByRole('group', { name: 'Resume tools' });
     expect(within(tools).getByRole('toolbar', { name: 'Format text' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: '⬇ PDF' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'PDF' })).toHaveAttribute(
       'href',
       expect.stringContaining('download=1'),
     );
@@ -221,7 +221,7 @@ describe('Resume builder', () => {
     const user = await renderBuilder();
     expect(await screen.findByText('All resumes: 2 pages')).toBeInTheDocument();
     expect(screen.queryByRole('dialog', { name: 'Setup' })).toBeNull();
-    await user.click(screen.getByRole('button', { name: '⚙ Setup' }));
+    await user.click(screen.getByRole('button', { name: 'Setup' }));
     expect(router.replace).toHaveBeenCalledWith('/resume?tab=files');
     const panel = screen.getByRole('dialog', { name: 'Setup' });
     expect(

@@ -2,15 +2,17 @@
 
 import type { AdminOverview, HealthCheck } from '@jobsearch/data';
 import { useAdminOverview } from '@jobsearch/data';
+import { Check, CircleAlert, Minus } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { InfoTip } from '@/components/InfoTip';
 import { useErrorText } from '@/i18n/useErrorText';
+import { Icon } from '../../../components/Icon';
 import { StatStrip } from './StatStrip';
 
 const MARK = {
-  OK: { sign: '✓', color: 'bg-emerald-700' },
-  DOWN: { sign: '!', color: 'bg-amber-700' },
-  OFF: { sign: '–', color: 'bg-slate-500' },
+  OK: { sign: Check, color: 'bg-emerald-700' },
+  DOWN: { sign: CircleAlert, color: 'bg-amber-700' },
+  OFF: { sign: Minus, color: 'bg-slate-500' },
 } as const;
 
 /**
@@ -145,7 +147,7 @@ function HealthRow({ check }: { check: HealthCheck }) {
         aria-label={t(`mark.${check.state}`)}
         className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white ${mark.color}`}
       >
-        {mark.sign}
+        <Icon icon={mark.sign} size="xs" />
       </span>
       <span className="min-w-0 flex-1 font-semibold text-slate-900 sm:w-36 sm:flex-none sm:shrink-0">
         {t(`service.${check.service}`)}

@@ -89,7 +89,7 @@ describe('Admin › Key pool', () => {
       operation: 'AddPoolKeys',
       variables: { input: { keys: 'jp_a_1111 jp_b_2222', note: '' } },
     });
-    expect(await screen.findByText('✓ 2 added · 1 duplicate · 0 not valid')).toBeVisible();
+    expect(await screen.findByText('2 added · 1 duplicate · 0 not valid')).toBeVisible();
   });
 
   it('takes a key back or passes it on', async () => {

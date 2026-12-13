@@ -2,12 +2,14 @@
 
 import type { AdminQueues, FailedJob } from '@jobsearch/data';
 import { useAdminQueues, useFailedJobAction } from '@jobsearch/data';
+import { Check, X } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { InfoTip } from '@/components/InfoTip';
 import { timeAgo } from '@/components/NotificationBell';
 import { TipButton } from '@/components/TipButton';
 import { useErrorText } from '@/i18n/useErrorText';
+import { Icon } from '../../../components/Icon';
 import { StatStrip } from './StatStrip';
 
 const QUEUE_KEYS = ['ai', 'resume-matcher', 'sync', 'email', 'system'] as const;
@@ -204,7 +206,7 @@ function Failed({ jobs }: { jobs: FailedJob[] }) {
                   retry.mutate(job.id);
                 }}
               >
-                ✓
+                <Icon icon={Check} />
               </TipButton>
               <TipButton
                 tip={t('remove')}
@@ -214,7 +216,7 @@ function Failed({ jobs }: { jobs: FailedJob[] }) {
                   remove.mutate(job.id);
                 }}
               >
-                ✕
+                <Icon icon={X} />
               </TipButton>
             </li>
           ))}

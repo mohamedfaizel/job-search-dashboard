@@ -7,8 +7,11 @@ import type {
 } from '@jobsearch/data';
 import { APPLICATION_STATUSES, VISA_SPONSORSHIPS, WORKPLACES } from '@jobsearch/data';
 import { columnVisibilityFeature, createColumnHelper, tableFeatures } from '@tanstack/react-table';
+import { Check, Mail, UserRound, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { createContext, useContext } from 'react';
+import { Icon } from '../../../components/Icon';
+import { InfoTip } from '../../../components/InfoTip';
 import { rememberGetItNow } from '../../../lib/jobHunterButton';
 import { capitalize } from '../format';
 import type { JobFormat } from '../useJobFormat';
@@ -135,7 +138,7 @@ function AlertTag({ board }: { board: string }) {
   const t = useTranslations('Jobs.row');
   return (
     <span title={t('fromAlert', { board })}>
-      <span aria-hidden="true">✉ </span>
+      <Icon icon={Mail} size="xs" inline />
       {board}
     </span>
   );
@@ -215,14 +218,6 @@ function ProviderCell({
           + {capitalize(board)}
         </span>
       ))}
-      {source === 'EMAIL_ALERT' && hasAd === false && (
-        <span
-          title={t('lookingTip')}
-          className="ml-1 rounded-full bg-brand-50 px-1.5 py-0.5 text-[11px] text-slate-800 ring-1 ring-brand-400"
-        >
-          {t('looking')}
-        </span>
-      )}
     </span>
   );
 }
@@ -271,16 +266,29 @@ export function JobCell({ job }: { job: Job }) {
     <div className="flex min-w-0 items-center gap-3">
       <CompanyLogo job={job} />
       <div className="min-w-0">
-        <button
-          type="button"
-          onClick={() => {
-            openJob(job);
-          }}
-          className="line-clamp-2 block max-w-[15rem] cursor-pointer rounded-sm text-left text-sm font-semibold text-slate-900 decoration-brand-400 decoration-2 underline-offset-4 transition-colors hover:text-brand-700 hover:underline focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:outline-none"
-          title={job.title}
-        >
-          {job.title}
-        </button>
+        <div className="flex items-start">
+          <button
+            type="button"
+            onClick={() => {
+              openJob(job);
+            }}
+            className="line-clamp-2 block max-w-[15rem] cursor-pointer rounded-sm text-left text-sm font-semibold text-slate-900 decoration-brand-400 decoration-2 underline-offset-4 transition-colors hover:text-brand-700 hover:underline focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:outline-none"
+            title={job.title}
+          >
+            {job.title}
+          </button>
+          {job.source === 'EMAIL_ALERT' && job.hasAd === false && (
+            // The email had only the title and link: a gold mark by the title says the app is
+            // still looking for the full ad, instead of a long chip in the Source column.
+            <span data-looking-for-ad className="ml-1">
+              <InfoTip
+                tone="gold"
+                label={t('looking')}
+                text={`${t('looking')} ${t('lookingTip')}`}
+              />
+            </span>
+          )}
+        </div>
         <span className="flex max-w-[15rem] items-center gap-1.5 text-slate-600">
           {fresh && (
             <Badge tone="flag" title={t('newHint')}>
@@ -312,10 +320,7 @@ export function JobCell({ job }: { job: Job }) {
               aria-label={t('peopleHint', { count: people })}
               className="inline-flex shrink-0 items-center gap-0.5 rounded bg-amber-300 px-1.5 py-0.5 text-xs font-bold text-slate-900 ring-1 ring-amber-400 ring-inset hover:bg-amber-400"
             >
-              <svg aria-hidden viewBox="0 0 16 16" className="h-3 w-3 fill-current">
-                <circle cx="8" cy="5" r="3" />
-                <path d="M2.5 14c.4-3 2.6-4.5 5.5-4.5s5.1 1.5 5.5 4.5z" />
-              </svg>
+              <Icon icon={UserRound} size="xs" />
               {people}
             </button>
           )}
@@ -667,7 +672,7 @@ export function ActionsCell({ job, withText = false }: { job: Job; withText?: bo
           }}
           className={`${ICON_BUTTON} bg-red-600 text-white hover:bg-red-700 hover:text-white`}
         >
-          ✓
+          <Icon icon={Check} />
         </button>
         <button
           type="button"
@@ -676,7 +681,7 @@ export function ActionsCell({ job, withText = false }: { job: Job; withText?: bo
           onClick={rowDelete.cancel}
           className={`${ICON_BUTTON} ring-1 ring-slate-200`}
         >
-          ✕
+          <Icon icon={X} />
         </button>
       </div>
     );

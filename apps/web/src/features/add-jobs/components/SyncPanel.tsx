@@ -1,9 +1,11 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { ApiKey, SavedSearch } from '@jobsearch/data';
 import { EMPLOYMENT_TYPES, useMyProfile, useSaveSearch, useSyncJobs } from '@jobsearch/data';
+import { Bookmark, ChevronDown, Download, SlidersHorizontal, UserRound } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
+import { Icon } from '../../../components/Icon';
 import { InfoTip } from '../../../components/InfoTip';
 import { useErrorText } from '../../../i18n/useErrorText';
 import { useJobFormat } from '../../jobs/useJobFormat';
@@ -207,17 +209,7 @@ export function SyncPanel({ loaded = null }: Props) {
                 onClick={fillFromProfile}
                 className="inline-flex h-8 items-center gap-1.5 rounded-full border border-slate-300 px-3 text-xs font-medium text-slate-700 hover:bg-slate-50"
               >
-                <svg
-                  aria-hidden="true"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  className="size-3.5"
-                >
-                  <circle cx="12" cy="8" r="4" />
-                  <path d="M4 21c0-4 4-6 8-6s8 2 8 6" />
-                </svg>
+                <Icon icon={UserRound} size="xs" />
                 {t('sync.fillProfile')}
               </button>
             )}
@@ -450,17 +442,7 @@ export function SyncPanel({ loaded = null }: Props) {
             className="group relative sm:col-span-4"
           >
             <summary className="flex h-[34px] w-full cursor-pointer list-none items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 text-xs font-medium text-slate-700 hover:border-slate-500 [&::-webkit-details-marker]:hidden">
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                className="size-3.5"
-              >
-                <circle cx="12" cy="12" r="3" />
-                <path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1" />
-              </svg>
+              <Icon icon={SlidersHorizontal} size="xs" />
               <span className="sr-only">{t('sync.pageSettings')}</span>
               {!pagedRun
                 ? t('sync.pageSummaryBoards', { days: maxAgeDays })
@@ -469,14 +451,11 @@ export function SyncPanel({ loaded = null }: Props) {
                     size: pageSize,
                     pages: Number(maxPages) || 0,
                   })}
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 20 20"
-                fill="currentColor"
-                className="size-3.5 transition-transform group-open:rotate-180"
-              >
-                <path d="M5.2 7.2a.75.75 0 0 1 1.06 0L10 10.94l3.74-3.74a.75.75 0 1 1 1.06 1.06l-4.27 4.27a.75.75 0 0 1-1.06 0L5.2 8.26a.75.75 0 0 1 0-1.06Z" />
-              </svg>
+              <Icon
+                icon={ChevronDown}
+                size="xs"
+                className="transition-transform group-open:rotate-180"
+              />
             </summary>
             <div className="absolute right-0 z-30 mt-1 grid w-72 gap-3 rounded-lg border border-slate-200 bg-white p-3 shadow-lg sm:w-96 sm:grid-cols-3">
               <Field
@@ -655,16 +634,7 @@ export function SyncPanel({ loaded = null }: Props) {
             }}
             className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-brand-400 bg-brand-50 px-3 text-xs font-semibold text-slate-900 hover:bg-brand-100 disabled:opacity-50"
           >
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              className="size-3.5"
-            >
-              <path d="M6 3h12v18l-6-4-6 4z" />
-            </svg>
+            <Icon icon={Bookmark} size="xs" />
             <span className="hidden sm:inline">{updating ? t('sync.update') : t('sync.save')}</span>
           </button>
           <button
@@ -672,16 +642,7 @@ export function SyncPanel({ loaded = null }: Props) {
             disabled={sync.isPending}
             className="inline-flex h-9 basis-full items-center justify-center gap-1.5 rounded-md bg-slate-900 px-4 text-sm font-semibold text-white hover:bg-black disabled:opacity-50 sm:ml-auto sm:basis-auto"
           >
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              className="size-4"
-            >
-              <path d="M12 3v12M7 10l5 5 5-5M5 21h14" />
-            </svg>
+            <Icon icon={Download} />
             {sync.isPending
               ? t('importing')
               : Number.isFinite(maxCredits) && !noCredits

@@ -1,7 +1,9 @@
 import type { JobInsights } from '@jobsearch/data';
 import { useSetJobLanguages } from '@jobsearch/data';
+import { Pencil } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { Icon } from '../../../components/Icon';
 import { useErrorText } from '../../../i18n/useErrorText';
 
 const BADGE =
@@ -57,7 +59,7 @@ export function LanguagesBadge({ insights }: { insights: JobInsights }) {
         title={languagesCustom ? t('customHint') : t('hint')}
         className={`${BADGE} ${languagesCustom ? 'ring-slate-900' : ''} hover:bg-white`}
       >
-        {t('badge', { languages: languages || t('none') })} <span aria-hidden="true">✎</span>
+        {t('badge', { languages: languages || t('none') })} <Icon icon={Pencil} size="xs" inline />
         <span className="sr-only">{t('edit')}</span>
       </button>
       {languagesCustom && (

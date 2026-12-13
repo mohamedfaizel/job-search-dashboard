@@ -6,10 +6,12 @@ import {
   useTranslationPrompt,
   useUploadLanguageResume,
 } from '@jobsearch/data';
+import { Check } from 'lucide-react';
 import Link from 'next/link';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
 import { AutoHide } from '../../../components/AutoHide';
+import { Icon, OpensElsewhere } from '../../../components/Icon';
 import { InfoTip } from '../../../components/InfoTip';
 import { useErrorText } from '../../../i18n/useErrorText';
 import { useAiChat } from '../../../lib/ai-chat';
@@ -110,6 +112,7 @@ function SavedResume({
       {justSaved && (
         <AutoHide key={resume.updatedAt}>
           <p role="status" className="text-sm text-emerald-700">
+            <Icon icon={Check} inline />
             {resume.fileName
               ? t('savedNoteFile', { language: name, file: resume.fileName })
               : t('savedNote', { language: name })}
@@ -213,6 +216,7 @@ function AddResume({ languages, onSaved }: { languages: string[]; onSaved: OnSav
             }}
           >
             {prompt.isFetching ? t('gettingPrompt') : t('copyPrompt')}
+            <OpensElsewhere />
           </button>
           {copied && (
             <p role="status" className="text-slate-600">

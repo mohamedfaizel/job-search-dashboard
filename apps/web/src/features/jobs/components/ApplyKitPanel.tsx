@@ -1,9 +1,11 @@
 import type { ApplicationStatus, Job, JobInsights, Profile } from '@jobsearch/data';
 import { applyKitUrl, useJobInsights, useMyProfile } from '@jobsearch/data';
+import { Check, Copy } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { useState } from 'react';
+import { Icon, OpensElsewhere } from '../../../components/Icon';
 import { useErrorText } from '../../../i18n/useErrorText';
 import { useAiChat } from '../../../lib/ai-chat';
 import { promptSections } from '../reply';
@@ -98,7 +100,7 @@ function Stepper({ step, onChoose }: { step: ApplyStep; onChoose: (s: ApplyStep)
                       : 'border-slate-300 text-slate-600'
                 }`}
               >
-                {state === 'done' ? '✓' : n}
+                {state === 'done' ? <Icon icon={Check} size="xs" /> : n}
               </span>
               <span className={state === 'current' ? '' : 'max-sm:sr-only'}>
                 {t(`steps.${n}`)}
@@ -185,18 +187,7 @@ function PromptView({ text }: { text: string }) {
   );
 }
 
-const COPY_ICON = (
-  <svg
-    aria-hidden="true"
-    viewBox="0 0 24 24"
-    className="h-4 w-4 fill-none stroke-current stroke-2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-  >
-    <rect x="9" y="9" width="11" height="11" rx="2" />
-    <path d="M5 15V5a2 2 0 0 1 2-2h10" />
-  </svg>
-);
+const COPY_ICON = <Icon icon={Copy} />;
 
 /** What the prompt is built from, so you know what Claude will get before you copy it. */
 function facts(
@@ -286,7 +277,10 @@ function ApplyKit({
       <Stepper step={steps.step} onChoose={steps.choose} />
 
       {applied && (
-        <p className="rounded-lg bg-emerald-50 px-3 py-2 text-emerald-800">{t('applied')}</p>
+        <p className="rounded-lg bg-emerald-50 px-3 py-2 text-emerald-800">
+          <Icon icon={Check} inline />
+          {t('applied')}
+        </p>
       )}
       {asking && !applied && (
         <div className="flex flex-wrap items-center gap-2 rounded-lg bg-brand-50 px-3 py-2">
@@ -343,6 +337,7 @@ function ApplyKit({
               >
                 {COPY_ICON}
                 {t('copyOpen')}
+                <OpensElsewhere />
               </button>
             </div>
             <PromptView text={data.prompt} />
@@ -378,12 +373,14 @@ function ApplyKit({
             ·{' '}
             <a href={chat.url} target="_blank" rel="noreferrer" className={LINK}>
               {t('openClaude')}
+              <OpensElsewhere />
             </a>
           </p>
           {copyFailed && <PromptView text={data.prompt} />}
           <p>
             <Link href={`/resume?job=${encodeURIComponent(job.id)}&tab=match`} className={LINK}>
               {t('step2Builder')}
+              <OpensElsewhere />
             </Link>
           </p>
         </>
@@ -408,6 +405,7 @@ function ApplyKit({
               >
                 {COPY_ICON}
                 {job.url ? t('copyPosting') : t('copyChrome')}
+                {job.url && <OpensElsewhere />}
               </button>
               <ShowText label={t('chromeBox')} text={chromePrompt(job)} />
             </div>

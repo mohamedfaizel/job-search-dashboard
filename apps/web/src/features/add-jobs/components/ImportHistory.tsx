@@ -1,7 +1,9 @@
 import type { ImportSource, SyncRun } from '@jobsearch/data';
 import { useContinueImport, useSyncRuns } from '@jobsearch/data';
+import { ChevronDown } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
+import { Icon } from '../../../components/Icon';
 import { useErrorText } from '../../../i18n/useErrorText';
 import { useDateTime } from '../format';
 
@@ -138,14 +140,11 @@ function RunRow({ run }: { run: SyncRun }) {
               className="inline-flex items-center gap-0.5 rounded-full border border-slate-300 bg-white px-2 py-0.5 text-xs font-medium text-slate-800 hover:border-slate-500 aria-expanded:border-slate-900"
             >
               {t('boards', { count: run.boards.length })}
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 20 20"
-                fill="currentColor"
-                className={`size-3.5 transition-transform ${open ? 'rotate-180' : ''}`}
-              >
-                <path d="M5.2 7.2a.75.75 0 0 1 1.06 0L10 10.94l3.74-3.74a.75.75 0 1 1 1.06 1.06l-4.27 4.27a.75.75 0 0 1-1.06 0L5.2 8.26a.75.75 0 0 1 0-1.06Z" />
-              </svg>
+              <Icon
+                icon={ChevronDown}
+                size="xs"
+                className={`transition-transform ${open ? 'rotate-180' : ''}`}
+              />
             </button>
           )}
           {run.summary && (

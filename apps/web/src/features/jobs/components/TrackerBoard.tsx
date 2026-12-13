@@ -1,7 +1,9 @@
 import type { Application, ApplicationStatus, Job } from '@jobsearch/data';
 import { useMyProfile } from '@jobsearch/data';
+import { Check, ChevronDown, ChevronRight } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useState } from 'react';
+import { Icon } from '../../../components/Icon';
 import { followUpEmail } from '../followUpEmail';
 import { useIsPhone } from '../useIsPhone';
 import { useJobFormat } from '../useJobFormat';
@@ -105,7 +107,7 @@ function FollowUp({ app, onFollowedUp }: { app: Application; onFollowedUp: (job:
         }}
         className="inline-flex h-6 w-6 items-center justify-center rounded text-emerald-700 hover:bg-emerald-50"
       >
-        ✓
+        <Icon icon={Check} />
       </button>
       {copied && (
         <span role="status" className="basis-full text-amber-800">
@@ -215,7 +217,9 @@ export function TrackerBoard({ applications, onMove, onOpen, onFollowedUp }: Pro
                         {t('fold.tapToOpen')}
                       </span>
                     )}
-                    <span aria-hidden="true">{folded ? '▸' : '▾'}</span>
+                    <span aria-hidden="true">
+                      <Icon icon={folded ? ChevronRight : ChevronDown} size="xs" />
+                    </span>
                   </button>
                 </h2>
               ) : (

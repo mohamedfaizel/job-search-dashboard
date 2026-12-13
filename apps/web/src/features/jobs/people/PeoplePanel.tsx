@@ -10,10 +10,12 @@ import {
   useRejectFoundWebsite,
   useSetCompanyWebsite,
 } from '@jobsearch/data';
+import { Bell, Check, ExternalLink, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { ReactNode, SubmitEvent } from 'react';
 import { useState } from 'react';
 import { Hint } from '../../../components/Hint';
+import { Icon } from '../../../components/Icon';
 import { TipButton } from '../../../components/TipButton';
 import { useErrorText } from '../../../i18n/useErrorText';
 import { AddContactForm } from './AddContactForm';
@@ -56,7 +58,7 @@ function PagesList({ pages }: { pages: SearchedPage[] }) {
       {pages.map((page, i) => (
         <li key={`${page.source}-${i}`} className="flex flex-wrap items-center gap-x-2">
           <span aria-hidden className={page.skipped ? 'text-amber-600' : 'text-emerald-700'}>
-            {page.skipped ? '–' : '✓'}
+            {page.skipped ? '–' : <Icon icon={Check} size="xs" />}
           </span>
           <span className="font-medium text-slate-800">
             {t.has(`page.${page.source}`) ? t(`page.${page.source}`) : page.source}
@@ -144,7 +146,7 @@ function WebsiteRow({ people }: { people: JobPeople }) {
               save.mutate(people.website ?? '');
             }}
           >
-            ✓
+            <Icon icon={Check} />
           </TipButton>
           <TipButton
             tip={t('wrongTip')}
@@ -154,7 +156,7 @@ function WebsiteRow({ people }: { people: JobPeople }) {
               reject.mutate(null);
             }}
           >
-            ✕
+            <Icon icon={X} />
           </TipButton>
         </>
       )}
@@ -208,7 +210,8 @@ function SearchYourself({
             : BUTTON
         }
       >
-        {label} ↗
+        {label}
+        <Icon icon={ExternalLink} size="xs" className="ml-1" />
       </a>
     </Hint>
   );
@@ -441,7 +444,10 @@ export function PeoplePanel({
           role="status"
           className="flex flex-wrap items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900"
         >
-          <span className="flex-1">🔔 {tm('dueBanner', { name: contact.name })}</span>
+          <span className="flex-1">
+            <Icon icon={Bell} size="xs" inline />
+            {tm('dueBanner', { name: contact.name })}
+          </span>
           <button
             type="button"
             className={BUTTON}

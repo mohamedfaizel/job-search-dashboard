@@ -1,7 +1,9 @@
 import type { ContactRoleKind, JobContact } from '@jobsearch/data';
 import { splitReasons, useSetContactRole } from '@jobsearch/data';
+import { Check, ChevronDown, TriangleAlert, Undo2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { Icon } from '../../../components/Icon';
 import { useErrorText } from '../../../i18n/useErrorText';
 import type { BadgeTone } from '../components/Badge';
 import { Badge } from '../components/Badge';
@@ -51,7 +53,8 @@ export function ReasonLine({
       )}
       {warning && (
         <p className="text-amber-800">
-          ⚠ {t(`reason.${warning.code}`, { days: warning.days ?? 0 })}
+          <Icon icon={TriangleAlert} size="xs" inline />
+          {t(`reason.${warning.code}`, { days: warning.days ?? 0 })}
         </p>
       )}
     </div>
@@ -97,7 +100,8 @@ export function RoleMenu({ contact, jobId }: { contact: JobContact; jobId: strin
         }}
         className="inline-flex h-7 items-center gap-1 rounded-md border border-slate-300 bg-white px-2 text-xs text-slate-700 hover:bg-slate-50"
       >
-        {t('button')} ▾
+        {t('button')}
+        <Icon icon={ChevronDown} size="xs" className="ml-1" />
       </button>
       {open && (
         <div
@@ -119,7 +123,7 @@ export function RoleMenu({ contact, jobId }: { contact: JobContact; jobId: strin
               className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left hover:bg-slate-50"
             >
               <span aria-hidden className="w-3 text-emerald-700">
-                {current === role ? '✓' : ''}
+                {current === role && <Icon icon={Check} size="xs" />}
               </span>
               {t(role)}
             </button>
@@ -134,7 +138,8 @@ export function RoleMenu({ contact, jobId }: { contact: JobContact; jobId: strin
               }}
               className="mt-1 w-full rounded border-t border-slate-100 px-2 py-1.5 text-left text-xs text-slate-600 hover:bg-slate-50"
             >
-              ↺ {t('reset')}
+              <Icon icon={Undo2} size="xs" inline />
+              {t('reset')}
             </button>
           )}
           {setRole.error && (

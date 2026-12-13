@@ -1,8 +1,10 @@
 import { useChromeJobs, useDeleteJobs, useSetSkipRules, useSkipRules } from '@jobsearch/data';
+import { Check, ExternalLink, X } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { ClaudeChromePrompt } from '../../../components/ClaudeChromePrompt';
+import { Icon } from '../../../components/Icon';
 import { InfoTip } from '../../../components/InfoTip';
 import { JobHunterButton } from '../../../components/JobHunterButton';
 import { TipButton } from '../../../components/TipButton';
@@ -58,7 +60,8 @@ export function OneClickPanel() {
                 }}
                 className="rounded-md border border-slate-300 px-2.5 py-1 text-xs font-semibold text-slate-800 hover:bg-slate-50"
               >
-                {t('get')} ↗
+                {t('get')}
+                <Icon icon={ExternalLink} size="xs" className="ml-1" />
               </a>
               <TipButton
                 tip={t('remove', { title: job.title })}
@@ -72,7 +75,7 @@ export function OneClickPanel() {
                   });
                 }}
               >
-                ✕
+                <Icon icon={X} />
               </TipButton>
             </li>
           ))}
@@ -143,7 +146,7 @@ function SkipRuleOffer({ title, onClose }: { title: string; onClose: () => void 
           title={t('ruleClose')}
           className="text-slate-500 hover:text-slate-900"
         >
-          ✕
+          <Icon icon={X} />
         </button>
       </div>
       {!added && (
@@ -182,7 +185,7 @@ function SkipRuleOffer({ title, onClose }: { title: string; onClose: () => void 
             title={t('ruleAddHint')}
             className="flex h-7 w-7 items-center justify-center rounded-md border border-emerald-300 bg-white font-bold text-emerald-700 hover:bg-emerald-50 disabled:opacity-50"
           >
-            ✓
+            <Icon icon={Check} />
           </button>
         </form>
       )}

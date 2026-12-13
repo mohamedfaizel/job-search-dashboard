@@ -1,8 +1,10 @@
 import type { ContactEvidence, ContactJobState, EmailState, JobContact } from '@jobsearch/data';
 import { useMergeContacts, useRemoveContact, useSetContactState } from '@jobsearch/data';
+import { Check, ChevronDown, ChevronUp, Mail, Pencil, Star, Undo2, X } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import { Hint } from '../../../components/Hint';
+import { Icon } from '../../../components/Icon';
 import { TipButton } from '../../../components/TipButton';
 import { useErrorText } from '../../../i18n/useErrorText';
 import type { BadgeTone } from '../components/Badge';
@@ -97,7 +99,10 @@ export function Evidence({
           </blockquote>
           <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs">
             {proof.quoteMatched ? (
-              <span className="text-emerald-700">✓ {t('quoteOk')}</span>
+              <span className="text-emerald-700">
+                <Icon icon={Check} size="xs" inline />
+                {t('quoteOk')}
+              </span>
             ) : (
               <span className="text-amber-700">{t('quoteMissing')}</span>
             )}
@@ -186,7 +191,8 @@ export function ContactCard({
             </button>
             {contact.recommended && (
               <Badge tone="flag" title={t('recommendedTip')}>
-                ★ {t('recommended')}
+                <Icon icon={Star} size="xs" inline />
+                {t('recommended')}
               </Badge>
             )}
             {contact.roleKind !== 'LEGAL' && <TeamChip team={contact.teamMatch} />}
@@ -210,7 +216,7 @@ export function ContactCard({
                 change('KEPT');
               }}
             >
-              ✓
+              <Icon icon={Check} />
             </TipButton>
           )}
           {contact.state !== 'NOT_RELEVANT' && (
@@ -221,7 +227,7 @@ export function ContactCard({
                 change('NOT_RELEVANT');
               }}
             >
-              ✕
+              <Icon icon={X} />
             </TipButton>
           )}
           {contact.state === 'KEPT' && (
@@ -233,7 +239,8 @@ export function ContactCard({
                 onDraft(contact, null);
               }}
             >
-              ✎ {outreachOn ? tm('write') : t('draftButton')}
+              <Icon icon={Pencil} size="xs" inline />
+              {outreachOn ? tm('write') : t('draftButton')}
             </button>
           )}
           {contact.roleKind !== 'LEGAL' && <RoleMenu contact={contact} jobId={jobId} />}
@@ -245,7 +252,7 @@ export function ContactCard({
                 change('NEW');
               }}
             >
-              ↺
+              <Icon icon={Undo2} />
             </TipButton>
           )}
         </div>
@@ -275,7 +282,8 @@ export function ContactCard({
                       : 'bg-slate-50 text-slate-700 ring-slate-200 hover:bg-slate-100'
                   }`}
                 >
-                  ✉ {tm(`purpose.${thread.purpose}`)} · {tm(`status.${thread.status}`)}
+                  <Icon icon={Mail} size="xs" inline />
+                  {tm(`purpose.${thread.purpose}`)} · {tm(`status.${thread.status}`)}
                 </button>
               </li>
             ))}
@@ -332,7 +340,8 @@ export function ContactCard({
         aria-expanded={open}
         className="mt-2 text-xs font-medium text-slate-600 hover:text-slate-900"
       >
-        {open ? '▴' : '▾'} {t('evidenceCount', { count: contact.evidence.length })}
+        <Icon icon={open ? ChevronUp : ChevronDown} size="xs" />{' '}
+        {t('evidenceCount', { count: contact.evidence.length })}
       </button>
 
       {open && (
@@ -374,7 +383,7 @@ export function ContactCard({
                   remove.mutate({ contactId: contact.id, block: confirm === 'block' });
                 }}
               >
-                ✓
+                <Icon icon={Check} />
               </TipButton>
               <TipButton
                 tip={t('cancel')}
@@ -383,7 +392,7 @@ export function ContactCard({
                   setConfirm(null);
                 }}
               >
-                ✕
+                <Icon icon={X} />
               </TipButton>
             </div>
           ) : (

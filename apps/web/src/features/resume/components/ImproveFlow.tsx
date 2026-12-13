@@ -1,8 +1,10 @@
 import type { FactFinding } from '@jobsearch/data';
 import { useMyApiKeys } from '@jobsearch/data';
+import { Check } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
+import { Icon } from '../../../components/Icon';
 import { useErrorText } from '../../../i18n/useErrorText';
 import { AI_KEY_KINDS, useAiChat } from '../../../lib/ai-chat';
 import { lineDiff } from '../docOps';
@@ -152,7 +154,8 @@ export function ImproveFlow<T>({ title, hint, getPrompt, run, onKeep, onClose }:
           </div>
         ) : (
           <p role="status" className="text-xs text-emerald-800">
-            ✓ {t('factsOk')}
+            <Icon icon={Check} size="xs" inline />
+            {t('factsOk')}
           </p>
         )}
       </div>

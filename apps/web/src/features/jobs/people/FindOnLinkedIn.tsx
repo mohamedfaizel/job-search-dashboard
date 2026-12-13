@@ -1,9 +1,11 @@
 import type { LinkedInPerson, useFindPeopleOnLinkedIn } from '@jobsearch/data';
 import { useAddFromSearch, useLinkedInSearchUsage, useMyApiKeys } from '@jobsearch/data';
+import { Check, X, Zap } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Hint } from '../../../components/Hint';
+import { Icon } from '../../../components/Icon';
 import { TipButton } from '../../../components/TipButton';
 import { useErrorText } from '../../../i18n/useErrorText';
 
@@ -35,7 +37,7 @@ export function FindButton({ find, hasKey }: { find: Find; hasKey: boolean }) {
         }}
         className="inline-flex h-8 items-center gap-1 rounded-md bg-amber-400 px-2.5 text-xs font-semibold text-slate-900 hover:bg-amber-300 disabled:opacity-45"
       >
-        <span aria-hidden>⚡</span>
+        <Icon icon={Zap} size="xs" inline />
         {find.isPending ? t('searchingAuto') : t('auto')}
       </button>
     </Hint>
@@ -144,7 +146,7 @@ export function LinkedInResults({ jobId, find }: { jobId: string; find: Find }) 
                 });
               }}
             >
-              ✓
+              <Icon icon={Check} />
             </TipButton>
             <TipButton
               tip={t('skipOne')}
@@ -153,7 +155,7 @@ export function LinkedInResults({ jobId, find }: { jobId: string; find: Find }) 
                 hide(person);
               }}
             >
-              ✕
+              <Icon icon={X} />
             </TipButton>
           </li>
         ))}

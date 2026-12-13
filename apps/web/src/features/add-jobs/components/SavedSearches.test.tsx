@@ -33,13 +33,11 @@ describe('SavedSearches', () => {
   it('offers one alert button per board, filled in from the search', async () => {
     const card = await renderCard();
     await openMore();
-    const setup = within(
-      await card.findByRole('region', { name: '✉ Get this search by email too' }),
-    );
+    const setup = within(await card.findByRole('region', { name: 'Get this search by email too' }));
     // StepStone's alert is in Gmail already; Indeed is one click away.
-    expect(setup.getByText('✓ Alert found')).toBeVisible();
+    expect(setup.getByText('Alert found')).toBeVisible();
     expect(setup.getByText('9 emails · 41 jobs')).toBeVisible();
-    const indeed = setup.getByRole('link', { name: 'Open Indeed ↗' });
+    const indeed = setup.getByRole('link', { name: 'Open Indeed' });
     expect(indeed).toHaveAttribute(
       'href',
       'https://de.indeed.com/jobs?q=Backend+Developer&l=Berlin',

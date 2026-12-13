@@ -6,8 +6,10 @@ import {
   useMyProfile,
   useSetMailAutoStatus,
 } from '@jobsearch/data';
+import { X } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
+import { Icon } from '../../../components/Icon';
 import { TipButton } from '../../../components/TipButton';
 import { useErrorText } from '../../../i18n/useErrorText';
 import { AlertJobsSettings } from './AlertJobsSettings';
@@ -126,7 +128,7 @@ export function GmailAccounts() {
                       disconnect.mutate(account.id);
                     }}
                   >
-                    ✕
+                    <Icon icon={X} />
                   </TipButton>
                 </li>
               ))}

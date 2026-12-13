@@ -1,8 +1,10 @@
 import type { ApplicationStatus, Job } from '@jobsearch/data';
 import { useMarkFollowedUp, useMyApplications, useUpdateJobStatus } from '@jobsearch/data';
+import { X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { InfoTip } from '@/components/InfoTip';
+import { Icon } from '../../components/Icon';
 import { useErrorText } from '../../i18n/useErrorText';
 import { FunnelCard } from './components/FunnelCard';
 import { GmailCheck } from './components/GmailCheck';
@@ -79,7 +81,7 @@ export function TrackerPage() {
             }}
             className="text-amber-700 hover:text-amber-900"
           >
-            ✕
+            <Icon icon={X} />
           </button>
         </div>
       )}

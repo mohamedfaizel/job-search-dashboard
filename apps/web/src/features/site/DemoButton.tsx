@@ -1,7 +1,10 @@
 'use client';
 
+import { Play } from 'lucide-react';
+
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
+import { Icon } from '../../components/Icon';
 
 /** A YouTube watch or short link becomes its embed link; any other link plays as a video file. */
 export function embedUrl(url: string): string | null {
@@ -51,7 +54,7 @@ export function DemoButton({ url }: { url: string }) {
         }}
         className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-brand-400 px-4 py-2 text-sm font-bold whitespace-nowrap text-black hover:bg-brand-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
       >
-        <span aria-hidden="true">▶</span>
+        <Icon icon={Play} size="xs" inline />
         {t('button')}
       </button>
       {open && (

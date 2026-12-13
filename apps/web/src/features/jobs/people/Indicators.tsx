@@ -1,6 +1,8 @@
 import type { FreshnessLevel, IndicatorLevel, JobContact } from '@jobsearch/data';
+import { Clock } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Hint } from '../../../components/Hint';
+import { Icon } from '../../../components/Icon';
 
 const FILLED: Record<IndicatorLevel, number> = { HIGH: 3, MEDIUM: 2, LOW: 1 };
 
@@ -44,14 +46,7 @@ function FreshnessClock({ level, days }: { level: FreshnessLevel; days: number }
   const t = useTranslations('Jobs.people.indicators');
   return (
     <span className={`inline-flex items-center gap-1 text-xs ${CLOCK[level]}`}>
-      <svg
-        aria-hidden
-        viewBox="0 0 16 16"
-        className="h-3.5 w-3.5 fill-none stroke-current stroke-[1.6]"
-      >
-        <circle cx="8" cy="8" r="6.2" />
-        <path d="M8 4.5V8l2.3 1.6" strokeLinecap="round" />
-      </svg>
+      <Icon icon={Clock} size="xs" />
       {t('days', { count: days })}
     </span>
   );

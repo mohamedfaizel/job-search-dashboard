@@ -20,6 +20,7 @@ import {
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { useEffect, useId, useState } from 'react';
+import { OpensElsewhere } from '../../../components/Icon';
 import { Popover } from '../../../components/Popover';
 import { useErrorText } from '../../../i18n/useErrorText';
 import { useAiChat } from '../../../lib/ai-chat';
@@ -294,6 +295,7 @@ function MyDesignCard({ saved, onSaved }: { saved: DocumentStyle; onSaved: () =>
         className="rounded-md bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-60"
       >
         {t('myDesignCopy')}
+        <OpensElsewhere />
       </button>
       {copied === 'failed' && (
         <details open className="text-xs text-slate-600">
@@ -830,6 +832,7 @@ function DesignForm({
           className={LINK}
         >
           {t('previewLetter')}
+          <OpensElsewhere />
         </a>
       </div>
       <p className="text-xs text-slate-600">

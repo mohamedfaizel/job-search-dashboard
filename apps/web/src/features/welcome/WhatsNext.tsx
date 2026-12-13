@@ -1,14 +1,17 @@
 'use client';
 
+import { Bell, CircleHelp, Mail, Target } from 'lucide-react';
+
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
+import { Icon } from '../../components/Icon';
 
 /** The four things to know after setup: shown on the last Welcome step and in What's new. */
 const TILES = [
-  { id: 'autopilot', icon: '🎯', href: '/jobs/add' },
-  { id: 'bell', icon: '🔔', href: null },
-  { id: 'mail', icon: '✉', href: '/settings?tab=gmail' },
-  { id: 'help', icon: '?', href: null },
+  { id: 'autopilot', icon: Target, href: '/jobs/add' },
+  { id: 'bell', icon: Bell, href: null },
+  { id: 'mail', icon: Mail, href: '/settings?tab=gmail' },
+  { id: 'help', icon: CircleHelp, href: null },
 ] as const;
 
 /**
@@ -23,9 +26,7 @@ export function WhatsNext({ onGo }: { onGo?: (href: string) => void }) {
         {TILES.map(({ id, icon, href }) => (
           <li key={id} className="rounded-md border border-slate-200 p-3 text-sm">
             <p className="flex items-center gap-2 font-semibold text-slate-900">
-              <span aria-hidden className="w-5 text-center">
-                {icon}
-              </span>
+              <Icon icon={icon} className="text-amber-700" />
               {href && onGo ? (
                 <button
                   type="button"

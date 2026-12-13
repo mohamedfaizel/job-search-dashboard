@@ -8,9 +8,11 @@ import {
   useMyPoolKey,
   useMyProfile,
 } from '@jobsearch/data';
+import { Circle, CircleCheck } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { Icon } from '../../components/Icon';
 import { useErrorText } from '../../i18n/useErrorText';
 import { ResumeUpload } from '../resume/components/ResumeUpload';
 import type { Step } from '../resume/components/Steps';
@@ -263,7 +265,7 @@ function Check({ ok, text }: { ok: boolean; text: string }) {
   return (
     <li className="flex items-start gap-2">
       <span aria-hidden className={ok ? 'text-emerald-700' : 'text-slate-400'}>
-        {ok ? '✓' : '○'}
+        <Icon icon={ok ? CircleCheck : Circle} size="xs" />
       </span>
       <span className={ok ? 'text-slate-900' : 'text-slate-600'}>{text}</span>
     </li>

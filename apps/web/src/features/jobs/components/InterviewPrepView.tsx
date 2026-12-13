@@ -1,5 +1,7 @@
+import { Check, RefreshCw } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { Icon } from '../../../components/Icon';
 import type { PartKey, PrepPart } from '../interviewPrep';
 import { findGap, listItems, parseGaps, parseQuestions, splitPrep } from '../interviewPrep';
 
@@ -189,7 +191,12 @@ function Questions({
     >
       <div className="flex items-center justify-between gap-2 text-xs text-slate-600">
         <span className="tabular-nums">{t('card', { n: at + 1, total: questions.length })}</span>
-        {isKnown && <span className="font-medium text-emerald-700">✓ {t('known')}</span>}
+        {isKnown && (
+          <span className="font-medium text-emerald-700">
+            <Icon icon={Check} size="xs" inline />
+            {t('known')}
+          </span>
+        )}
       </div>
       <p className="text-sm font-semibold text-slate-900">{q.question}</p>
       {q.why && <p className="text-xs text-slate-600">{t('why', { why: q.why })}</p>}
@@ -217,7 +224,8 @@ function Questions({
               setKnown(q.question, false);
             }}
           >
-            ↻ {t('practiseAgain')}
+            <Icon icon={RefreshCw} size="xs" inline />
+            {t('practiseAgain')}
           </button>
         ) : (
           <button
@@ -228,7 +236,8 @@ function Questions({
               if (at < questions.length - 1) go(at + 1);
             }}
           >
-            ✓ {t('iKnowIt')}
+            <Icon icon={Check} size="xs" inline />
+            {t('iKnowIt')}
           </button>
         )}
         <span className="ml-auto flex gap-1.5">

@@ -10,8 +10,10 @@ import {
   useSaveApplyQueueReply,
   useUpdateJobStatus,
 } from '@jobsearch/data';
+import { Check, ChevronDown, ChevronUp, ClipboardList, Copy, Eye, Pencil, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { Icon, OpensElsewhere } from '../../../components/Icon';
 import { useErrorText } from '../../../i18n/useErrorText';
 import { useAiChat } from '../../../lib/ai-chat';
 import { CopyText } from './CopyText';
@@ -34,42 +36,16 @@ const CHAT =
 const ICON =
   'flex h-7 w-7 shrink-0 items-center justify-center rounded-md border bg-white text-sm disabled:opacity-50';
 
-const SVG = {
-  viewBox: '0 0 24 24',
-  className: 'h-3.5 w-3.5',
-  fill: 'none',
-  stroke: 'currentColor',
-  strokeWidth: 2,
-  strokeLinecap: 'round',
-  strokeLinejoin: 'round',
-  'aria-hidden': true,
-} as const;
-
 function CopyIcon() {
-  return (
-    <svg {...SVG}>
-      <rect x="9" y="9" width="12" height="12" rx="2" />
-      <path d="M5 15V5a2 2 0 0 1 2-2h10" />
-    </svg>
-  );
+  return <Icon icon={Copy} size="xs" />;
 }
 
 function PasteIcon() {
-  return (
-    <svg {...SVG}>
-      <rect x="6" y="4" width="12" height="17" rx="2" />
-      <path d="M9 4V3h6v1M9 11h6M9 15h4" />
-    </svg>
-  );
+  return <Icon icon={ClipboardList} size="xs" />;
 }
 
 function EyeIcon() {
-  return (
-    <svg {...SVG}>
-      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
-      <circle cx="12" cy="12" r="3" />
-    </svg>
-  );
+  return <Icon icon={Eye} size="xs" />;
 }
 
 /**
@@ -146,6 +122,7 @@ function WriteAll({ waiting, onSaved }: { waiting: number; onSaved: (note: strin
         >
           <CopyIcon />
           {t('copyShort')}
+          <OpensElsewhere />
         </button>
         <button
           type="button"
@@ -170,7 +147,7 @@ function WriteAll({ waiting, onSaved }: { waiting: number; onSaved: (note: strin
             setPasting((open) => !open);
           }}
         >
-          ✎
+          <Icon icon={Pencil} />
         </button>
         {data?.prompt && (
           <button
@@ -294,6 +271,7 @@ export function ApplyQueuePanel({
         )}
         <a href={APPLY_QUEUE_URL} target="_blank" rel="noreferrer" className={LINK}>
           {t('openPage')}
+          <OpensElsewhere />
         </a>
         {items.length > 0 && (
           <button
@@ -304,7 +282,8 @@ export function ApplyQueuePanel({
             }}
             className="ml-auto rounded-md border border-emerald-600 bg-white px-2.5 py-1 font-semibold text-emerald-700 hover:bg-emerald-50"
           >
-            ✓ {t('markAll')}
+            <Icon icon={Check} size="xs" inline />
+            {t('markAll')}
           </button>
         )}
       </div>
@@ -333,7 +312,8 @@ export function ApplyQueuePanel({
       )}
       {savedNote && (
         <p role="status" className="text-emerald-700">
-          ✓ {savedNote}
+          <Icon icon={Check} size="xs" inline />
+          {savedNote}
         </p>
       )}
 
@@ -360,7 +340,7 @@ export function ApplyQueuePanel({
                     title={t('moveUpHint')}
                     className="h-3.5 px-1 text-[10px] leading-none text-slate-600 hover:text-slate-900 disabled:opacity-25"
                   >
-                    ▲
+                    <Icon icon={ChevronUp} />
                   </button>
                   <button
                     type="button"
@@ -372,7 +352,7 @@ export function ApplyQueuePanel({
                     title={t('moveDownHint')}
                     className="h-3.5 px-1 text-[10px] leading-none text-slate-600 hover:text-slate-900 disabled:opacity-25"
                   >
-                    ▼
+                    <Icon icon={ChevronDown} />
                   </button>
                 </span>
                 <span className="min-w-0 flex-1">
@@ -412,6 +392,7 @@ export function ApplyQueuePanel({
                   aria-label={t('kitLabel', { title: item.title })}
                 >
                   {t('kit')}
+                  <OpensElsewhere />
                 </a>
                 {item.url && (
                   <a
@@ -423,6 +404,7 @@ export function ApplyQueuePanel({
                     aria-label={t('postingLabel', { title: item.title })}
                   >
                     {t('posting')}
+                    <OpensElsewhere />
                   </a>
                 )}
                 <button
@@ -434,7 +416,7 @@ export function ApplyQueuePanel({
                   className={`${ICON} border-emerald-300 text-emerald-700 hover:bg-emerald-50`}
                   aria-label={t('appliedLabel', { title: item.title })}
                 >
-                  ✓
+                  <Icon icon={Check} />
                 </button>
                 <button
                   type="button"
@@ -445,7 +427,7 @@ export function ApplyQueuePanel({
                   className={`${ICON} border-red-200 text-red-700 hover:bg-red-50`}
                   aria-label={t('remove', { title: item.title })}
                 >
-                  ✕
+                  <Icon icon={X} />
                 </button>
               </li>
             ))}
