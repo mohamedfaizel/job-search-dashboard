@@ -5,9 +5,9 @@ import { useState } from 'react';
 import type { TabItem } from '../profile/components/TabList';
 import { TabList } from '../profile/components/TabList';
 import { AccountSettings } from './components/AccountSettings';
-import { ApiKeys } from './components/ApiKeys';
 import { GmailAccounts } from './components/GmailAccounts';
 import { GoogleCalendarCard } from './components/GoogleCalendarCard';
+import { KeyList } from './components/KeyList';
 import { NotificationSettings } from './components/NotificationSettings';
 
 export type SettingsTab = 'keys' | 'gmail' | 'notifications' | 'account';
@@ -47,7 +47,7 @@ export function SettingsPage() {
         />
       </div>
       <div id="settings-panel" role="tabpanel" aria-labelledby={`settings-tab-${tab}`}>
-        {tab === 'keys' && <ApiKeys />}
+        {tab === 'keys' && <KeyList />}
         {/* Only while open: it asks the server about Gmail, which other tabs don't need. */}
         {tab === 'gmail' && (
           <div className="space-y-4">
