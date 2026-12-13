@@ -115,7 +115,7 @@ async function discoverKeepWriteCopy(page: Page) {
   const otherJob = secondJobWithAnna(email, tag);
   await page.goto(`/jobs?job=${otherJob}&tab=people`);
   const again = page.getByRole('article', { name: 'Anna Weber' });
-  await again.getByRole('button', { name: /^▾ 1 proof/ }).click();
+  await again.getByRole('button', { name: /^1 proof/ }).click();
   await again.getByRole('button', { name: 'All jobs (2)' }).click();
   const popup = page.getByRole('dialog', { name: 'Data Engineer (Platform)' });
   const firstJob = popup.getByRole('row').filter({ hasText: 'Senior Frontend Developer' });
