@@ -1,4 +1,6 @@
+import { ServiceUnavailableException } from '@nestjs/common';
 import { plainText } from '../arbeitsagentur/arbeitsagentur.mapper';
+import { apiError } from '../common/api-error';
 import { employmentTypeOf } from '../company-boards/board-feeds';
 import type { BoardPosting } from '../company-boards/company-boards.types';
 
@@ -41,4 +43,23 @@ export function fromArbeitnow(page: ArbeitnowPage): BoardPosting[] {
       },
     ];
   });
+}
+
+const API = 'https://www.arbeitnow.com/api/job-board-api';
+
+/** One page of the board, newest first (about 100 jobs). No key, no cost. */
+export async function readArbeitnowPage(page: number): Promise<ArbeitnowPage> {
+  const res = await fetch(`${API}?page=${page}`, {
+    headers: { Accept: 'application/json' },
+    signal: AbortSignal.timeout(30_000),
+  }).catch(() => null);
+  if (!res?.ok) {
+    throw apiError(
+      ServiceUnavailableException,
+      'SOURCE_DOWN',
+      `Arbeitnow isn't answering right now${res ? ` (${res.status})` : ''}. Try again in a few minutes.`,
+      { source: 'Arbeitnow' },
+    );
+  }
+  return (await res.json()) as ArbeitnowPage;
 }
