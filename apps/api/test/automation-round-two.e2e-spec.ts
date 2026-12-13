@@ -509,7 +509,7 @@ describe('automation round two: No reply, follow-up drafts, search tuner, offer 
     it('writes fixed notes when a job moves to Offer, once, and says so in the bell', async () => {
       await at(jobId, 'OFFER');
       expect(await t.prisma.backgroundJob.count({ where: { kind: OFFER_NOTES_JOB } })).toBe(1);
-      expect((await t.asUser<Note>(NOTE, { jobId })).data?.offerNote).toBeNull();
+      // No "still empty" check here: with BullMQ a worker may already have written it.
       await runner.drain(10_000);
 
       const note = await t.asUser<Note>(NOTE, { jobId });
