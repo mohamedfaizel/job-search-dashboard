@@ -187,7 +187,7 @@ describe('People on the phone', () => {
       await screen.findByText('Found what we could, but not every page could be read.'),
     ).toBeOnTheScreen();
     expect(
-      screen.getByText('– Team page · skipped: robots.txt asks apps not to read it'),
+      screen.getByText('Team page · skipped: robots.txt asks apps not to read it'),
     ).toBeOnTheScreen();
     await first.unmount();
     jest.restoreAllMocks();

@@ -11,6 +11,8 @@ import { InterviewTab } from './InterviewTab';
 import { MessagesTab } from './MessagesTab';
 import { SalaryTab } from './SalaryTab';
 
+jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
+
 afterEach(() => {
   jest.restoreAllMocks();
   jest.mocked(Clipboard.setStringAsync).mockClear();

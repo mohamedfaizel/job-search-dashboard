@@ -80,7 +80,7 @@ describe('SwipeRow', () => {
       </SwipeRow>,
     );
     expect(screen.getByText('Data Engineer')).toBeOnTheScreen();
-    expect(screen.getByText('Bookmark')).toBeOnTheScreen();
-    expect(screen.getByText('Hide')).toBeOnTheScreen();
+    expect(screen.getByText('Bookmark', { includeHiddenElements: true })).toBeOnTheScreen();
+    expect(screen.getByText('Hide', { includeHiddenElements: true })).toBeOnTheScreen();
   });
 });

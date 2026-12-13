@@ -16,7 +16,7 @@ export function PeopleBlocked({ code }: { code: 'PEOPLE_DISABLED' | 'CONTACT_NOT
   if (code === 'PEOPLE_DISABLED') {
     return (
       <Box tone="warn">
-        <View accessibilityRole="alert">
+        <View accessible accessibilityRole="alert">
           <IconText icon={Lock} color="#7C2D12" style={[s.warnText, s.bold]}>
             {t('off.title')}
           </IconText>
