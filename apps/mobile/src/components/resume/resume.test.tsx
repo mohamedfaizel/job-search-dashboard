@@ -13,6 +13,12 @@ const picked = {
   assets: [{ uri: 'file:///cv-new.pdf', name: 'cv-new.pdf', mimeType: 'application/pdf' }],
 };
 
+/** The address a request goes to, whether given as text, URL or Request. */
+function hrefOf(input: string | URL | Request): string {
+  if (typeof input === 'string') return input;
+  return input instanceof URL ? input.href : input.url;
+}
+
 afterEach(() => {
   jest.restoreAllMocks();
   jest.mocked(getDocumentAsync).mockReset();
@@ -33,7 +39,7 @@ function resume(over: Parameters<typeof fakeApi>[0] = {}, uploadAnswer?: object)
   const graphql = jest.mocked(globalThis.fetch).getMockImplementation()!;
   const uploads: { url: string; body: FormData }[] = [];
   jest.mocked(globalThis.fetch).mockImplementation((url, init) => {
-    if ((url as string).includes('/profile/resume')) {
+    if (hrefOf(url).includes('/profile/resume')) {
       uploads.push({ url: url as string, body: init?.body as FormData });
       return Promise.resolve(
         new Response(JSON.stringify(uploadAnswer ?? profile({ resumeFileName: 'cv-new.pdf' })), {

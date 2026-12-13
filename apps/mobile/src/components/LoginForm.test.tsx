@@ -99,6 +99,15 @@ describe('LoginForm', () => {
     expect(await screen.findByText('Bei Job Search Hunter anmelden')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Anmelden' })).toBeOnTheScreen();
   });
+});
+
+describe('LoginForm sign-up', () => {
+  // The German tests above leave the phone language on German.
+  beforeEach(() => {
+    jest
+      .spyOn(Localization, 'getLocales')
+      .mockReturnValue([{ languageCode: 'en' } as Localization.Locale]);
+  });
 
   it('makes a new account and goes on to the Welcome steps', async () => {
     const calls = fakeApi({

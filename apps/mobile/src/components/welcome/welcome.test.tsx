@@ -11,6 +11,12 @@ jest.mock('expo-router', () => ({ router: { push: jest.fn(), replace: jest.fn() 
 jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn(() => Promise.resolve(true)) }));
 jest.mock('expo-document-picker', () => ({ getDocumentAsync: jest.fn() }));
 
+/** The address a request goes to, whether given as text, URL or Request. */
+function hrefOf(input: string | URL | Request): string {
+  if (typeof input === 'string') return input;
+  return input instanceof URL ? input.href : input.url;
+}
+
 afterEach(() => {
   jest.restoreAllMocks();
   jest.mocked(router.replace).mockClear();
@@ -112,7 +118,7 @@ describe('WelcomeScreen', () => {
     });
     const graphql = jest.mocked(globalThis.fetch).getMockImplementation()!;
     jest.mocked(globalThis.fetch).mockImplementation((url, init) =>
-      (url as string).includes('/profile/resume')
+      hrefOf(url).includes('/profile/resume')
         ? Promise.resolve(
             new Response(JSON.stringify(profile({ resumeFileName: 'new.pdf' })), {
               headers: { 'Content-Type': 'application/json' },

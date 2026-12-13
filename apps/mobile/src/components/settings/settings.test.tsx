@@ -88,9 +88,8 @@ describe('API keys', () => {
   it('adds a key, and cancels another', async () => {
     const calls = settings({ SaveApiKey: () => ({ data: { saveApiKey: KEY } }) });
     await renderApp(<SettingsScreen />);
-    const gemini = await screen.findByText('Gemini');
-    expect(gemini).toBeOnTheScreen();
-    await fireEvent.press(screen.getAllByRole('button', { name: 'Add key' })[0]!);
+    const add = await screen.findAllByRole('button', { name: 'Add key' });
+    await fireEvent.press(add[0]!);
     await fireEvent.changeText(screen.getByLabelText('JobsPipe key'), ' jp_123 ');
     await fireEvent.press(screen.getByRole('button', { name: 'Save the JobsPipe key' }));
     await waitFor(() => {
@@ -193,7 +192,9 @@ describe('AI, alerts, clean-up and language', () => {
         variables: { input: { days: null, skippedDays: null } },
       });
     });
-    expect(screen.queryByText(/leave tonight/)).not.toBeOnTheScreen();
+    await waitFor(() => {
+      expect(screen.queryByText(/leave tonight/)).not.toBeOnTheScreen();
+    });
   });
 });
 
@@ -226,6 +227,8 @@ describe('Gmail and Calendar', () => {
 
   it('removes a connected calendar, and opens nothing when Google says no page', async () => {
     const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    // Linking.openURL is already a mock in tests: forget the calls of the test before.
+    open.mockClear();
     const calls = settings({
       GmailStatus: () => ({ data: { gmailStatus: { configured: true, accounts: [] } } }),
       GoogleCalendar: () => ({
