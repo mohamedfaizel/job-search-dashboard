@@ -2,7 +2,7 @@ import { Args, Context, Mutation, Query, Resolver } from '@nestjs/graphql';
 import type { Request, Response } from 'express';
 import type { SessionUser } from '../auth/auth.decorators';
 import { CurrentUser } from '../auth/auth.decorators';
-import { SESSION_COOKIE, sessionCookieOptions } from '../auth/session';
+import { SESSION_COOKIE, clearSessionCookieOptions } from '../auth/session';
 import { LimitsService } from '../common/limits/limits.service';
 import { DeleteMyAccountInput } from './account.model';
 import { AccountService } from './account.service';
@@ -47,8 +47,7 @@ export class AccountResolver {
     await this.account.deleteMyAccount(user.id, input.email, input.password);
     await this.limits.loggedIn(login);
     // Every login row went with the account; this clears the cookie in this browser too.
-    const { httpOnly, sameSite, secure, path } = sessionCookieOptions();
-    ctx.res.clearCookie(SESSION_COOKIE, { httpOnly, sameSite, secure, path });
+    ctx.res.clearCookie(SESSION_COOKIE, clearSessionCookieOptions());
     return true;
   }
 }

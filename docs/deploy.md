@@ -70,7 +70,9 @@ cp .env.example .env
 
 Fill in `deploy/.env` with `nano .env`:
 
-- The addresses already use `jobsearchhunter.online`. If the domain changes, change them all.
+- The addresses already use `jobsearchhunter.online`. If the domain changes, change them all,
+  including `SESSION_COOKIE_DOMAIN` (without it the login works but the web app sends you back to
+  the login page).
 - Make each password and secret with `openssl rand -hex 32` and paste it in. The same database and
   Redis passwords go into `DATABASE_URL` and `REDIS_URL`.
 - Paste your JobsPipe token into `JOBHUNTER_API_TOKEN` (only for the first start).
