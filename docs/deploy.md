@@ -3,8 +3,8 @@
 One small server runs everything: the web app, the API, the worker, PostgreSQL, Redis and Caddy
 (the front door that does HTTPS). Only people you invite can make an account.
 
-Cost: about €7 a month (Hetzner CX23 server with IPv4, plus a domain). Hetzner's own server
-backups add 20% of the server price, about €1.10.
+Cost: about €8.26 a month with VAT: a netcup VPS 500 (2 CPU, 4 GB) on a 12-month contract in
+"No preference Europe", plus the domain.
 
 ```text
 friends' browsers / phones
@@ -21,27 +21,26 @@ The files are in `deploy/`: `Dockerfile`, `docker-compose.prod.yml`, `Caddyfile`
 
 ## 1. Buy a domain (you)
 
-Any shop works (for example INWX, Namecheap or Hetzner). You only need two addresses on it,
+Any shop works (we use `jobsearchhunter.online`). You only need two addresses on it,
 `app.<domain>` and `api.<domain>`. Both must be on the same main domain, so your login works for
 both.
 
 ## 2. Rent the server (you)
 
-1. Make an account on [hetzner.com/cloud](https://www.hetzner.com/cloud).
-2. **Security › SSH keys**: add your public key. On Windows, in PowerShell:
+1. Make an SSH key on your PC (your "key" to the server). In PowerShell:
 
    ```powershell
    ssh-keygen -t ed25519      # press Enter for the defaults, choose a passphrase
-   Get-Content $HOME\.ssh\id_ed25519.pub   # copy this text into Hetzner
+   Get-Content $HOME\.ssh\id_ed25519.pub   # the line starting "ssh-ed25519 AAAA..."
    ```
 
-3. **Create server**: location Nuremberg or Falkenstein, image **Ubuntu 24.04**, type **CX23**
-   (2 CPU, 4 GB). Tick your SSH key and **Backups**. If CX23 is sold out, wait a day or take CX33.
-4. **Firewalls › Create firewall**: allow inbound TCP 22, TCP 80, TCP 443 and UDP 443 only.
-   Apply it to the server.
-5. In your Hetzner account settings ([accounts.hetzner.com](https://accounts.hetzner.com)), find the
-   data processing agreement (AVV) and accept it.
-   The privacy policy says we have one.
+2. Order a **VPS 500 G12.5** on [netcup.com](https://www.netcup.com/en/server/vps), location
+   **No preference Europe** (the cheapest; any EU data centre is fine). netcup may check your identity first, so it can take a few hours.
+3. In the **SCP** (server control panel), reinstall the server with **Ubuntu 24.04** and paste
+   the `ssh-ed25519 ...` line when it asks for an SSH key.
+4. In the **CCP** (customer control panel), accept the data processing agreement (AVV). The
+   privacy policy says we have one.
+5. Note the server's **IPv4 address** (shown in the SCP).
 6. At your domain shop, add two DNS **A records** pointing at the server's IPv4 address:
    `app` and `api`.
 
@@ -53,7 +52,11 @@ Log in from PowerShell (`ssh root@<server-ip>`), then:
 # Updates, Docker and git
 apt update && apt upgrade -y
 curl -fsSL https://get.docker.com | sh
-apt install -y git
+apt install -y git ufw
+
+# Firewall: only SSH, HTTP and HTTPS come in
+ufw allow 22/tcp && ufw allow 80/tcp && ufw allow 443/tcp && ufw allow 443/udp
+ufw --force enable
 
 # 4 GB of swap: building the web app needs more memory than the server has free
 fallocate -l 4G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile
@@ -101,8 +104,15 @@ crontab -e
 15 3 * * * /opt/jobsearch/deploy/backup.sh >> /opt/jobsearch/deploy/backups/backup.log 2>&1
 ```
 
-It keeps 14 days of database copies in `deploy/backups`. Hetzner's server backups copy the
-whole server, backups included, so they are also stored off the disk. Test a restore once
+It keeps 14 days of database copies in `deploy/backups`. Those sit on the server's own disk, so
+once a week copy them to your PC as well (PowerShell):
+
+```powershell
+mkdir D:\JobSearchBackups -Force
+scp "root@<server-ip>:/opt/jobsearch/deploy/backups/*.dump" D:\JobSearchBackups\
+```
+
+A snapshot in netcup's SCP before big updates is a good extra. Test a restore once
 (`backup.sh` shows how). Redis needs no backup: if it loses its data,
 `docker compose -f docker-compose.prod.yml exec api node dist/queue-cli.js rebuild` fills it again.
 

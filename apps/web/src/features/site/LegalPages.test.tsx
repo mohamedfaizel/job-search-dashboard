@@ -35,7 +35,9 @@ describe('Privacy policy', () => {
     expect(screen.getByText(/stored encrypted \(AES-256-GCM\)/)).toBeInTheDocument();
     expect(screen.getByText(/only the message you check goes out/)).toBeInTheDocument();
     // The hosting company has to be named, with its address.
-    expect(screen.getByText(/Hetzner Online GmbH, Industriestr. 25/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/netcup GmbH, Emmy-Noether-Straße 10, 76131 Karlsruhe/),
+    ).toBeInTheDocument();
     expect(
       screen.getByText(
         /delete everything yourself in Settings › Account, or write to mohamedfaizel.js@gmail.com/,
@@ -47,7 +49,7 @@ describe('Privacy policy', () => {
     page(<PrivacyContent />, 'de');
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Datenschutzerklärung');
     expect(screen.getByRole('heading', { name: 'Was Admins sehen' })).toBeInTheDocument();
-    expect(screen.getByText(/betreibt unseren Server in Deutschland/)).toBeInTheDocument();
+    expect(screen.getByText(/Rechenzentren in der EU/)).toBeInTheDocument();
   });
 });
 

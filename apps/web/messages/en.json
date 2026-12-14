@@ -4224,7 +4224,7 @@
               "4": "Google Gmail, only if you connect it: read access to find replies to your applications. It keeps only the sender, subject and a short preview of mails that match a job. Sending mail and saving follow-up drafts are separate permissions you give one by one, and only the message you check goes out. Google's access key is stored encrypted.",
               "5": "Google Calendar, only if you connect it: the app adds, moves and removes the interview events it made. Nothing else in your calendar.",
               "6": "Phone alerts, only if you allow them: your phone's push token goes to Expo's push service, which hands the alert to Apple or Google.",
-              "7": "Hetzner Online GmbH, Industriestr. 25, 91710 Gunzenhausen, Germany, hosts our server in Germany. It stores the data for us under a data processing agreement (Art. 28 GDPR) and may not use it for anything else.",
+              "7": "netcup GmbH, Emmy-Noether-Straße 10, 76131 Karlsruhe, Germany, hosts our server in one of its data centres in the EU. It stores the data for us under a data processing agreement (Art. 28 GDPR) and may not use it for anything else.",
               "8": "Other job and people search services you add your own key for (for example Adzuna, JSearch, Hunter or Brave Search): your search words or a company name, sent with your key."
             }
           },
