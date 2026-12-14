@@ -35,7 +35,9 @@ describe('Privacy policy', () => {
     expect(screen.getByText(/stored encrypted \(AES-256-GCM\)/)).toBeInTheDocument();
     expect(screen.getByText(/only the message you check goes out/)).toBeInTheDocument();
     // The hosting company has to be named, with its address.
-    expect(screen.getByText(/netcup GmbH, Daimlerstraße 25, 76185 Karlsruhe/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/netcup GmbH, Emmy-Noether-Straße 10, 76131 Karlsruhe/),
+    ).toBeInTheDocument();
     expect(
       screen.getByText(
         /delete everything yourself in Settings › Account, or write to mohamedfaizel.js@gmail.com/,
