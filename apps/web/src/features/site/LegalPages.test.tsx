@@ -26,16 +26,20 @@ describe('Impressum', () => {
 });
 
 describe('Privacy policy', () => {
-  it('covers keys, Google, admins and deleting the account', () => {
+  it('covers keys, Google, the host, admins and deleting the account', () => {
     page(<PrivacyContent />);
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Privacy policy');
     for (const title of ['Who is responsible', 'What admins can see', 'Your rights']) {
       expect(screen.getByRole('heading', { name: title })).toBeInTheDocument();
     }
     expect(screen.getByText(/stored encrypted \(AES-256-GCM\)/)).toBeInTheDocument();
-    expect(screen.getByText(/read-only access/)).toBeInTheDocument();
+    expect(screen.getByText(/only the message you check goes out/)).toBeInTheDocument();
+    // The hosting company has to be named, with its address.
+    expect(screen.getByText(/Hetzner Online GmbH, Industriestr. 25/)).toBeInTheDocument();
     expect(
-      screen.getByText(/To delete your account, write to mohamedfaizel.js@gmail.com/),
+      screen.getByText(
+        /delete everything yourself in Settings › Account, or write to mohamedfaizel.js@gmail.com/,
+      ),
     ).toBeInTheDocument();
   });
 
@@ -43,6 +47,7 @@ describe('Privacy policy', () => {
     page(<PrivacyContent />, 'de');
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Datenschutzerklärung');
     expect(screen.getByRole('heading', { name: 'Was Admins sehen' })).toBeInTheDocument();
+    expect(screen.getByText(/betreibt unseren Server in Deutschland/)).toBeInTheDocument();
   });
 });
 

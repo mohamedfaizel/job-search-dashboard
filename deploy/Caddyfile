@@ -1,0 +1,13 @@
+# Caddy sends each address to the right part of the app and handles HTTPS by itself.
+# APP_DOMAIN and API_DOMAIN come from deploy/.env, for example app.example.de and api.example.de.
+# Both must be on the same main domain, so the login cookie works for both.
+
+{$APP_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy web:3001
+}
+
+{$API_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy api:3000
+}

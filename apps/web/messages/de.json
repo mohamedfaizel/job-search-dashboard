@@ -4221,10 +4221,11 @@
               "1": "Claude (Anthropic) oder OpenAI: Wenn du eine KI-Funktion nutzt, werden die Stellenanzeige und die nötigen Teile deines Lebenslaufs mit deinem eigenen Schlüssel gesendet. Es gelten deren Datenschutzregeln.",
               "2": "JobsPipe, der Anbieter der Jobdaten: deine Suchbegriffe und Filter, gesendet mit deinem Token oder einem Token, das dir ein Admin aus dem Schlüssel-Pool geliehen hat.",
               "3": "Bundesagentur für Arbeit und Karriereseiten von Firmen (zum Beispiel Greenhouse oder Lever): deine Suchbegriffe, um Jobs zu finden. Keine persönlichen Daten.",
-              "4": "Google Gmail, nur wenn du es verbindest: Lesezugriff, um Antworten auf deine Bewerbungen zu finden. Die App sendet, ändert und löscht nie E-Mails. Sie speichert nur Absender, Betreff und eine kurze Vorschau von Mails, die zu einem Job passen. Der Zugriffsschlüssel von Google wird verschlüsselt gespeichert.",
+              "4": "Google Gmail, nur wenn du es verbindest: Lesezugriff, um Antworten auf deine Bewerbungen zu finden. Die App speichert nur Absender, Betreff und eine kurze Vorschau von Mails, die zu einem Job passen. E-Mails senden und Entwürfe für Nachfragen speichern sind eigene Erlaubnisse, die du einzeln gibst, und es geht nur die Nachricht raus, die du geprüft hast. Der Zugriffsschlüssel von Google wird verschlüsselt gespeichert.",
               "5": "Google Kalender, nur wenn du ihn verbindest: Die App legt die Termine für Vorstellungsgespräche an, verschiebt und entfernt sie. Sonst nichts in deinem Kalender.",
               "6": "Handy-Benachrichtigungen, nur wenn du sie erlaubst: Das Push-Token deines Handys geht an den Push-Dienst von Expo, der die Nachricht an Apple oder Google weitergibt.",
-              "7": "Die Firma, die unseren Server betreibt, speichert die Daten für uns und darf sie für nichts anderes nutzen."
+              "7": "Hetzner Online GmbH, Industriestr. 25, 91710 Gunzenhausen, Deutschland, betreibt unseren Server in Deutschland. Sie speichert die Daten für uns mit einem Vertrag zur Auftragsverarbeitung (Art. 28 DSGVO) und darf sie für nichts anderes nutzen.",
+              "8": "Andere Job- und Personensuchdienste, für die du deinen eigenen Schlüssel hinterlegst (zum Beispiel Adzuna, JSearch, Hunter oder Brave Search): deine Suchbegriffe oder ein Firmenname, gesendet mit deinem Schlüssel."
             }
           },
           "4": {
@@ -4244,7 +4245,7 @@
             "title": "Wie lange wir speichern",
             "items": {
               "1": "Solange dein Konto besteht. Gmail und Kalender kannst du jederzeit in den Einstellungen oder in deinem Google-Konto trennen.",
-              "2": "Wird dein Konto gelöscht, werden alle seine Daten mitgelöscht: Jobs, Lebenslauf, Tracker, Schlüssel, Nachrichten und Google-Verbindungen. Um dein Konto zu löschen, schreib an {email} oder nutze \"Nachricht an Mohamed Faizel\"."
+              "2": "Wird dein Konto gelöscht, werden alle seine Daten mitgelöscht: Jobs, Lebenslauf, Tracker, Schlüssel, Nachrichten und Google-Verbindungen. Du kannst alles selbst unter Einstellungen › Konto herunterladen oder löschen, oder an {email} schreiben."
             }
           },
           "7": {

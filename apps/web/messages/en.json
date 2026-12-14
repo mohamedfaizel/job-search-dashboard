@@ -4221,10 +4221,11 @@
               "1": "Claude (Anthropic) or OpenAI: when you use an AI feature, the job ad and the parts of your resume it needs are sent with your own key. Their own privacy rules apply.",
               "2": "JobsPipe, the job data provider: your search words and filters, sent with your token or with a token an admin lent you from the key pool.",
               "3": "Bundesagentur für Arbeit and company career pages (for example Greenhouse or Lever): your search words, to find jobs. No personal data.",
-              "4": "Google Gmail, only if you connect it: read-only access to find replies to your applications. The app never sends, changes or deletes mail. It keeps only the sender, subject and a short preview of mails that match a job. Google's access key is stored encrypted.",
+              "4": "Google Gmail, only if you connect it: read access to find replies to your applications. It keeps only the sender, subject and a short preview of mails that match a job. Sending mail and saving follow-up drafts are separate permissions you give one by one, and only the message you check goes out. Google's access key is stored encrypted.",
               "5": "Google Calendar, only if you connect it: the app adds, moves and removes the interview events it made. Nothing else in your calendar.",
               "6": "Phone alerts, only if you allow them: your phone's push token goes to Expo's push service, which hands the alert to Apple or Google.",
-              "7": "The company that hosts our server stores the data for us and may not use it for anything else."
+              "7": "Hetzner Online GmbH, Industriestr. 25, 91710 Gunzenhausen, Germany, hosts our server in Germany. It stores the data for us under a data processing agreement (Art. 28 GDPR) and may not use it for anything else.",
+              "8": "Other job and people search services you add your own key for (for example Adzuna, JSearch, Hunter or Brave Search): your search words or a company name, sent with your key."
             }
           },
           "4": {
@@ -4244,7 +4245,7 @@
             "title": "How long we keep it",
             "items": {
               "1": "As long as your account exists. You can disconnect Gmail or Calendar at any time in Settings or in your Google account.",
-              "2": "When your account is deleted, all of its data is deleted with it: jobs, resume, tracker, keys, messages and Google connections. To delete your account, write to {email} or use \"Message Mohamed Faizel\"."
+              "2": "When your account is deleted, all of its data is deleted with it: jobs, resume, tracker, keys, messages and Google connections. You can download or delete everything yourself in Settings › Account, or write to {email}."
             }
           },
           "7": {
