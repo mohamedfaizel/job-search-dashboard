@@ -8,7 +8,7 @@ import type { SessionUser } from './auth.decorators';
 import { CurrentUser, Public } from './auth.decorators';
 import { LogInInput, SignUpInput, SignupState, UserModel } from './auth.model';
 import { AuthService, toUserModel } from './auth.service';
-import { SESSION_COOKIE, sessionCookieOptions } from './session';
+import { SESSION_COOKIE, clearSessionCookieOptions, sessionCookieOptions } from './session';
 
 interface GqlContext {
   req?: Request;
@@ -84,9 +84,7 @@ export class AuthResolver {
   ): Promise<boolean> {
     // The login ends on the server too, so a copy of the cookie stops working at once.
     await this.auth.endSession(session?.sid);
-    // Same options as when it was set (minus its lifetime), or the browser keeps it.
-    const { httpOnly, sameSite, secure, path } = sessionCookieOptions();
-    ctx.res.clearCookie(SESSION_COOKIE, { httpOnly, sameSite, secure, path });
+    ctx.res.clearCookie(SESSION_COOKIE, clearSessionCookieOptions());
     return true;
   }
 }
