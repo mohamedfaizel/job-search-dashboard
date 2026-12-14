@@ -128,8 +128,29 @@ services:
     environment:
       NODE_ENV: production
 
+  # Optional extras, only with COMPOSE_PROFILES=tools in deploy/.env (docs/deploy.md, "Extras").
+  # No ports: only our API reaches them inside Docker's private network.
+  # Turns resumes and cover letters into PDFs in the template you pick (LaTeX). Without it,
+  # downloads fall back to a plain PDF. Needs about 2 GB of disk.
+  pdf-renderer:
+    build: ../docker/pdf-renderer
+    image: jobsearch-pdf-renderer
+    profiles: ['tools']
+    restart: unless-stopped
+
+  # Resume-Matcher (github.com/srbhr/Resume-Matcher): match score and tailored resumes. It has no
+  # logins, so it must never get a port. No AI key here: our API puts the user's own key in for
+  # each run and takes it out after.
+  resume-matcher:
+    image: ghcr.io/srbhr/resume-matcher:1.4.0
+    profiles: ['tools']
+    volumes:
+      - resume-data:/app/backend/data
+    restart: unless-stopped
+
 volumes:
   pgdata:
   redisdata:
   caddy_data:
   caddy_config:
+  resume-data:
