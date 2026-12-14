@@ -47,7 +47,7 @@ describe('Privacy policy', () => {
     page(<PrivacyContent />, 'de');
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Datenschutzerklärung');
     expect(screen.getByRole('heading', { name: 'Was Admins sehen' })).toBeInTheDocument();
-    expect(screen.getByText(/betreibt unseren Server in Nürnberg/)).toBeInTheDocument();
+    expect(screen.getByText(/Rechenzentren in der EU/)).toBeInTheDocument();
   });
 });
 

@@ -3,8 +3,8 @@
 One small server runs everything: the web app, the API, the worker, PostgreSQL, Redis and Caddy
 (the front door that does HTTPS). Only people you invite can make an account.
 
-Cost: about €10 a month: a netcup VPS 500 (2 CPU, 4 GB, Nuremberg, about €9.50 with VAT on a
-monthly contract, less on 12 months) plus the domain.
+Cost: about €8.26 a month with VAT: a netcup VPS 500 (2 CPU, 4 GB) on a 12-month contract in
+"No preference Europe", plus the domain.
 
 ```text
 friends' browsers / phones
@@ -35,7 +35,7 @@ both.
    ```
 
 2. Order a **VPS 500 G12.5** on [netcup.com](https://www.netcup.com/en/server/vps), location
-   **Nuremberg**. netcup may check your identity first, so it can take a few hours.
+   **No preference Europe** (the cheapest; any EU data centre is fine). netcup may check your identity first, so it can take a few hours.
 3. In the **SCP** (server control panel), reinstall the server with **Ubuntu 24.04** and paste
    the `ssh-ed25519 ...` line when it asks for an SSH key.
 4. In the **CCP** (customer control panel), accept the data processing agreement (AVV). The
