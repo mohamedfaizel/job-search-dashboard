@@ -147,6 +147,28 @@ apps" once. After app changes, build again and send the new link. If you already
 **iPhone**: Apple charges $99 a year to share an app. Friends use the web app instead: open
 `https://app.<domain>` in Safari › Share › **Add to Home Screen**.
 
+## Extras: PDF designs and Resume-Matcher (optional)
+
+Both run on the same server, inside Docker's private network (no open ports). Together they need
+about 4 GB more disk and 1 GB more memory; the 4 GB swap file covers busy moments.
+
+- **PDF designs** (`pdf-renderer`): resumes and cover letters in the template you pick. Without
+  it, downloads are a plain PDF.
+- **Resume-Matcher**: match score and tailored resumes. It uses each user's own AI key.
+
+Add these lines to `deploy/.env`, then rebuild (the first build takes about 10 minutes):
+
+```bash
+cd /opt/jobsearch/deploy
+echo "COMPOSE_PROFILES=tools" >> .env
+echo "PDF_RENDERER_URL=http://pdf-renderer:8090" >> .env
+echo "RESUME_MATCHER_URL=http://resume-matcher:3000" >> .env
+docker compose -f docker-compose.prod.yml up -d --build
+```
+
+To switch them off again, delete the three lines and run the same `up -d --build`, then
+`docker compose -f docker-compose.prod.yml --profile tools stop pdf-renderer resume-matcher`.
+
 ## Updating the server
 
 After a PR is merged:
