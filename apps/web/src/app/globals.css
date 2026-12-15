@@ -20,3 +20,15 @@
     --tabbar: calc(4rem + env(safe-area-inset-bottom));
   }
 }
+
+/*
+ * The Bismillah on About us is one calligraphy sign (U+FDFD). Most computers have no font that
+ * draws it well, so we ship our own: Noto Naskh Arabic (SIL Open Font License), cut down to that
+ * one sign, about 4 KB.
+ */
+@font-face {
+  font-family: 'Bismillah';
+  src: url('/fonts/bismillah.woff2') format('woff2');
+  font-display: swap;
+  unicode-range: U+FDFD;
+}

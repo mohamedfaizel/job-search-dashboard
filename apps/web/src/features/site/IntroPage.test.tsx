@@ -37,6 +37,17 @@ describe('IntroPage', () => {
       'href',
       '/login?next=%2Fabout%3Fmessage%3D1',
     );
+    // The Bismillah sits above the title with its meaning, and the dedication under the buttons.
+    expect(within(welcome).getByText('\uFDFD')).toHaveAttribute('lang', 'ar');
+    expect(
+      within(welcome).getByText('In the name of Allah, the Most Gracious, the Most Merciful'),
+    ).toBeInTheDocument();
+    expect(within(welcome).getByText('Dedicated to')).toBeInTheDocument();
+    expect(
+      within(welcome).getByText(
+        'For my parents, who taught me to keep going, and for my wife, who walked every step with me.',
+      ),
+    ).toBeInTheDocument();
     // The old big title and the story, values and technology cards are gone.
     expect(screen.queryByText(/Apply faster/)).not.toBeInTheDocument();
     expect(screen.queryByText('The story')).not.toBeInTheDocument();

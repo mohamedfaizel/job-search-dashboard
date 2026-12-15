@@ -1,4 +1,4 @@
-import { Check } from 'lucide-react';
+import { Check, Heart } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
@@ -175,8 +175,47 @@ export function MakerLinks({ loggedIn }: { loggedIn?: boolean | undefined }) {
 }
 
 /**
- * The maker's welcome: the big desk photo on the left, then a title, two short paragraphs,
- * the sign-off and the buttons. The intro page opens with it, and so does About us.
+ * The Bismillah above the title: one calligraphy sign (U+FDFD, drawn by our own small font in
+ * globals.css), with its meaning under it for readers who don't read Arabic. Screen readers read the meaning.
+ */
+function Bismillah() {
+  const t = useTranslations('Site.message');
+  return (
+    <div className="mb-4 text-center">
+      <p
+        lang="ar"
+        dir="rtl"
+        aria-hidden
+        className="font-['Bismillah',serif] text-3xl leading-[2.1] text-slate-900 sm:text-4xl"
+      >
+        {'\uFDFD'}
+      </p>
+      <p className="mt-1 text-xs text-amber-700 italic sm:text-sm">{t('bismillahMeaning')}</p>
+      <span aria-hidden className="mx-auto mt-2.5 block h-[3px] w-28 rounded-full bg-brand-400" />
+    </div>
+  );
+}
+
+/** The maker's dedication, under the buttons: to their parents and their wife. */
+function Dedication() {
+  const t = useTranslations('Site.message');
+  return (
+    <figure className="mt-7 border-l-4 border-brand-400 pl-4">
+      <figcaption className="flex items-center gap-1.5 text-xs font-extrabold tracking-widest text-amber-700 uppercase">
+        <Icon icon={Heart} size="xs" filled className="text-red-600" />
+        {t('dedicatedTo')}
+      </figcaption>
+      <blockquote className="mt-1 font-serif text-lg leading-relaxed text-slate-900 italic sm:text-xl">
+        {t('dedication')}
+      </blockquote>
+    </figure>
+  );
+}
+
+/**
+ * The maker's welcome: the big desk photo on the left, then the Bismillah, a title, two short
+ * paragraphs, the sign-off, the buttons and the dedication. The intro page opens with it, and so
+ * does About us.
  */
 export function MakerWelcome({
   title,
@@ -209,6 +248,7 @@ export function MakerWelcome({
           className="h-auto w-full rounded-2xl border-b-[6px] border-brand-400 shadow-xl"
         />
         <div>
+          <Bismillah />
           {eyebrow && <Tag>{eyebrow}</Tag>}
           <Heading
             id="maker-title"
@@ -220,6 +260,7 @@ export function MakerWelcome({
           <p className="mt-3 max-w-prose text-slate-700">{t('p2')}</p>
           <p className="mt-3 font-bold italic">{t('sign')}</p>
           <MakerLinks loggedIn={loggedIn} />
+          <Dedication />
         </div>
       </div>
     </section>
