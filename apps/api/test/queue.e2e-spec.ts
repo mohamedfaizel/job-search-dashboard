@@ -12,9 +12,8 @@ import { RM_LANE } from '../src/resume-matcher/rm-background';
 import type { TestApp } from './helpers';
 import { createTestApp, resetDatabase, seedTestUsers } from './helpers';
 
-/** Every app in this file runs the BullMQ driver, whatever the rest of the suite uses. */
+/** Every app in this file is a worker that asks Redis often (short waits for tests). */
 const BULL = {
-  QUEUE_DRIVER: 'bullmq',
   RUN_MODE: 'worker',
   OUTBOX_POLL_MS: '50',
   QUEUE_PERMIT_WAIT_MS: '100',
@@ -36,8 +35,7 @@ async function row(
   return t.prisma.backgroundJob.create({ data: { userId: 2, runAt: new Date(), ...data } });
 }
 
-describe('BullMQ driver (QUEUE_DRIVER=bullmq)', () => {
-  const before = process.env['QUEUE_DRIVER'];
+describe('BullMQ queues', () => {
   let apps: TestApp[];
   let t: TestApp;
   let ran: number[];
@@ -50,8 +48,6 @@ describe('BullMQ driver (QUEUE_DRIVER=bullmq)', () => {
   });
   afterAll(async () => {
     for (const app of apps) await app.app.close();
-    if (before === undefined) delete process.env['QUEUE_DRIVER'];
-    else process.env['QUEUE_DRIVER'] = before;
     process.env['RUN_MODE'] = 'all';
   });
   beforeEach(async () => {

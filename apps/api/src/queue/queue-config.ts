@@ -1,14 +1,21 @@
 import { RM_LANE } from '../resume-matcher/rm-background';
+import { earlySetting } from '../run-mode';
 
-/** Which runner takes jobs from the outbox: the Postgres poller (today) or BullMQ on Redis. */
-export type QueueDriver = 'postgres' | 'bullmq';
-
-/** QUEUE_DRIVER, default postgres until the cut-over (design v4, PR 4). */
-export function queueDriver(env: NodeJS.ProcessEnv = process.env): QueueDriver {
-  const value = (env['QUEUE_DRIVER'] ?? '').trim().toLowerCase();
-  if (value === '' || value === 'postgres') return 'postgres';
-  if (value === 'bullmq') return 'bullmq';
-  throw new Error('QUEUE_DRIVER must be postgres or bullmq');
+/**
+ * QUEUE_DRIVER is left from the time two engines ran jobs. Only BullMQ is left: no line or
+ * `bullmq` is fine. `postgres` stops the start with a clear message, because whoever set it
+ * expects to run without Redis, and their jobs would wait with no hint why.
+ */
+export function checkQueueDriver(
+  env: NodeJS.ProcessEnv = process.env,
+  files?: readonly string[],
+): void {
+  const value = (earlySetting('QUEUE_DRIVER', env, files) ?? '').trim().toLowerCase();
+  if (value === '' || value === 'bullmq') return;
+  throw new Error(
+    'QUEUE_DRIVER: the Postgres queue was retired. Remove QUEUE_DRIVER from .env or set it to ' +
+      'bullmq, and make sure Redis runs (pnpm db:up).',
+  );
 }
 
 /** The five queues and how many jobs one worker runs from each at once. */

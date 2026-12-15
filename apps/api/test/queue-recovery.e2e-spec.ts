@@ -8,7 +8,6 @@ import type { TestApp } from './helpers';
 import { createTestApp, flushTestRedis, resetDatabase, seedTestUsers } from './helpers';
 
 const BULL = {
-  QUEUE_DRIVER: 'bullmq',
   RUN_MODE: 'worker',
   OUTBOX_POLL_MS: '50',
   QUEUE_PERMIT_WAIT_MS: '100',
@@ -31,8 +30,7 @@ function useHandler(t: TestApp, handler: JobHandler | null): void {
   else runner.handlers.delete(KIND);
 }
 
-describe('Switching to BullMQ and back (queue:cutover, queue:rebuild)', () => {
-  const before = process.env['QUEUE_DRIVER'];
+describe('Filling BullMQ again from Postgres (queue:rebuild)', () => {
   let t: TestApp;
   let registry: QueueRegistry;
 
@@ -43,8 +41,6 @@ describe('Switching to BullMQ and back (queue:cutover, queue:rebuild)', () => {
   });
   afterAll(async () => {
     await t.app.close();
-    if (before === undefined) delete process.env['QUEUE_DRIVER'];
-    else process.env['QUEUE_DRIVER'] = before;
     process.env['RUN_MODE'] = 'all';
   });
   beforeEach(async () => {
@@ -68,7 +64,7 @@ describe('Switching to BullMQ and back (queue:cutover, queue:rebuild)', () => {
     await sleep(500);
   };
 
-  it('cut-over: waiting, delayed, expired and still-running jobs each run once', async () => {
+  it('recovery: waiting, delayed, expired and still-running jobs each run once', async () => {
     await registry.pause();
     const now = Date.now();
     const due = await row({ runAt: new Date(now - 1_000) });
@@ -76,14 +72,14 @@ describe('Switching to BullMQ and back (queue:cutover, queue:rebuild)', () => {
     const expired = await row({
       status: 'RUNNING',
       attempts: 1,
-      lockedBy: 'old-postgres-worker',
+      lockedBy: 'stopped-worker',
       lockedUntil: new Date(now - 1_000),
     });
     // Its old worker still holds it; here that worker dies, so its lease runs out later.
     const live = await row({
       status: 'RUNNING',
       attempts: 1,
-      lockedBy: 'old-postgres-worker',
+      lockedBy: 'stopped-worker',
       lockedUntil: new Date(now + 1_500),
     });
 
@@ -127,42 +123,7 @@ describe('Switching to BullMQ and back (queue:cutover, queue:rebuild)', () => {
     expect(runs.has(finished.id)).toBe(false);
   });
 
-  it('way back: the Postgres runner takes over, and BullMQ copies of finished jobs do nothing', async () => {
-    // The Postgres app starts without the handler, so it takes nothing until we say so.
-    useHandler(t, null);
-    const pg = await createTestApp({
-      QUEUE_DRIVER: 'postgres',
-      RUN_MODE: 'worker',
-      OUTBOX_POLL_MS: '50',
-    });
-    try {
-      useHandler(t, counting);
-      await registry.pause();
-      const rows = [await row(), await row(), await row()];
-      await vi.waitFor(async () => {
-        expect(
-          await t.prisma.backgroundJob.count({ where: { status: 'QUEUED', publishedAt: null } }),
-        ).toBe(0);
-      });
-      // BullMQ now holds a copy of each; the Postgres runner runs them.
-      useHandler(pg, counting);
-      await pg.app.get(JobRunnerService).drain(10_000);
-      const ids = rows.map((r) => r.id);
-      await allDone(ids);
-      // The BullMQ workers come back and find the copies: the rows are DONE, so nothing runs.
-      registry.resume();
-      await vi.waitFor(async () => {
-        expect(await registry.queue('system').getWaitingCount()).toBe(0);
-      });
-      await sleep(500);
-      expect(ids.map((id) => runs.get(id))).toEqual([1, 1, 1]);
-    } finally {
-      await pg.app.close();
-      process.env['QUEUE_DRIVER'] = 'bullmq';
-    }
-  });
-
   it('explains itself when run without a command', async () => {
-    expect(await runQueueCommand(undefined)).toMatch(/^Usage: .*queue:cutover/);
+    expect(await runQueueCommand(undefined)).toMatch(/^Usage: .*queue:rebuild/);
   });
 });

@@ -4,7 +4,7 @@ import { LimitsRedis } from '../common/limits/limits-redis';
 import { BackgroundJobStatus } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import type { QueueName } from '../queue/queue-config';
-import { QUEUE_NAMES, queueDriver, queueFor } from '../queue/queue-config';
+import { QUEUE_NAMES, queueFor } from '../queue/queue-config';
 import type { AdminQueuesModel, FailedJobModel, QueueCountsModel } from './queues.model';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -50,7 +50,8 @@ export class QueuesService {
       : 0;
     const workers = beats?.workers ?? 0;
     return {
-      driver: queueDriver(),
+      // Only BullMQ is left (the Postgres queue was retired); the screen still shows it.
+      driver: 'bullmq',
       redisOk: health.ok,
       redisMemory: health.memoryPercent,
       lagSeconds,

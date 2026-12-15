@@ -67,13 +67,13 @@ the table stays fast with thousands of jobs.
 
 ### 1. Install the tools (once)
 
-| Tool                                                                                                                                             | Why               | Check it works                         |
-| ------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------- | -------------------------------------- |
-| [Git](https://git-scm.com/downloads)                                                                                                             | Version control   | `git --version`                        |
-| [Node.js 24 LTS](https://nodejs.org/)                                                                                                            | Runs JavaScript   | `node --version`                       |
-| pnpm (`npm install -g pnpm@10` after installing Node)                                                                                            | Installs packages | `pnpm --version`                       |
-| PostgreSQL 16: [Docker Desktop](https://www.docker.com/products/docker-desktop/) **or** a [native install](https://www.postgresql.org/download/) | Database          | `docker --version` or `psql --version` |
-| [VS Code](https://code.visualstudio.com/)                                                                                                        | Editor            |                                        |
+| Tool                                                                                                                                                         | Why                    | Check it works                         |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------- | -------------------------------------- |
+| [Git](https://git-scm.com/downloads)                                                                                                                         | Version control        | `git --version`                        |
+| [Node.js 24 LTS](https://nodejs.org/)                                                                                                                        | Runs JavaScript        | `node --version`                       |
+| pnpm (`npm install -g pnpm@10` after installing Node)                                                                                                        | Installs packages      | `pnpm --version`                       |
+| PostgreSQL 16 and Redis 7: [Docker Desktop](https://www.docker.com/products/docker-desktop/) **or** a [native install](https://www.postgresql.org/download/) | Database and job queue | `docker --version` or `psql --version` |
+| [VS Code](https://code.visualstudio.com/)                                                                                                                    | Editor                 |                                        |
 
 On Windows, if PowerShell says _"running scripts is disabled on this system"_, run
 `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once. After installing any tool,
@@ -201,11 +201,10 @@ TEST_DATABASE_URL=postgresql://postgres:YOUR_PASSWORD@localhost:5432/jobsearch_t
 
 `db:deploy` creates the database if it doesn't exist yet.
 
-**Background jobs:** every job is saved in PostgreSQL first. With `QUEUE_DRIVER=bullmq` (the
-default in `.env.example`) the workers get them through BullMQ queues in Redis, which hold job
-ids only. **Admin › Queues** shows the workers, how long the oldest job waits and given-up jobs.
-To move an existing server from the old postgres runner: stop the workers, build, run
-`queue:cutover`, then start them with `QUEUE_DRIVER=bullmq`. To go back, set `postgres` again.
+**Background jobs:** every job is saved in PostgreSQL first. The workers get them through BullMQ
+queues in Redis, which hold job ids only, so Redis must run (`pnpm db:up` starts it). **Admin › Queues** shows the workers, how long the oldest job waits and given-up jobs.
+If Redis lost its data, build and run `queue:rebuild` to fill it again from PostgreSQL. The old
+postgres runner was retired: remove any `QUEUE_DRIVER=postgres` line from `.env`.
 
 **People rollout:** Admin › People starts with admins only, then up to 10 chosen accounts. People
 for everyone, and Outreach past admins, stay locked until you set `PEOPLE_EVERYONE_UNLOCKED=true`.
@@ -561,7 +560,6 @@ Until the secret exists, the scan step skips itself.
 | `pnpm rm:up`/`down`                          | Start or stop Resume-Matcher                       |
 | `pnpm pdf:up`/`down`                         | Start or stop the PDF renderer                     |
 | `pnpm --filter @jobsearch/api start:worker`  | Background jobs only, after a build (`RUN_MODE`)   |
-| `pnpm --filter @jobsearch/api queue:cutover` | Switch background jobs to BullMQ, after a build    |
 | `pnpm --filter @jobsearch/api queue:rebuild` | Refill BullMQ from Postgres after Redis lost data  |
 
 Run a script for one app with a filter, for example `pnpm --filter @jobsearch/web test`.

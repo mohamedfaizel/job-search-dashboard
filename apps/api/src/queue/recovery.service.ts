@@ -17,10 +17,11 @@ export interface RecoveryReport {
 }
 
 /**
- * queue:cutover and queue:rebuild (see queue-cli.ts). Postgres holds every job, so BullMQ can
+ * queue:rebuild (see queue-cli.ts). Postgres holds every job, so BullMQ can
  * always be filled again from it: expired leases go back to QUEUED, then every QUEUED row is
  * published again. A row BullMQ already holds keeps its one copy (same job id), and a copy of a
- * finished row is ignored by the worker, which checks the row first. So each job runs once.
+ * finished row is ignored by the worker, which checks the row first. So a rebuild adds no extra
+ * runs; jobs still run at least once, as always.
  */
 @Injectable()
 export class QueueRecovery {

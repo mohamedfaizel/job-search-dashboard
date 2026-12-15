@@ -744,7 +744,8 @@ describe('multi-user isolation', () => {
 
   it('a worker never acts for one user on another user’s job or thread', async () => {
     const outbox = t.app.get(OutboxService);
-    // The app's own runner, with the real handlers: the Postgres poller or the BullMQ workers.
+    // The app's own runner with the real handlers. Each job is claimed and run as a BullMQ
+    // worker would (claimById, then runClaimed), without waiting for Redis.
     const runner = t.app.get(JobRunnerService);
     const snapshot = await snapshotOfA();
     // B's jobs that name A's rows (a payload holds ids only, so it can't be trusted alone).
@@ -754,7 +755,10 @@ describe('multi-user isolation', () => {
       userId: B,
       payload: { threadId: ids['thread']!, followUpAt: new Date(0).toISOString() },
     });
-    await runner.drain(20_000);
+    for (const row of await t.prisma.backgroundJob.findMany({ where: { userId: B } })) {
+      const claim = await runner.claimById(row.id, 100);
+      if (claim && 'job' in claim) await runner.runClaimed(claim.job);
+    }
     expect(ran.size).toBeGreaterThan(0);
     expect(await snapshotOfA()).toBe(snapshot);
     const tailor = await t.prisma.backgroundJob.findFirstOrThrow({ where: { kind: TAILOR_JOB } });

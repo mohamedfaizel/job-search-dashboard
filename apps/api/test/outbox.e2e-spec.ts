@@ -11,10 +11,13 @@ import { createTestApp, resetDatabase, seedTestUsers } from './helpers';
 const LEASE_MS = 5 * 60 * 1000;
 
 /** A runner like another process would have: its own worker id, same database. */
-function runner(t: TestApp, outbox: OutboxService, env: Record<string, string> = {}) {
+function runner(t: TestApp, env: Record<string, string> = {}) {
   const config = { get: (name: string) => env[name] } as unknown as ConfigService;
-  return new JobRunnerService(t.prisma, outbox, config);
+  return new JobRunnerService(t.prisma, config);
 }
+
+/** No AI permit limit in these tests: they test the claim itself. */
+const NO_LIMIT = 1_000;
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -42,8 +45,8 @@ describe('background job outbox', () => {
   };
 
   function twoWorkers(env: Record<string, string> = {}) {
-    const a = runner(t, outbox, env);
-    const b = runner(t, outbox, env);
+    const a = runner(t, env);
+    const b = runner(t, env);
     a.register('test', handler);
     b.register('test', handler);
     return [a, b] as const;
@@ -68,11 +71,40 @@ describe('background job outbox', () => {
 
   const job = (id: number) => t.prisma.backgroundJob.findUniqueOrThrow({ where: { id } });
 
+  /**
+   * What a BullMQ worker does when it hears about each waiting row, oldest first: claims the
+   * first one it may run (claimById). Null when it may run none now.
+   */
+  async function claim(r: JobRunnerService): Promise<BackgroundJob | null> {
+    const due = await t.prisma.backgroundJob.findMany({
+      where: { status: 'QUEUED', runAt: { lte: new Date() } },
+      orderBy: [{ runAt: 'asc' }, { id: 'asc' }],
+    });
+    for (const row of due) {
+      const result = await r.claimById(row.id, NO_LIMIT);
+      if (result && 'job' in result) return result.job;
+    }
+    return null;
+  }
+
+  /** Runs every due job this runner can claim, until none is left (like BullMQ's drain). */
+  async function drain(r: JobRunnerService): Promise<void> {
+    for (;;) {
+      const runs: Promise<unknown>[] = [];
+      for (let next = await claim(r); next; next = await claim(r)) runs.push(r.runClaimed(next));
+      if (runs.length === 0) return;
+      await Promise.all(runs);
+    }
+  }
+
+  /** The worker id in a claim's token (each claim adds its own short suffix). */
+  const workerOf = (lockedBy: string | null) => lockedBy?.slice(0, lockedBy.lastIndexOf(':'));
+
   it('runs a saved job once and marks it done', async () => {
     const [a] = twoWorkers();
     expect(await outbox.enqueue({ kind: 'test', userId: 1, dedupeKey: 'k' })).toBe(true);
 
-    await a.drain();
+    await drain(a);
 
     const [row] = await t.prisma.backgroundJob.findMany();
     expect(ran).toEqual([row!.id]);
@@ -89,7 +121,7 @@ describe('background job outbox', () => {
     const [a] = twoWorkers();
     expect(await outbox.enqueue({ kind: 'test', dedupeKey: 'same' })).toBe(true);
     expect(await outbox.enqueue({ kind: 'test', dedupeKey: 'same' })).toBe(false);
-    const claimed = await a.claim();
+    const claimed = await claim(a);
     expect(await outbox.enqueue({ kind: 'test', dedupeKey: 'same' })).toBe(false);
     expect(await outbox.activeKeys(['same', 'other'])).toEqual(new Set(['same']));
 
@@ -107,13 +139,13 @@ describe('background job outbox', () => {
 
     const claims: (BackgroundJob | null)[] = [];
     for (let round = 0; round < 15; round += 1) {
-      claims.push(...(await Promise.all([a.claim(), b.claim()])));
+      claims.push(...(await Promise.all([claim(a), claim(b)])));
     }
 
     const ids = claims.filter((c) => c !== null).map((c) => c.id);
     expect(ids).toHaveLength(20);
     expect(new Set(ids).size).toBe(20);
-    const owners = new Set(claims.filter((c) => c !== null).map((c) => c.lockedBy));
+    const owners = new Set(claims.filter((c) => c !== null).map((c) => workerOf(c.lockedBy)));
     expect(owners).toEqual(new Set([a.workerId, b.workerId]));
   });
 
@@ -121,7 +153,7 @@ describe('background job outbox', () => {
     const [a, b] = twoWorkers();
     for (let i = 0; i < 12; i += 1) await outbox.enqueue({ kind: 'test' });
 
-    await Promise.all([a.drain(), b.drain()]);
+    await Promise.all([drain(a), drain(b)]);
 
     expect(ran).toHaveLength(12);
     expect(new Set(ran).size).toBe(12);
@@ -134,21 +166,21 @@ describe('background job outbox', () => {
     await outbox.enqueue({ kind: 'test', lane: 'resume-matcher' });
     await outbox.enqueue({ kind: 'test', lane: 'other' });
 
-    const [first, second] = await Promise.all([a.claim(), b.claim()]);
-    const third = await a.claim();
+    const [first, second] = await Promise.all([claim(a), claim(b)]);
+    const third = await claim(a);
     const claimed = [first, second, third].filter((c) => c !== null);
 
     expect(claimed.map((c) => c.lane).sort()).toEqual(['other', 'resume-matcher']);
-    expect(await b.claim()).toBeNull();
+    expect(await claim(b)).toBeNull();
   });
 
   it('gives a crashed worker’s job to another worker once its lease runs out', async () => {
     const [crashed, healthy] = twoWorkers();
     await outbox.enqueue({ kind: 'test', userId: 1, dedupeKey: 'crash' });
-    const claimed = await crashed.claim(); // ...and the process dies before running it.
+    const claimed = await claim(crashed); // ...and the process dies before running it.
 
     expect(await healthy.sweep(new Date())).toBe(0); // the lease is still good
-    expect(await healthy.claim()).toBeNull();
+    expect(await claim(healthy)).toBeNull();
     expect(await healthy.sweep(new Date(Date.now() + LEASE_MS + 1_000))).toBe(1);
     expect(await job(claimed!.id)).toMatchObject({
       status: 'QUEUED',
@@ -158,13 +190,13 @@ describe('background job outbox', () => {
       lastError: expect.stringMatching(/lease ran out/),
     });
 
-    await healthy.drain();
+    await drain(healthy);
 
     expect(ran).toEqual([claimed!.id]);
     expect(await job(claimed!.id)).toMatchObject({ status: 'DONE', attempts: 2 });
     // The crashed worker can no longer change the job.
     const { count } = await t.prisma.backgroundJob.updateMany({
-      where: { id: claimed!.id, lockedBy: crashed.workerId },
+      where: { id: claimed!.id, lockedBy: claimed!.lockedBy },
       data: { progress: { stale: true } },
     });
     expect(count).toBe(0);
@@ -180,7 +212,7 @@ describe('background job outbox', () => {
     a.register('slow', slow);
     await outbox.enqueue({ kind: 'slow' });
 
-    const draining = a.drain();
+    const draining = drain(a);
     for (let i = 0; i < 6; i += 1) {
       await sleep(250);
       await a.sweep(new Date());
@@ -195,21 +227,21 @@ describe('background job outbox', () => {
     failures = 1;
     const [a] = twoWorkers({ OUTBOX_RETRY_MS: '60000' });
     await outbox.enqueue({ kind: 'test', maxAttempts: 2 });
-    await a.drain();
+    await drain(a);
     const [first] = await t.prisma.backgroundJob.findMany();
     expect(first).toMatchObject({ status: 'QUEUED', attempts: 1, lastError: 'try 1 failed' });
     expect(first!.runAt.getTime()).toBeGreaterThan(Date.now() + 50_000);
 
     // Not due yet: nothing runs. Then it is due and works.
-    await a.drain();
+    await drain(a);
     expect(ran).toEqual([]);
     await t.prisma.backgroundJob.update({ where: { id: first!.id }, data: { runAt: new Date() } });
-    await a.drain();
+    await drain(a);
     expect(ran).toEqual([first!.id]);
 
     failures = 5;
     await outbox.enqueue({ kind: 'test', maxAttempts: 1, dedupeKey: 'doomed' });
-    await a.drain();
+    await drain(a);
     const doomed = await t.prisma.backgroundJob.findFirstOrThrow({
       where: { lastError: { not: null }, id: { not: first!.id } },
     });
@@ -220,7 +252,7 @@ describe('background job outbox', () => {
   it('gives up a crashed job after its last attempt and calls onDead once', async () => {
     const [crashed, healthy] = twoWorkers();
     await outbox.enqueue({ kind: 'test', maxAttempts: 1 });
-    const claimed = await crashed.claim();
+    const claimed = await claim(crashed);
     const later = new Date(Date.now() + LEASE_MS + 1_000);
 
     const found = await Promise.all([healthy.sweep(later), crashed.sweep(later)]);
@@ -256,14 +288,14 @@ describe('background job outbox', () => {
   it('deletes finished jobs after a week', async () => {
     const [a] = twoWorkers();
     await outbox.enqueue({ kind: 'test' });
-    await a.drain();
+    await drain(a);
     await a.sweep(new Date(Date.now() + 8 * 24 * 60 * 60 * 1000));
     expect(await t.prisma.backgroundJob.count()).toBe(0);
   });
 
   it('never lets an old run of a job change it after the job was claimed again', async () => {
-    // One process: the same worker id claims the job twice (its first run was too slow).
-    const a = runner(t, outbox);
+    // One process claims the job twice (its first run was too slow).
+    const a = runner(t);
     const gates: (() => void)[] = [];
     const contexts: JobContext[] = [];
     a.register('slow', {
@@ -277,7 +309,7 @@ describe('background job outbox', () => {
       },
     });
     await outbox.enqueue({ kind: 'slow', userId: 1 });
-    a.nudge();
+    void a.runClaimed((await claim(a))!);
     await vi.waitFor(() => {
       expect(gates).toHaveLength(1);
     });
@@ -288,7 +320,7 @@ describe('background job outbox', () => {
       data: { lockedUntil: new Date(Date.now() - 1_000) },
     });
     expect(await a.sweep()).toBe(1);
-    a.nudge();
+    const second = a.runClaimed((await claim(a))!);
     await vi.waitFor(() => {
       expect(gates).toHaveLength(2);
     });
@@ -303,14 +335,14 @@ describe('background job outbox', () => {
     // The new run owns it.
     expect(await contexts[1]!.checkpoint({ done: ['y'] })).toBe(true);
     gates[1]!();
-    await a.drain();
+    expect(await second).toBe('done');
     expect(await job(row!.id)).toMatchObject({ status: 'DONE', checkpoint: { done: ['y'] } });
   });
 
   describe('how a run ended', () => {
     const outcomes: (JobResult | undefined | Error)[] = [];
     function classifying() {
-      const a = runner(t, outbox);
+      const a = runner(t);
       a.register('outcome', {
         run: () => {
           const next = outcomes.shift();
@@ -327,7 +359,7 @@ describe('background job outbox', () => {
       outcomes.push(...results);
       const a = classifying();
       await outbox.enqueue({ kind: 'outcome', userId: 1, maxAttempts: 3 });
-      await a.drain();
+      await drain(a);
       const [row] = await t.prisma.backgroundJob.findMany();
       return row!;
     }
@@ -401,7 +433,7 @@ describe('background job outbox', () => {
     });
 
     it('tries a failed onDead again, and leaves it to a process that has the handler', async () => {
-      const a = runner(t, outbox);
+      const a = runner(t);
       let fails = 1;
       a.register('flaky', {
         run: () => Promise.resolve(undefined),

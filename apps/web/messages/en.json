@@ -4000,7 +4000,7 @@
       "alarmWorkers": "No worker has checked in for over a minute, so background jobs are not running. Start one with pnpm dev, or pnpm --filter @jobsearch/api start:worker on a server.",
       "alarmLag": "A job has waited over 5 minutes. Check that the workers run and that Redis is reachable.",
       "driver": "Engine",
-      "driverNote": "QUEUE_DRIVER in .env",
+      "driverNote": "Jobs reach the workers through Redis",
       "postgres": "Postgres",
       "bullmq": "BullMQ",
       "redis": "Redis",

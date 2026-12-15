@@ -6,7 +6,6 @@ import type { KitJob } from '../src/nightly-kits/nightly-kits.service';
 import { NightlyKitsService } from '../src/nightly-kits/nightly-kits.service';
 import { JobRunnerService } from '../src/outbox/job-runner.service';
 import { OutboxService } from '../src/outbox/outbox.service';
-import { queueDriver } from '../src/queue/queue-config';
 import { QueueRegistry } from '../src/queue/queue-registry.service';
 import { startWorker } from '../src/worker';
 import type { TestApp } from './helpers';
@@ -50,11 +49,8 @@ async function until<T>(check: () => Promise<T | null | undefined | false>, ms =
   }
 }
 
-/** The timed tasks set up in this app: @Cron timers (Postgres driver) or job schedulers (BullMQ). */
+/** The timed tasks set up as BullMQ job schedulers. */
 async function timersIn(app: INestApplicationContext): Promise<number> {
-  if (queueDriver() === 'postgres') {
-    return app.get(SchedulerRegistry, { strict: false }).getCronJobs().size;
-  }
   const system = app.get(QueueRegistry).queue('system');
   return vi.waitFor(async () => {
     const count = (await system.getJobSchedulers()).length;
@@ -96,6 +92,8 @@ describe('RUN_MODE (API and worker in separate processes)', () => {
   it('runs the crons and the background jobs in a worker process', async () => {
     expect(worker.app.get(JobRunnerService).started).toBe(true);
     expect(await timersIn(worker.app)).toBeGreaterThan(0);
+    // Only BullMQ job schedulers: the @nestjs/schedule timers are never started.
+    expect(() => worker.app.get(SchedulerRegistry, { strict: false })).toThrow();
   });
 
   it('a job saved by the api process is run by the worker, never by the api', async () => {

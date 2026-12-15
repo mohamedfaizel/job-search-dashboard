@@ -30,11 +30,11 @@ export interface FanOut {
 }
 
 /**
- * QUEUE_DRIVER=bullmq: the @Cron timers become BullMQ job schedulers on the system queue. A
+ * The @Cron timers run as BullMQ job schedulers on the system queue. A
  * scheduler makes one job per period for the whole cluster, so with 3 workers each task still
  * runs once. The tasks are found from their @Cron decorators, so their code doesn't change.
- * With the Postgres driver nothing here runs: @nestjs/schedule fires the @Cron methods and
- * CronLockService keeps them to one process.
+ * @nestjs/schedule's own timers are not started (no ScheduleModule); CronLockService still
+ * keeps each task to one process at a time.
  */
 @Injectable()
 export class SchedulesService implements OnApplicationBootstrap, OnModuleDestroy {
@@ -53,7 +53,7 @@ export class SchedulesService implements OnApplicationBootstrap, OnModuleDestroy
     private readonly runner: JobRunnerService,
   ) {}
 
-  /** Called by a feature module when it starts. Registers the per-user job with both drivers. */
+  /** Called by a feature module when it starts. Registers the per-user job. */
   fanOut(def: FanOut): void {
     if (!def.kind.startsWith(FAN_OUT_PREFIX))
       throw new Error(`${def.kind} must start with ${FAN_OUT_PREFIX}`);
@@ -98,7 +98,7 @@ export class SchedulesService implements OnApplicationBootstrap, OnModuleDestroy
   }
 
   onApplicationBootstrap(): void {
-    if (this.registry.driver !== 'bullmq' || !runsBackground(resolveRunMode())) return;
+    if (!runsBackground(resolveRunMode())) return;
     void this.install();
   }
 

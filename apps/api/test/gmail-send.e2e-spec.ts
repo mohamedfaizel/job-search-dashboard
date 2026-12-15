@@ -7,6 +7,7 @@ import { encryptToken, keyFrom } from '../src/gmail/token-crypto';
 import { JobRunnerService } from '../src/outbox/job-runner.service';
 import { BlockKeys } from '../src/people/block-keys.service';
 import { GMAIL_SEND_JOB, GmailSendService } from '../src/people/outreach/gmail-send.service';
+import { QueueRegistry } from '../src/queue/queue-registry.service';
 import type { TestApp } from './helpers';
 import { createTestApp, resetDatabase, seedTestUsers } from './helpers';
 
@@ -68,6 +69,7 @@ describe('Gmail sending (design v4, G1-G3)', () => {
   });
   afterEach(() => {
     vi.restoreAllMocks();
+    t.app.get(QueueRegistry).resume();
   });
   beforeEach(async () => {
     await resetDatabase(t.prisma);
@@ -630,6 +632,9 @@ describe('Gmail sending (design v4, G1-G3)', () => {
   });
 
   it('the job is safe to repeat in every state, and stops on every late change', async () => {
+    // This test runs the job by hand, step by step: the app's own BullMQ workers stay paused,
+    // so they can't send the queued copy in between.
+    await t.app.get(QueueRegistry).pause();
     await switchOn();
     const { threadId, messageId } = await thread();
     let release = await hold();
@@ -678,6 +683,8 @@ describe('Gmail sending (design v4, G1-G3)', () => {
     // A failed attempt's job does nothing more.
     await service.run(job);
     expect(sendMail).not.toHaveBeenCalled();
+    // From here on the workers run the jobs again.
+    t.app.get(QueueRegistry).resume();
 
     // Changed text: the approved version was edited in the database.
     await t.prisma.outreachSendAttempt.deleteMany({ where: { id: { not: id } } });

@@ -14,7 +14,7 @@ class Reports {
   }
 }
 
-function setup(driver: 'bullmq' | 'postgres' = 'bullmq') {
+function setup() {
   const reports = new Reports();
   const crons = new Map<unknown, unknown>([
     [reports.weekly, { cronTime: '0 8 * * 1', timeZone: 'Europe/Berlin' }],
@@ -36,7 +36,7 @@ function setup(driver: 'bullmq' | 'postgres' = 'bullmq') {
       getAllMethodNames: () => ['weekly', 'helper', 'label'],
     } as unknown as MetadataScanner,
     { get: (_key: string, fn: unknown) => crons.get(fn) } as unknown as Reflector,
-    { driver, queue: () => system } as unknown as QueueRegistry,
+    { queue: () => system } as unknown as QueueRegistry,
     { enqueue } as unknown as OutboxService,
     {
       register: (kind: string, handler: JobHandler) => handlers.set(kind, handler),
@@ -159,10 +159,17 @@ describe('SchedulesService', () => {
     expect(system.upsertJobScheduler).toHaveBeenCalledTimes(1);
   });
 
-  it('does nothing with the Postgres driver', async () => {
-    const { service, system } = setup('postgres');
-    service.onApplicationBootstrap();
-    await Promise.resolve();
-    expect(system.upsertJobScheduler).not.toHaveBeenCalled();
+  it('installs nothing in an api process (RUN_MODE=api): workers own the timed tasks', async () => {
+    const before = process.env['RUN_MODE'];
+    process.env['RUN_MODE'] = 'api';
+    try {
+      const { service, system } = setup();
+      service.onApplicationBootstrap();
+      await Promise.resolve();
+      expect(system.upsertJobScheduler).not.toHaveBeenCalled();
+    } finally {
+      if (before === undefined) delete process.env['RUN_MODE'];
+      else process.env['RUN_MODE'] = before;
+    }
   });
 });
