@@ -6,9 +6,8 @@ import { ConfigService } from '@nestjs/config';
 import type { BackgroundJob, Prisma } from '../generated/prisma/client';
 import { BackgroundJobStatus } from '../generated/prisma/enums';
 import { PrismaService } from '../prisma/prisma.service';
-import { AI_KIND_LIST, permitWaitMs, queueDriver, queueFor } from '../queue/queue-config';
+import { AI_KIND_LIST, permitWaitMs, queueFor } from '../queue/queue-config';
 import { errorText, retryDelayMs } from './backoff';
-import { OutboxService } from './outbox.service';
 import type { JobContext, JobHandler, JobResult } from './outbox.types';
 import { PermanentJobError } from './outbox.types';
 
@@ -38,12 +37,12 @@ function isUniqueViolation(error: unknown): boolean {
 }
 
 /**
- * Runs the jobs saved by OutboxService. Each process polls for QUEUED jobs whose kind it has a
- * handler for and claims them one by one with `FOR UPDATE SKIP LOCKED`, so two processes never
- * claim the same job. A claim is a lease (lockedBy, lockedUntil) that is renewed while the job
- * runs; when a process dies its leases run out and any process puts the job back in the queue
- * (or gives it up after maxAttempts). So every job runs at least once and can run more than
- * once: handlers must be safe to repeat.
+ * Runs the jobs saved by OutboxService. BullMQ tells a worker which row to look at
+ * (queue/worker-adapter.service.ts); `claimById` then claims it in Postgres, so two processes
+ * never run the same claim. A claim is a lease (lockedBy, lockedUntil) that is renewed while the
+ * job runs; when a process dies its leases run out and the sweep here puts the job back in the
+ * queue (or gives it up after maxAttempts). So every job runs at least once and can run more
+ * than once: handlers must be safe to repeat.
  */
 @Injectable()
 export class JobRunnerService implements OnApplicationBootstrap, OnModuleDestroy {
@@ -51,34 +50,19 @@ export class JobRunnerService implements OnApplicationBootstrap, OnModuleDestroy
   /** Who holds a claim: this host, process and start. */
   readonly workerId = `${hostname()}:${process.pid}:${randomUUID().slice(0, 8)}`;
   private readonly handlers = new Map<string, JobHandler>();
-  /** QUEUE_DRIVER=bullmq: BullMQ delivers jobs (worker-adapter.ts); this only sweeps. */
-  readonly driver;
-  /** Set by the BullMQ driver: how drain() runs jobs when BullMQ delivers them. */
+  /** Set by the relay in a worker: how drain() waits for BullMQ to run every job. */
   bullDrain: ((timeoutMs: number) => Promise<void>) | null = null;
   private readonly inFlight = new Set<Promise<unknown>>();
   private timer: NodeJS.Timeout | null = null;
-  private stopListening: (() => void) | null = null;
-  private polling = false;
-  private pollAgain = false;
-  private stopped = false;
-  private lastSweep = 0;
 
   constructor(
     private readonly prisma: PrismaService,
-    private readonly outbox: OutboxService,
     private readonly config: ConfigService,
-  ) {
-    this.driver = queueDriver({ QUEUE_DRIVER: config.get<string>('QUEUE_DRIVER') });
-  }
+  ) {}
 
   private num(name: string, fallback: number): number {
     const value = Number(this.config.get<string>(name));
     return Number.isFinite(value) && value > 0 ? value : fallback;
-  }
-
-  /** Jobs this process runs at the same time. */
-  get concurrency(): number {
-    return this.num('OUTBOX_CONCURRENCY', 2);
   }
 
   get leaseMs(): number {
@@ -98,7 +82,7 @@ export class JobRunnerService implements OnApplicationBootstrap, OnModuleDestroy
     return this.config.get<string>('RUN_MODE')?.trim().toLowerCase() !== 'api';
   }
 
-  /** True once this process polls for jobs (decided when the app starts, see `enabled`). */
+  /** True once this process sweeps for stopped jobs (decided when the app starts). */
   get started(): boolean {
     return this.timer !== null;
   }
@@ -119,126 +103,47 @@ export class JobRunnerService implements OnApplicationBootstrap, OnModuleDestroy
     this.handlers.set(kind, handler);
   }
 
+  /** Workers look for jobs whose process stopped: on start, then every 15 seconds. */
   onApplicationBootstrap(): void {
     if (!this.enabled) return;
-    this.stopListening = this.outbox.onEnqueue(() => {
-      this.nudge();
-    });
-    this.timer = setInterval(
-      () => {
-        this.nudge();
-      },
-      this.num('OUTBOX_POLL_MS', 2_000),
-    );
+    this.timer = setInterval(() => {
+      this.sweepSoon();
+    }, SWEEP_EVERY_MS);
     this.timer.unref();
-    this.nudge();
+    this.sweepSoon();
   }
 
   async onModuleDestroy(): Promise<void> {
-    this.stopped = true;
     if (this.timer) clearInterval(this.timer);
-    this.stopListening?.();
     // Let running jobs finish (they use the database, which closes next); a job still running
     // after this keeps its lease until it runs out, then another process takes it over.
     const wait = new Promise((resolve) => setTimeout(resolve, STOP_WAIT_MS).unref());
     await Promise.race([Promise.allSettled([...this.inFlight]), wait]);
   }
 
-  /** Looks for work now. Safe to call any time: a poll that is running looks again after. */
-  nudge(): void {
-    if (this.stopped) return;
-    if (this.polling) {
-      this.pollAgain = true;
-      return;
-    }
-    void this.poll();
-  }
-
-  private async poll(): Promise<void> {
-    this.polling = true;
-    try {
-      do {
-        this.pollAgain = false;
-        if (Date.now() - this.lastSweep >= SWEEP_EVERY_MS) await this.sweep();
-        // With BullMQ, jobs come from the queue (worker-adapter.ts); this process only sweeps.
-        while (
-          this.driver === 'postgres' &&
-          !this.stopped &&
-          this.inFlight.size < this.concurrency
-        ) {
-          const job = await this.claim();
-          if (!job) break;
-          this.start(job);
-        }
-      } while (this.wantsAnotherPoll());
-    } catch (error) {
-      this.logger.warn(`Background job poll failed: ${errorText(error)}`);
-    } finally {
-      this.polling = false;
-    }
-  }
-
-  /** A nudge came in while this poll ran (set by nudge(), so read it fresh). */
-  private wantsAnotherPoll(): boolean {
-    return this.pollAgain && !this.stopped;
-  }
-
-  private start(job: BackgroundJob): void {
-    void this.track(this.execute(job));
+  /** A sweep in the background. Two at once are safe: each expired job is handled once. */
+  private sweepSoon(): void {
+    this.sweep().catch((error: unknown) => {
+      this.logger.warn(`Background job sweep failed: ${errorText(error)}`);
+    });
   }
 
   /** Keeps a running job in `inFlight`, so closing the app waits for it (safe stop). */
   private track<T>(work: Promise<T>): Promise<T> {
     const run = work.finally(() => {
       this.inFlight.delete(run);
-      this.nudge();
     });
     this.inFlight.add(run);
     return run;
   }
 
-  /** BullMQ driver: runs a job claimed with claimById (worker-adapter.ts). */
+  /** Runs a job claimed with claimById (worker-adapter.ts). */
   runClaimed(job: BackgroundJob): Promise<RunOutcome> {
     return this.track(this.execute(job));
   }
 
   /**
-   * Claims the next QUEUED job that is due, whose kind this process runs and whose lane is free.
-   * Returns null when there is none. Two processes never get the same job.
-   */
-  async claim(now = new Date()): Promise<BackgroundJob | null> {
-    const kinds = [...this.handlers.keys()];
-    if (kinds.length === 0) return null;
-    const until = new Date(now.getTime() + this.leaseMs);
-    // A lane taken by another claim at the same moment fails the unique runningLane index;
-    // that lane is busy now, so the next try skips it.
-    for (let attempt = 0; attempt < 3; attempt += 1) {
-      try {
-        const [job] = await this.prisma.$queryRaw<BackgroundJob[]>`
-          UPDATE "BackgroundJob" AS j
-          SET status = 'RUNNING', "lockedBy" = ${this.workerId}, "lockedUntil" = ${until},
-              attempts = j.attempts + 1, "startedAt" = ${now}, "runningLane" = j.lane,
-              "updatedAt" = ${now}
-          WHERE j.id = (
-            SELECT q.id FROM "BackgroundJob" AS q
-            WHERE q.status = 'QUEUED' AND q."runAt" <= ${now} AND q.kind = ANY(${kinds})
-              AND (q.lane IS NULL
-                   OR NOT EXISTS (SELECT 1 FROM "BackgroundJob" AS r WHERE r."runningLane" = q.lane))
-            ORDER BY q."runAt", q.id
-            LIMIT 1
-            FOR UPDATE SKIP LOCKED
-          )
-          RETURNING j.*`;
-        return job ?? null;
-      } catch (error) {
-        if (!isUniqueViolation(error)) throw error;
-      }
-    }
-    return null;
-  }
-
-  /**
-   * BullMQ driver: claims one job by id, in one transaction with its per-user permit (C2, C3).
+   * Claims one job by id, in one transaction with its per-user permit (C2, C3).
    * Redis only decides which worker hears about a job; this decides which one may run it.
    * - AI jobs: the user is locked (advisory lock per queue and user), their RUNNING AI jobs with
    *   a live lease are counted, and the job is claimed only below `aiLimit`. The permit is the
@@ -303,7 +208,7 @@ export class JobRunnerService implements OnApplicationBootstrap, OnModuleDestroy
   private owner(job: BackgroundJob): Prisma.BackgroundJobWhereInput {
     return {
       id: job.id,
-      // The claim's own token: the worker id here, a fresh token per claim with BullMQ.
+      // The claim's own token (a fresh one per claim, see claimById).
       lockedBy: job.lockedBy ?? this.workerId,
       status: BackgroundJobStatus.RUNNING,
       attempts: job.attempts,
@@ -456,7 +361,6 @@ export class JobRunnerService implements OnApplicationBootstrap, OnModuleDestroy
    * each expired job is handled once. Returns how many expired jobs it found.
    */
   async sweep(now = new Date()): Promise<number> {
-    this.lastSweep = Date.now();
     const expired = await this.prisma.$queryRaw<BackgroundJob[]>`
       UPDATE "BackgroundJob"
       SET status = CASE WHEN attempts >= "maxAttempts" THEN 'DEAD'::"BackgroundJobStatus"
@@ -492,24 +396,9 @@ export class JobRunnerService implements OnApplicationBootstrap, OnModuleDestroy
     return expired.length;
   }
 
-  /** For tests and scripts: runs jobs until none is due and none is running. */
+  /** For tests and scripts: waits until BullMQ has run every due job (workers only). */
   async drain(timeoutMs = 60_000): Promise<void> {
-    if (this.bullDrain) return this.bullDrain(timeoutMs);
-    const end = Date.now() + timeoutMs;
-    while (Date.now() < end) {
-      while (this.inFlight.size < this.concurrency) {
-        const job = await this.claim();
-        if (!job) break;
-        this.start(job);
-      }
-      if (this.inFlight.size === 0) {
-        // A poll may be claiming a job right now (its claim hides the job from ours).
-        if (!this.polling) return;
-        await new Promise((resolve) => setTimeout(resolve, 10));
-        continue;
-      }
-      await Promise.race([...this.inFlight]);
-    }
-    throw new Error('Background jobs did not finish in time');
+    if (!this.bullDrain) throw new Error('This process runs no BullMQ workers');
+    return this.bullDrain(timeoutMs);
   }
 }

@@ -4,14 +4,11 @@ import { AppModule } from './app.module';
 import type { RecoveryReport } from './queue/recovery.service';
 import { QueueRecovery } from './queue/recovery.service';
 
-const HELP = `Usage: pnpm --filter @jobsearch/api queue:cutover   (or queue:rebuild)
+const HELP = `Usage: pnpm --filter @jobsearch/api queue:rebuild
 
-cutover  Switch from the Postgres runner to BullMQ. First stop the workers (they finish their
-         running jobs), then run this, then start the workers with QUEUE_DRIVER=bullmq.
 rebuild  Redis lost its data (a flush, a new server): fill BullMQ again from Postgres.
-
-Both: expired jobs go back to the queue, every waiting job is published again (one copy per
-job), and the timed tasks are installed again. Safe to run twice.`;
+         Expired jobs go back to the queue, every waiting job is published again (one copy
+         per job), and the timed tasks are installed again. Safe to run twice.`;
 
 export function describe(command: string, report: RecoveryReport): string {
   const lines = [
@@ -27,12 +24,11 @@ export function describe(command: string, report: RecoveryReport): string {
   return lines.join('\n');
 }
 
-/** Runs one command in an app with no workers and no web port (RUN_MODE=api, BullMQ driver). */
+/** Runs one command in an app with no workers and no web port (RUN_MODE=api). */
 export async function runQueueCommand(command: string | undefined): Promise<string> {
-  if (command !== 'cutover' && command !== 'rebuild') return HELP;
+  if (command !== 'rebuild') return HELP;
   process.env['RUN_MODE'] = 'api';
-  process.env['QUEUE_DRIVER'] = 'bullmq';
-  const app = await NestFactory.createApplicationContext(AppModule.forRunMode('api', 'bullmq'), {
+  const app = await NestFactory.createApplicationContext(AppModule.boot(), {
     logger: ['error', 'warn'],
   });
   try {

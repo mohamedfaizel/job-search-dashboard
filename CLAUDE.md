@@ -36,7 +36,7 @@ Run from the repo root. Node 24 and pnpm 10.
 - **Background work** goes through the outbox (`apps/api/src/outbox`, ADR-001 and
   `docs/adr/ADR-002-redis-bullmq.md`): enqueue with `OutboxService`, run with
   `JobRunnerService.register(kind, handler)`. Postgres is the truth; BullMQ on Redis only carries
-  job ids (`QUEUE_DRIVER=postgres|bullmq`, both tested in CI). Pick the queue in `queueFor()`.
+  job ids (the old Postgres poller is retired). Pick the queue in `queueFor()`.
   Delivery is **at least once**, so every handler must be safe to repeat. Never claim
   at-most-once. Payloads hold ids, never secrets. No in-memory queues or `running` flags, no
   microservices, free BullMQ only (no Pro). Timed tasks stay `@Cron` methods guarded by

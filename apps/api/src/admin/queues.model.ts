@@ -44,7 +44,9 @@ export class FailedJobModel {
 /** Admin › Queues: is background work moving? */
 @ObjectType()
 export class AdminQueuesModel {
-  @Field({ description: 'postgres or bullmq: how jobs reach the workers (QUEUE_DRIVER)' })
+  @Field({
+    description: 'How jobs reach the workers: always bullmq (the Postgres queue was retired)',
+  })
   driver!: string;
 
   @Field()

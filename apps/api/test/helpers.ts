@@ -69,7 +69,7 @@ export async function createTestApp(env: Record<string, string> = {}): Promise<T
   const mode = resolveRunMode({ RUN_MODE: env['RUN_MODE'] ?? 'all' }, []);
   process.env['RUN_MODE'] = mode;
   const moduleRef = await Test.createTestingModule({
-    imports: [AppModule.forRunMode(mode)],
+    imports: [AppModule.boot()],
   }).compile();
   const app = moduleRef.createNestApplication({ logger: false });
   configureApp(app);

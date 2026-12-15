@@ -1,16 +1,23 @@
 import { describe, expect, it } from 'vitest';
 import { RM_LANE } from '../resume-matcher/rm-background';
-import { bullJobId, isAiJob, permitWaitMs, queueDriver, queueFor } from './queue-config';
+import { bullJobId, checkQueueDriver, isAiJob, permitWaitMs, queueFor } from './queue-config';
 
-describe('queueDriver', () => {
-  it('is postgres unless QUEUE_DRIVER says bullmq', () => {
-    expect(queueDriver({})).toBe('postgres');
-    expect(queueDriver({ QUEUE_DRIVER: ' Postgres ' })).toBe('postgres');
-    expect(queueDriver({ QUEUE_DRIVER: 'BullMQ' })).toBe('bullmq');
+describe('checkQueueDriver', () => {
+  it('starts with no QUEUE_DRIVER or with bullmq', () => {
+    expect(() => {
+      checkQueueDriver({}, []);
+    }).not.toThrow();
+    expect(() => {
+      checkQueueDriver({ QUEUE_DRIVER: ' BullMQ ' }, []);
+    }).not.toThrow();
   });
 
-  it('refuses anything else, so a typo never starts the wrong engine', () => {
-    expect(() => queueDriver({ QUEUE_DRIVER: 'redis' })).toThrow(/postgres or bullmq/);
+  it('stops the start for the retired postgres queue (or a typo), and says what to do', () => {
+    for (const value of ['postgres', 'redis']) {
+      expect(() => {
+        checkQueueDriver({ QUEUE_DRIVER: value }, []);
+      }).toThrow(/Postgres queue was retired.*set it to bullmq/);
+    }
   });
 });
 
