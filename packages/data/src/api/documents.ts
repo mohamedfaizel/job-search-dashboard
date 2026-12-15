@@ -122,3 +122,32 @@ export function useDeletePhoto() {
     },
   });
 }
+
+/** Colours that print well and look calm on a resume (website and phone). */
+export const RESUME_SWATCHES = [
+  { hex: '1F4E79', name: 'navy' },
+  { hex: '0E7C66', name: 'teal' },
+  { hex: '374151', name: 'graphite' },
+  { hex: '7C2D12', name: 'burgundy' },
+  { hex: '4338CA', name: 'indigo' },
+  { hex: '9A6B00', name: 'ochre' },
+] as const;
+
+/** Your saved look as what updateDocumentStyle takes, to change one setting and send it back. */
+export const styleInputOf = (style: DocumentStyle): DocumentStyleInput => ({
+  resumeTemplate: style.resumeTemplate,
+  coverLetterLayout: style.coverLetterLayout,
+  accentColor: style.accentColor,
+  font: style.font,
+  showPhoto: style.showPhoto,
+  fontSize: style.fontSize,
+  margin: style.margin,
+  lineSpacing: style.lineSpacing,
+  compact: style.compact,
+  skillsStyle: style.skillsStyle,
+  skillsBold: style.skillsBold,
+  headingStyle: style.headingStyle,
+  datesSide: style.datesSide,
+  bulletStyle: style.bulletStyle,
+  designAccent: style.myDesign?.accent ?? null,
+});

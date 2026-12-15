@@ -7,7 +7,7 @@ import {
   useSaveCoverLetterTemplate,
   useUploadLanguageResume,
 } from '@jobsearch/data';
-import { Check, FileUp, X } from 'lucide-react-native';
+import { Check, FileText, FileUp, Palette, X } from 'lucide-react-native';
 import { useState } from 'react';
 import { ScrollView, Text, TextInput, View } from 'react-native';
 import { useTranslations } from 'use-intl';
@@ -17,6 +17,9 @@ import { ChoiceChips } from '../ChoiceChips';
 import { Card, TabState, tabStyles as s } from '../job/parts';
 import { ErrorLine } from '../me/form';
 import { TipButton } from '../people/ui';
+import { MenuPicker } from '../ui/MenuPicker';
+import { ResumeLook } from './ResumeLook';
+import { ResumeSections } from './ResumeSections';
 import { ResumeUpload } from './ResumeUpload';
 
 /** Your resume in other languages: each one, and a file for a new language. */
@@ -126,13 +129,19 @@ function LetterTemplate({ language }: { language: string }) {
   );
 }
 
+/** The Resume tab's two steps, like the website's Resume page. */
+export const RESUME_STEPS = ['content', 'look'] as const;
+export type ResumeStep = (typeof RESUME_STEPS)[number];
+
 /**
- * Me > Resume: upload a new file, your resume in other languages, and the cover letter template.
- * Editing the resume section by section stays on the website.
+ * The Resume tab. Content: upload a new file, the sections at a glance, your resume in other
+ * languages and the cover letter template. Look: template, colour, font and size, with the PDF
+ * live below and Save or share. Editing the words section by section stays on the website.
  */
 export function ResumeScreen() {
   const t = useTranslations('Resume');
   const profile = useMyProfile();
+  const [step, setStep] = useState<ResumeStep>('content');
   if (!profile.data) {
     return (
       <View style={{ padding: 12 }}>
@@ -145,12 +154,29 @@ export function ResumeScreen() {
       contentContainerStyle={{ padding: 12, gap: 12 }}
       keyboardShouldPersistTaps="handled"
     >
-      <Card title={t('title')}>
-        <ResumeUpload fileName={profile.data.resumeFileName} />
-      </Card>
-      <OtherLanguages profile={profile.data} />
-      <LetterTemplate language={profile.data.resumeLanguage} />
-      <Text style={[s.muted, { paddingHorizontal: 4 }]}>{t('webNote')}</Text>
+      <MenuPicker
+        title={t('steps.title')}
+        tip={t('steps.tip')}
+        value={step}
+        options={[
+          { key: 'content', label: t('steps.content'), icon: FileText },
+          { key: 'look', label: t('steps.look'), icon: Palette },
+        ]}
+        onChange={setStep}
+      />
+      {step === 'content' ? (
+        <>
+          <Card title={t('title')}>
+            <ResumeUpload fileName={profile.data.resumeFileName} />
+          </Card>
+          <ResumeSections />
+          <OtherLanguages profile={profile.data} />
+          <LetterTemplate language={profile.data.resumeLanguage} />
+          <Text style={[s.muted, { paddingHorizontal: 4 }]}>{t('webNote')}</Text>
+        </>
+      ) : (
+        <ResumeLook language={profile.data.resumeLanguage} />
+      )}
     </ScrollView>
   );
 }

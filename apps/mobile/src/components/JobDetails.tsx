@@ -1,6 +1,17 @@
 import type { Job } from '@jobsearch/data';
 import { useJob, usePeopleEnabled, useUpdateJobStatus } from '@jobsearch/data';
-import { ExternalLink } from 'lucide-react-native';
+import type { LucideIcon } from 'lucide-react-native';
+import {
+  Euro,
+  ExternalLink,
+  FileText,
+  Gauge,
+  Mail,
+  Mic,
+  Send,
+  Sparkles,
+  Users,
+} from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { useState } from 'react';
 import {
@@ -26,6 +37,7 @@ import { SalaryTab } from './job/SalaryTab';
 import { FitPill, placeOf } from './JobRow';
 import { PeopleTab } from './people/PeopleTab';
 import { StatusPicker } from './StatusPicker';
+import { MenuPicker } from './ui/MenuPicker';
 
 /** "$90,000 – $120,000", or one end when only one is known. */
 function Salary({ job }: { job: Job }) {
@@ -41,7 +53,7 @@ function Salary({ job }: { job: Job }) {
   return <Text style={styles.text}>{t('salary', { salary })}</Text>;
 }
 
-/** The job's tabs, in the website popup's order. People shows only when it is on for you. */
+/** The job's tabs, daily use first. People shows only when it is on for you. */
 export const JOB_TABS = [
   'ad',
   'fit',
@@ -49,13 +61,13 @@ export const JOB_TABS = [
   'interview',
   'salary',
   'messages',
-  'score',
   'people',
+  'score',
 ] as const;
 export type JobTab = (typeof JOB_TABS)[number];
 
 /**
- * One job, like the website's popup: a row of tabs on top. The Ad tab has the title, company,
+ * One job, like the website's popup: a tab menu on top. The Ad tab has the title, company,
  * Fit %, your tracker status (tap to move it), the link to the ad and the ad's text.
  */
 export function JobDetails({ id }: { id: string }) {
@@ -92,7 +104,7 @@ export function JobDetails({ id }: { id: string }) {
   const tabs = <Tabs tab={tab} people={peopleOn} onChange={setTab} />;
   const other: Partial<Record<JobTab, ReactNode>> = {
     fit: <FitTab jobId={data.id} />,
-    kit: <ApplyKitTab jobId={data.id} />,
+    kit: <ApplyKitTab job={data} />,
     interview: <InterviewTab jobId={data.id} />,
     salary: <SalaryTab job={data} />,
     messages: <MessagesTab job={data} />,
@@ -174,7 +186,18 @@ export function JobDetails({ id }: { id: string }) {
   );
 }
 
-/** The tab row: chips you can scroll sideways, the open one black with gold text. */
+const TAB_ICONS: Record<JobTab, LucideIcon> = {
+  ad: FileText,
+  fit: Gauge,
+  kit: Send,
+  interview: Mic,
+  salary: Euro,
+  messages: Mail,
+  people: Users,
+  score: Sparkles,
+};
+
+/** One menu button for the tabs ("People ▾ 7 of 8"), so no tab hides off the screen. */
 function Tabs({
   tab,
   people,
@@ -184,47 +207,24 @@ function Tabs({
   people: boolean;
   onChange: (tab: JobTab) => void;
 }) {
-  const t = useTranslations('JobTabs.tabs');
-  const tips = useTranslations('JobTabs.tips');
+  const t = useTranslations('JobTabs');
   return (
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      accessibilityRole="tablist"
-      contentContainerStyle={styles.tabs}
-    >
-      {JOB_TABS.filter((key) => key !== 'people' || people).map((key) => (
-        <Pressable
-          key={key}
-          accessibilityRole="tab"
-          accessibilityState={{ selected: tab === key }}
-          accessibilityHint={tips(key)}
-          onPress={() => {
-            onChange(key);
-          }}
-          style={[styles.tab, tab === key && styles.tabOn]}
-        >
-          <Text style={[styles.tabText, tab === key && styles.tabTextOn]}>{t(key)}</Text>
-        </Pressable>
-      ))}
-    </ScrollView>
+    <MenuPicker
+      title={t('menu')}
+      tip={t(`tips.${tab}`)}
+      value={tab}
+      options={JOB_TABS.filter((key) => key !== 'people' || people).map((key) => ({
+        key,
+        label: t(`tabs.${key}`),
+        icon: TAB_ICONS[key],
+      }))}
+      onChange={onChange}
+    />
   );
 }
 
 const styles = StyleSheet.create({
   iconRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  tabs: { gap: 6 },
-  tab: {
-    minHeight: 40,
-    paddingHorizontal: 14,
-    borderRadius: 999,
-    backgroundColor: colors.white,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  tabOn: { backgroundColor: colors.black },
-  tabText: { fontSize: 15, fontWeight: '600', color: colors.text },
-  tabTextOn: { color: colors.gold },
   center: { flex: 1, justifyContent: 'center' },
   pad: { padding: 16 },
   page: { padding: 12, gap: 12 },

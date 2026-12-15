@@ -1,6 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { fakeApi, job, user } from '../test/fakeApi';
+import { pickFromMenu } from '../test/menu';
 import { renderApp } from '../test/render';
 import { JobList, PAGE_SIZE } from './JobList';
 
@@ -112,11 +113,11 @@ describe('JobList', () => {
     expect(router.push).toHaveBeenCalledWith('/job/1');
   });
 
-  it('asks for the chip you pick', async () => {
+  it('asks for the status you pick in the menu', async () => {
     const calls = api();
     await renderApp(<JobList />);
     await screen.findByText('Data Engineer');
-    await fireEvent.press(screen.getByRole('tab', { name: 'Bookmarked' }));
+    await pickFromMenu('Show jobs', 'Bookmarked');
     await waitFor(() => {
       expect(calls).toContainEqual(
         expect.objectContaining({
@@ -125,7 +126,7 @@ describe('JobList', () => {
         }),
       );
     });
-    await fireEvent.press(screen.getByRole('tab', { name: 'New' }));
+    await pickFromMenu('Show jobs', 'New');
     await waitFor(() => {
       expect(calls).toContainEqual(
         expect.objectContaining({
@@ -135,7 +136,46 @@ describe('JobList', () => {
         }),
       );
     });
-    expect(screen.getByRole('tab', { name: 'New' })).toBeSelected();
+    expect(screen.getByRole('button', { name: 'Show jobs: New' })).toBeOnTheScreen();
+  });
+
+  it('sorts and filters from the two buttons, with chips for the filters that are on', async () => {
+    const calls = api();
+    await renderApp(<JobList />);
+    await screen.findByText('Data Engineer');
+    await fireEvent.press(screen.getByRole('button', { name: 'Sort: Newest' }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Best Fit' }));
+    await waitFor(() => {
+      expect(calls).toContainEqual(
+        expect.objectContaining({
+          operation: 'JobsPage',
+          variables: expect.objectContaining({ sort: { field: 'FIT', direction: 'DESC' } }),
+        }),
+      );
+    });
+    await fireEvent.press(screen.getByRole('button', { name: 'Filters' }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Fit 70%+' }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Last 7 days' }));
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'Remote' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Done' }));
+    await waitFor(() => {
+      expect(calls).toContainEqual(
+        expect.objectContaining({
+          operation: 'JobsPage',
+          variables: expect.objectContaining({
+            filter: expect.objectContaining({ minFit: 70, workplaces: ['REMOTE'] }) as object,
+          }),
+        }),
+      );
+    });
+    expect(screen.getByRole('button', { name: 'Filters, 3 on' })).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Remove filter Remote' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Remove filter Fit 70%+' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Filters, 1 on' }));
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'Hybrid' }));
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'Hybrid' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Clear all' }));
+    expect(screen.getByRole('button', { name: 'Filters' })).toBeOnTheScreen();
   });
 
   it('searches once you stop typing', async () => {
@@ -160,7 +200,8 @@ describe('JobList', () => {
       JobsPage: () => ({ data: { jobsPage: { items: [], total: 0, page: 1, pageSize: 30 } } }),
     });
     await renderApp(<JobList />);
-    await fireEvent.press(await screen.findByRole('tab', { name: 'Hidden' }));
+    await screen.findByRole('button', { name: 'Show jobs: All' });
+    await pickFromMenu('Show jobs', 'Hidden');
     expect(await screen.findByText('No jobs match this search or filter.')).toBeOnTheScreen();
   });
 
@@ -197,7 +238,8 @@ describe('JobList', () => {
       UnhideJob: () => ({ data: { unhideJob: true } }),
     });
     await renderApp(<JobList />);
-    await fireEvent.press(await screen.findByRole('tab', { name: 'Hidden' }));
+    await screen.findByRole('button', { name: 'Show jobs: All' });
+    await pickFromMenu('Show jobs', 'Hidden');
     const row = await screen.findByRole('button', { name: /Data Engineer/ });
     expect(row.props.accessibilityActions).toEqual([{ name: 'hide', label: 'Bring back' }]);
     await fireEvent(row, 'accessibilityAction', { nativeEvent: { actionName: 'hide' } });

@@ -3,7 +3,8 @@ import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { Linking } from 'react-native';
 import { fakeApi } from '../../test/fakeApi';
 import { renderApp } from '../../test/render';
-import { FindScreen } from './FindScreen';
+import { SavedSearchList } from './SavedSearchList';
+import { SearchTipsCard } from './SearchTipsCard';
 
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
 jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn(() => Promise.resolve(true)) }));
@@ -63,33 +64,33 @@ const lastRun = {
   created: 3,
 } as unknown as SavedSearch['lastRun'];
 
-describe('FindScreen', () => {
+describe('SavedSearchList', () => {
   it('shows each saved search with its places, last run and schedule', async () => {
     fakeApi({
       SavedSearches: () => ({
         data: { savedSearches: [search({ lastRun }), search({ id: 5, name: 'Remote' })] },
       }),
     });
-    await renderApp(<FindScreen />);
+    await renderApp(<SavedSearchList />);
     expect(await screen.findByText('Data jobs Berlin')).toBeOnTheScreen();
     expect(screen.getAllByText('Arbeitsagentur, JobsPipe')).toHaveLength(2);
     expect(screen.getByText(/^Last run .*: 3 new jobs$/)).toBeOnTheScreen();
     expect(screen.getByText('Not run yet')).toBeOnTheScreen();
     expect(screen.getAllByRole('radio', { name: 'Daily' })[0]).toBeChecked();
     expect(
-      screen.getByText('To make a new saved search or change its words, use the web app.'),
+      screen.getByText('To change the words of a saved search, use the web app.'),
     ).toBeOnTheScreen();
   });
 
   it('says how to start when there is no saved search', async () => {
     fakeApi({ SavedSearches: () => ({ data: { savedSearches: [] } }) });
-    await renderApp(<FindScreen />);
+    await renderApp(<SavedSearchList />);
     expect(await screen.findByText('No saved searches yet')).toBeOnTheScreen();
   });
 
   it('shows the error when the searches could not load', async () => {
     fakeApi({ SavedSearches: () => ({ errors: [{ message: 'Server is down.' }] }) });
-    await renderApp(<FindScreen />);
+    await renderApp(<SavedSearchList />);
     expect(await screen.findByRole('alert')).toHaveTextContent(/Server is down/);
   });
 
@@ -98,7 +99,7 @@ describe('FindScreen', () => {
       SavedSearches: () => ({ data: { savedSearches: [search()] } }),
       RunSavedSearch: () => ({ data: { runSavedSearch: { created: 2 } } }),
     });
-    await renderApp(<FindScreen />);
+    await renderApp(<SavedSearchList />);
     await fireEvent.press(await screen.findByRole('button', { name: 'Run now' }));
     expect(await screen.findByText('Done: 2 new jobs')).toBeOnTheScreen();
     expect(calls).toContainEqual({
@@ -114,7 +115,7 @@ describe('FindScreen', () => {
         data: { setSavedSearchSchedule: search({ schedule: 'WEEKDAYS' }) },
       }),
     });
-    await renderApp(<FindScreen />);
+    await renderApp(<SavedSearchList />);
     await fireEvent.press(await screen.findByRole('radio', { name: 'Weekdays' }));
     await waitFor(() => {
       expect(calls).toContainEqual({
@@ -131,7 +132,7 @@ describe('FindScreen', () => {
         data: { setSavedSearchAutopilot: search({ autopilot: true }) },
       }),
     });
-    await renderApp(<FindScreen />);
+    await renderApp(<SavedSearchList />);
     expect(
       await screen.findByText('Adds jobs with Fit 70% or more to the Apply queue, up to 5 a day'),
     ).toBeOnTheScreen();
@@ -160,7 +161,7 @@ describe('FindScreen', () => {
       SavedSearches: () => ({ data: { savedSearches: [search()] } }),
       RunSavedSearch: () => ({ errors: [{ message: 'No credits left.' }] }),
     });
-    await renderApp(<FindScreen />);
+    await renderApp(<SavedSearchList />);
     await fireEvent.press(await screen.findByRole('button', { name: 'Run now' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(/No credits left/);
   });
@@ -172,7 +173,7 @@ describe('Alert emails', () => {
       SavedSearches: () => ({ data: { savedSearches: [search()] } }),
       AlertSetup: answer,
     });
-    await renderApp(<FindScreen />);
+    await renderApp(<SavedSearchList />);
     await fireEvent.press(await screen.findByRole('button', { name: 'Alert emails' }));
     return calls;
   }
@@ -209,7 +210,7 @@ describe('Alert emails', () => {
   });
 });
 
-describe('Search tuner on the Find tab', () => {
+describe('Search tuner in Job Market', () => {
   const tips = [
     { kind: 'FLUENT_GERMAN', value: '', hidden: 6, total: 7 },
     { kind: 'TITLE_WORD', value: 'senior', hidden: 5, total: 5 },
@@ -221,7 +222,7 @@ describe('Search tuner on the Find tab', () => {
       SearchTips: () => ({ data: { searchTips: tips } }),
       AnswerSearchTip: () => ({ data: { answerSearchTip: true } }),
     });
-    await renderApp(<FindScreen />);
+    await renderApp(<SearchTipsCard />);
     expect(await screen.findByText('Tips from the jobs you hid')).toBeOnTheScreen();
     expect(screen.getByText('Skip jobs that need more German than you have?')).toBeOnTheScreen();
     expect(screen.getByText('Skip titles with "senior"?')).toBeOnTheScreen();
@@ -249,7 +250,7 @@ describe('Search tuner on the Find tab', () => {
       SearchTips: () => ({ data: { searchTips: tips.slice(1) } }),
       AnswerSearchTip: () => ({ errors: [{ message: 'Could not save.' }] }),
     });
-    await renderApp(<FindScreen />);
+    await renderApp(<SearchTipsCard />);
     await fireEvent.press(await screen.findByRole('button', { name: 'Yes' }));
     expect(await screen.findByText(/Could not save/)).toBeOnTheScreen();
   });

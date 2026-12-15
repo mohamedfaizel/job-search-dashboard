@@ -1,5 +1,5 @@
-import type { ApiKeyKind, ImportSource } from '@jobsearch/data';
-import { useMyApiKeys, useMyPoolKey } from '@jobsearch/data';
+import type { ApiKeyKind, ImportSource, SourceStatus } from '@jobsearch/data';
+import { KEY_SOURCES, NO_KEY_SOURCES, useSourceStatus } from '@jobsearch/data';
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { useEffect, useId, useRef, useState } from 'react';
@@ -7,37 +7,8 @@ import { InfoTip } from '../../../components/InfoTip';
 import { AdzunaKey, JobHunterKeys, JSearchKey } from '../../settings/components/ApiKeys';
 import { GROUP_LABEL } from './Field';
 
-/** The sources as they are listed: those that need no key first. */
-const NO_KEY: readonly ImportSource[] = ['ARBEITSAGENTUR', 'COMPANY_BOARDS', 'ARBEITNOW'];
-const WITH_KEY: readonly ImportSource[] = ['JOBHUNTER', 'JSEARCH', 'ADZUNA'];
-
-/** The key each keyed source reads. */
-const KEY_OF: Partial<Record<ImportSource, ApiKeyKind>> = {
-  JOBHUNTER: 'JOBHUNTER',
-  JSEARCH: 'JSEARCH',
-  ADZUNA: 'ADZUNA',
-};
-
-/**
- * Whether a source can run for you: `free` needs no key, `mine` uses your saved key, `shared`
- * uses a key lent from the Key pool (JobsPipe only), `off` has no key yet.
- */
-export type SourceStatus = 'free' | 'mine' | 'shared' | 'off';
-
-/** Each source's status. `ready` is false until your keys have loaded (all count as usable). */
-export function useSourceStatus() {
-  const keys = useMyApiKeys();
-  const pool = useMyPoolKey();
-  const ready = keys.isSuccess && !pool.isPending;
-  const status = (source: ImportSource): SourceStatus => {
-    const kind = KEY_OF[source];
-    if (!kind) return 'free';
-    if (!keys.isSuccess || keys.data.some((key) => key.kind === kind)) return 'mine';
-    if (source === 'JOBHUNTER' && pool.data?.state === 'APPROVED') return 'shared';
-    return 'off';
-  };
-  return { ready, status, keys: keys.data ?? [] };
-}
+const NO_KEY = NO_KEY_SOURCES;
+const WITH_KEY = KEY_SOURCES;
 
 interface Props {
   value: ImportSource[];

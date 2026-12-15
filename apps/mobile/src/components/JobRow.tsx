@@ -2,7 +2,7 @@ import type { Job } from '@jobsearch/data';
 import { router } from 'expo-router';
 import { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { useTranslations } from 'use-intl';
+import { useFormatter, useTranslations } from 'use-intl';
 import { colors, fitColors } from '../lib/theme';
 
 const WORKPLACE = { REMOTE: 'remote', HYBRID: 'hybrid', ONSITE: 'onSite' } as const;
@@ -38,8 +38,13 @@ export interface RowAction {
   run: () => void;
 }
 
+/** How many skills a row shows; the job's popup has them all. */
+const SKILLS_SHOWN = 3;
+
 /**
- * One job: title, company and place, with its Fit %, a New badge and your tracker status.
+ * One job, in the website table's column order: title, company, place and workplace, when it
+ * was posted and on which board, its first skills and your tracker status, with its Fit % and a
+ * New badge.
  * `actions` are what a swipe does, offered to screen readers too.
  */
 export const JobRow = memo(function JobRow({
@@ -53,7 +58,11 @@ export const JobRow = memo(function JobRow({
 }) {
   const t = useTranslations('Jobs');
   const tStatus = useTranslations('Status');
+  const format = useFormatter();
   const place = placeOf(job, t);
+  const posted = t('posted', {
+    date: format.dateTime(new Date(job.postedAt), { day: 'numeric', month: 'short' }),
+  });
   return (
     <Pressable
       accessibilityRole="button"
@@ -82,6 +91,14 @@ export const JobRow = memo(function JobRow({
           {job.company.name}
         </Text>
         {place !== '' && <Text style={styles.place}>{place}</Text>}
+        <Text style={styles.place} numberOfLines={1}>
+          {[posted, job.provider ?? null].filter(Boolean).join(' · ')}
+        </Text>
+        {job.skills.length > 0 && (
+          <Text style={styles.skills} numberOfLines={1}>
+            {job.skills.slice(0, SKILLS_SHOWN).join(' · ')}
+          </Text>
+        )}
         {job.applicationStatus !== 'NONE' && (
           <Text style={styles.status}>{tStatus(job.applicationStatus)}</Text>
         )}
@@ -120,6 +137,7 @@ const styles = StyleSheet.create({
   status: { ...pill, alignSelf: 'flex-start', backgroundColor: colors.black, color: colors.gold },
   company: { fontSize: 14, color: colors.text },
   place: { fontSize: 13, color: colors.muted },
+  skills: { fontSize: 12, color: colors.text },
   fit: { ...pill, fontSize: 13, paddingHorizontal: 8, paddingVertical: 3 },
   noFit: { fontSize: 12, color: colors.muted },
 });

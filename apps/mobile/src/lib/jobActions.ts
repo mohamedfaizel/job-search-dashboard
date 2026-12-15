@@ -1,8 +1,8 @@
 import type { Job, JobFilterInput } from '@jobsearch/data';
 import { useSetJobHidden, useUpdateJobStatus } from '@jobsearch/data';
 
-/** The quick filters over the job list, like the website's chips. */
-export const JOB_VIEWS = ['all', 'new', 'saved', 'skipped', 'hidden'] as const;
+/** The status menu over the job list, daily use first, like the website's status cards. */
+export const JOB_VIEWS = ['all', 'new', 'saved', 'applied', 'skipped', 'hidden'] as const;
 export type JobView = (typeof JOB_VIEWS)[number];
 
 /** In these views a job is already out of the list, so the "hide" action brings it back. */
@@ -17,6 +17,7 @@ export function filterFor(view: JobView, search: string, since: string | null): 
   const filter: JobFilterInput = words ? { search: words } : {};
   if (view === 'new' && since) filter.createdAfter = since;
   if (view === 'saved') filter.applicationStatuses = ['SAVED'];
+  if (view === 'applied') filter.applicationStatuses = ['APPLIED'];
   if (view === 'skipped') filter.skipped = true;
   if (view === 'hidden') filter.hidden = true;
   return filter;

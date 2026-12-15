@@ -1,6 +1,12 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { ApiKey, SavedSearch } from '@jobsearch/data';
-import { EMPLOYMENT_TYPES, useMyProfile, useSaveSearch, useSyncJobs } from '@jobsearch/data';
+import {
+  EMPLOYMENT_TYPES,
+  useMyProfile,
+  useSaveSearch,
+  useSourceStatus,
+  useSyncJobs,
+} from '@jobsearch/data';
 import { Bookmark, ChevronDown, Download, SlidersHorizontal, UserRound } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
@@ -26,7 +32,7 @@ import { useWarningText } from '../useWarningText';
 import { CountrySelect } from './CountrySelect';
 import { ChipCheckbox, Field, GROUP_LABEL, inputClass } from './Field';
 import { SourceCounts } from './SourceCounts';
-import { SourcePicker, useSourceStatus } from './SourcePicker';
+import { SourcePicker } from './SourcePicker';
 import { TitleIdeas } from './TitleIdeas';
 
 /** The ad languages you can filter by, named in your language. */

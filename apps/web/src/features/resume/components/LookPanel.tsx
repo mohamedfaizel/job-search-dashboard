@@ -8,6 +8,8 @@ import type {
 import {
   documentPreviewUrl,
   PHOTO_URL,
+  RESUME_SWATCHES,
+  styleInputOf,
   useDeleteMyDesign,
   useDeletePhoto,
   useDocumentStyle,
@@ -34,15 +36,7 @@ const BAR_SELECT = 'rounded-md border border-slate-300 bg-white px-2 py-1 text-s
 const BAR_BUTTON =
   'rounded-md border border-slate-300 bg-white px-2.5 py-1 text-sm text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-brand-500';
 
-/** Colours that print well and look calm on a resume. */
-const SWATCHES = [
-  { hex: '1F4E79', name: 'navy' },
-  { hex: '0E7C66', name: 'teal' },
-  { hex: '374151', name: 'graphite' },
-  { hex: '7C2D12', name: 'burgundy' },
-  { hex: '4338CA', name: 'indigo' },
-  { hex: '9A6B00', name: 'ochre' },
-] as const;
+const SWATCHES = RESUME_SWATCHES;
 
 /** <b> in a message: a name to stand out. */
 const bold = (chunks: ReactNode) => <span className="font-medium text-slate-800">{chunks}</span>;
@@ -361,23 +355,7 @@ function MyDesignCard({ saved, onSaved }: { saved: DocumentStyle; onSaved: () =>
 /** Wait this long after the last change before saving (sliders send many). */
 const SAVE_MS = 500;
 
-const inputOf = (style: DocumentStyle): DocumentStyleInput => ({
-  resumeTemplate: style.resumeTemplate,
-  coverLetterLayout: style.coverLetterLayout,
-  accentColor: style.accentColor,
-  font: style.font,
-  showPhoto: style.showPhoto,
-  fontSize: style.fontSize,
-  margin: style.margin,
-  lineSpacing: style.lineSpacing,
-  compact: style.compact,
-  skillsStyle: style.skillsStyle,
-  skillsBold: style.skillsBold,
-  headingStyle: style.headingStyle,
-  datesSide: style.datesSide,
-  bulletStyle: style.bulletStyle,
-  designAccent: style.myDesign?.accent ?? null,
-});
+const inputOf = styleInputOf;
 
 const sameInput = (a: DocumentStyleInput, b: DocumentStyleInput) =>
   JSON.stringify({ ...a, accentColor: a.accentColor.toUpperCase() }) ===

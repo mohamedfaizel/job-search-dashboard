@@ -1,0 +1,235 @@
+import type { JobInsights, JobResume } from '@jobsearch/data';
+import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import * as Clipboard from 'expo-clipboard';
+import { Linking } from 'react-native';
+import { fakeApi, job } from '../../../test/fakeApi';
+import { pickFromMenu } from '../../../test/menu';
+import { renderApp } from '../../../test/render';
+import { ApplyKitTab } from '../ApplyKitTab';
+
+jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
+jest.mock('expo-clipboard', () => ({
+  setStringAsync: jest.fn(() => Promise.resolve(true)),
+  getStringAsync: jest.fn(() => Promise.resolve('# Ada\nPasted reply')),
+}));
+jest.mock('expo-sharing', () => ({ shareAsync: jest.fn(() => Promise.resolve()) }));
+
+afterEach(() => {
+  jest.restoreAllMocks();
+});
+
+const ad = job({
+  id: '7',
+  title: 'Data Engineer',
+  url: 'https://jobs.example.com/7',
+  company: { id: 3, name: 'HelloFresh', logoUrl: null },
+});
+
+const kit = {
+  text: '# Ada\nData engineer',
+  coverLetter: 'Dear HelloFresh team',
+  formAnswers: 'Notice period: 1 month',
+  claudeCheck: 'Placed SQL. Kotlin skipped.',
+  stillMissing: ['Kotlin'],
+  score: 88,
+  updatedAt: '2026-12-15T10:00:00.000Z',
+} as JobResume;
+
+function insights(over: Partial<JobInsights> = {}): JobInsights {
+  return {
+    jobId: '7',
+    score: 71,
+    prompt: 'Write my kit for Data Engineer',
+    skills: [
+      { term: 'SQL', inResume: true, youHave: false, relatedTo: null },
+      { term: 'Kotlin', inResume: false, youHave: false, relatedTo: null },
+    ],
+    keywords: [{ term: 'ETL', inResume: false, youHave: false, relatedTo: null }],
+    jobResume: null,
+    ...over,
+  } as JobInsights;
+}
+
+function api(over: Parameters<typeof fakeApi>[0] = {}, data = insights()) {
+  return fakeApi({
+    JobInsights: () => ({ data: { jobInsights: data } }),
+    ApplyQueue: () => ({ data: { myApplyQueue: [] } }),
+    ...over,
+  });
+}
+
+describe('Apply kit step 1', () => {
+  it('ticks or leaves out the missing keywords', async () => {
+    const calls = api({
+      SetHaveTerm: () => ({ data: { setHaveTerm: insights() } }),
+      RemoveInsightTerm: () => ({ errors: [{ message: 'Try again.' }] }),
+    });
+    await renderApp(<ApplyKitTab job={ad} />);
+    expect(await screen.findByText('Your resume covers 71% now.')).toBeOnTheScreen();
+    expect(screen.getByLabelText('SQL: in your resume')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'I have ETL' }));
+    await waitFor(() => {
+      expect(calls).toContainEqual({
+        operation: 'SetHaveTerm',
+        variables: { jobId: '7', term: 'ETL', have: true, keyword: true },
+      });
+    });
+    await fireEvent.press(screen.getByRole('button', { name: 'Leave out Kotlin' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Try again/);
+  });
+
+  it('copies the prompt, opens Claude and writes with your key', async () => {
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    const calls = api({
+      AddToApplyQueue: () => ({ data: { addToApplyQueue: [] } }),
+      WriteApplyQueueKits: () => ({
+        data: {
+          writeApplyQueueKits: {
+            running: true,
+            total: 1,
+            done: 0,
+            written: 0,
+            failed: 0,
+            reason: null,
+            startedAt: null,
+          },
+        },
+      }),
+    });
+    await renderApp(<ApplyKitTab job={ad} />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Copy' }));
+    await waitFor(() => {
+      expect(Clipboard.setStringAsync).toHaveBeenCalledWith('Write my kit for Data Engineer');
+    });
+    await fireEvent.press(screen.getByRole('button', { name: 'Open Claude' }));
+    expect(open).toHaveBeenCalledWith('https://claude.ai/new');
+    await fireEvent.press(screen.getByRole('button', { name: 'Write with my key' }));
+    expect(await screen.findByText(/^Started\./)).toBeOnTheScreen();
+    expect(calls).toContainEqual({ operation: 'AddToApplyQueue', variables: { jobIds: ['7'] } });
+    expect(calls).toContainEqual({
+      operation: 'WriteApplyQueueKits',
+      variables: { input: { resume: true, cover: true, answers: true, masterMin: 90 } },
+    });
+  });
+
+  it('takes a queued job out of the Apply queue', async () => {
+    const calls = api({
+      ApplyQueue: () => ({ data: { myApplyQueue: [{ jobId: '7' }] } }),
+      RemoveFromApplyQueue: () => ({ data: { removeFromApplyQueue: [] } }),
+      AddToApplyQueue: () => ({ data: { addToApplyQueue: [] } }),
+      WriteApplyQueueKits: () => ({ errors: [{ message: 'Add an AI key first.' }] }),
+    });
+    await renderApp(<ApplyKitTab job={ad} />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Take out of Apply queue' }));
+    await waitFor(() => {
+      expect(calls).toContainEqual({
+        operation: 'RemoveFromApplyQueue',
+        variables: { jobIds: ['7'] },
+      });
+    });
+    await fireEvent.press(screen.getByRole('button', { name: 'Write with my key' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Add an AI key first/);
+  });
+});
+
+describe('Apply kit step 2', () => {
+  it('pastes and saves the reply', async () => {
+    const calls = api({
+      SaveJobResumeText: () => ({ data: { saveJobResumeText: insights() } }),
+    });
+    await renderApp(<ApplyKitTab job={ad} />);
+    await screen.findByText('Your resume covers 71% now.');
+    await pickFromMenu('Apply kit steps', '2 Paste the reply');
+    await fireEvent.press(screen.getByRole('button', { name: 'Paste from clipboard' }));
+    await waitFor(() => {
+      expect(screen.getByLabelText("Claude's reply")).toHaveDisplayValue('# Ada\nPasted reply');
+    });
+    await fireEvent.press(screen.getByRole('button', { name: 'Save reply' }));
+    await waitFor(() => {
+      expect(calls).toContainEqual({
+        operation: 'SaveJobResumeText',
+        variables: { jobId: '7', text: '# Ada\nPasted reply' },
+      });
+    });
+  });
+
+  it('edits the saved parts and shows the notes and missing keywords', async () => {
+    const calls = api(
+      { EditJobResume: () => ({ errors: [{ message: 'Too long.' }] }) },
+      insights({ jobResume: kit }),
+    );
+    await renderApp(<ApplyKitTab job={ad} />);
+    await screen.findByRole('button', { name: 'Apply kit steps: 3 PDFs and apply' });
+    await pickFromMenu('Apply kit steps', '2 Paste the reply');
+    expect(screen.getByText('Fit before 71% · after 88%')).toBeOnTheScreen();
+    expect(screen.getByText('Placed SQL. Kotlin skipped.')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'I have Kotlin' })).toBeOnTheScreen();
+    const save = screen.getByRole('button', { name: 'Save changes' });
+    expect(save).toBeDisabled();
+    await fireEvent.changeText(screen.getByLabelText('Cover letter'), 'Hello team');
+    await fireEvent.press(save);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Too long/);
+    expect(calls).toContainEqual({
+      operation: 'EditJobResume',
+      variables: {
+        jobId: '7',
+        resume: kit.text,
+        coverLetter: 'Hello team',
+        formAnswers: kit.formAnswers,
+      },
+    });
+  });
+});
+
+describe('Apply kit step 3', () => {
+  it('shows the resume and cover letter PDFs, the answers, and marks the job applied', async () => {
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    const calls = api(
+      {
+        UpdateJobStatus: () => ({
+          data: { updateJobStatus: { id: '7', applicationStatus: 'APPLIED' } },
+        }),
+      },
+      insights({ jobResume: kit }),
+    );
+    await renderApp(<ApplyKitTab job={ad} />);
+    expect(await screen.findByTestId('pdf')).toBeOnTheScreen();
+    expect(calls).toContainEqual({
+      operation: 'GET',
+      variables: { url: expect.stringMatching(/\/job-resume\/7\/resume\.pdf$/) as string },
+    });
+    await pickFromMenu('PDF', 'Cover letter');
+    await waitFor(() => {
+      expect(calls).toContainEqual({
+        operation: 'GET',
+        variables: { url: expect.stringMatching(/\/job-resume\/7\/cover-letter\.pdf$/) as string },
+      });
+    });
+    expect(screen.getByText('Notice period: 1 month')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Open the ad' }));
+    expect(open).toHaveBeenCalledWith('https://jobs.example.com/7');
+    await fireEvent.press(screen.getByRole('button', { name: 'I applied' }));
+    await waitFor(() => {
+      expect(calls).toContainEqual({
+        operation: 'UpdateJobStatus',
+        variables: { id: '7', status: 'APPLIED' },
+      });
+    });
+  });
+
+  it('says a job is already on the tracker and shows a failed status change', async () => {
+    api({}, insights({ jobResume: { ...kit, coverLetter: '', formAnswers: '' } }));
+    await renderApp(<ApplyKitTab job={{ ...ad, applicationStatus: 'INTERVIEWING', url: null }} />);
+    expect(await screen.findByText('On your tracker as applied.')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: /^PDF: / })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Open the ad' })).toBeNull();
+  });
+
+  it('shows why the kit could not load', async () => {
+    fakeApi({ JobInsights: () => ({ errors: [{ message: 'Job 7 was not found.' }] }) });
+    await renderApp(<ApplyKitTab job={ad} />);
+    expect(await screen.findByRole('alert', {}, { timeout: 5000 })).toHaveTextContent(
+      /Job 7 was not found/,
+    );
+  });
+});

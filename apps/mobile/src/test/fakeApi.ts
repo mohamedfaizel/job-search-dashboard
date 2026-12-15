@@ -15,8 +15,13 @@ export interface Call {
  */
 export function fakeApi(handlers: Record<string, Handler>): Call[] {
   const calls: Call[] = [];
-  jest.spyOn(globalThis, 'fetch').mockImplementation((_url, init) => {
-    const body = JSON.parse(init?.body as string) as {
+  jest.spyOn(globalThis, 'fetch').mockImplementation((url, init) => {
+    // A file (a PDF) is a plain GET with no body: answer a few bytes, and note it as "GET".
+    if (init?.body === undefined) {
+      calls.push({ operation: 'GET', variables: { url } });
+      return Promise.resolve(new Response(new Uint8Array([37, 80, 68, 70]), { status: 200 }));
+    }
+    const body = JSON.parse(init.body as string) as {
       query: string;
       variables?: Record<string, unknown>;
     };
