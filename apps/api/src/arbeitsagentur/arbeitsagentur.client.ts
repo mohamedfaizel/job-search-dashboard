@@ -17,6 +17,12 @@ export interface BaSearch {
 /** The key the public job search app sends. It is published in the API's documentation. */
 const PUBLIC_API_KEY = 'jobboerse-jobsuche';
 const DEFAULT_URL = 'https://rest.arbeitsagentur.de/jobboerse/jobsuche-service';
+/**
+ * The search address. The old `/pc/v4/jobs` now answers 403; the board's own app uses this
+ * one, which gives the same answer (`stellenangebote` with `refnr`). See
+ * https://github.com/bundesAPI/jobsuche-api (openapi.yaml).
+ */
+export const SEARCH_PATH = '/pc/v4/app/jobs';
 
 /** Talks to the Federal Employment Agency's job board. Free: no account, no credits. */
 @Injectable()
@@ -56,7 +62,7 @@ export class ArbeitsagenturClient {
     });
     if (query.where) params.set('wo', query.where);
     if (query.workTime?.length) params.set('arbeitszeit', query.workTime.join(';'));
-    return this.get<BaSearchResponse>('/pc/v4/jobs', params);
+    return this.get<BaSearchResponse>(SEARCH_PATH, params);
   }
 
   /** The full ad. The reference number goes into the path in base64. */

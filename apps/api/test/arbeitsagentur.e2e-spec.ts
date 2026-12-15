@@ -54,7 +54,7 @@ let detailRequests: string[] = [];
 let failDetails = false;
 let apiKeys: (string | null)[] = [];
 const server = setupServer(
-  http.get(`${BA_URL}/pc/v4/jobs`, ({ request }) => {
+  http.get(`${BA_URL}/pc/v4/app/jobs`, ({ request }) => {
     const params = new URL(request.url).searchParams;
     searches.push(params);
     apiKeys.push(request.headers.get('x-api-key'));
