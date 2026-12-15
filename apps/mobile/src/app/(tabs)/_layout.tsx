@@ -2,12 +2,19 @@ import { useMe } from '@jobsearch/data';
 import { Redirect } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
 import type { LucideIcon } from 'lucide-react-native';
-import { BriefcaseBusiness, CircleUserRound, Search, Zap } from 'lucide-react-native';
+import {
+  BriefcaseBusiness,
+  CircleUserRound,
+  FileText,
+  Search,
+  SquareKanban,
+} from 'lucide-react-native';
 import { ActivityIndicator, View } from 'react-native';
 import { useTranslations } from 'use-intl';
 import { BellButton } from '../../components/BellButton';
 import { HelpButton } from '../../components/HelpButton';
 import { Icon } from '../../components/Icon';
+import { QuickButton } from '../../components/QuickButton';
 import { colors } from '../../lib/theme';
 
 /** A tab's colour when it is not the open one. */
@@ -18,10 +25,11 @@ function TabIcon({ icon, focused }: { icon: LucideIcon; focused: boolean }) {
   return <Icon icon={icon} size="lg" color={focused ? colors.gold : OFF} />;
 }
 
-/** The bell and ? on the right of every tab's black bar. */
+/** The Quick panel, the bell and ? on the right of every tab's black bar. */
 function BarButtons() {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', paddingRight: 6 }}>
+      <QuickButton />
       <BellButton />
       <HelpButton />
     </View>
@@ -29,7 +37,8 @@ function BarButtons() {
 }
 
 /**
- * The tabs at the bottom: Jobs, Find, Today and Me. Only for people who are logged in (everyone
+ * The five tabs at the bottom, like the website's menu: My Jobs, Tracker, Job Market, Resume and
+ * Me. The website's Quick panel is the gold button in the bar. Only for people who are logged in (everyone
  * else goes to the login) and have done or skipped the Welcome steps.
  */
 export default function TabsLayout() {
@@ -67,6 +76,14 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
+        name="tracker"
+        options={{
+          title: t('tracker'),
+          tabBarAccessibilityLabel: t('trackerTip'),
+          tabBarIcon: ({ focused }) => <TabIcon icon={SquareKanban} focused={focused} />,
+        }}
+      />
+      <Tabs.Screen
         name="find"
         options={{
           title: t('find'),
@@ -75,11 +92,11 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
-        name="today"
+        name="resume"
         options={{
-          title: t('today'),
-          tabBarAccessibilityLabel: t('todayTip'),
-          tabBarIcon: ({ focused }) => <TabIcon icon={Zap} focused={focused} />,
+          title: t('resume'),
+          tabBarAccessibilityLabel: t('resumeTip'),
+          tabBarIcon: ({ focused }) => <TabIcon icon={FileText} focused={focused} />,
         }}
       />
       <Tabs.Screen

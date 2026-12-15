@@ -4,8 +4,18 @@ import { router } from 'expo-router';
 import { Linking } from 'react-native';
 import { fakeApi } from '../../test/fakeApi';
 import { renderApp } from '../../test/render';
-import { reasonKey, WRITE_ALL } from './ApplyQueueCard';
-import { TodayScreen } from './TodayScreen';
+import { ApplyQueueCard, reasonKey, WRITE_ALL } from './ApplyQueueCard';
+import { OneClickCard } from './OneClickCard';
+
+/** Both Quick panel cards at once, as the old Today tab showed them. */
+function TodayScreen() {
+  return (
+    <>
+      <OneClickCard />
+      <ApplyQueueCard />
+    </>
+  );
+}
 
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
 jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn(() => Promise.resolve(true)) }));

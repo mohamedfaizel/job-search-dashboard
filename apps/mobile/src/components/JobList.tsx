@@ -5,6 +5,8 @@ import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, Text, View } f
 import { useTranslations } from 'use-intl';
 import type { JobView } from '../lib/jobActions';
 import { bookmarkState, filterFor, isHiddenView, useJobActions } from '../lib/jobActions';
+import type { JobQuery } from '../lib/jobQuery';
+import { countFilters, DEFAULT_QUERY, sortFor, withQuery } from '../lib/jobQuery';
 import { colors } from '../lib/theme';
 import { useErrorText } from '../lib/useErrorText';
 import { JobFilters } from './JobFilters';
@@ -32,7 +34,8 @@ function useSettled(text: string, ms: number): string {
 }
 
 /**
- * Your jobs, newest first, with their Fit %. Search and quick filters at the top; swipe a job
+ * Your jobs, newest first unless you sort them, with their Fit %. Search, Sort, Filters and the
+ * status menu at the top; swipe a job
  * right to bookmark it and left to hide it. Pull down to refresh; scrolling to the end shows
  * more. Jobs added since your last visit (here or on the website) are New.
  */
@@ -43,15 +46,16 @@ export function JobList() {
   const [size, setSize] = useState(PAGE_SIZE);
   const [search, setSearch] = useState('');
   const [view, setView] = useState<JobView>('all');
+  const [query, setQuery] = useState<JobQuery>(DEFAULT_QUERY);
   const words = useSettled(search, SEARCH_DELAY_MS);
   const visit = useJobsVisit();
   const since = visit.data ?? null;
-  const filter = filterFor(view, words, since);
+  const filter = withQuery(filterFor(view, words, since), query);
   const jobs = useJobsPage({
     ...(Object.keys(filter).length > 0 && { filter }),
     page: 1,
     pageSize: size,
-    sort: { field: 'POSTED_AT', direction: 'DESC' },
+    sort: sortFor(query),
   });
   const actions = useJobActions();
   const items = jobs.data?.items ?? [];
@@ -114,6 +118,11 @@ export function JobList() {
               setView(next);
               setSize(PAGE_SIZE);
             }}
+            query={query}
+            onQuery={(next) => {
+              setQuery(next);
+              setSize(PAGE_SIZE);
+            }}
           />
           {jobs.isPending ? (
             <ActivityIndicator color={colors.black} accessibilityLabel={t('loading')} />
@@ -137,7 +146,9 @@ export function JobList() {
       ListEmptyComponent={
         jobs.isError || jobs.isPending ? undefined : (
           <Text style={styles.empty}>
-            {view === 'all' && !words.trim() ? t('empty') : t('emptyFilter')}
+            {view === 'all' && !words.trim() && countFilters(query) === 0
+              ? t('empty')
+              : t('emptyFilter')}
           </Text>
         )
       }

@@ -99,7 +99,7 @@ describe('JobDetails', () => {
     );
   });
 
-  it('opens the other tabs from the tab row', async () => {
+  it('opens the other tabs from the tab menu', async () => {
     fakeApi({
       Me: () => ({ data: { me: user } }),
       Job: () => ({ data: { job: ad } }),
@@ -118,10 +118,12 @@ describe('JobDetails', () => {
       }),
     });
     await renderApp(<JobDetails id="7" />);
-    expect(await screen.findByRole('tab', { name: 'Ad' })).toBeSelected();
-    expect(screen.getByRole('tab', { name: 'AI score' })).toBeOnTheScreen();
-    expect(screen.queryByRole('tab', { name: 'People' })).toBeNull();
-    await fireEvent.press(screen.getByRole('tab', { name: 'Fit' }));
+    expect(await screen.findByRole('button', { name: 'Job tabs: Ad' })).toBeOnTheScreen();
+    expect(screen.getByText('1 of 7')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Job tabs: Ad' }));
+    expect(screen.getByRole('button', { name: 'AI score' })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'People' })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Fit' }));
     expect(await screen.findByText('Fit without AI')).toBeOnTheScreen();
     expect(screen.queryByRole('header', { name: 'Data Engineer' })).toBeNull();
   });

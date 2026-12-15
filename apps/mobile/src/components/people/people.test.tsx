@@ -4,6 +4,7 @@ import * as Clipboard from 'expo-clipboard';
 import { router } from 'expo-router';
 import { Linking } from 'react-native';
 import { fakeApi, job, user } from '../../test/fakeApi';
+import { pickFromMenu } from '../../test/menu';
 import { renderApp } from '../../test/render';
 import { AccountPanel } from '../AccountPanel';
 import { JobDetails } from '../JobDetails';
@@ -300,9 +301,10 @@ describe('People on the phone', () => {
       JobPeople: () => ({ data: { jobPeople: people() } }),
     });
     await renderApp(<JobDetails id="7" />);
-    // The tab waits for the job and then for the People switch: two requests one after the other,
-    // which can take more than the default second on a busy CI runner with coverage on.
-    await fireEvent.press(await screen.findByRole('tab', { name: 'People' }, { timeout: 4000 }));
+    // The People choice waits for the job and then for the People switch: two requests one after
+    // the other, which can take more than the default second on a busy CI runner with coverage on.
+    await screen.findByText('1 of 8', undefined, { timeout: 4000 });
+    await pickFromMenu('Job tabs', 'People');
     expect(await screen.findByText('Anna Weber')).toBeOnTheScreen();
     jest.restoreAllMocks();
 
@@ -313,7 +315,9 @@ describe('People on the phone', () => {
     });
     await renderApp(<JobDetails id="8" />);
     expect(await screen.findByRole('header', { name: 'Analyst' })).toBeOnTheScreen();
-    expect(screen.queryByRole('tab', { name: 'People' })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: /^Job tabs: / }));
+    expect(screen.getByText('1 of 7')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'People' })).toBeNull();
   });
 });
 

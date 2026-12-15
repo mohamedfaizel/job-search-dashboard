@@ -258,7 +258,9 @@ Try it on your own phone:
 The app finds the API on your computer by itself (the address it loaded the app from, port 3000).
 The login screen shows that address. If the phone can't reach it, allow Node.js through the
 Windows firewall for private networks. To use another server, put
-`EXPO_PUBLIC_API_URL=https://your-server/graphql` in `apps/mobile/.env`.
+`EXPO_PUBLIC_API_URL=https://your-server/graphql` in `apps/mobile/.env`. The app finds the website
+from it (`api.` becomes `app.`) for "Open on the web" and invite links; set
+`EXPO_PUBLIC_WEB_URL` only when your website lives somewhere else.
 
 Without a phone: press `w` in the Expo terminal for a web preview at http://localhost:8081.
 

@@ -1,120 +1,117 @@
 import {
+  useAdminConversations,
   useAdminOverview,
-  useApproveKeyRequest,
-  useDenyKeyRequest,
+  useAdminQueues,
   useKeyPool,
 } from '@jobsearch/data';
-import { Check, X } from 'lucide-react-native';
-import { RefreshControl, ScrollView, Text, View } from 'react-native';
+import type { LucideIcon } from 'lucide-react-native';
+import {
+  Gauge,
+  KeyRound,
+  LayoutDashboard,
+  MessagesSquare,
+  Network,
+  UserPlus,
+  Users,
+  UsersRound,
+} from 'lucide-react-native';
+import type { ReactNode } from 'react';
+import { useState } from 'react';
+import { RefreshControl, ScrollView } from 'react-native';
 import { useTranslations } from 'use-intl';
-import { useErrorText } from '../../lib/useErrorText';
-import { Card, TabState, tabStyles as s } from '../job/parts';
-import { ErrorLine } from '../me/form';
-import { TipButton } from '../people/ui';
+import { MenuPicker } from '../ui/MenuPicker';
+import { AccessPanel } from './AccessPanel';
+import { LimitsPanel } from './LimitsPanel';
+import { MessagesPanel } from './MessagesPanel';
+import { OverviewPanel } from './OverviewPanel';
+import { PeoplePanel } from './PeoplePanel';
+import { PoolPanel } from './PoolPanel';
+import { QueuesPanel } from './QueuesPanel';
+import { UsersPanel } from './UsersPanel';
 
-const COUNTS = [
+/** The website's 8 Admin panels, daily use first. */
+export const ADMIN_PANELS = [
+  'overview',
+  'keys',
   'users',
-  'newThisWeek',
-  'activeThisWeek',
-  'withJobKey',
-  'importsToday',
-  'jobsAddedToday',
-  'jobsRemovedLastNight',
+  'access',
+  'messages',
+  'queues',
+  'limits',
+  'people',
 ] as const;
+export type AdminPanel = (typeof ADMIN_PANELS)[number];
 
-/** Today's numbers. Admins see counts only, never a user's data. */
-function OverviewCard() {
-  const t = useTranslations('Admin');
-  const overview = useAdminOverview();
-  return (
-    <Card title={t('overview')}>
-      {overview.data ? (
-        COUNTS.map((key) => (
-          <View key={key} style={s.row}>
-            <Text style={[s.text, { flex: 1 }]}>{t(`counts.${key}`)}</Text>
-            <Text style={s.label}>{overview.data[key]}</Text>
-          </View>
-        ))
-      ) : (
-        <TabState error={overview.error} loadingLabel={t('loading')} />
-      )}
-    </Card>
-  );
-}
+const ICONS: Record<AdminPanel, LucideIcon> = {
+  overview: LayoutDashboard,
+  keys: KeyRound,
+  users: Users,
+  access: UserPlus,
+  messages: MessagesSquare,
+  queues: Network,
+  limits: Gauge,
+  people: UsersRound,
+};
 
-/** People asking for a lent JobsPipe key: approve or deny each. */
-function KeyRequestsCard() {
-  const t = useTranslations('Admin');
-  const errorText = useErrorText();
-  const pool = useKeyPool();
-  const approve = useApproveKeyRequest();
-  const deny = useDenyKeyRequest();
-  const busy = approve.isPending || deny.isPending;
-  const error = approve.error ?? deny.error;
-  return (
-    <Card title={t('requests')}>
-      {pool.data ? (
-        <>
-          <Text style={s.muted}>{t('poolFree', { free: pool.data.free })}</Text>
-          {pool.data.requests.length === 0 && <Text style={s.muted}>{t('noRequests')}</Text>}
-          {pool.data.requests.map((request) => (
-            <View key={request.id} style={s.row}>
-              <View style={{ flex: 1 }}>
-                <Text style={s.text}>{request.name}</Text>
-                <Text style={s.muted}>{request.email}</Text>
-              </View>
-              <TipButton
-                label={t('approve', { name: request.name })}
-                tip={t('approve', { name: request.name })}
-                icon={Check}
-                tone="yes"
-                disabled={busy || pool.data.free === 0}
-                onPress={() => {
-                  approve.mutate(request.id);
-                }}
-              />
-              <TipButton
-                label={t('deny', { name: request.name })}
-                tip={t('deny', { name: request.name })}
-                icon={X}
-                tone="no"
-                disabled={busy}
-                onPress={() => {
-                  deny.mutate({ id: request.id });
-                }}
-              />
-            </View>
-          ))}
-          <ErrorLine text={error && errorText(error)} />
-        </>
-      ) : (
-        <TabState error={pool.error} loadingLabel={t('loading')} />
-      )}
-    </Card>
-  );
-}
+const PANELS: Record<AdminPanel, () => ReactNode> = {
+  overview: () => <OverviewPanel />,
+  keys: () => <PoolPanel />,
+  users: () => <UsersPanel />,
+  access: () => <AccessPanel />,
+  messages: () => <MessagesPanel />,
+  queues: () => <QueuesPanel />,
+  limits: () => <LimitsPanel />,
+  people: () => <PeoplePanel />,
+};
 
-/** Me > Admin (admins only): counts and key requests. Users, queues and the rest stay on the web. */
+/**
+ * Me › Admin (admins only): all 8 of the website's Admin panels, picked from one menu. The menu
+ * shows what waits: key requests, unread messages and given-up jobs. Pull down to refresh.
+ */
 export function AdminScreen() {
-  const t = useTranslations('Admin');
+  const t = useTranslations('AdminPanels.tabs');
+  const tAdmin = useTranslations('Admin');
+  const [panel, setPanel] = useState<AdminPanel>('overview');
   const overview = useAdminOverview();
   const pool = useKeyPool();
+  const queues = useAdminQueues();
+  const messages = useAdminConversations();
+  const unread = (messages.data ?? []).reduce((sum, c) => sum + c.unread, 0);
+  const failed = queues.data?.failed.length ?? 0;
+  const counts: Partial<Record<AdminPanel, number>> = {
+    keys: pool.data?.requests.length ?? 0,
+    messages: unread,
+    queues: failed,
+  };
   return (
     <ScrollView
       contentContainerStyle={{ padding: 12, gap: 12 }}
+      keyboardShouldPersistTaps="handled"
       refreshControl={
         <RefreshControl
           refreshing={overview.isRefetching || pool.isRefetching}
           onRefresh={() => {
             void overview.refetch();
             void pool.refetch();
+            void queues.refetch();
+            void messages.refetch();
           }}
         />
       }
     >
-      <OverviewCard />
-      <KeyRequestsCard />
-      <Text style={[s.muted, { paddingHorizontal: 4 }]}>{t('webNote')}</Text>
+      <MenuPicker
+        title={tAdmin('title')}
+        tip={tAdmin('menuTip')}
+        value={panel}
+        options={ADMIN_PANELS.map((key) => ({
+          key,
+          label: t(key),
+          icon: ICONS[key],
+          ...(counts[key] ? { count: counts[key] } : {}),
+        }))}
+        onChange={setPanel}
+      />
+      {PANELS[panel]()}
     </ScrollView>
   );
 }

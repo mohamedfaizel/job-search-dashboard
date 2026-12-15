@@ -1,6 +1,6 @@
-import { FindScreen } from '../../components/find/FindScreen';
+import { MarketScreen } from '../../components/market/MarketScreen';
 
-/** The Find tab: saved searches, Autopilot and alert emails. */
-export default function FindTab() {
-  return <FindScreen />;
+/** The Job Market tab: search the job boards, save the search, or add a job from a link. */
+export default function MarketTab() {
+  return <MarketScreen />;
 }

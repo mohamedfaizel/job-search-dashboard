@@ -1,11 +1,9 @@
 import type { JobInsights, JobMatch } from '@jobsearch/data';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import * as Clipboard from 'expo-clipboard';
-import { Share } from 'react-native';
 import { fakeApi, job, user } from '../../test/fakeApi';
 import { renderApp } from '../../test/render';
 import { AiScoreTab, verdict } from './AiScoreTab';
-import { ApplyKitTab } from './ApplyKitTab';
 import { FitTab } from './FitTab';
 import { InterviewTab } from './InterviewTab';
 import { MessagesTab } from './MessagesTab';
@@ -175,79 +173,6 @@ describe('AiScoreTab', () => {
     await renderApp(<AiScoreTab jobId="7" />);
     await fireEvent.press(await screen.findByRole('button', { name: 'Score my resume' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(/Add an AI key first/);
-  });
-});
-
-describe('ApplyKitTab', () => {
-  const kit = {
-    text: '# Ada\nData engineer',
-    coverLetter: 'Dear HelloFresh team',
-    formAnswers: '',
-  };
-
-  it('shows the kit parts to copy and share', async () => {
-    const share = jest
-      .spyOn(Share, 'share')
-      .mockResolvedValue({ action: 'sharedAction', activityType: undefined });
-    fakeApi({
-      JobInsights: () => ({ data: { jobInsights: insights({ jobResume: kit as never }) } }),
-      ApplyQueue: () => ({ data: { myApplyQueue: [] } }),
-    });
-    await renderApp(<ApplyKitTab jobId="7" />);
-    expect(await screen.findByText(/Your kit for this job is ready/)).toBeOnTheScreen();
-    expect(screen.getByText('Dear HelloFresh team')).toBeOnTheScreen();
-    // Empty parts are left out.
-    expect(screen.queryByText('Form answers')).toBeNull();
-    await fireEvent.press(screen.getAllByRole('button', { name: 'Copy' })[1]!);
-    await waitFor(() => {
-      expect(Clipboard.setStringAsync).toHaveBeenCalledWith('Dear HelloFresh team');
-    });
-    expect(await screen.findByRole('button', { name: 'Copied' })).toBeOnTheScreen();
-    await fireEvent.press(screen.getAllByRole('button', { name: 'Share' })[0]!);
-    expect(share).toHaveBeenCalledWith({ message: '# Ada\nData engineer', title: 'Resume' });
-  });
-
-  it('puts a job without a kit in the Apply queue', async () => {
-    const calls = fakeApi({
-      JobInsights: () => ({ data: { jobInsights: insights() } }),
-      ApplyQueue: () => ({ data: { myApplyQueue: [] } }),
-      AddToApplyQueue: () => ({ data: { addToApplyQueue: [] } }),
-    });
-    await renderApp(<ApplyKitTab jobId="7" />);
-    expect(await screen.findByText(/No kit for this job yet/)).toBeOnTheScreen();
-    await fireEvent.press(await screen.findByRole('button', { name: 'Add to Apply queue' }));
-    await waitFor(() => {
-      expect(calls).toContainEqual({ operation: 'AddToApplyQueue', variables: { jobIds: ['7'] } });
-    });
-  });
-
-  it('takes a queued job out, and says when that failed', async () => {
-    const calls = fakeApi({
-      JobInsights: () => ({ data: { jobInsights: insights() } }),
-      ApplyQueue: () => ({
-        data: {
-          myApplyQueue: [
-            {
-              jobId: '7',
-              title: 'Data Engineer',
-              company: 'HelloFresh',
-              url: null,
-              ready: false,
-              addedAt: '2026-12-01T10:00:00.000Z',
-              number: 1,
-            },
-          ],
-        },
-      }),
-      RemoveFromApplyQueue: () => ({ errors: [{ message: 'Try again later.' }] }),
-    });
-    await renderApp(<ApplyKitTab jobId="7" />);
-    await fireEvent.press(await screen.findByRole('button', { name: 'Remove from Apply queue' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent(/Try again later/);
-    expect(calls).toContainEqual({
-      operation: 'RemoveFromApplyQueue',
-      variables: { jobIds: ['7'] },
-    });
   });
 });
 

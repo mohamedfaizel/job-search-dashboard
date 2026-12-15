@@ -1,3 +1,5 @@
 # False positives Gitleaks found in old commits (fingerprint = commit:file:rule:line).
 # A TypeScript type name after "findPeopleOnLinkedIn:" looked like a LinkedIn client id.
 1d801e88790e95550659a8c466c1addff0ed27e3:packages/data/src/api/linkedInSearch.ts:linkedin-client-id:76
+# A made-up invite token in the phone Admin test.
+90ee27f518aa75abb9887d94ec5da5071b89540a:apps/mobile/src/components/admin/admin.test.tsx:generic-api-key:195

@@ -309,6 +309,8 @@ export {
 export {
   documentPreviewUrl,
   PHOTO_URL,
+  RESUME_SWATCHES,
+  styleInputOf,
   useDeleteMyDesign,
   useDeletePhoto,
   useDocumentStyle,
@@ -403,5 +405,8 @@ export type { BuilderPdf } from './api/resumeBuilder';
 // Texts made without AI from your facts, shared by the website and the phone app.
 export type { DraftId, DraftInput } from './text/recruiterDrafts';
 export { CONNECT_LIMIT, listWords, messagesPrompt, recruiterDrafts } from './text/recruiterDrafts';
+export { MAX_TITLES, similarTitles, splitTitles } from './text/titleIdeas';
+export type { SourceStatus } from './api/sourceStatus';
+export { KEY_SOURCES, NO_KEY_SOURCES, sourceStatusOf, useSourceStatus } from './api/sourceStatus';
 export type { ScriptId, ScriptInput } from './text/salaryScripts';
 export { bonusFor, money, parseAmount, salaryScripts, spokenTitle } from './text/salaryScripts';
