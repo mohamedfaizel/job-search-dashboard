@@ -14,9 +14,9 @@ import { SchedulesService } from './schedules.service';
 export const SCHEDULE_TICK = 'schedule-tick';
 
 /**
- * Runs what BullMQ delivers (QUEUE_DRIVER=bullmq, in workers). BullMQ only says "look at row
+ * Runs what BullMQ delivers (in workers). BullMQ only says "look at row
  * N": the row in Postgres is the truth. The adapter claims it atomically with a per-user permit
- * (JobRunnerService.claimById), runs the same handler as the Postgres driver, and maps the
+ * (JobRunnerService.claimById), runs the registered handler, and maps the
  * outcome back to BullMQ: done, try later (delayed, no retry used), or give up
  * (UnrecoverableError, after onDead ran).
  */
@@ -31,7 +31,7 @@ export class WorkerAdapter implements OnApplicationBootstrap {
   ) {}
 
   onApplicationBootstrap(): void {
-    if (this.registry.driver !== 'bullmq' || !this.runner.enabled) return;
+    if (!this.runner.enabled) return;
     this.registry.startWorkers((queue) => (job, token) => this.process(queue, job, token));
   }
 

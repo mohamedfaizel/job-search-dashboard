@@ -5,7 +5,6 @@ import type { DynamicModule } from '@nestjs/common';
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { GraphQLModule } from '@nestjs/graphql';
-import { ScheduleModule } from '@nestjs/schedule';
 import { AccountModule } from './account/account.module';
 import { AdminModule } from './admin/admin.module';
 import { AlertJobsModule } from './alert-jobs/alert-jobs.module';
@@ -33,13 +32,10 @@ import { OutboxModule } from './outbox/outbox.module';
 import { PeopleModule } from './people/people.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { ProfileModule } from './profile/profile.module';
-import type { QueueDriver } from './queue/queue-config';
-import { queueDriver } from './queue/queue-config';
+import { checkQueueDriver } from './queue/queue-config';
 import { QueueModule } from './queue/queue.module';
 import { ResumeBuilderModule } from './resume-builder/resume-builder.module';
 import { ResumeMatcherModule } from './resume-matcher/resume-matcher.module';
-import type { RunMode } from './run-mode';
-import { runsBackground } from './run-mode';
 import { SalaryModule } from './salary/salary.module';
 import { SavedAnswersModule } from './saved-answers/saved-answers.module';
 import { SavedSearchesModule } from './saved-searches/saved-searches.module';
@@ -71,7 +67,7 @@ import { SyncModule } from './sync/sync.module';
     LimitsModule,
     // Durable background jobs (BackgroundJob table), run by JobRunnerService.
     OutboxModule,
-    // QUEUE_DRIVER=bullmq: the relay, BullMQ workers and job schedulers (off with postgres).
+    // BullMQ on Redis: the relay, BullMQ workers and job schedulers.
     QueueModule,
     SettingsModule,
     ApiKeysModule,
@@ -108,13 +104,13 @@ import { SyncModule } from './sync/sync.module';
 })
 export class AppModule {
   /**
-   * The app for one RUN_MODE. Only `all` and `worker` run the @Cron timed tasks (like the
-   * saved-search scheduler); an `api` process never runs them. With the Postgres driver
-   * ScheduleModule fires them; with BullMQ, job schedulers do (queue/schedules.service.ts), so
-   * ScheduleModule stays out. Background jobs follow the same rule in JobRunnerService.
+   * The app module, after a check that .env doesn't ask for the retired Postgres queue. Timed
+   * tasks run as BullMQ job schedulers in workers (queue/schedules.service.ts), so the
+   * @nestjs/schedule timers (ScheduleModule) are never started. RUN_MODE decides which process
+   * runs background work (JobRunnerService, run-mode.ts).
    */
-  static forRunMode(mode: RunMode, driver: QueueDriver = queueDriver()): DynamicModule {
-    const timers = runsBackground(mode) && driver === 'postgres';
-    return { module: AppModule, imports: timers ? [ScheduleModule.forRoot()] : [] };
+  static boot(): DynamicModule {
+    checkQueueDriver();
+    return { module: AppModule };
   }
 }

@@ -50,8 +50,8 @@ Register the module in `app.module.ts`.
 - Unit (Vitest): `pnpm --filter @jobsearch/api test`.
 - API e2e against a real database and Redis (`pnpm db:up`): `apps/api/test/<feature>.e2e-spec.ts`,
   using `createTestApp`, `resetDatabase` and `seedTestUsers` from `test/helpers.ts`. Mock outside
-  APIs; never call a real paid API in tests. CI runs the e2e tests twice, with
-  `QUEUE_DRIVER=postgres` and `bullmq`; run both locally for background work.
+  APIs; never call a real paid API in tests. Background jobs run through BullMQ in the e2e tests
+  too, so Redis must run.
 - A new table with a `userId` must be added to `test/isolation.e2e-spec.ts`.
 - Test that one user cannot read or change another user's rows.
 - While fixing, re-run only the failing tests.

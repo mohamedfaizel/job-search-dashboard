@@ -15,7 +15,7 @@ import { checkProductionSecrets } from './startup-checks';
  */
 export async function startWorker(): Promise<INestApplication> {
   process.env['RUN_MODE'] = 'worker';
-  const app = await NestFactory.create(AppModule.forRunMode('worker'));
+  const app = await NestFactory.create(AppModule.boot());
   // After create: by now the .env file is read into process.env.
   checkProductionSecrets();
   app.enableShutdownHooks();

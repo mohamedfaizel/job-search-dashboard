@@ -15,7 +15,7 @@ async function bootstrap(): Promise<void> {
     await startWorker();
     return;
   }
-  const app = await NestFactory.create(AppModule.forRunMode(mode));
+  const app = await NestFactory.create(AppModule.boot());
   // After create: by now the .env file is read into process.env.
   checkProductionSecrets();
   // On SIGTERM (a deploy or restart) running background jobs get up to 30 seconds to finish.

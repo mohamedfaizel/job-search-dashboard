@@ -26,7 +26,7 @@ interface Unpublished {
 }
 
 /**
- * The outbox relay (QUEUE_DRIVER=bullmq, in workers): moves saved jobs from Postgres to BullMQ.
+ * The outbox relay (in workers): moves saved jobs from Postgres to BullMQ.
  * It takes unpublished rows with FOR UPDATE SKIP LOCKED, adds each to its queue as bj-<row id>,
  * then marks them published. A crash between those two steps only means the next relay adds
  * the same id again, which BullMQ ignores: one job. Users already at their AI limit are skipped
@@ -49,7 +49,7 @@ export class OutboxRelay implements OnApplicationBootstrap, OnModuleDestroy {
   ) {}
 
   onApplicationBootstrap(): void {
-    if (this.registry.driver !== 'bullmq' || !this.runner.enabled) return;
+    if (!this.runner.enabled) return;
     this.runner.bullDrain = (timeoutMs) => this.drain(timeoutMs);
     this.stopListening = this.outbox.onEnqueue(() => {
       void this.publishNow();

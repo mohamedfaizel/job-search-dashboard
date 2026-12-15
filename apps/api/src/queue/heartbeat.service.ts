@@ -7,7 +7,7 @@ import { JobRunnerService } from '../outbox/job-runner.service';
 export const BEAT_EVERY_MS = 15_000;
 
 /**
- * Every process that runs background jobs (RUN_MODE worker or all, either driver) writes a
+ * Every process that runs background jobs (RUN_MODE worker or all) writes a
  * heartbeat to Redis every 15 seconds, so Admin › Queues can show how many workers are alive.
  */
 @Injectable()

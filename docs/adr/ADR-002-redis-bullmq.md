@@ -36,9 +36,9 @@ Redis gives queues, delays and job schedulers, and we keep Postgres as the sourc
 8. **Limits in Redis** (`src/common/limits`): one Lua step `INCR` + `PEXPIRE`, hashed keys with the
    `{jsh}` prefix, 300 ms timeout. Redis down: login falls back to the in-memory limiter, page
    reads are refused (`LIMITS_UNAVAILABLE`), jobs wait in Postgres.
-9. **Two drivers.** `QUEUE_DRIVER=postgres|bullmq`. CI runs every e2e test on both. Going back is
-   setting `postgres` and restarting the workers. `queue:cutover` and `queue:rebuild` move or
-   rebuild the queues from Postgres.
+9. **One engine.** BullMQ is the only way jobs reach workers. The old Postgres poller and
+   `QUEUE_DRIVER=postgres` were retired (see below). `queue:rebuild` fills the queues again from
+   Postgres after Redis lost its data.
 10. **Admin › Queues** shows counts from Postgres, worker heartbeats, outbox lag and given-up jobs
     (error code only, never user data), with Retry and Remove.
 
@@ -61,9 +61,12 @@ the app searches Sent for its own Message-ID, and otherwise the user decides.
 
 ## Retiring the Postgres driver
 
-Only with the owner's written OK, after: every job kind and scheduler ran on BullMQ in
-production, a rollback drill and a Redis restart and rebuild drill passed, and no lost-job or
-double-run incident is open. No lease columns are dropped: the claim uses them.
+Done on 2026-12-15, with the owner's written OK (after a week on BullMQ; the owner chose to skip
+the planned drills). Removed: the polling claim in `JobRunnerService`, the `QUEUE_DRIVER` switch,
+`queue:cutover`, and the second CI e2e run. `QUEUE_DRIVER=postgres` now stops the start with a
+clear message; no line or `bullmq` is fine. Kept: every `BackgroundJob` column (the claim uses the
+lease columns), the 15-second lease sweep, `queue:rebuild`. No migration, so reverting that PR is
+the way back if it is ever needed.
 
 ## Consequences
 

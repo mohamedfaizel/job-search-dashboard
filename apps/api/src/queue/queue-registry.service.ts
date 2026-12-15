@@ -6,7 +6,7 @@ import { Redis } from 'ioredis';
 import { redisUrl } from '../common/limits/redis-config';
 import { errorText } from '../outbox/backoff';
 import type { QueueName } from './queue-config';
-import { BULL_PREFIX, bullJobId, QUEUES, queueDriver } from './queue-config';
+import { BULL_PREFIX, bullJobId, QUEUES } from './queue-config';
 
 const HOUR_S = 60 * 60;
 /** Finished jobs leave Redis after a day, failed ones after a week. History stays in Postgres. */
@@ -27,12 +27,11 @@ export interface PublishRow {
 
 /**
  * Our thin wrapper around plain BullMQ (free, no Pro features): the five queues, their
- * workers, one Redis connection, and a clean shutdown. Only used with QUEUE_DRIVER=bullmq.
+ * workers, one Redis connection, and a clean shutdown.
  */
 @Injectable()
 export class QueueRegistry implements OnModuleDestroy {
   private readonly log = new Logger('Queues');
-  readonly driver = queueDriver();
   private redis: Redis | null = null;
   private readonly queues = new Map<QueueName, Queue>();
   private readonly workers: Worker[] = [];

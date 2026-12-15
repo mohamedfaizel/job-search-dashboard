@@ -1303,10 +1303,10 @@ model BackgroundJob {
   /// When the handler's onDead finished for a DEAD job. Null while it still has to run (a crash
   /// in the middle of it): a later sweep runs it again, so it runs at least once.
   deadHandledAt DateTime?
-  /// QUEUE_DRIVER=bullmq: when the relay last added it to BullMQ (job id bj-<id>). Null = not
-  /// yet, or to be added again (a retry, an expired lease, a rebuild). Unused by the Postgres driver.
+  /// When the relay last added it to BullMQ (job id bj-<id>). Null = not yet, or to be added
+  /// again (a retry, an expired lease, a rebuild).
   publishedAt   DateTime?
-  /// QUEUE_DRIVER=bullmq: the BullMQ queue it went to (ai, resume-matcher, sync, email, system).
+  /// The BullMQ queue it went to (ai, resume-matcher, sync, email, system).
   queue         String?
   /// 1 = someone clicked, 5 = follow-ups, 10 = night runs and batches. Lower runs first.
   priority      Int                 @default(1)
