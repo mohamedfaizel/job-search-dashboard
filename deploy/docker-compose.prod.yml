@@ -144,6 +144,10 @@ services:
   resume-matcher:
     image: ghcr.io/srbhr/resume-matcher:1.4.0
     profiles: ['tools']
+    environment:
+      # It only answers names it knows (a guard against DNS rebinding). Our API calls it by its
+      # Docker name, so that name must be on the list.
+      ALLOWED_HOSTS: resume-matcher
     volumes:
       - resume-data:/app/backend/data
     restart: unless-stopped
