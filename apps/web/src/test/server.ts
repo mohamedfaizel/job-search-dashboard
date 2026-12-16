@@ -67,7 +67,7 @@ export const twoStep = { on: false };
 const done = (user: User) => ({ next: 'DONE', user, ticket: null, sentTo: null, resendIn: null });
 
 /** The API's "That code is not right". */
-const wrongCode = () =>
+const wrongCode = (): Response =>
   HttpResponse.json({
     errors: [{ message: 'Wrong code', extensions: { apiCode: 'CODE_WRONG' } }],
   });
@@ -76,7 +76,7 @@ const wrongCode = () =>
  * The code screen in the fake API: 123456 is right. An email ticket "t-email-2" still needs the
  * 2-step code after the email one.
  */
-function codeReply(field: string, variables: Record<string, unknown>) {
+function codeReply(field: string, variables: Record<string, unknown>): Response {
   if (variables['code'] !== '123456' && variables['code'] !== 'abcd-efgh') return wrongCode();
   if (variables['ticket'] === 't-email-2') {
     return HttpResponse.json({

@@ -9,7 +9,7 @@ const CODES = Array.from({ length: 10 }, (_, i) => `abcd-000${String(i)}`);
 
 function fakeApi(start: { on: boolean }) {
   const state = { ...start, sent: [] as string[] };
-  const wrong = () =>
+  const wrong = (): Response =>
     HttpResponse.json({
       data: null,
       errors: [{ message: 'Wrong code', extensions: { apiCode: 'CODE_WRONG' } }],
