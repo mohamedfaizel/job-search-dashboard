@@ -208,6 +208,20 @@ describe('SyncPanel', () => {
     expect(requests).toHaveLength(0);
   });
 
+  it('closes the page settings on a click outside them or Esc', async () => {
+    renderWithData(<SyncPanel />);
+    const fold = screen.getByText('Page settings').closest('details');
+    await userEvent.click(screen.getByText('Page settings'));
+    expect(fold).toHaveAttribute('open');
+    await userEvent.click(screen.getByLabelText('Jobs per page'));
+    expect(fold).toHaveAttribute('open');
+    await userEvent.click(document.body);
+    expect(fold).not.toHaveAttribute('open');
+    await userEvent.click(screen.getByText('Page settings'));
+    await userEvent.keyboard('{Escape}');
+    expect(fold).not.toHaveAttribute('open');
+  });
+
   it('sends the extra filters from the chips', async () => {
     renderWithData(<SyncPanel />);
     await userEvent.click(screen.getByRole('checkbox', { name: 'English' }));

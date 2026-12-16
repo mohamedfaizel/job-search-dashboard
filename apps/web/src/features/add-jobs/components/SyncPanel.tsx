@@ -18,12 +18,13 @@ import {
   UserRound,
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { ChipField } from '../../../components/ChipField';
 import { Icon } from '../../../components/Icon';
 import { InfoTip } from '../../../components/InfoTip';
 import { useErrorText } from '../../../i18n/useErrorText';
+import { useDismiss } from '../../../lib/use-dismiss';
 import { useJobFormat } from '../../jobs/useJobFormat';
 import { CompanyPicker } from '../catalog/CompanyPicker';
 import { useDateTime } from '../format';
@@ -138,6 +139,12 @@ export function SyncPanel({ loaded = null }: Props) {
 
   // The page settings fold into one button to keep the form short; a mistake in them opens it.
   const [pageSettingsOpen, setPageSettingsOpen] = useState(false);
+  const pageSettingsRef = useRef<HTMLDetailsElement>(null);
+  const closePageSettings = useCallback(() => {
+    setPageSettingsOpen(false);
+  }, []);
+  // A click outside the page settings (or Esc) folds them away, like any other pop-up.
+  useDismiss(pageSettingsOpen, pageSettingsRef, closePageSettings);
   const pageSettingsError = Boolean(errors.maxAgeDays ?? errors.pageSize ?? errors.maxPages);
 
   // "Continue import" repeats the last search from where it stopped, with the same page settings.
@@ -484,6 +491,7 @@ export function SyncPanel({ loaded = null }: Props) {
             </Field>
           )}
           <details
+            ref={pageSettingsRef}
             open={pageSettingsOpen || pageSettingsError}
             onToggle={(e) => {
               setPageSettingsOpen(e.currentTarget.open);

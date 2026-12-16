@@ -2,6 +2,7 @@ import { ArrowLeftRight } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useId } from 'react';
+import { FloatTip, useTip } from './FloatTip';
 import { Icon } from './Icon';
 
 const TONES = {
@@ -32,6 +33,7 @@ export function TipButton({
   children?: ReactNode;
 }) {
   const tipId = useId();
+  const show = useTip<HTMLButtonElement>();
   return (
     <button
       type="button"
@@ -39,16 +41,13 @@ export function TipButton({
       aria-describedby={tipId}
       disabled={disabled}
       onClick={onClick}
-      className={`group relative inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-slate-300 bg-white text-base font-bold disabled:opacity-50 ${TONES[tone]}`}
+      {...show.on}
+      className={`relative inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-slate-300 bg-white text-base font-bold disabled:opacity-50 ${TONES[tone]}`}
     >
       {icon ? <Icon icon={icon} /> : <span aria-hidden="true">{children}</span>}
-      <span
-        id={tipId}
-        role="tooltip"
-        className="pointer-events-none absolute right-0 bottom-full z-20 mb-1.5 hidden rounded bg-slate-900 px-2 py-1 text-xs font-semibold whitespace-nowrap text-white shadow group-hover:block group-focus-visible:block"
-      >
+      <FloatTip id={tipId} open={show.open} anchor={show.anchor} prefer="above">
         {tip}
-      </span>
+      </FloatTip>
     </button>
   );
 }
@@ -72,6 +71,7 @@ export function TipLink({
   children: ReactNode;
 }) {
   const tipId = useId();
+  const show = useTip<HTMLAnchorElement>();
   return (
     <a
       href={href}
@@ -79,16 +79,13 @@ export function TipLink({
       rel="noreferrer"
       aria-label={tip}
       aria-describedby={tipId}
-      className={`group relative inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-slate-300 bg-white ${TONES.plain}`}
+      {...show.on}
+      className={`relative inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-slate-300 bg-white ${TONES.plain}`}
     >
       <span aria-hidden="true">{children}</span>
-      <span
-        id={tipId}
-        role="tooltip"
-        className="pointer-events-none absolute right-0 bottom-full z-20 mb-1.5 hidden rounded bg-slate-900 px-2 py-1 text-xs font-semibold whitespace-nowrap text-white shadow group-hover:block group-focus-visible:block"
-      >
+      <FloatTip id={tipId} open={show.open} anchor={show.anchor} prefer="above">
         {tip}
-      </span>
+      </FloatTip>
     </a>
   );
 }

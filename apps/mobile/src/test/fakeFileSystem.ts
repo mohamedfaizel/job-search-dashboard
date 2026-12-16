@@ -18,6 +18,20 @@ export class Directory {
   create() {
     fakeFiles.set(`${this.uri}/`, '');
   }
+  createFile(name: string) {
+    if (Directory.broken) throw new Error('No access to this folder');
+    return new File(this, name);
+  }
+  /** Set by a test: the folder picker was closed (null) or picks this folder. */
+  static picked: string | null = 'content://downloads';
+  /** Set by a test: writing into the picked folder fails, as when its access was taken back. */
+  static broken = false;
+  static pickDirectoryAsync() {
+    const picked = Directory.picked;
+    return picked === null
+      ? Promise.reject(new Error('Cancelled'))
+      : Promise.resolve(new Directory(picked));
+  }
 }
 
 export class File {
@@ -43,10 +57,14 @@ export class File {
   copySync(target: File) {
     fakeFiles.set(target.uri, fakeFiles.get(this.uri) ?? 'picked');
   }
+  textSync() {
+    const content = fakeFiles.get(this.uri);
+    return typeof content === 'string' ? content : '';
+  }
   write(content: Uint8Array | string) {
     fakeFiles.set(this.uri, content);
     return Promise.resolve();
   }
 }
 
-export const Paths = { cache: 'file:///cache' };
+export const Paths = { cache: 'file:///cache', document: 'file:///docs' };

@@ -115,6 +115,7 @@ export class JobRemovalService {
       this.prisma.jobMatch.deleteMany({ where }),
       this.prisma.jobFit.deleteMany({ where }),
       this.prisma.jobLanguages.deleteMany({ where }),
+      this.prisma.jobTranslation.deleteMany({ where }),
       this.prisma.interviewPrep.deleteMany({ where }),
       this.prisma.removedTerm.deleteMany({ where }),
       this.prisma.mailSuggestion.deleteMany({ where }),

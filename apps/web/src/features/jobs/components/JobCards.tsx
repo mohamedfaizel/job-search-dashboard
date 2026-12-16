@@ -48,7 +48,7 @@ export function JobCards({ jobs, isFetching }: { jobs: Job[]; isFetching: boolea
             <PostedCell job={job} />
             <DetailsCell job={job} />
           </div>
-          <div className="flex items-center justify-between gap-2 border-t border-slate-100 pt-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
             <StatusCell job={job} />
             <ActionsCell job={job} withText />
           </div>

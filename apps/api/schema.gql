@@ -1837,6 +1837,17 @@ enum JobSource {
   MANUAL
 }
 
+"""A job ad translated into one app language by your AI"""
+type JobTranslationModel {
+  jobId: ID!
+
+  """
+  "en" or "de"
+  """
+  language: String!
+  text: String!
+}
+
 """Is this job real? Plain checks for ghost and scam ads, no AI"""
 type JobTrust {
   """Days since this ad was posted"""
@@ -2631,6 +2642,11 @@ type Mutation {
   Tries a saved key: JobHunter with a one-job search (at most 1 credit), JSearch with one search (1 request), Adzuna with one search (1 call), Brave with one 1-result search (1 request), Claude, OpenAI, Gemini and Amazon Nova by listing their models (free).
   """
   testApiKey(kind: ApiKeyKind!): ApiKeyTest!
+
+  """
+  Translates a job ad into "en" or "de" with your AI, once (then it is saved)
+  """
+  translateJob(jobId: ID!, language: String!): JobTranslationModel!
 
   """
   Takes one email off your "do not contact" list; returns how many entries went
@@ -3635,6 +3651,9 @@ type Query {
 
   """The jobs you have a resume copy for, newest first"""
   jobResumeCopies: [JobResumeCopy!]!
+
+  """The saved AI translation of a job ad, or null"""
+  jobTranslation(jobId: ID!, language: String!): JobTranslationModel
 
   """Is this job real? Reposts, age and scam signs, checked without AI"""
   jobTrust(id: ID!): JobTrust!

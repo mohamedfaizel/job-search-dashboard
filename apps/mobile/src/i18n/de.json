@@ -91,7 +91,17 @@
     "keep": "Behalten",
     "keepHint": "Diese Stelle behalten",
     "confirmDelete": "Löschen",
-    "confirmHint": "Diese Stelle und die genannten Daten löschen"
+    "confirmHint": "Diese Stelle und die genannten Daten löschen",
+    "translate": "Übersetzen",
+    "translating": "Wird übersetzt…",
+    "translateTip": "Diese Anzeige ins {language} übersetzen. Deine KI übersetzt sie einmal und sie wird gespeichert.",
+    "byAi": "Von deiner KI ins {language} übersetzt",
+    "original": "Original zeigen",
+    "originalTip": "Zurück zur Anzeige, wie sie veröffentlicht wurde. Bewertungen und Bewerbungssets nutzen immer das Original.",
+    "google": "In Google Übersetzer öffnen",
+    "googleTip": "Öffnet Google Übersetzer mit dem Anfang dieser Anzeige",
+    "langEn": "Englische",
+    "langDe": "Deutsche"
   },
   "Status": {
     "label": "Tracker-Status",
@@ -247,7 +257,10 @@
     "TWO_STEP_NOT_STARTED": "Fang neu an: Drück „Einschalten“ für einen neuen QR-Code.",
     "GOOGLE_FAILED": "Die Anmeldung mit Google hat nicht geklappt. Bitte versuche es noch einmal.",
     "GOOGLE_DENIED": "Du hast die Google-Anmeldung nicht erlaubt, also ist nichts passiert.",
-    "GOOGLE_UNVERIFIED": "Google hat diese E-Mail-Adresse nicht bestätigt, daher können wir sie nicht nutzen."
+    "GOOGLE_UNVERIFIED": "Google hat diese E-Mail-Adresse nicht bestätigt, daher können wir sie nicht nutzen.",
+    "NO_AD_TEXT": "Dieser Job hat keinen Anzeigentext zum Übersetzen.",
+    "TRANSLATE_LIMIT": "Du hast heute {max} Anzeigen mit deiner KI übersetzt. Versuch es morgen wieder oder nutze Google Übersetzer.",
+    "LANGUAGE_INVALID": "Wähle Englisch oder Deutsch."
   },
   "Account": {
     "title": "Konto",
@@ -1069,7 +1082,7 @@
     "queueTitle": "Bewerbungsliste ({count})",
     "loading": "Lädt…",
     "queueEmpty": "Deine Bewerbungsliste ist leer. Füge Jobs im Tab Bewerbungsset eines Jobs hinzu.",
-    "openJobTip": "Öffnet den Job",
+    "openJobTip": "Öffnet das Bewerbungsset dieses Jobs",
     "kitReady": "Set fertig",
     "kitWaiting": "Noch kein Set",
     "up": "{title} nach oben",
@@ -1092,7 +1105,12 @@
     "promptHint": "Kopiere diesen Prompt für {count, plural, one {# Job} other {# Jobs}} in deinen AI-Chat. Füge die Antwort dann unten ein.",
     "replyLabel": "AI-Antwort hier einfügen",
     "replySave": "Antwort speichern",
-    "replySaveTip": "Speichert die Sets aus der AI-Antwort bei jedem Job"
+    "replySaveTip": "Speichert die Sets aus der AI-Antwort bei jedem Job",
+    "download": "Lebenslauf und Anschreiben für {title} herunterladen",
+    "downloadTip": "Lebenslauf + Anschreiben herunterladen (PDF)",
+    "downloadNoKit": "Noch kein Bewerbungsset: zuerst schreiben",
+    "downloaded": "PDFs in deinem Download-Ordner gespeichert.",
+    "downloadFailed": "Die PDFs konnten nicht heruntergeladen werden. Versuch es noch einmal."
   },
   "Profile": {
     "title": "Profil",
@@ -1410,7 +1428,11 @@
     "fullTip": "Öffnet das PDF im Vollbild. Mit zwei Fingern zoomen.",
     "share": "Speichern oder teilen",
     "shareTip": "Speichert das PDF oder schickt es an eine andere App (Dateien, Drive, Mail…)",
-    "close": "Vollbild schließen"
+    "close": "Vollbild schließen",
+    "download": "{title} als PDF herunterladen",
+    "downloadTip": "Speichert das PDF im Ordner, den du beim ersten Mal wählst (zum Beispiel Downloads)",
+    "downloaded": "In deinem Download-Ordner gespeichert.",
+    "downloadFailed": "Das PDF konnte nicht heruntergeladen werden. Versuch es noch einmal."
   },
   "Quick": {
     "title": "Schnellzugriff",
@@ -1554,7 +1576,10 @@
     "applied": "Ich habe mich beworben",
     "appliedTip": "Setzt den Job im Tracker auf Beworben",
     "appliedDone": "Im Tracker als beworben.",
-    "covered": "{term}: in deinem Lebenslauf"
+    "covered": "{term}: in deinem Lebenslauf",
+    "alsoDownload": "Auch Lebenslauf + Anschreiben herunterladen (PDF)",
+    "alsoDownloadTip": "Angehakt: Beide PDFs landen beim Öffnen der Anzeige in deinem Download-Ordner, bereit zum Anhängen. Deine Wahl bleibt auf diesem Handy gespeichert.",
+    "downloadFailed": "Die PDFs konnten nicht heruntergeladen werden. Nutze den Download-Knopf oben."
   },
   "AdminPanels": {
     "tabs": {

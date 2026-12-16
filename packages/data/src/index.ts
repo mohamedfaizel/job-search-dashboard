@@ -87,6 +87,17 @@ export {
   useUndoNoReply,
 } from './api/autoHelpers';
 export {
+  googleTranslateUrl,
+  JOB_TRANSLATION,
+  jobTranslationKey,
+  sameLanguage,
+  TRANSLATE_JOB,
+  TRANSLATE_LINK_CHARS,
+  useJobTranslation,
+  useTranslateJob,
+} from './api/translate';
+export type { JobTranslation } from './api/translate';
+export {
   CALENDAR_CONNECT_URL,
   GMAIL_CONNECT_URL,
   GOOGLE_LOGIN_URL,

@@ -12,6 +12,8 @@ interface Props {
   primary?: boolean;
   /** Opened in a new tab right after copying, e.g. a new Claude chat to paste into. */
   openUrl?: string;
+  /** Runs with the click, before copying (for example to start downloads). */
+  onCopy?: () => void;
   /** Shown before the label, e.g. the yellow Claude chat mark. */
   icon?: React.ReactNode;
   children?: React.ReactNode;
@@ -28,12 +30,14 @@ export function CopyText({
   boxLabel,
   primary = false,
   openUrl,
+  onCopy,
   icon,
   children,
 }: Props) {
   const t = useTranslations('Jobs.copy');
   const [copied, setCopied] = useState<'yes' | 'failed' | null>(null);
   const copy = async () => {
+    onCopy?.();
     try {
       await navigator.clipboard.writeText(text);
       setCopied('yes');

@@ -24,8 +24,9 @@ export function Pagination({ page, pageSize, total, onPageChange, onPageSizeChan
       className="flex flex-wrap items-center justify-between gap-3 text-sm text-slate-600"
     >
       <p>{t('showing', { first, last, total })}</p>
-      <div className="flex items-center gap-3">
-        <label className="flex items-center gap-2">
+      {/* On a phone the controls wrap onto a second line instead of squeezing the words. */}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <label className="flex items-center gap-2 whitespace-nowrap">
           {t('rowsPerPage')}
           <select
             value={pageSize}
@@ -41,7 +42,7 @@ export function Pagination({ page, pageSize, total, onPageChange, onPageSizeChan
             ))}
           </select>
         </label>
-        <span>{t('page', { page, pageCount })}</span>
+        <span className="whitespace-nowrap">{t('page', { page, pageCount })}</span>
         <button
           type="button"
           className={button}

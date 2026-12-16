@@ -3,6 +3,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { Linking } from 'react-native';
 import { fakeApi } from '../../test/fakeApi';
+import { fakeFiles } from '../../test/fakeFileSystem';
 import { renderApp } from '../../test/render';
 import { ApplyQueueCard, reasonKey, WRITE_ALL } from './ApplyQueueCard';
 import { OneClickCard } from './OneClickCard';
@@ -168,7 +169,28 @@ describe('Apply queue', () => {
     expect(screen.getByRole('button', { name: 'Move Data Engineer up' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Move Analyst down' })).toBeDisabled();
     await fireEvent.press(screen.getByText('2. Analyst · Acme'));
-    expect(router.push).toHaveBeenCalledWith('/job/2');
+    expect(router.push).toHaveBeenCalledWith('/job/2?tab=kit');
+  });
+
+  it('downloads a ready job’s two PDFs with one tap', async () => {
+    fakeFiles.clear();
+    const calls = today();
+    await renderApp(<TodayScreen />);
+    expect(
+      await screen.findByRole('button', { name: 'Download resume and cover letter for Analyst' }),
+    ).toBeDisabled();
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Download resume and cover letter for Data Engineer' }),
+    );
+    expect(await screen.findByText('PDFs saved in your downloads folder.')).toBeOnTheScreen();
+    expect(calls.filter((c) => c.operation === 'GET')).toHaveLength(2);
+    expect(fakeFiles.has('content://downloads/cover-letter.pdf')).toBe(true);
+
+    jest.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('', { status: 500 }));
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Download resume and cover letter for Data Engineer' }),
+    );
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Could not download the PDFs/);
   });
 
   it('says when the queue is empty', async () => {

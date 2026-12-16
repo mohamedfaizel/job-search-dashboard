@@ -3,6 +3,8 @@ import { useJobInsights } from '@jobsearch/data';
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { useMemo, useState } from 'react';
+import type { AdTranslation } from './AdTranslate';
+import { AdTranslate } from './AdTranslate';
 
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -51,31 +53,37 @@ export function highlight(
   });
 }
 
-/** The Job ad tab: the description, with the skills and keywords marked. */
+/** The Job ad tab: the description, with the skills and keywords marked, and Translate. */
 export function JobAdPanel({
   jobId,
   description,
   loading = false,
+  adLanguage = null,
 }: {
   jobId: string;
   description: string | null;
   /** The ad text is still on its way. */
   loading?: boolean;
+  /** The ad's language (ISO 639-1), when known: Translate hides when it is the app's. */
+  adLanguage?: string | null;
 }) {
   const insights = useJobInsights(jobId);
   const t = useTranslations('Jobs.ad');
   const [marked, setMarked] = useState(true);
+  const [translation, setTranslation] = useState<AdTranslation | null>(null);
   const data = insights.data;
 
   const parts = useMemo(() => {
     if (!description) return null;
+    // The marks are words of the original ad, so a translation shows plain.
+    if (translation) return [translation.text];
     if (!marked || !data) return [description];
     return highlight(description, [...data.skills, ...data.keywords], data.hasResume, {
       inResume: t('inResume'),
       youHave: t('youHave'),
       missing: t('missing'),
     });
-  }, [description, marked, data, t]);
+  }, [description, translation, marked, data, t]);
 
   if (!parts) {
     return <p className="text-sm text-slate-600">{loading ? t('loading') : t('none')}</p>;
@@ -83,8 +91,16 @@ export function JobAdPanel({
 
   return (
     <div className="space-y-3">
-      {data && (
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-slate-600">
+        {description && (
+          <AdTranslate
+            jobId={jobId}
+            description={description}
+            adLanguage={adLanguage}
+            onChange={setTranslation}
+          />
+        )}
+        {data && !translation && (
           <label className="flex items-center gap-2">
             <input
               type="checkbox"
@@ -96,19 +112,24 @@ export function JobAdPanel({
             />
             {t('highlight')}
           </label>
-          {marked && data.hasResume && (
-            <span className="flex items-center gap-3" aria-hidden="true">
-              <span className="flex items-center gap-1">
-                <span className="h-2.5 w-2.5 rounded-sm bg-emerald-200" /> {t('legendIn')}
-              </span>
-              <span className="flex items-center gap-1">
-                <span className="h-2.5 w-2.5 rounded-sm bg-red-200" /> {t('legendMissing')}
-              </span>
+        )}
+        {data && !translation && marked && data.hasResume && (
+          <span className="flex items-center gap-3" aria-hidden="true">
+            <span className="flex items-center gap-1">
+              <span className="h-2.5 w-2.5 rounded-sm bg-emerald-200" /> {t('legendIn')}
             </span>
-          )}
-        </div>
-      )}
-      <div className="text-sm leading-relaxed whitespace-pre-line text-slate-700">{parts}</div>
+            <span className="flex items-center gap-1">
+              <span className="h-2.5 w-2.5 rounded-sm bg-red-200" /> {t('legendMissing')}
+            </span>
+          </span>
+        )}
+      </div>
+      <div
+        lang={translation ? undefined : (adLanguage ?? undefined)}
+        className="text-sm leading-relaxed whitespace-pre-line text-slate-700"
+      >
+        {parts}
+      </div>
     </div>
   );
 }

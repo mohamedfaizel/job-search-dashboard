@@ -1624,11 +1624,9 @@
       "moveUpHint": "Nach oben: früher bewerben",
       "moveDown": "{title} nach unten",
       "moveDownHint": "Nach unten: später bewerben",
-      "openJob": "Die Stellenbeschreibung öffnen",
+      "openJob": "Das Bewerbungsset dieses Jobs öffnen",
       "ready": "Bereit",
       "needsReply": "Braucht {ai}s Antwort",
-      "kit": "Kit",
-      "kitLabel": "Bewerbungskit für {title}",
       "posting": "Anzeige",
       "postingLabel": "Anzeige für {title}",
       "appliedLabel": "{title} als Beworben markieren",
@@ -1693,7 +1691,6 @@
       "stepApply": "Bewerben, einer nach dem anderen",
       "stepChrome": "Oder Claude in Chrome füllt die Formulare aus",
       "missing": "{count} von {total} fehlen",
-      "kitHint": "Bewerbungs-Kit öffnen",
       "postingHint": "Stellenanzeige öffnen",
       "appliedHint": "Ich habe mich beworben: als beworben markieren",
       "removeHint": "Aus der Warteschlange nehmen"
@@ -1768,7 +1765,20 @@
       "loading": "Anzeige wird geladen …",
       "highlight": "Fähigkeiten und Schlagwörter markieren",
       "legendIn": "in deinem Lebenslauf",
-      "legendMissing": "fehlt"
+      "legendMissing": "fehlt",
+      "translate": "Übersetzen",
+      "translating": "Wird übersetzt…",
+      "translateTip": "Diese Anzeige ins {language} übersetzen. Chrome übersetzt auf deinem Computer; sonst übersetzt deine KI sie einmal und sie wird gespeichert.",
+      "byBrowser": "Von deinem Browser ins {language} übersetzt",
+      "byAi": "Von deiner KI ins {language} übersetzt",
+      "original": "Original zeigen",
+      "originalTip": "Zurück zur Anzeige, wie sie veröffentlicht wurde. Bewertungen und Bewerbungssets nutzen immer das Original.",
+      "google": "In Google Übersetzer öffnen",
+      "googleTip": "Öffnet Google Übersetzer in einem neuen Tab mit dem Anfang dieser Anzeige",
+      "lang": {
+        "en": "Englische",
+        "de": "Deutsche"
+      }
     },
     "interview": {
       "loading": "Lädt …",
@@ -2883,6 +2893,15 @@
         "ABOVE_MIDDLE": "{amount} liegt über der Mitte des Marktes",
         "HIGH": "{amount} liegt über der Marktspanne"
       }
+    },
+    "download": {
+      "also": "Auch Lebenslauf + Anschreiben herunterladen (PDF)",
+      "alsoHint": "Angehakt: Beide PDFs werden beim Kopieren heruntergeladen, bereit zum Anhängen. Deine Wahl bleibt auf diesem Gerät gespeichert.",
+      "alsoQueueHint": "Angehakt: Lebenslauf- und Anschreiben-PDFs jedes Jobs mit Bewerbungsset werden beim Kopieren heruntergeladen. Chrome fragt einmal, ob mehrere Downloads erlaubt sind.",
+      "queueNote": "{count, plural, =0 {Noch kein Job hat ein Bewerbungsset, daher wurde nichts heruntergeladen.} one {Die PDFs von # Job werden heruntergeladen.} other {Die PDFs von # Jobs werden heruntergeladen.}}{skipped, plural, =0 {} one { 1 Job ohne Bewerbungsset wurde übersprungen.} other { # Jobs ohne Bewerbungsset wurden übersprungen.}}",
+      "both": "Lebenslauf + Anschreiben herunterladen (PDF)",
+      "bothLabel": "Lebenslauf und Anschreiben für {title} herunterladen",
+      "noKit": "Noch kein Bewerbungsset: zuerst schreiben (Schritt 1)"
     }
   },
   "Tracker": {
@@ -3601,7 +3620,10 @@
     "TWO_STEP_NOT_STARTED": "Fang neu an: Drück „Einschalten“ für einen neuen QR-Code.",
     "GOOGLE_FAILED": "Die Anmeldung mit Google hat nicht geklappt. Bitte versuche es noch einmal.",
     "GOOGLE_DENIED": "Du hast die Google-Anmeldung nicht erlaubt, also ist nichts passiert.",
-    "GOOGLE_UNVERIFIED": "Google hat diese E-Mail-Adresse nicht bestätigt, daher können wir sie nicht nutzen."
+    "GOOGLE_UNVERIFIED": "Google hat diese E-Mail-Adresse nicht bestätigt, daher können wir sie nicht nutzen.",
+    "NO_AD_TEXT": "Dieser Job hat keinen Anzeigentext zum Übersetzen.",
+    "TRANSLATE_LIMIT": "Du hast heute {max} Anzeigen mit deiner KI übersetzt. Versuch es morgen wieder oder nutze Google Übersetzer.",
+    "LANGUAGE_INVALID": "Wähle Englisch oder Deutsch."
   },
   "Notifications": {
     "bell": "Benachrichtigungen",

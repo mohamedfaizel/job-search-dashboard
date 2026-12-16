@@ -196,16 +196,49 @@ describe('ApplyKitPanel', () => {
   it('step 3 copies the Claude in Chrome prompt and opens the posting', async () => {
     jobResume.current = SAVED_RESUME;
     const { user, calls, open } = renderKit();
+    const downloads = vi
+      .spyOn(HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(() => undefined);
 
+    // The box above the button starts ticked: the resume PDF downloads at once, the cover
+    // letter right after it.
+    expect(
+      await screen.findByRole('checkbox', { name: 'Also download resume + cover letter (PDF)' }),
+    ).toBeChecked();
     await user.click(await screen.findByRole('button', { name: 'Copy prompt and open posting' }));
+    expect(downloads).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() => {
+      expect(downloads).toHaveBeenCalledTimes(2);
+    });
+    downloads.mockRestore();
 
     const prompt = await navigator.clipboard.readText();
+    expect(prompt).toContain('upload boxes for me');
     expect(prompt).toBe(chromePrompt(makeJob()));
     expect(prompt).toContain(applyKitUrl('job-1'));
     expect(prompt).toContain('Never click Submit');
     expect(open).toHaveBeenCalledWith('https://example.com/jobs/1', '_blank', 'noopener');
     // Opening the posting asks "Did you apply?" later.
     expect(calls.started).toEqual(['job-1']);
+  });
+
+  it('step 3 copies without downloading once you untick the box', async () => {
+    jobResume.current = SAVED_RESUME;
+    localStorage.setItem('jobsearch.alsoDownloadPdfs', 'off');
+    const { user } = renderKit();
+    const downloads = vi
+      .spyOn(HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(() => undefined);
+    const box = await screen.findByRole('checkbox', {
+      name: 'Also download resume + cover letter (PDF)',
+    });
+    expect(box).not.toBeChecked();
+    await user.click(screen.getByRole('button', { name: 'Copy prompt and open posting' }));
+    expect(downloads).not.toHaveBeenCalled();
+    await user.click(box);
+    expect(localStorage.getItem('jobsearch.alsoDownloadPdfs')).toBe('on');
+    localStorage.removeItem('jobsearch.alsoDownloadPdfs');
+    downloads.mockRestore();
   });
 
   it('marks the job Applied, or asks again later', async () => {

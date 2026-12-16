@@ -688,7 +688,8 @@ export function ActionsCell({ job, withText = false }: { job: Job; withText?: bo
   }
 
   return (
-    <div className="flex items-center justify-end gap-0.5">
+    // On a phone card the buttons wrap onto a second line instead of running off the card.
+    <div className={`flex items-center justify-end gap-0.5 ${withText ? 'flex-wrap' : ''}`}>
       <button
         type="button"
         aria-label={t(saved ? 'unsaveLabel' : 'saveLabel', { job: name })}

@@ -1624,11 +1624,9 @@
       "moveUpHint": "Move up: apply for it sooner",
       "moveDown": "Move {title} down",
       "moveDownHint": "Move down: apply for it later",
-      "openJob": "Open the job description",
+      "openJob": "Open this job’s Apply kit",
       "ready": "Ready",
       "needsReply": "Needs {ai}’s reply",
-      "kit": "Kit",
-      "kitLabel": "Apply kit for {title}",
       "posting": "Posting",
       "postingLabel": "Posting for {title}",
       "appliedLabel": "Mark {title} Applied",
@@ -1693,7 +1691,6 @@
       "stepApply": "Apply, one by one",
       "stepChrome": "Or let Claude in Chrome fill the forms",
       "missing": "{count} of {total} missing",
-      "kitHint": "Open the apply kit",
       "postingHint": "Open the job ad",
       "appliedHint": "I applied: mark it as Applied",
       "removeHint": "Take it out of the queue"
@@ -1768,7 +1765,20 @@
       "loading": "Loading the ad…",
       "highlight": "Highlight skills and keywords",
       "legendIn": "in your resume",
-      "legendMissing": "missing"
+      "legendMissing": "missing",
+      "translate": "Translate",
+      "translating": "Translating…",
+      "translateTip": "Show this ad in {language}. Chrome translates on your computer; otherwise your AI does it once and it is saved.",
+      "byBrowser": "Translated into {language} by your browser",
+      "byAi": "Translated into {language} by your AI",
+      "original": "Show original",
+      "originalTip": "Back to the ad as it was posted. Scores and kits always use the original.",
+      "google": "Open in Google Translate",
+      "googleTip": "Opens Google Translate in a new tab with the start of this ad",
+      "lang": {
+        "en": "English",
+        "de": "German"
+      }
     },
     "interview": {
       "loading": "Loading…",
@@ -2883,6 +2893,15 @@
         "ABOVE_MIDDLE": "{amount} is above the middle of the market",
         "HIGH": "{amount} is above the market range"
       }
+    },
+    "download": {
+      "also": "Also download resume + cover letter (PDF)",
+      "alsoHint": "Ticked: both PDFs download as you copy, ready to attach. Your choice is kept on this device.",
+      "alsoQueueHint": "Ticked: the resume and cover letter PDFs of every job with a kit download as you copy. Chrome asks once to allow several downloads.",
+      "queueNote": "{count, plural, =0 {No job has a kit yet, so nothing was downloaded.} one {Downloading the PDFs of # job.} other {Downloading the PDFs of # jobs.}}{skipped, plural, =0 {} one { 1 job without a kit was skipped.} other { # jobs without a kit were skipped.}}",
+      "both": "Download resume + cover letter (PDF)",
+      "bothLabel": "Download resume and cover letter for {title}",
+      "noKit": "No kit yet: write it first (step 1)"
     }
   },
   "Tracker": {
@@ -3601,7 +3620,10 @@
     "TWO_STEP_NOT_STARTED": "Start again: press \"Turn on\" to get a new QR code.",
     "GOOGLE_FAILED": "Signing in with Google did not work. Please try again.",
     "GOOGLE_DENIED": "You did not allow Google sign-in, so nothing happened.",
-    "GOOGLE_UNVERIFIED": "Google has not confirmed this email address, so we cannot use it."
+    "GOOGLE_UNVERIFIED": "Google has not confirmed this email address, so we cannot use it.",
+    "NO_AD_TEXT": "This job has no ad text to translate.",
+    "TRANSLATE_LIMIT": "You translated {max} ads with your AI today. Try again tomorrow, or use Google Translate.",
+    "LANGUAGE_INVALID": "Pick English or German."
   },
   "Notifications": {
     "bell": "Notifications",

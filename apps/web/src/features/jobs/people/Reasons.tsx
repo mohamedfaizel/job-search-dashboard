@@ -2,9 +2,10 @@ import type { ContactRoleKind, JobContact } from '@jobsearch/data';
 import { splitReasons, useSetContactRole } from '@jobsearch/data';
 import { Check, ChevronDown, TriangleAlert, Undo2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { Icon } from '../../../components/Icon';
 import { useErrorText } from '../../../i18n/useErrorText';
+import { useDismiss } from '../../../lib/use-dismiss';
 import type { BadgeTone } from '../components/Badge';
 import { Badge } from '../components/Badge';
 
@@ -76,6 +77,12 @@ export function RoleMenu({ contact, jobId }: { contact: JobContact; jobId: strin
   const t = useTranslations('Jobs.people.role');
   const errorText = useErrorText();
   const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const close = useCallback(() => {
+    setOpen(false);
+  }, []);
+  // A click outside (or Esc) closes the menu.
+  useDismiss(open, box, close);
   const setRole = useSetContactRole(jobId);
   const current = contact.roleKindByUser ?? contact.roleKind;
   const choose = (roleKind: ContactRoleKind | null) => {
@@ -89,7 +96,7 @@ export function RoleMenu({ contact, jobId }: { contact: JobContact; jobId: strin
     );
   };
   return (
-    <div className="relative">
+    <div ref={box} className="relative">
       <button
         type="button"
         aria-expanded={open}
