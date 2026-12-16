@@ -316,6 +316,15 @@
       "remove": "{item} entfernen",
       "more": "+ {count} weitere",
       "fewer": "Weniger zeigen"
+    },
+    "achievementOffer": {
+      "title": "Diese als Erfolge speichern?",
+      "hint": "Zeilen aus deinem Lebenslauf mit Zahlen. Entferne den Haken bei allem, was kein echter Erfolg ist. Bewerbungssets und die Faktenprüfung nutzen deine Erfolge.",
+      "save": "Markierte speichern ({count})",
+      "saveTip": "Die markierten Zeilen zu Mein Profil › Erfolge hinzufügen",
+      "notNow": "Jetzt nicht",
+      "notNowTip": "Ohne Speichern schließen. Lade später neu hoch, um sie wieder zu sehen.",
+      "saved": "{count, plural, one {1 Erfolg gespeichert} other {# Erfolge gespeichert}} in Mein Profil."
     }
   },
   "Settings": {
@@ -1409,7 +1418,10 @@
       "active": "{count, plural, one {# Filter aktiv} other {# Filter aktiv}}",
       "clearAll": "Alles zurücksetzen",
       "filters": "Filter",
-      "done": "Fertig"
+      "done": "Fertig",
+      "addTitle": "Titel hinzufügen…",
+      "addSimilar": "Ähnliche Titel hinzufügen",
+      "addSimilarTip": "Ähnliche Titel hinzufügen: {titles}"
     },
     "pagination": {
       "label": "Seiten",
@@ -2992,6 +3004,7 @@
       "intro": "Jeder geholte Job kostet einen JobsPipe-Credit. Jobs, die du schon hast, werden aktualisiert, nie doppelt hinzugefügt, und im selben Monat erneut zu holen kostet nichts.",
       "fillProfile": "Aus meinem Profil übernehmen",
       "titles": "Jobtitel",
+      "titlesTip": "Nach jedem Titel Enter drücken oder ein Komma tippen",
       "commaSeparated": "Mit Kommas getrennt",
       "skills": "Fähigkeiten",
       "skillsHint": "Optional, mit Kommas getrennt",
@@ -3120,7 +3133,10 @@
         "label": "Deinen {name}-Schlüssel hinzufügen",
         "close": "Schließen",
         "note": "Einmal gespeichert, gilt er hier, in gespeicherten Suchen und in den Einstellungen."
-      }
+      },
+      "autopilotName": "Meine Autopilot-Suche",
+      "autopilotSetup": "Aus deinem Profil ausgefüllt. Speichere sie und der Autopilot geht für diese Suche an.",
+      "autopilotOn": "Der Autopilot ist für diese Suche an. Gute Jobs kommen jetzt selbst in deine Bewerbungsliste."
     },
     "saved": {
       "heading": "Gespeicherte Suchen",
@@ -4356,5 +4372,52 @@
     "queue": "Warteschlange",
     "saved": "Gespeicherte Suchen",
     "noOneClick": "Gerade braucht kein Job einen Klick. Hier erscheinen Jobs aus deinen Job-Alert-E-Mails, die keine Quelle lesen konnte."
+  },
+  "Common": {
+    "chips": {
+      "remove": "{chip} entfernen"
+    },
+    "export": {
+      "menu": "Tabelle herunterladen oder teilen",
+      "xlsx": "Excel (.xlsx)",
+      "csv": "CSV",
+      "copy": "Als Tabelle kopieren",
+      "xlsxTip": "Die angezeigten Jobs als Excel-Datei speichern",
+      "csvTip": "Die angezeigten Jobs als CSV-Datei speichern (Google Sheets, Numbers)",
+      "copyTip": "Die angezeigten Jobs kopieren, zum Einfügen in Mail, Word oder Google Sheets",
+      "making": "Datei wird erstellt…",
+      "saved": "{count, plural, one {# Job gespeichert} other {# Jobs gespeichert}}",
+      "copied": "{count, plural, one {# Job kopiert} other {# Jobs kopiert}}. Überall einfügen.",
+      "capped": "Nur die ersten 2.000 Jobs passen in eine Datei."
+    },
+    "setup": {
+      "title": "Einrichtung abschließen",
+      "ring": "Einrichtung zu {percent}% fertig",
+      "count": "{done} von {total}",
+      "done": "Erledigt",
+      "notDone": "Noch offen",
+      "doIt": "Erledigen",
+      "factsOf": "({count} von {needed})",
+      "neverBlocks": "Nichts ist gesperrt: Die App funktioniert auch ohne, so wird sie nur besser.",
+      "left": "{count, plural, one {1 Schritt offen:} other {# Schritte offen:}} {steps}",
+      "hideBar": "Bis zum nächsten Mal ausblenden",
+      "autopilotOnTip": "Autopilot für „{name}“ einschalten",
+      "steps": {
+        "resume": "Lebenslauf",
+        "achievements": "Erfolge",
+        "personal": "Persönliche Daten",
+        "ai": "KI",
+        "sources": "Jobquellen",
+        "autopilot": "Autopilot"
+      },
+      "hints": {
+        "resume": "Lade deinen Haupt-Lebenslauf hoch (PDF oder Word).",
+        "achievements": "Speichere mindestens 3 wahre Fakten mit Zahlen.",
+        "personal": "Name, Telefon, Adresse, Arbeitserlaubnis und eine Sprache.",
+        "ai": "Speichere deinen eigenen KI-Schlüssel oder den kostenlosen von Gemini.",
+        "sources": "Ein JobsPipe-Schlüssel oder eine gespeicherte Suche mit kostenlosen Quellen.",
+        "autopilot": "Lass eine gespeicherte Suche gute Jobs selbst einreihen."
+      }
+    }
   }
 }

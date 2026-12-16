@@ -1,12 +1,13 @@
 import { cookies } from 'next/headers';
-import { IntroPage } from '@/features/site/IntroPage';
+import { redirect } from 'next/navigation';
+import { AFTER_LOGIN } from '@/lib/safe-next';
 import { SESSION_COOKIE } from '@/proxy';
 
 /**
- * The intro page. Anyone can open it; logged in, its header offers Open My Jobs, and the app's
- * i in the header opens it too, at /about.
+ * The bare address has no page of its own. proxy.ts already sends you on before this runs; this
+ * is the same rule in case the proxy is skipped: logged in to My Jobs, otherwise to About us.
  */
 export default async function Home() {
   const loggedIn = (await cookies()).has(SESSION_COOKIE);
-  return <IntroPage loggedIn={loggedIn} />;
+  redirect(loggedIn ? AFTER_LOGIN : '/about');
 }

@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
 import { AutoHide } from '../../../components/AutoHide';
 import { useErrorText } from '../../../i18n/useErrorText';
+import { AchievementOffer } from './AchievementOffer';
 
 const MAX_BYTES = 5 * 1024 * 1024;
 const ACCEPT =
@@ -61,6 +62,7 @@ export function ResumeUpload({ fileName, onUploaded }: Props) {
           {fileName ? t('lastUpload', { file: fileName }) : t('uploadHint')}
         </span>
       </div>
+      {upload.isSuccess && <AchievementOffer key={upload.submittedAt} profile={upload.data} />}
       {upload.isSuccess && (
         <AutoHide key={upload.submittedAt}>
           <p role="status" className="text-sm text-emerald-700">

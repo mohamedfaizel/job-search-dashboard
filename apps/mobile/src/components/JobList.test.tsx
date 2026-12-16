@@ -193,6 +193,35 @@ describe('JobList', () => {
     });
   });
 
+  it('turns typed titles into chips that search for any of them', async () => {
+    const calls = api();
+    await renderApp(<JobList />);
+    await screen.findByText('Data Engineer');
+    const box = screen.getByLabelText('Search title or company');
+    await fireEvent.changeText(box, 'Data Engineer,');
+    await fireEvent.changeText(box, 'BI Analyst');
+    await fireEvent(box, 'submitEditing');
+    expect(screen.getByRole('button', { name: 'Remove title Data Engineer' })).toBeOnTheScreen();
+    await waitFor(() => {
+      expect(calls).toContainEqual(
+        expect.objectContaining({
+          operation: 'JobsPage',
+          variables: expect.objectContaining({ filter: { search: 'Data Engineer, BI Analyst' } }),
+        }),
+      );
+    });
+    // Similar titles add more chips; a chip's X takes it away.
+    await fireEvent.press(screen.getByRole('button', { name: 'Add similar' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Remove title BI Analyst' }));
+    expect(screen.queryByRole('button', { name: 'Remove title BI Analyst' })).toBeNull();
+    await waitFor(() => {
+      const last = calls.filter((call) => call.operation === 'JobsPage').pop();
+      const search = (last?.variables['filter'] as { search: string }).search;
+      expect(search.split(', ').length).toBeGreaterThan(1);
+      expect(search).not.toContain('BI Analyst');
+    });
+  });
+
   it('says when nothing matches a filter', async () => {
     fakeApi({
       Me: () => ({ data: { me: user } }),

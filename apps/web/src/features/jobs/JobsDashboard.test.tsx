@@ -1192,8 +1192,9 @@ describe('JobsDashboard', () => {
     it('gives every control in a job card a 44 px tap area', async () => {
       const user = userEvent.setup();
       renderDashboard();
-      await screen.findByText('Senior Frontend Engineer');
-      const card = screen.getAllByRole('listitem')[0]!;
+      const title = await screen.findByText('Senior Frontend Engineer');
+      // The card itself (the set-up bar above the list has list items too).
+      const card = title.closest('li')!;
       expect(card.className).toContain('[&_button]:min-h-11');
       expect(card.className).toContain('[&_select]:h-11');
       const box = within(card).getByRole('checkbox');

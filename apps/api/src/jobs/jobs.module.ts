@@ -2,6 +2,8 @@ import { Module } from '@nestjs/common';
 import { InsightsModule } from '../insights/insights.module';
 import { NotificationsModule } from '../notifications/notifications.module';
 import { OutboxModule } from '../outbox/outbox.module';
+import { ExportResolver } from './export/export.resolver';
+import { ExportService } from './export/export.service';
 import { JobCleanupService } from './job-cleanup.service';
 import { JobRemovalResolver } from './job-removal.resolver';
 import { JobRemovalService } from './job-removal.service';
@@ -18,6 +20,8 @@ import { TableSettingsResolver } from './table-settings.resolver';
     JobRemovalService,
     JobRemovalResolver,
     JobCleanupService,
+    ExportService,
+    ExportResolver,
   ],
   exports: [JobsService, JobRemovalService],
 })

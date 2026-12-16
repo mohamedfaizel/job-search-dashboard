@@ -42,7 +42,9 @@ import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { ExportMenu } from '@/components/ExportMenu';
 import { InfoTip } from '@/components/InfoTip';
+import { SetupBar } from '@/components/SetupRing';
 import { WhatsNewCard } from '@/features/welcome/WhatsNewCard';
 import { Icon } from '../../components/Icon';
 import { useErrorText } from '../../i18n/useErrorText';
@@ -341,6 +343,16 @@ export function JobsDashboard() {
   };
 
   const activeFilterCount = countActiveFilters(tableState);
+  // Download / share: the jobs and the columns you see right now.
+  const exportButton = (
+    <ExportMenu
+      filter={args.filter}
+      sort={args.sort}
+      columns={MENU_COLUMNS.map((column) => column.id).filter(
+        (id) => columnVisibility.visibility[id] !== false,
+      )}
+    />
+  );
   // Fit % updates by itself; this is only a "just in case" button.
   const recalculateButton = (
     <button
@@ -403,6 +415,7 @@ export function JobsDashboard() {
             </span>
           )}
           {!isPhone && recalculateButton}
+          {!isPhone && exportButton}
           {!isPhone && (
             <ColumnsMenu
               columns={columnChoices}
@@ -414,6 +427,7 @@ export function JobsDashboard() {
           {!showingHidden && <InfoTip label={t('infoLabel')} text={t('intro')} />}
         </div>
       </div>
+      {!showingHidden && <SetupBar />}
       {showingSkipped && (
         <p className="text-sm text-slate-600">
           {t('skippedIntro')}{' '}
@@ -536,6 +550,7 @@ export function JobsDashboard() {
           }
         >
           {recalculateButton}
+          {exportButton}
         </Toolbar>
       )}
 

@@ -1,5 +1,5 @@
 import type { Job } from '@jobsearch/data';
-import { useJobsPage, useJobsVisit } from '@jobsearch/data';
+import { searchOf, useJobsPage, useJobsVisit } from '@jobsearch/data';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { useTranslations } from 'use-intl';
@@ -9,6 +9,7 @@ import type { JobQuery } from '../lib/jobQuery';
 import { countFilters, DEFAULT_QUERY, sortFor, withQuery } from '../lib/jobQuery';
 import { colors } from '../lib/theme';
 import { useErrorText } from '../lib/useErrorText';
+import { ExportButton } from './ExportButton';
 import { JobFilters } from './JobFilters';
 import { JobRow } from './JobRow';
 import { SwipeRow } from './SwipeRow';
@@ -45,17 +46,20 @@ export function JobList() {
   const errorText = useErrorText();
   const [size, setSize] = useState(PAGE_SIZE);
   const [search, setSearch] = useState('');
+  const [titles, setTitles] = useState<string[]>([]);
   const [view, setView] = useState<JobView>('all');
   const [query, setQuery] = useState<JobQuery>(DEFAULT_QUERY);
-  const words = useSettled(search, SEARCH_DELAY_MS);
+  // Title chips and the words being typed go to the API as one comma list: any of them matches.
+  const words = useSettled(searchOf([...titles, search]), SEARCH_DELAY_MS);
   const visit = useJobsVisit();
   const since = visit.data ?? null;
   const filter = withQuery(filterFor(view, words, since), query);
+  const sort = sortFor(query);
   const jobs = useJobsPage({
     ...(Object.keys(filter).length > 0 && { filter }),
     page: 1,
     pageSize: size,
-    sort: sortFor(query),
+    sort,
   });
   const actions = useJobActions();
   const items = jobs.data?.items ?? [];
@@ -113,6 +117,11 @@ export function JobList() {
               setSearch(text);
               setSize(PAGE_SIZE);
             }}
+            titles={titles}
+            onTitles={(next) => {
+              setTitles(next);
+              setSize(PAGE_SIZE);
+            }}
             view={view}
             onView={(next) => {
               setView(next);
@@ -123,6 +132,7 @@ export function JobList() {
               setQuery(next);
               setSize(PAGE_SIZE);
             }}
+            extra={<ExportButton filter={filter} sort={sort} />}
           />
           {jobs.isPending ? (
             <ActivityIndicator color={colors.black} accessibilityLabel={t('loading')} />

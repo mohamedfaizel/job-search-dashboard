@@ -1,16 +1,26 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { ApiKey, SavedSearch } from '@jobsearch/data';
 import {
+  autopilotOn,
   EMPLOYMENT_TYPES,
   useMyProfile,
   useSaveSearch,
+  useSetAutopilot,
   useSourceStatus,
   useSyncJobs,
 } from '@jobsearch/data';
-import { Bookmark, ChevronDown, Download, SlidersHorizontal, UserRound } from 'lucide-react';
+import {
+  Bookmark,
+  ChevronDown,
+  Download,
+  Rocket,
+  SlidersHorizontal,
+  UserRound,
+} from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
+import { ChipField } from '../../../components/ChipField';
 import { Icon } from '../../../components/Icon';
 import { InfoTip } from '../../../components/InfoTip';
 import { useErrorText } from '../../../i18n/useErrorText';
@@ -68,7 +78,15 @@ export function SyncPanel({ loaded = null }: Props) {
   const schema = useMemo(() => syncFormSchema((key, values) => t(`errors.${key}`, values)), [t]);
   const sync = useSyncJobs();
   const save = useSaveSearch();
-  const [name, setName] = useState(loaded?.name ?? '');
+  const setAutopilot = useSetAutopilot();
+  // "Do it" on the set-up ring's Autopilot step opens /jobs/add?setup=autopilot: the search is
+  // filled from your profile and saved with Autopilot on.
+  const [autopilotSetup] = useState(
+    () =>
+      typeof window !== 'undefined' &&
+      new URLSearchParams(window.location.search).get('setup') === 'autopilot',
+  );
+  const [name, setName] = useState(loaded?.name ?? (autopilotSetup ? t('sync.autopilotName') : ''));
   const [nameError, setNameError] = useState<string | null>(null);
   const updating = loaded !== null && name.trim() === loaded.name;
   const { data: profile } = useMyProfile();
@@ -144,10 +162,17 @@ export function SyncPanel({ loaded = null }: Props) {
       return;
     }
     setNameError(null);
-    save.mutate({
-      ...(updating ? { id: loaded.id } : {}),
-      input: toSavedSearchInput(name, values),
-    });
+    save.mutate(
+      {
+        ...(updating ? { id: loaded.id } : {}),
+        input: toSavedSearchInput(name, values),
+      },
+      {
+        onSuccess: (saved) => {
+          if (autopilotSetup) setAutopilot.mutate(autopilotOn(saved));
+        },
+      },
+    );
   });
 
   /** Copies the roles, skills and places from the profile page into the search. */
@@ -160,6 +185,14 @@ export function SyncPanel({ loaded = null }: Props) {
     fill('skills', profile.skills);
     fill('locations', profile.locations);
   };
+
+  // The Autopilot set-up fills the search from your profile once, as soon as it has loaded.
+  const filledForSetup = useRef(false);
+  useEffect(() => {
+    if (!autopilotSetup || !profile || filledForSetup.current) return;
+    filledForSetup.current = true;
+    fillFromProfile();
+  });
 
   const a11y = (field: keyof SyncFormValues) => ({
     id: `sync-${field}`,
@@ -263,11 +296,21 @@ export function SyncPanel({ loaded = null }: Props) {
             label={t('sync.titles')}
             htmlFor="sync-titles"
             error={errors.titles?.message}
-            tip={t('sync.commaSeparated')}
+            tip={t('sync.titlesTip')}
             required
             className="col-span-2 lg:col-span-1"
           >
-            <input {...register('titles')} {...a11y('titles')} className={inputClass} />
+            {/* Titles are chips; the form still holds them as one comma list. */}
+            <ChipField
+              id="sync-titles"
+              value={titlesText}
+              onChange={(text) => {
+                setValue('titles', text, { shouldValidate: Boolean(errors.titles) });
+              }}
+              invalid={Boolean(errors.titles)}
+              describedBy={errors.titles ? 'sync-titles-error' : undefined}
+              inputClassName="py-1.5 text-sm"
+            />
             <TitleIdeas
               value={titlesText}
               onChange={(text) => {
@@ -668,6 +711,12 @@ export function SyncPanel({ loaded = null }: Props) {
         )}
         {save.isSuccess && (
           <p className="text-xs text-emerald-700">{t('sync.saved', { name: save.data.name })}</p>
+        )}
+        {autopilotSetup && (
+          <p className="text-xs text-slate-700">
+            <Icon icon={Rocket} size="xs" inline />
+            {setAutopilot.isSuccess ? t('sync.autopilotOn') : t('sync.autopilotSetup')}
+          </p>
         )}
       </div>
     </form>

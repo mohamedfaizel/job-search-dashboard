@@ -19,6 +19,7 @@ import { ErrorLine } from '../me/form';
 import { TipButton } from '../people/ui';
 import { ResumeUpload } from '../resume/ResumeUpload';
 import { AI_KINDS, KeyRows } from '../settings/KeysCard';
+import { SetupCard } from '../setup/SetupCard';
 
 export const WELCOME_STEPS = ['key', 'ai', 'resume', 'done'] as const;
 type Step = (typeof WELCOME_STEPS)[number];
@@ -144,6 +145,7 @@ export function WelcomeScreen() {
           <Done ok={aiKey} text={aiKey ? t('done.aiKey') : t('done.noAiKey')} />
           <Done ok={!!resume} text={resume ? t('done.resume') : t('done.noResume')} />
           <Text style={s.muted}>{t('done.later')}</Text>
+          <SetupCard compact />
           <Text style={s.label}>{t('whatsNext')}</Text>
           <Text style={s.text}>{t('nextUp.find')}</Text>
           <Text style={s.text}>{t('nextUp.today')}</Text>

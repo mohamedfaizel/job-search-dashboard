@@ -1,6 +1,8 @@
-import { Search } from 'lucide-react';
+import { chipsOf, similarTitles } from '@jobsearch/data';
+import { Search, Sparkles } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
+import { ChipField } from '../../../components/ChipField';
 import { Icon } from '../../../components/Icon';
 
 interface Props {
@@ -12,9 +14,14 @@ interface Props {
   inputClassName?: string;
 }
 
+/** Similar titles added by one click: a few, so the list stays readable. */
+const SIMILAR_MAX = 4;
+
 /**
- * The "Job title or company" search box. It waits 300 ms after you stop typing, so we don't
- * query on every keystroke. It sits in the Job column's header (desktop) or above the cards.
+ * The "Job title or company" search. Each word you confirm becomes a chip, and the list shows
+ * jobs that match any chip (the API splits the search at commas). It waits 300 ms after you
+ * stop typing, so we don't query on every key. It sits in the Job column's header (desktop) or
+ * above the cards.
  */
 export function SearchBox({
   search,
@@ -43,22 +50,40 @@ export function SearchBox({
     };
   }, [value, search, onSearch]);
 
+  const chips = chipsOf(value);
+  const ideas = chips.length ? similarTitles(chips).slice(0, SIMILAR_MAX) : [];
+
   return (
-    <div className={`relative ${className}`}>
-      <Icon
-        icon={Search}
-        className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-slate-400"
-      />
-      <input
-        type="search"
-        aria-label={t('search')}
-        placeholder={t('placeholder')}
-        value={value}
-        onChange={(e) => {
-          setValue(e.target.value);
-        }}
-        className={`w-full rounded-lg border border-slate-300 bg-white pr-3 pl-8 font-normal text-slate-900 shadow-sm focus:border-brand-400 focus:ring-2 focus:ring-brand-100 focus:outline-none ${inputClassName}`}
-      />
-    </div>
+    <ChipField
+      value={value}
+      onChange={setValue}
+      type="search"
+      label={t('search')}
+      placeholder={t('placeholder')}
+      morePlaceholder={t('addTitle')}
+      className={`pl-8 ${className}`}
+      inputClassName={inputClassName}
+      before={
+        <Icon
+          icon={Search}
+          className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-slate-400"
+        />
+      }
+      after={
+        ideas.length > 0 && (
+          <button
+            type="button"
+            aria-label={t('addSimilar')}
+            title={t('addSimilarTip', { titles: ideas.join(', ') })}
+            onClick={() => {
+              setValue([...chips, ...ideas].join(', '));
+            }}
+            className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-amber-600 hover:bg-amber-50"
+          >
+            <Icon icon={Sparkles} size="xs" />
+          </button>
+        )
+      }
+    />
   );
 }

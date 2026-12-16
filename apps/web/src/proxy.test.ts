@@ -20,10 +20,9 @@ describe('proxy', () => {
     );
   });
 
-  it('shows the intro page to everyone, logged in or not', () => {
-    expect(redirectedTo('/', false)).toBeNull();
-    // Logged in, the intro page still opens; its header has an Open My Jobs button.
-    expect(redirectedTo('/', true)).toBeNull();
+  it('sends the bare address to My Jobs when logged in, and to About us when not', () => {
+    expect(redirectedTo('/', true)).toBe('/jobs');
+    expect(redirectedTo('/', false)).toBe('/about');
   });
 
   it('opens About us for everyone', () => {
@@ -48,9 +47,9 @@ describe('proxy', () => {
   });
 
   it('skips the login page when already logged in', () => {
-    expect(redirectedTo('/login', true)).toBe('/about');
+    expect(redirectedTo('/login', true)).toBe('/jobs');
     expect(redirectedTo('/login?next=/tracker', true)).toBe('/tracker');
-    expect(redirectedTo('/login?next=https://evil.example', true)).toBe('/about');
+    expect(redirectedTo('/login?next=https://evil.example', true)).toBe('/jobs');
     expect(redirectedTo('/signup', true)).toBe('/jobs');
   });
 });

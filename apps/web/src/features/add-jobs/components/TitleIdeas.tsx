@@ -1,10 +1,10 @@
+import { MAX_TITLES, similarTitles, splitTitles } from '@jobsearch/data';
 import { Check, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Icon } from '../../../components/Icon';
 import { InfoTip } from '../../../components/InfoTip';
 import { TipButton } from '../../../components/TipButton';
-import { MAX_TITLES, similarTitles, splitTitles } from '../titleIdeas';
 
 interface Props {
   /** The job titles field's text: "Backend Developer, Java Entwickler". */

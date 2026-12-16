@@ -1,5 +1,5 @@
 import type { Workplace } from '@jobsearch/data';
-import { WORKPLACES } from '@jobsearch/data';
+import { chipsOf, similarTitles, WORKPLACES } from '@jobsearch/data';
 import type { LucideIcon } from 'lucide-react-native';
 import {
   ArrowUpDown,
@@ -13,6 +13,7 @@ import {
   Sparkles,
   X,
 } from 'lucide-react-native';
+import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useTranslations } from 'use-intl';
@@ -27,6 +28,7 @@ import { Icon } from './Icon';
 import { TipButton } from './people/ui';
 import { MenuPicker } from './ui/MenuPicker';
 import { Sheet } from './ui/Sheet';
+import { SquareButton } from './ui/SquareButton';
 
 const VIEW_ICONS: Record<JobView, LucideIcon> = {
   all: Layers,
@@ -39,34 +41,6 @@ const VIEW_ICONS: Record<JobView, LucideIcon> = {
 
 const WORKPLACE_KEY = { REMOTE: 'remote', HYBRID: 'hybrid', ONSITE: 'onSite' } as const;
 
-/** A small square icon button with a gold count, for Sort and Filters. */
-function SquareButton({
-  icon,
-  label,
-  tip,
-  count = 0,
-  onPress,
-}: {
-  icon: LucideIcon;
-  label: string;
-  tip: string;
-  count?: number;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityHint={tip}
-      onPress={onPress}
-      style={({ pressed }) => [styles.square, pressed && styles.pressed]}
-    >
-      <Icon icon={icon} size="md" color={colors.text} />
-      {count > 0 && <Text style={styles.badge}>{count}</Text>}
-    </Pressable>
-  );
-}
-
 /**
  * Above the job list: the search box with Sort and Filters buttons, the status menu (All, New,
  * Bookmarked, Applied, Skipped, Hidden) and the filters that are on, as chips that wrap. Nothing
@@ -75,17 +49,25 @@ function SquareButton({
 export function JobFilters({
   search,
   onSearch,
+  titles = [],
+  onTitles = () => undefined,
   view,
   onView,
   query,
   onQuery,
+  extra,
 }: {
   search: string;
   onSearch: (text: string) => void;
+  /** Title chips: the list shows jobs that match any chip, or the words being typed. */
+  titles?: string[];
+  onTitles?: (titles: string[]) => void;
   view: JobView;
   onView: (view: JobView) => void;
   query: JobQuery;
   onQuery: (query: JobQuery) => void;
+  /** More buttons at the end of the search row, like Share table. */
+  extra?: ReactNode;
 }) {
   const t = useTranslations('Filters');
   const tJobs = useTranslations('Jobs');
@@ -104,6 +86,12 @@ export function JobFilters({
         : [...query.workplaces, place],
     });
   };
+  // A comma or the keyboard's search key turns the typed words into title chips.
+  const addTitles = (text: string) => {
+    onTitles(chipsOf([...titles, ...chipsOf(text)].join(',')));
+    onSearch('');
+  };
+  const ideas = titles.length ? similarTitles(titles).slice(0, 4) : [];
   const fitLabel = (fit: number | null) => (fit === null ? t('any') : t('fitAtLeast', { fit }));
   const postedLabel = (days: number | null) =>
     days === null ? t('any') : t('postedDays', { days });
@@ -151,7 +139,13 @@ export function JobFilters({
             placeholder={t('search')}
             placeholderTextColor={colors.muted}
             value={search}
-            onChangeText={onSearch}
+            onChangeText={(text) => {
+              if (text.includes(',')) addTitles(text);
+              else onSearch(text);
+            }}
+            onSubmitEditing={() => {
+              if (search.trim()) addTitles(search);
+            }}
             returnKeyType="search"
             autoCorrect={false}
             style={styles.input}
@@ -174,7 +168,40 @@ export function JobFilters({
             setSheet('filters');
           }}
         />
+        {extra}
       </View>
+      {titles.length > 0 && (
+        <View style={chipStyles.chips}>
+          {titles.map((title) => (
+            <Pressable
+              key={title}
+              accessibilityRole="button"
+              accessibilityLabel={t('removeTitle', { title })}
+              onPress={() => {
+                onTitles(titles.filter((value) => value !== title));
+              }}
+              style={[chipStyles.chip, chipStyles.chipOn, styles.activeChip]}
+            >
+              <Text style={[chipStyles.chipText, chipStyles.chipTextOn]}>{title}</Text>
+              <Icon icon={X} size="xs" color={colors.gold} />
+            </Pressable>
+          ))}
+          {ideas.length > 0 && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('addSimilar')}
+              accessibilityHint={t('addSimilarTip', { titles: ideas.join(', ') })}
+              onPress={() => {
+                onTitles([...titles, ...ideas]);
+              }}
+              style={[chipStyles.chip, styles.activeChip]}
+            >
+              <Icon icon={Sparkles} size="xs" color={colors.text} />
+              <Text style={chipStyles.chipText}>{t('addSimilar')}</Text>
+            </Pressable>
+          )}
+        </View>
+      )}
       <MenuPicker
         title={t('menu')}
         tip={t('menuTip')}
@@ -285,31 +312,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
   },
   input: { flex: 1, minHeight: 42, fontSize: 15, color: colors.text },
-  square: {
-    width: 44,
-    height: 44,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.white,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  pressed: { opacity: 0.7 },
-  badge: {
-    position: 'absolute',
-    top: -6,
-    right: -6,
-    minWidth: 18,
-    paddingHorizontal: 4,
-    borderRadius: 9,
-    overflow: 'hidden',
-    backgroundColor: colors.gold,
-    color: colors.black,
-    fontSize: 11,
-    fontWeight: '700',
-    textAlign: 'center',
-  },
   activeChip: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   sheetBody: { gap: 8, paddingBottom: 8 },
   label: { fontSize: 13, fontWeight: '700', color: colors.text, marginTop: 6 },

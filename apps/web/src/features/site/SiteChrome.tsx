@@ -38,7 +38,7 @@ export function SiteHeader({ loggedIn, current }: { loggedIn: boolean; current?:
       <header className="bg-flag-black text-white">
         <div className={`${WRAP} flex h-16 items-center gap-2 sm:gap-3`}>
           <Link
-            href="/"
+            href="/about"
             className="flex min-w-0 items-center gap-2 rounded-md font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-400"
           >
             <Logo onDark className="h-8 w-8 shrink-0 sm:h-9 sm:w-9" />
@@ -47,7 +47,7 @@ export function SiteHeader({ loggedIn, current }: { loggedIn: boolean; current?:
           <nav aria-label={t('main')} className="ml-6 hidden lg:block">
             <ul className="flex gap-6 text-sm text-neutral-300">
               <li>
-                <Link href="/#features" className="hover:text-white">
+                <Link href="/about#features" className="hover:text-white">
                   {t('features')}
                 </Link>
               </li>

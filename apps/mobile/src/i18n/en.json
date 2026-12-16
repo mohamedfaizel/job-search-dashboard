@@ -751,7 +751,7 @@
   },
   "Filters": {
     "search": "Search title or company",
-    "searchTip": "Shows only jobs with these words in the title or company",
+    "searchTip": "Type a title and press search (or a comma) to add it as a chip. Jobs that match any chip show.",
     "all": "All",
     "allTip": "All jobs still to act on",
     "new": "New",
@@ -790,7 +790,10 @@
     "clearTip": "Takes every filter off",
     "done": "Done",
     "doneTip": "Closes the filters",
-    "webMore": "More filters (company, skills, language…) are on the website."
+    "webMore": "More filters (company, skills, language…) are on the website.",
+    "removeTitle": "Remove title {title}",
+    "addSimilar": "Add similar",
+    "addSimilarTip": "Adds similar titles: {titles}"
   },
   "Row": {
     "bookmark": "Bookmark",
@@ -1782,5 +1785,56 @@
       "weekHeading": "Last 7 days",
       "weekNote": "Imports per day, all users. Each user pays with their own key."
     }
+  },
+  "Export": {
+    "menu": "Share this table",
+    "menuTip": "Send the jobs you see as an Excel or CSV file, or copy them",
+    "xlsx": "Excel (.xlsx)",
+    "csv": "CSV",
+    "copy": "Copy as table",
+    "xlsxTip": "Share the jobs you see as an Excel file",
+    "csvTip": "Share the jobs you see as a CSV file (Google Sheets, Numbers)",
+    "copyTip": "Copy the jobs you see, to paste into mail or Google Sheets",
+    "making": "Making the file…",
+    "shared": "{count, plural, one {# job in the file} other {# jobs in the file}}.",
+    "copied": "{count, plural, one {# job copied} other {# jobs copied}}. Paste it anywhere.",
+    "capped": "Only the first 2,000 jobs fit in one file."
+  },
+  "Setup": {
+    "title": "Finish your set-up",
+    "count": "{done} of {total} done",
+    "done": "Done",
+    "notDone": "Not done yet",
+    "doIt": "Do it",
+    "factsOf": "({count} of {needed})",
+    "neverBlocks": "Nothing is locked: the app works without these, they only make it better.",
+    "autopilotOnTip": "Switch Autopilot on for “{name}”",
+    "steps": {
+      "resume": "Resume",
+      "achievements": "Achievements",
+      "personal": "Personal details",
+      "ai": "AI",
+      "sources": "Job sources",
+      "autopilot": "Autopilot"
+    },
+    "hints": {
+      "resume": "Upload your master resume (PDF or Word).",
+      "achievements": "Save at least 3 true facts with numbers.",
+      "personal": "Name, phone, address, work permit and a language.",
+      "ai": "Save your own AI key, or Gemini's free key.",
+      "sources": "A JobsPipe key, or a saved search with free sources.",
+      "autopilot": "Let one saved search queue good jobs by itself."
+    },
+    "offer": {
+      "title": "Save these to your achievements?",
+      "hint": "Lines from your resume that hold numbers. Untick any that isn't a real achievement. Apply kits and the fact check use your achievements.",
+      "none": "No new lines with numbers in your resume. Add achievements on the website under My profile.",
+      "save": "Save ticked ({count})",
+      "saveTip": "Add the ticked lines to My profile › Achievements",
+      "notNow": "Not now",
+      "notNowTip": "Close without saving. Upload again later to see them again.",
+      "saved": "{count, plural, one {1 achievement saved} other {# achievements saved}} to My profile."
+    },
+    "onMeTab": "Finish the other steps any time on the Me tab."
   }
 }

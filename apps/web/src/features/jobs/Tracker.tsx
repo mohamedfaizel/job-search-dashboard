@@ -3,6 +3,7 @@ import { useMarkFollowedUp, useMyApplications, useUpdateJobStatus } from '@jobse
 import { X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { ExportMenu } from '@/components/ExportMenu';
 import { InfoTip } from '@/components/InfoTip';
 import { Icon } from '../../components/Icon';
 import { useErrorText } from '../../i18n/useErrorText';
@@ -43,7 +44,8 @@ export function TrackerPage() {
         <div className="order-last w-full md:order-none md:w-auto">
           <FunnelCard />
         </div>
-        <div className="ml-auto">
+        <div className="ml-auto flex items-center gap-2">
+          <ExportMenu kind="TRACKER" columns={TRACKER_COLUMNS} />
           <GmailCheck />
         </div>
       </div>
@@ -136,3 +138,6 @@ export function TrackerPage() {
     </section>
   );
 }
+
+/** The Tracker's download: each job with its status, place and posting date. */
+const TRACKER_COLUMNS = ['status', 'location', 'postedAt'];

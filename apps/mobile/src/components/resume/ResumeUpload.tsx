@@ -8,6 +8,7 @@ import { useErrorText } from '../../lib/useErrorText';
 import { tabStyles as s } from '../job/parts';
 import { ErrorLine } from '../me/form';
 import { TipButton } from '../people/ui';
+import { AchievementOffer } from '../setup/AchievementOffer';
 
 /**
  * Your master resume file: its name, and a button to pick a new PDF or Word file on the phone.
@@ -41,6 +42,7 @@ export function ResumeUpload({
         />
       </View>
       {upload.isSuccess && <Text style={s.muted}>{t('uploaded')}</Text>}
+      {upload.isSuccess && <AchievementOffer key={upload.submittedAt} profile={upload.data} />}
       <ErrorLine text={upload.isError && errorText(upload.error)} />
     </View>
   );
