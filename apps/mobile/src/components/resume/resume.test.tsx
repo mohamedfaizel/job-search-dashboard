@@ -42,10 +42,19 @@ function resume(over: Parameters<typeof fakeApi>[0] = {}, uploadAnswer?: object)
     if (hrefOf(url).includes('/profile/resume')) {
       uploads.push({ url: url as string, body: init?.body as FormData });
       return Promise.resolve(
-        new Response(JSON.stringify(uploadAnswer ?? profile({ resumeFileName: 'cv-new.pdf' })), {
-          status: uploadAnswer ? 400 : 200,
-          headers: { 'Content-Type': 'application/json' },
-        }),
+        new Response(
+          JSON.stringify(
+            uploadAnswer ??
+              profile({
+                resumeFileName: 'cv-new.pdf',
+                resumeText: 'Cut cloud costs by 30% in 6 months',
+              }),
+          ),
+          {
+            status: uploadAnswer ? 400 : 200,
+            headers: { 'Content-Type': 'application/json' },
+          },
+        ),
       );
     }
     return graphql(url, init);
@@ -63,6 +72,11 @@ describe('ResumeScreen', () => {
     expect(await screen.findByText(/Uploaded\. Empty profile fields/)).toBeOnTheScreen();
     expect(screen.getByText('Your resume: cv-new.pdf')).toBeOnTheScreen();
     expect(uploads[0]?.url).toMatch(/\/profile\/resume$/);
+    // Lines with numbers are offered as achievements right away.
+    expect(screen.getByText('Save these to your achievements?')).toBeOnTheScreen();
+    expect(
+      screen.getByRole('checkbox', { name: 'Cut cloud costs by 30% in 6 months' }),
+    ).toBeChecked();
   });
 
   it('does nothing when you close the picker, and shows a refused upload', async () => {

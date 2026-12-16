@@ -40,3 +40,19 @@ export async function savePdf(url: string, name: string, version = ''): Promise<
 export async function sharePdf(uri: string, title: string): Promise<void> {
   await shareAsync(uri, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf', dialogTitle: title });
 }
+
+/**
+ * Saves a file the API sent as base64 (like the jobs table) in the cache and opens the share
+ * sheet for it: save to Files or Drive, mail, WhatsApp…
+ */
+export async function shareBase64(
+  base64: string,
+  name: string,
+  mimeType: string,
+  title: string,
+): Promise<void> {
+  const file = new File(cacheFolder('exports'), name);
+  file.create({ overwrite: true });
+  await file.write(Uint8Array.from(atob(base64), (char) => char.charCodeAt(0)));
+  await shareAsync(file.uri, { mimeType, dialogTitle: title });
+}

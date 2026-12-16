@@ -748,7 +748,7 @@
   },
   "Filters": {
     "search": "Titel oder Firma suchen",
-    "searchTip": "Zeigt nur Stellen mit diesen Wörtern im Titel oder Firmennamen",
+    "searchTip": "Tippe einen Titel und drücke Suchen (oder ein Komma), um ihn als Chip hinzuzufügen. Jobs, die zu einem Chip passen, werden gezeigt.",
     "all": "Alle",
     "allTip": "Alle Stellen, um die du dich noch kümmern kannst",
     "new": "Neu",
@@ -787,7 +787,10 @@
     "clearTip": "Nimmt alle Filter weg",
     "done": "Fertig",
     "doneTip": "Schließt die Filter",
-    "webMore": "Weitere Filter (Firma, Skills, Sprache…) gibt es auf der Website."
+    "webMore": "Weitere Filter (Firma, Skills, Sprache…) gibt es auf der Website.",
+    "removeTitle": "Titel {title} entfernen",
+    "addSimilar": "Ähnliche hinzufügen",
+    "addSimilarTip": "Fügt ähnliche Titel hinzu: {titles}"
   },
   "Row": {
     "bookmark": "Merken",
@@ -1779,5 +1782,56 @@
       "weekHeading": "Letzte 7 Tage",
       "weekNote": "Importe pro Tag, alle Nutzer. Alle zahlen mit ihrem eigenen Schlüssel."
     }
+  },
+  "Export": {
+    "menu": "Diese Tabelle teilen",
+    "menuTip": "Die sichtbaren Jobs als Excel- oder CSV-Datei senden oder kopieren",
+    "xlsx": "Excel (.xlsx)",
+    "csv": "CSV",
+    "copy": "Als Tabelle kopieren",
+    "xlsxTip": "Die sichtbaren Jobs als Excel-Datei teilen",
+    "csvTip": "Die sichtbaren Jobs als CSV-Datei teilen (Google Sheets, Numbers)",
+    "copyTip": "Die sichtbaren Jobs kopieren, zum Einfügen in Mail oder Google Sheets",
+    "making": "Datei wird erstellt…",
+    "shared": "{count, plural, one {# Job in der Datei} other {# Jobs in der Datei}}.",
+    "copied": "{count, plural, one {# Job kopiert} other {# Jobs kopiert}}. Überall einfügen.",
+    "capped": "Nur die ersten 2.000 Jobs passen in eine Datei."
+  },
+  "Setup": {
+    "title": "Einrichtung abschließen",
+    "count": "{done} von {total} erledigt",
+    "done": "Erledigt",
+    "notDone": "Noch offen",
+    "doIt": "Erledigen",
+    "factsOf": "({count} von {needed})",
+    "neverBlocks": "Nichts ist gesperrt: Die App funktioniert auch ohne, so wird sie nur besser.",
+    "autopilotOnTip": "Autopilot für „{name}“ einschalten",
+    "steps": {
+      "resume": "Lebenslauf",
+      "achievements": "Erfolge",
+      "personal": "Persönliche Daten",
+      "ai": "KI",
+      "sources": "Jobquellen",
+      "autopilot": "Autopilot"
+    },
+    "hints": {
+      "resume": "Lade deinen Haupt-Lebenslauf hoch (PDF oder Word).",
+      "achievements": "Speichere mindestens 3 wahre Fakten mit Zahlen.",
+      "personal": "Name, Telefon, Adresse, Arbeitserlaubnis und eine Sprache.",
+      "ai": "Speichere deinen eigenen KI-Schlüssel oder den kostenlosen von Gemini.",
+      "sources": "Ein JobsPipe-Schlüssel oder eine gespeicherte Suche mit kostenlosen Quellen.",
+      "autopilot": "Lass eine gespeicherte Suche gute Jobs selbst einreihen."
+    },
+    "offer": {
+      "title": "Diese als Erfolge speichern?",
+      "hint": "Zeilen aus deinem Lebenslauf mit Zahlen. Entferne den Haken bei allem, was kein echter Erfolg ist. Bewerbungssets und die Faktenprüfung nutzen deine Erfolge.",
+      "none": "Keine neuen Zeilen mit Zahlen in deinem Lebenslauf. Füge Erfolge auf der Website unter Mein Profil hinzu.",
+      "save": "Markierte speichern ({count})",
+      "saveTip": "Die markierten Zeilen zu Mein Profil › Erfolge hinzufügen",
+      "notNow": "Jetzt nicht",
+      "notNowTip": "Ohne Speichern schließen. Lade später neu hoch, um sie wieder zu sehen.",
+      "saved": "{count, plural, one {1 Erfolg gespeichert} other {# Erfolge gespeichert}} in Mein Profil."
+    },
+    "onMeTab": "Die übrigen Schritte jederzeit im Tab Ich erledigen."
   }
 }

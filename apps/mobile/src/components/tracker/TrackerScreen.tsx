@@ -12,6 +12,7 @@ import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'r
 import { useFormatter, useTranslations } from 'use-intl';
 import { colors } from '../../lib/theme';
 import { useErrorText } from '../../lib/useErrorText';
+import { ExportButton } from '../ExportButton';
 import { Icon } from '../Icon';
 import { Card, TabState, tabStyles as s } from '../job/parts';
 import { TipButton } from '../people/ui';
@@ -131,7 +132,12 @@ export function TrackerScreen() {
         />
       }
     >
-      <FunnelLine />
+      <View style={styles.top}>
+        <View style={styles.topText}>
+          <FunnelLine />
+        </View>
+        <ExportButton kind="TRACKER" columns={TRACKER_EXPORT_COLUMNS} />
+      </View>
       {!apps.data && <TabState error={apps.error} loadingLabel={t('loading')} />}
       {apps.data && list.length === 0 && (
         <Card title={t('emptyTitle')}>
@@ -189,7 +195,12 @@ export function TrackerScreen() {
   );
 }
 
+/** The Tracker file holds the status, place and posted date next to title and company. */
+const TRACKER_EXPORT_COLUMNS = ['status', 'location', 'postedAt'];
+
 const styles = StyleSheet.create({
+  top: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  topText: { flex: 1 },
   page: { padding: 12, gap: 12 },
   funnel: { fontSize: 13, color: colors.muted },
   section: { gap: 8 },

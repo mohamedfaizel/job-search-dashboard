@@ -86,7 +86,9 @@ type AdminQueuesModel {
   """True when no worker beat for 60 s or the lag is over 5 minutes"""
   alarm: Boolean!
 
-  """postgres or bullmq: how jobs reach the workers (QUEUE_DRIVER)"""
+  """
+  How jobs reach the workers: always bullmq (the Postgres queue was retired)
+  """
   driver: String!
 
   """The 20 newest given-up jobs of the last 24 h"""
@@ -790,6 +792,17 @@ enum EmailState {
   USER_ADDED
 }
 
+enum ExportFormat {
+  CSV
+  TSV
+  XLSX
+}
+
+enum ExportKind {
+  MY_JOBS
+  TRACKER
+}
+
 """
 Something in the resume or cover letter Claude wrote that is not in your resume or profile
 """
@@ -1318,6 +1331,22 @@ type JobDeleteImpact {
   untouched: Int!
 }
 
+"""A table file to download or share"""
+type JobExport {
+  """The file, base64 encoded"""
+  base64: String!
+
+  """True when there were more jobs than the most one file holds"""
+  capped: Boolean!
+
+  """For example my-jobs-2026-12-16.xlsx"""
+  fileName: String!
+  mimeType: String!
+
+  """How many jobs are in it"""
+  rows: Int!
+}
+
 input JobFilterInput {
   applicationStatuses: [ApplicationStatus!]
   cities: [String!]
@@ -1354,7 +1383,9 @@ input JobFilterInput {
   postedAfter: DateTime
   providers: [String!]
 
-  """Free text matched against job title and company name"""
+  """
+  Free text matched against job title and company name. Commas split it into words, and a job that matches any word is found ("frontend, react").
+  """
   search: String
   seniorities: [String!]
 
@@ -3443,6 +3474,23 @@ type Query {
   """How your resume and cover letter PDFs look"""
   documentStyle: DocumentStyle!
   documentTemplates: DocumentTemplates!
+
+  """
+  The jobs on My Jobs (or the Tracker) with the columns you see, as Excel, CSV or tab-separated text
+  """
+  exportJobs(
+    """
+    The columns you see, by their table id (title, scores, location, postedAt, details, skills, jobFunction, language, workplace, industry, provider, status). Title is always included.
+    """
+    columns: [String!]!
+    filter: JobFilterInput
+    format: ExportFormat!
+    kind: ExportKind! = MY_JOBS
+
+    """Header language: en or de"""
+    language: String! = "en"
+    sort: JobSortInput
+  ): JobExport!
 
   """Your job search funnel, from your tracker"""
   funnel: Funnel!

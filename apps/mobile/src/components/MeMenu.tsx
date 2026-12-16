@@ -17,6 +17,7 @@ import { useTranslations } from 'use-intl';
 import { forgetThisPhone } from '../lib/push';
 import { colors } from '../lib/theme';
 import { Icon } from './Icon';
+import { SetupCard } from './setup/SetupCard';
 
 /** One row of the Me list: an icon, a name, a short line about it, and an arrow. */
 function MenuRow({
@@ -67,6 +68,7 @@ export function MeMenu() {
           <Text style={styles.hint}>{me.data.email}</Text>
         </View>
       )}
+      <SetupCard />
       <View style={styles.card}>
         <MenuRow
           icon={IdCard}

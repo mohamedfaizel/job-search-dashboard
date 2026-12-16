@@ -1421,7 +1421,7 @@
       "done": "Fertig",
       "addTitle": "Titel hinzufügen…",
       "addSimilar": "Ähnliche Titel hinzufügen",
-      "addSimilarTip": "Ähnliche Titel hinzufügen (kostenlos): {titles}"
+      "addSimilarTip": "Ähnliche Titel hinzufügen: {titles}"
     },
     "pagination": {
       "label": "Seiten",

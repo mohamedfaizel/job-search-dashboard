@@ -6,7 +6,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors } from '../../lib/theme';
 import { Icon } from '../Icon';
 
-type Tone = 'dark' | 'outline' | 'danger' | 'yes' | 'no';
+type Tone = 'dark' | 'gold' | 'outline' | 'danger' | 'yes' | 'no';
 
 /**
  * A button with a tooltip: screen readers read the tip as the hint, and a long press shows it
@@ -139,6 +139,7 @@ const styles = StyleSheet.create({
   },
   icon: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   dark: { backgroundColor: colors.black },
+  gold: { backgroundColor: colors.gold, borderWidth: 1, borderColor: colors.orange },
   outline: { backgroundColor: colors.white, borderWidth: 1.5, borderColor: colors.black },
   danger: { backgroundColor: colors.white, borderWidth: 1.5, borderColor: colors.redText },
   yes: { backgroundColor: colors.black },
@@ -170,6 +171,7 @@ const styles = StyleSheet.create({
 
 const textStyles = StyleSheet.create({
   dark: { color: colors.gold },
+  gold: { color: colors.black },
   outline: { color: colors.black },
   danger: { color: colors.redText },
   yes: { color: colors.gold },
