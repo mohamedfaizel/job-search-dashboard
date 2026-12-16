@@ -9,7 +9,7 @@ import { BlockKeys } from '../src/people/block-keys.service';
 import { GMAIL_SEND_JOB, GmailSendService } from '../src/people/outreach/gmail-send.service';
 import { QueueRegistry } from '../src/queue/queue-registry.service';
 import type { TestApp } from './helpers';
-import { createTestApp, resetDatabase, seedTestUsers } from './helpers';
+import { createTestApp, resetDatabase, seedTestUsers, grant } from './helpers';
 
 const KEY = 'test-gmail-key';
 const ATTEMPT = `id threadId messageId accountId toAddress status errorCode tries approvedAt sentAt`;
@@ -572,7 +572,7 @@ describe('Gmail sending (design v4, G1-G3)', () => {
       .set('Cookie', t.cookieFor('ADMIN'))
       .expect(302);
     const url = new URL(res.headers['location'] as string);
-    expect(url.searchParams.get('scope')).toContain('gmail.send');
+    expect(url.searchParams.get('scope')).toContain('gmail.compose');
     expect(url.searchParams.get('scope')).not.toContain('gmail.readonly');
     const state = url.searchParams.get('state')!;
     expect(state.startsWith('send.')).toBe(true);
@@ -581,10 +581,12 @@ describe('Gmail sending (design v4, G1-G3)', () => {
       where: { id: accountId },
       data: { sendToken: null, sendGrantedAt: null },
     });
-    vi.spyOn(client, 'exchangeCode').mockResolvedValueOnce({
-      email: 'me@gmail.com',
-      refreshToken: 'new-send',
-    });
+    vi.spyOn(client, 'exchangeCode').mockResolvedValueOnce(
+      grant({
+        email: 'me@gmail.com',
+        refreshToken: 'new-send',
+      }),
+    );
     const back = await request(t.server)
       .get('/gmail/callback')
       .set('Cookie', t.cookieFor('ADMIN'))
@@ -597,10 +599,12 @@ describe('Gmail sending (design v4, G1-G3)', () => {
     const row = await t.prisma.gmailAccount.findUniqueOrThrow({ where: { id: accountId } });
     expect(row.sendToken).not.toContain('new-send');
 
-    vi.spyOn(client, 'exchangeCode').mockResolvedValueOnce({
-      email: 'other@gmail.com',
-      refreshToken: 'x',
-    });
+    vi.spyOn(client, 'exchangeCode').mockResolvedValueOnce(
+      grant({
+        email: 'other@gmail.com',
+        refreshToken: 'x',
+      }),
+    );
     const other = await request(t.server)
       .get('/gmail/callback')
       .set('Cookie', t.cookieFor('ADMIN'))

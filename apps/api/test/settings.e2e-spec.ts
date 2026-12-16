@@ -10,7 +10,7 @@ const INVITES = `query { invites { id token uses maxUses expiresAt state } }`;
 const CREATE_INVITE = `mutation ($input: CreateInviteInput!) { createInvite(input: $input) { id token maxUses expiresAt state } }`;
 const CANCEL_INVITE = `mutation ($id: Int!) { cancelInvite(id: $id) }`;
 const STATE = `query ($invite: String) { signupState(invite: $invite) }`;
-const SIGN_UP = `mutation ($input: SignUpInput!) { signUp(input: $input) { id role } }`;
+const SIGN_UP = `mutation ($input: SignUpInput!) { signUp(input: $input) { user { id role } } }`;
 const SAVE = `mutation ($name: String!) { createSavedSearch(input: { name: $name, titles: ["x"] }) { id } }`;
 const BUDGET = `query { importBudget { cap } }`;
 
@@ -160,8 +160,11 @@ describe('admin: sign-up & access and limits', () => {
     expect(await state(invite.token)).toBe('INVITED');
 
     expect(codeOf(await t.anonymous(SIGN_UP, person(3)))).toBe('INVITE_NEEDED');
-    const ok = await t.anonymous<{ signUp: { role: string } }>(SIGN_UP, person(3, invite.token));
-    expect(ok.data?.signUp.role).toBe('USER');
+    const ok = await t.anonymous<{ signUp: { user: { role: string } } }>(
+      SIGN_UP,
+      person(3, invite.token),
+    );
+    expect(ok.data?.signUp.user.role).toBe('USER');
 
     expect(await state(invite.token)).toBe('INVITE_INVALID');
     expect(codeOf(await t.anonymous(SIGN_UP, person(4, invite.token)))).toBe('INVITE_INVALID');
@@ -196,8 +199,8 @@ describe('admin: sign-up & access and limits', () => {
     await t.prisma.user.deleteMany();
 
     expect((await t.anonymous<{ signupState: string }>(STATE)).data?.signupState).toBe('OPEN');
-    const first = await t.anonymous<{ signUp: { role: string } }>(SIGN_UP, person(3));
-    expect(first.data?.signUp.role).toBe('ADMIN');
+    const first = await t.anonymous<{ signUp: { user: { role: string } } }>(SIGN_UP, person(3));
+    expect(first.data?.signUp.user.role).toBe('ADMIN');
     expect(codeOf(await t.anonymous(SIGN_UP, person(4)))).toBe('SIGNUP_CLOSED');
   });
 });

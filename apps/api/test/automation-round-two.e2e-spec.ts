@@ -14,7 +14,7 @@ import { OfferNotesService } from '../src/offer-notes/offer-notes.service';
 import { JobRunnerService } from '../src/outbox/job-runner.service';
 import { SchedulesService } from '../src/queue/schedules.service';
 import type { TestApp } from './helpers';
-import { createTestApp, resetDatabase, saveAiKey, seedTestUsers } from './helpers';
+import { createTestApp, resetDatabase, saveAiKey, seedTestUsers, grant } from './helpers';
 
 const KEY = 'test-gmail-key';
 const USER = 2;
@@ -355,10 +355,12 @@ describe('automation round two: No reply, follow-up drafts, search tuner, offer 
         where: { id: accountId },
         data: { draftToken: null, draftGrantedAt: null },
       });
-      vi.spyOn(client, 'exchangeCode').mockResolvedValueOnce({
-        email: 'me@gmail.com',
-        refreshToken: 'new-draft',
-      });
+      vi.spyOn(client, 'exchangeCode').mockResolvedValueOnce(
+        grant({
+          email: 'me@gmail.com',
+          refreshToken: 'new-draft',
+        }),
+      );
       const back = await request(t.server)
         .get('/gmail/callback')
         .set('Cookie', t.cookieFor('USER'))
@@ -373,10 +375,12 @@ describe('automation round two: No reply, follow-up drafts, search tuner, offer 
       expect(status.data?.gmailStatus.accounts[0]?.draftGrantedAt).not.toBeNull();
 
       // Google may leave out a new token when you allowed it before: the old one stays.
-      vi.spyOn(client, 'exchangeCode').mockResolvedValueOnce({
-        email: 'me@gmail.com',
-        refreshToken: null,
-      });
+      vi.spyOn(client, 'exchangeCode').mockResolvedValueOnce(
+        grant({
+          email: 'me@gmail.com',
+          refreshToken: null,
+        }),
+      );
       await request(t.server)
         .get('/gmail/callback')
         .set('Cookie', t.cookieFor('USER'))
@@ -384,10 +388,12 @@ describe('automation round two: No reply, follow-up drafts, search tuner, offer 
       const kept = await t.prisma.gmailAccount.findUniqueOrThrow({ where: { id: accountId } });
       expect(kept.draftToken).toBe(row.draftToken);
 
-      vi.spyOn(client, 'exchangeCode').mockResolvedValueOnce({
-        email: 'other@gmail.com',
-        refreshToken: 'x',
-      });
+      vi.spyOn(client, 'exchangeCode').mockResolvedValueOnce(
+        grant({
+          email: 'other@gmail.com',
+          refreshToken: 'x',
+        }),
+      );
       const other = await request(t.server)
         .get('/gmail/callback')
         .set('Cookie', t.cookieFor('USER'))
@@ -408,10 +414,12 @@ describe('automation round two: No reply, follow-up drafts, search tuner, offer 
       expect(url.searchParams.get('scope')).toContain('gmail.compose');
       expect(url.searchParams.get('state')).toMatch(/^app\.draft\.2\./);
 
-      vi.spyOn(client, 'exchangeCode').mockResolvedValueOnce({
-        email: 'me@gmail.com',
-        refreshToken: 'phone-draft',
-      });
+      vi.spyOn(client, 'exchangeCode').mockResolvedValueOnce(
+        grant({
+          email: 'me@gmail.com',
+          refreshToken: 'phone-draft',
+        }),
+      );
       const done = await t.asUser<{ finishGoogleConnect: string }>(FINISH, {
         code: 'abc',
         state: `app.draft.${makeState(USER, KEY)}`,

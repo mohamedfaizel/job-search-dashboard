@@ -1,7 +1,17 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { CalendarService } from '../calendar/calendar.service';
-import { CALENDAR_SCOPES, DRAFT_SCOPES, GmailClient } from './gmail.client';
+import { PeopleService } from '../people/people.service';
+import type { GoogleGrant } from './gmail.client';
+import {
+  ALL_SCOPES,
+  CALENDAR_SCOPE,
+  CALENDAR_SCOPES,
+  COMPOSE_SCOPE,
+  DRAFT_SCOPES,
+  GmailClient,
+  READ_SCOPE,
+} from './gmail.client';
 import { GmailService } from './gmail.service';
 import { makeState, readState } from './oauth-state';
 import { tokenSecret } from './token-crypto';
@@ -47,6 +57,7 @@ export class GoogleConnectService {
     private readonly calendar: CalendarService,
     private readonly client: GmailClient,
     private readonly config: ConfigService,
+    private readonly people: PeopleService,
   ) {}
 
   private get secret(): string {
@@ -62,7 +73,7 @@ export class GoogleConnectService {
     if (drafts)
       return this.client.authUrl(APP + DRAFTS + makeState(userId, this.secret), DRAFT_SCOPES);
     const state = APP + (calendar ? CALENDAR : '') + makeState(userId, this.secret);
-    return calendar ? this.client.authUrl(state, CALENDAR_SCOPES) : this.client.authUrl(state);
+    return this.client.authUrl(state, calendar ? CALENDAR_SCOPES : ALL_SCOPES);
   }
 
   /** True when the sign-in came from the phone app. */
@@ -76,6 +87,26 @@ export class GoogleConnectService {
     if (code) query.set('code', code);
     if (error) query.set('error', error);
     return `${APP_LINK}?${query.toString()}`;
+  }
+
+  /**
+   * "Connect Google": one Google screen with the 3 permissions. One key serves them all; the
+   * app saves only what you left ticked on Google's screen, and shows "Allow" for the rest.
+   * Sending uses the drafts permission (gmail.compose can send), and only while the admin
+   * switch for Gmail sending is on.
+   */
+  private async connectAll(userId: number, grant: GoogleGrant): Promise<void> {
+    const { email, refreshToken, scopes } = grant;
+    const compose = scopes.includes(COMPOSE_SCOPE);
+    if (scopes.includes(READ_SCOPE) || compose)
+      await this.gmail.connect(userId, email, refreshToken);
+    if (compose) {
+      await this.gmail.allowDrafts(userId, email, refreshToken);
+      if (await this.people.gmailSendEnabledFor(userId)) {
+        await this.gmail.allowSending(userId, email, refreshToken);
+      }
+    }
+    if (scopes.includes(CALENDAR_SCOPE)) await this.calendar.connect(userId, email, refreshToken);
   }
 
   /**
@@ -98,9 +129,10 @@ export class GoogleConnectService {
     if (userId === null || userId !== loggedIn) return { what, result: 'error' };
     if (error || !code) return { what, result: 'denied' };
     try {
-      const { email, refreshToken } = await this.client.exchangeCode(code);
+      const grant = await this.client.exchangeCode(code);
+      const { email, refreshToken } = grant;
       if (what === 'calendar') await this.calendar.connect(userId, email, refreshToken);
-      else if (what === 'gmail') await this.gmail.connect(userId, email, refreshToken);
+      else if (what === 'gmail') await this.connectAll(userId, grant);
       else if (what === 'gmailDrafts') {
         // Drafts only for an address you connected for reading first.
         if (!(await this.gmail.allowDrafts(userId, email, refreshToken))) {

@@ -5,24 +5,30 @@ const AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
 const TOKEN_URL = 'https://oauth2.googleapis.com/token';
 const USERINFO_URL = 'https://openidconnect.googleapis.com/v1/userinfo';
 const GMAIL_URL = 'https://gmail.googleapis.com/gmail/v1/users/me';
-/** Read-only: the app can never send, change or delete mail. */
-const SCOPES = ['openid', 'email', 'https://www.googleapis.com/auth/gmail.readonly'];
+export const READ_SCOPE = 'https://www.googleapis.com/auth/gmail.readonly';
+export const COMPOSE_SCOPE = 'https://www.googleapis.com/auth/gmail.compose';
+export const CALENDAR_SCOPE = 'https://www.googleapis.com/auth/calendar.events';
 /**
- * Sending (G1): asked separately, only when you click "Allow sending". gmail.send can send mail
- * and nothing else: it can't read, change or delete any.
+ * Sending (G1): asked only when you click "Allow sending". It asks for gmail.compose, which can
+ * send: gmail.send is no longer asked for, so Google's consent screen lists 3 permissions, not 4.
  */
-export const SEND_SCOPES = ['openid', 'email', 'https://www.googleapis.com/auth/gmail.send'];
+export const SEND_SCOPES = ['openid', 'email', COMPOSE_SCOPE];
+/** Sign in with Google: only your name and email, nothing from Gmail. */
+export const LOGIN_SCOPES = ['openid', 'email', 'profile'];
+/**
+ * "Connect Google": the 3 permissions in one Google screen. You can untick any of them there;
+ * the app saves only what you allowed and shows "Allow" for the rest.
+ */
+export const ALL_SCOPES = ['openid', 'email', READ_SCOPE, COMPOSE_SCOPE, CALENDAR_SCOPE];
+/** Read-only: the app can never send, change or delete mail. */
+const SCOPES = ['openid', 'email', READ_SCOPE];
 /**
  * Follow-up drafts: asked separately, only when you click "Allow drafts". The app only ever
  * creates drafts with it (you press Send in Gmail yourself); it never reads or sends with it.
  */
-export const DRAFT_SCOPES = ['openid', 'email', 'https://www.googleapis.com/auth/gmail.compose'];
+export const DRAFT_SCOPES = ['openid', 'email', COMPOSE_SCOPE];
 /** Google Calendar: add, move and remove the interview events the app made. Nothing else. */
-export const CALENDAR_SCOPES = [
-  'openid',
-  'email',
-  'https://www.googleapis.com/auth/calendar.events',
-];
+export const CALENDAR_SCOPES = ['openid', 'email', CALENDAR_SCOPE];
 
 export interface MailMessage {
   id: string;
@@ -149,7 +155,21 @@ export class SendError extends Error {
 interface TokenReply {
   access_token?: string;
   refresh_token?: string;
+  /** The permissions you allowed, space separated. */
+  scope?: string;
   error?: string;
+}
+
+/** Who signed in at Google, and what they allowed. */
+export interface GoogleGrant {
+  email: string;
+  refreshToken: string | null;
+  scopes: string[];
+  /** Google's own id for the account. */
+  sub: string;
+  name: string;
+  /** Google checked this email belongs to the person. */
+  emailVerified: boolean;
 }
 
 interface ListReply {
@@ -185,29 +205,49 @@ export class GmailClient {
   }
 
   authUrl(state: string, scopes = SCOPES): string {
+    const login = scopes === LOGIN_SCOPES;
     const query = new URLSearchParams({
       client_id: this.clientId,
       redirect_uri: this.redirectUri,
       response_type: 'code',
       scope: scopes.join(' '),
-      // offline + consent: Google must hand out a refresh token so we can check mail later.
-      access_type: 'offline',
-      prompt: 'consent select_account',
       state,
+      // Sign in needs no refresh token: only who you are, once.
+      ...(login
+        ? { prompt: 'select_account' }
+        : {
+            // offline + consent: Google must hand out a refresh token so we can check mail later.
+            access_type: 'offline',
+            prompt: 'consent select_account',
+            // Keeps what you allowed before when you allow one more thing.
+            include_granted_scopes: 'true',
+          }),
     });
     return `${AUTH_URL}?${query.toString()}`;
   }
 
-  /** Trades the one-time code from the sign-in for tokens, and reads which address signed in. */
-  async exchangeCode(code: string): Promise<{ email: string; refreshToken: string | null }> {
+  /** Trades the one-time code from the sign-in for tokens, and reads which account signed in. */
+  async exchangeCode(code: string): Promise<GoogleGrant> {
     const tokens = await this.token({ grant_type: 'authorization_code', code });
     if (!tokens.access_token) throw new Error('Google sent no access token');
     const reply = await fetch(USERINFO_URL, {
       headers: { authorization: `Bearer ${tokens.access_token}` },
     });
-    const info = (await reply.json()) as { email?: string };
+    const info = (await reply.json()) as {
+      email?: string;
+      sub?: string;
+      name?: string;
+      email_verified?: boolean;
+    };
     if (!reply.ok || !info.email) throw new Error('Google did not say which account signed in');
-    return { email: info.email, refreshToken: tokens.refresh_token ?? null };
+    return {
+      email: info.email,
+      refreshToken: tokens.refresh_token ?? null,
+      scopes: (tokens.scope ?? '').split(' ').filter(Boolean),
+      sub: info.sub ?? '',
+      name: info.name ?? '',
+      emailVerified: info.email_verified === true,
+    };
   }
 
   async accessToken(refreshToken: string): Promise<string> {

@@ -12,8 +12,8 @@ const SET_ROLE = `mutation ($input: SetUserRoleInput!) { setUserRole(input: $inp
 const SET_DISABLED = `mutation ($input: SetUserDisabledInput!) { setUserDisabled(input: $input) { id disabled } }`;
 const DELETE = `mutation ($input: DeleteUserInput!) { deleteUser(input: $input) }`;
 const ME = `query { me { id role } }`;
-const LOG_IN = `mutation ($input: LogInInput!) { logIn(input: $input) { id } }`;
-const SIGN_UP = `mutation ($input: SignUpInput!) { signUp(input: $input) { id role } }`;
+const LOG_IN = `mutation ($input: LogInInput!) { logIn(input: $input) { user { id } } }`;
+const SIGN_UP = `mutation ($input: SignUpInput!) { signUp(input: $input) { user { id role } } }`;
 
 type Code = { errors?: { extensions?: Record<string, unknown> }[] };
 const codeOf = (res: Code) => res.errors?.[0]?.extensions?.['apiCode'];
@@ -111,15 +111,15 @@ describe('admin: users', () => {
       query: SIGN_UP,
       variables: { input: { name: 'A', email: 'a@x.de', password: 'password-a' } },
     });
-    type SignedUp = { data: { signUp: { id: number; role: string } } };
-    expect((first.body as SignedUp).data.signUp.role).toBe('ADMIN');
+    type SignedUp = { data: { signUp: { user: { id: number; role: string } } } };
+    expect((first.body as SignedUp).data.signUp.user.role).toBe('ADMIN');
     const second = await request(t.server)
       .post('/graphql')
       .send({
         query: SIGN_UP,
         variables: { input: { name: 'B', email: 'b@x.de', password: 'password-b' } },
       });
-    const bId = (second.body as SignedUp).data.signUp.id;
+    const bId = (second.body as SignedUp).data.signUp.user.id;
 
     const off = await agent
       .post('/graphql')

@@ -4,7 +4,7 @@ import { GmailClient } from '../src/gmail/gmail.client';
 import type { MailMessage } from '../src/gmail/gmail.client';
 import { makeState } from '../src/gmail/oauth-state';
 import type { TestApp } from './helpers';
-import { createTestApp, resetDatabase, seedTestUsers } from './helpers';
+import { createTestApp, resetDatabase, seedTestUsers, grant } from './helpers';
 
 const KEY = 'test-gmail-key';
 const SYNC = `mutation { syncGmail { suggestions moved } }`;
@@ -83,10 +83,12 @@ describe('Gmail moves clear cases by itself', () => {
         },
       });
     }
-    vi.spyOn(client, 'exchangeCode').mockResolvedValueOnce({
-      email: 'me@gmail.com',
-      refreshToken: 'refresh',
-    });
+    vi.spyOn(client, 'exchangeCode').mockResolvedValueOnce(
+      grant({
+        email: 'me@gmail.com',
+        refreshToken: 'refresh',
+      }),
+    );
     await request(t.server)
       .get('/gmail/callback')
       .set('Cookie', t.cookieFor('USER'))

@@ -67,6 +67,8 @@ describe('Settings › Account', () => {
       });
       for (const secret of [
         'passwordHash',
+        'totpSecret',
+        'totpBackup',
         'resumeFile"',
         'enc-secret-value',
         'refreshToken',

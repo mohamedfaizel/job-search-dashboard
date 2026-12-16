@@ -5,8 +5,8 @@ import type { GqlResult, TestApp } from './helpers';
 import { createTestApp, resetDatabase } from './helpers';
 
 const ME = `query { me { id email name role } }`;
-const SIGN_UP = `mutation ($input: SignUpInput!) { signUp(input: $input) { id email name role } }`;
-const LOG_IN = `mutation ($input: LogInInput!) { logIn(input: $input) { email role } }`;
+const SIGN_UP = `mutation ($input: SignUpInput!) { signUp(input: $input) { user { id email name role } } }`;
+const LOG_IN = `mutation ($input: LogInInput!) { logIn(input: $input) { user { email role } } }`;
 const LOG_OUT = `mutation { logOut }`;
 const SET_LOCALE = `mutation ($locale: String!) { setLocale(locale: $locale) { locale } }`;
 const JOBS = `query { jobsPage { total } }`;
@@ -51,11 +51,11 @@ describe('auth', () => {
   it('makes the first account the admin and keeps it logged in with an httpOnly cookie', async () => {
     const gql = browser();
 
-    const signUp = await gql<{ signUp: { email: string; role: string } }>(SIGN_UP, {
+    const signUp = await gql<{ signUp: { user: { email: string; role: string } } }>(SIGN_UP, {
       input: MOHAMED,
     });
 
-    expect(signUp.body.data?.signUp).toMatchObject({
+    expect(signUp.body.data?.signUp.user).toMatchObject({
       email: 'mohamed@example.com',
       name: 'Mohamed',
       role: 'ADMIN',
@@ -76,9 +76,9 @@ describe('auth', () => {
     await browser()(SIGN_UP, { input: MOHAMED });
     const gql = browser();
 
-    const signUp = await gql<{ signUp: { role: string } }>(SIGN_UP, { input: VISITOR });
+    const signUp = await gql<{ signUp: { user: { role: string } } }>(SIGN_UP, { input: VISITOR });
 
-    expect(signUp.body.data?.signUp.role).toBe('USER');
+    expect(signUp.body.data?.signUp.user.role).toBe('USER');
     expect((await gql(JOBS)).body.errors).toBeUndefined();
     // No admin-only gate any more: without a token of their own the import says what to do.
     expect((await gql(SYNC)).body.errors?.[0]?.extensions?.['apiCode']).toBe(
@@ -127,10 +127,10 @@ describe('auth', () => {
     expect(unknownEmail.body.errors?.[0]?.message).toBe('Wrong email or password');
 
     const gql = browser();
-    const ok = await gql<{ logIn: { role: string } }>(LOG_IN, {
+    const ok = await gql<{ logIn: { user: { role: string } } }>(LOG_IN, {
       input: { email: 'MOHAMED@example.com', password: MOHAMED.password },
     });
-    expect(ok.body.data?.logIn.role).toBe('ADMIN');
+    expect(ok.body.data?.logIn.user.role).toBe('ADMIN');
     expect((await gql(SAVED)).body.errors).toBeUndefined();
   });
 
@@ -218,11 +218,11 @@ describe('auth', () => {
 
   it('keeps the language the sign-up page was in, and only languages the app has', async () => {
     const gql = browser();
-    const res = await gql<{ signUp: { locale: string } }>(
-      `mutation ($input: SignUpInput!) { signUp(input: $input) { locale } }`,
+    const res = await gql<{ signUp: { user: { locale: string } } }>(
+      `mutation ($input: SignUpInput!) { signUp(input: $input) { user { locale } } }`,
       { input: { ...MOHAMED, locale: 'de' } },
     );
-    expect(res.body.data?.signUp).toEqual({ locale: 'de' });
+    expect(res.body.data?.signUp.user).toEqual({ locale: 'de' });
 
     const wrong = await browser()(SIGN_UP, { input: { ...VISITOR, locale: 'xx' } });
     expect(wrong.body.errors).toBeDefined();

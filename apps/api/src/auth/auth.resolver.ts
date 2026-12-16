@@ -1,6 +1,5 @@
 import { UnauthorizedException } from '@nestjs/common';
 import { Args, Context, Mutation, Query, Resolver } from '@nestjs/graphql';
-import type { Request, Response } from 'express';
 import { apiError } from '../common/api-error';
 import { LimitsService } from '../common/limits/limits.service';
 import { KeyPoolService } from '../key-pool/key-pool.service';
@@ -8,15 +7,11 @@ import type { SessionUser } from './auth.decorators';
 import { CurrentUser, Public } from './auth.decorators';
 import { LogInInput, SignUpInput, SignupState, UserModel } from './auth.model';
 import { AuthService, toUserModel } from './auth.service';
-import { SESSION_COOKIE, clearSessionCookieOptions, sessionCookieOptions } from './session';
+import { SESSION_COOKIE, clearSessionCookieOptions } from './session';
 
-interface GqlContext {
-  req?: Request;
-  res: Response;
-}
-
-/** The caller's address; behind a proxy it is the visitor's own ("trust proxy" in configure-app.ts). */
-const addressOf = (ctx: GqlContext) => ctx.req?.ip ?? 'unknown';
+import type { GqlContext } from './steps/steps-session';
+import { StepsSession, addressOf } from './steps/steps-session';
+import { AuthStep } from './steps/steps.model';
 
 @Public()
 @Resolver(() => UserModel)
@@ -25,6 +20,7 @@ export class AuthResolver {
     private readonly auth: AuthService,
     private readonly keyPool: KeyPoolService,
     private readonly limits: LimitsService,
+    private readonly steps: StepsSession,
   ) {}
 
   @Query(() => UserModel, { nullable: true, description: 'Who is logged in, or null' })
@@ -43,23 +39,25 @@ export class AuthResolver {
     return this.auth.signupState(invite);
   }
 
-  @Mutation(() => UserModel, { description: 'Create an account and log in' })
-  async signUp(@Args('input') input: SignUpInput, @Context() ctx: GqlContext): Promise<UserModel> {
+  @Mutation(() => AuthStep, {
+    description: 'Create an account. Then type the emailed code, unless next is DONE',
+  })
+  async signUp(@Args('input') input: SignUpInput, @Context() ctx: GqlContext): Promise<AuthStep> {
     await this.limits.signUp(addressOf(ctx));
     const user = await this.auth.signUp(input);
     // A new account gets a JobHunter key from the Key pool at once, when one is free.
     await this.keyPool.assignOnSignup(user.id);
-    ctx.res.cookie(SESSION_COOKIE, await this.auth.sessionToken(user), sessionCookieOptions());
-    return toUserModel(user);
+    return this.steps.finish(await this.steps.next(user), ctx);
   }
 
-  @Mutation(() => UserModel)
-  async logIn(@Args('input') input: LogInInput, @Context() ctx: GqlContext): Promise<UserModel> {
+  @Mutation(() => AuthStep, {
+    description: 'Email and password. Then a code may be needed (next is not DONE)',
+  })
+  async logIn(@Args('input') input: LogInInput, @Context() ctx: GqlContext): Promise<AuthStep> {
     const login = await this.limits.logIn(addressOf(ctx), input.email);
     const user = await this.auth.logIn(input);
     await this.limits.loggedIn(login);
-    ctx.res.cookie(SESSION_COOKIE, await this.auth.sessionToken(user), sessionCookieOptions());
-    return toUserModel(user);
+    return this.steps.finish(await this.steps.next(user), ctx);
   }
 
   @Mutation(() => UserModel, { description: 'The first-login steps are done (or skipped)' })
