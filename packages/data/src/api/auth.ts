@@ -1,8 +1,19 @@
 import type { QueryClient } from '@tanstack/react-query';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { graphqlClient } from './client';
-import { FINISH_ONBOARDING, LOG_IN, LOG_OUT, ME, SET_LOCALE, SIGN_UP } from './operations';
-import type { LogInInput, SignUpInput, User } from './types';
+import {
+  CONFIRM_EMAIL_CODE,
+  CONFIRM_TWO_STEP_CODE,
+  FINISH_ONBOARDING,
+  GOOGLE_LOG_IN,
+  LOG_IN,
+  LOG_OUT,
+  ME,
+  RESEND_EMAIL_CODE,
+  SET_LOCALE,
+  SIGN_UP,
+} from './operations';
+import type { AuthStep, LogInInput, SignUpInput, User } from './types';
 
 export const meKey = ['me'] as const;
 
@@ -27,28 +38,86 @@ function startSession(queryClient: QueryClient, user: User | null) {
   queryClient.setQueryData(meKey, user);
 }
 
+/** Once a step says DONE you are logged in: the cache switches to you. */
+function afterStep(queryClient: QueryClient, step: AuthStep) {
+  if (step.next === 'DONE' && step.user) startSession(queryClient, step.user);
+}
+
+/** Email and password. The answer may ask for a code next (EMAIL_CODE or TWO_STEP). */
 export function useLogIn() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (input: LogInInput) => {
-      const data = await graphqlClient.request<{ logIn: User }>(LOG_IN, { input });
-      return data.logIn;
-    },
-    onSuccess: (user) => {
-      startSession(queryClient, user);
+    mutationFn: async (input: LogInInput) =>
+      (await graphqlClient.request<{ logIn: AuthStep }>(LOG_IN, { input })).logIn,
+    onSuccess: (step) => {
+      afterStep(queryClient, step);
     },
   });
 }
 
+/** A new account. Unless the answer is DONE, the emailed code comes next. */
 export function useSignUp() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (input: SignUpInput) => {
-      const data = await graphqlClient.request<{ signUp: User }>(SIGN_UP, { input });
-      return data.signUp;
+    mutationFn: async (input: SignUpInput) =>
+      (await graphqlClient.request<{ signUp: AuthStep }>(SIGN_UP, { input })).signUp,
+    onSuccess: (step) => {
+      afterStep(queryClient, step);
     },
-    onSuccess: (user) => {
-      startSession(queryClient, user);
+  });
+}
+
+/** The code screen: the emailed code, or the 2-step (authenticator or backup) code. */
+export function useConfirmCode() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      step,
+      ticket,
+      code,
+    }: {
+      step: AuthStep['next'];
+      ticket: string;
+      code: string;
+    }) => {
+      if (step === 'TWO_STEP') {
+        return (
+          await graphqlClient.request<{ confirmTwoStepCode: AuthStep }>(CONFIRM_TWO_STEP_CODE, {
+            ticket,
+            code,
+          })
+        ).confirmTwoStepCode;
+      }
+      return (
+        await graphqlClient.request<{ confirmEmailCode: AuthStep }>(CONFIRM_EMAIL_CODE, {
+          ticket,
+          code,
+        })
+      ).confirmEmailCode;
+    },
+    onSuccess: (step) => {
+      afterStep(queryClient, step);
+    },
+  });
+}
+
+/** "Send again": a new emailed code. */
+export function useResendCode() {
+  return useMutation({
+    mutationFn: async (ticket: string) =>
+      (await graphqlClient.request<{ resendEmailCode: AuthStep }>(RESEND_EMAIL_CODE, { ticket }))
+        .resendEmailCode,
+  });
+}
+
+/** The phone app finishes Sign in with Google with what Google sent back. */
+export function useGoogleLogIn() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (vars: { code: string; state: string }) =>
+      (await graphqlClient.request<{ googleLogIn: AuthStep }>(GOOGLE_LOG_IN, vars)).googleLogIn,
+    onSuccess: (step) => {
+      afterStep(queryClient, step);
     },
   });
 }

@@ -8,7 +8,7 @@ import {
   useSetAutopilot,
 } from '@jobsearch/data';
 import type { LucideIcon } from 'lucide-react';
-import { Bot, Check, Database, FileUser, Rocket, Trophy, UserRound, X } from 'lucide-react';
+import { Bot, Check, Database, FileUser, Link2, Rocket, Trophy, UserRound, X } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { Icon } from './Icon';
@@ -21,6 +21,7 @@ export const STEP_LINKS: Record<SetupStepId, string> = {
   ai: '/settings?tab=keys',
   sources: '/jobs/add',
   autopilot: '/jobs/add?setup=autopilot',
+  google: '/settings?tab=gmail',
 };
 
 export const STEP_ICONS: Record<SetupStepId, LucideIcon> = {
@@ -30,6 +31,7 @@ export const STEP_ICONS: Record<SetupStepId, LucideIcon> = {
   ai: Bot,
   sources: Database,
   autopilot: Rocket,
+  google: Link2,
 };
 
 const DO_IT =

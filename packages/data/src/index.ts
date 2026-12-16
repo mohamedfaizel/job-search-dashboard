@@ -24,13 +24,23 @@ export {
   useUpdateAppSettings,
 } from './api/admin';
 export {
+  useConfirmCode,
   useFinishOnboarding,
+  useGoogleLogIn,
   useLogIn,
   useLogOut,
   useMe,
+  useResendCode,
   useSetLocale,
   useSignUp,
 } from './api/auth';
+export {
+  googleLogInUrl,
+  useConfirmTwoStep,
+  useStartTwoStep,
+  useStopTwoStep,
+  useTwoStepStatus,
+} from './api/twoStep';
 export {
   MESSAGES_POLL_MS,
   useAdminConversation,
@@ -79,6 +89,7 @@ export {
 export {
   CALENDAR_CONNECT_URL,
   GMAIL_CONNECT_URL,
+  GOOGLE_LOGIN_URL,
   useApproveMailSuggestion,
   useDisconnectGmail,
   useDisconnectGoogleCalendar,

@@ -24,15 +24,22 @@ const ACCOUNT = {
 async function openGmailTab() {
   const user = userEvent.setup();
   renderWithData(<SettingsPage />);
-  await user.click(screen.getByRole('tab', { name: 'Gmail & Calendar' }));
-  return { user, section: await screen.findByRole('region', { name: 'Email' }) };
+  await user.click(screen.getByRole('tab', { name: 'Google' }));
+  return { user, section: await screen.findByRole('region', { name: 'Google' }) };
 }
 
 describe('Gmail accounts in Settings', () => {
   it('offers to connect the first account, through the API', async () => {
     const { section } = await openGmailTab();
-    expect(await within(section).findByText('No Gmail account connected yet.')).toBeVisible();
-    const link = within(section).getByRole('link', { name: 'Connect Gmail' });
+    // First what each permission is for, then one button for all three.
+    const explainer = await within(section).findByRole('region', {
+      name: 'How we use your Google account',
+    });
+    expect(within(explainer).getByText('Read Gmail')).toBeVisible();
+    expect(within(explainer).getByText('Drafts and sending')).toBeVisible();
+    expect(within(explainer).getByText('Calendar')).toBeVisible();
+    expect(within(explainer).queryByRole('button', { name: 'Not now' })).not.toBeInTheDocument();
+    const link = within(explainer).getByRole('link', { name: 'Continue with Google' });
     expect(link).toHaveAttribute('href', GMAIL_CONNECT_URL);
     expect(GMAIL_CONNECT_URL).toBe(`${API_URL.replace(/\/graphql\/?$/, '')}/gmail/connect`);
   });
@@ -99,13 +106,22 @@ describe('Gmail accounts in Settings', () => {
 
   it('lists several accounts and offers another one, without a Check now (that is on the Tracker)', async () => {
     gmail.accounts = [ACCOUNT, { ...ACCOUNT, id: 2, email: 'work@gmail.com' }];
-    const { section } = await openGmailTab();
+    const { user, section } = await openGmailTab();
     expect(await within(section).findByText('me@gmail.com')).toBeVisible();
     expect(within(section).getByText('work@gmail.com')).toBeVisible();
     expect(within(section).getAllByText('Not checked yet')).toHaveLength(2);
+    // Another account: the explainer first, which "Not now" closes again.
+    await user.click(
+      within(section).getByRole('button', { name: 'Connect another Gmail account' }),
+    );
+    const explainer = within(section).getByRole('region', {
+      name: 'How we use your Google account',
+    });
+    expect(within(explainer).getByRole('link', { name: 'Continue with Google' })).toBeVisible();
+    await user.click(within(explainer).getByRole('button', { name: 'Not now' }));
     expect(
-      within(section).getByRole('link', { name: 'Connect another Gmail account' }),
-    ).toBeVisible();
+      within(section).queryByRole('region', { name: 'How we use your Google account' }),
+    ).not.toBeInTheDocument();
     expect(within(section).queryByRole('button', { name: /Check/ })).not.toBeInTheDocument();
   });
 
@@ -143,15 +159,15 @@ describe('Gmail accounts in Settings', () => {
       await within(section).findByRole('button', { name: 'Disconnect me@gmail.com' }),
     );
     expect(requests).toContainEqual({ operation: 'DisconnectGmail', variables: { id: 1 } });
-    expect(await within(section).findByText('No Gmail account connected yet.')).toBeVisible();
+    expect(
+      await within(section).findByRole('link', { name: 'Continue with Google' }),
+    ).toBeVisible();
   });
 
   it("opens the Gmail tab with the result after Google's sign-in", async () => {
     window.history.replaceState(null, '', '/settings?gmail=connected');
     renderWithData(<SettingsPage />);
-    expect(
-      await screen.findByRole('tab', { name: 'Gmail & Calendar', selected: true }),
-    ).toBeVisible();
+    expect(await screen.findByRole('tab', { name: 'Google', selected: true })).toBeVisible();
     expect(await screen.findByRole('status')).toHaveTextContent('Gmail account connected.');
   });
 
@@ -164,9 +180,9 @@ describe('Gmail accounts in Settings', () => {
   it('shows the section in German', async () => {
     const user = userEvent.setup();
     renderWithData(<SettingsPage />, 'de');
-    await user.click(screen.getByRole('tab', { name: 'Gmail & Kalender' }));
-    const section = await screen.findByRole('region', { name: 'E-Mail' });
-    expect(await within(section).findByText('Noch kein Gmail-Konto verbunden.')).toBeVisible();
+    await user.click(screen.getByRole('tab', { name: 'Google' }));
+    const section = await screen.findByRole('region', { name: 'Google' });
+    expect(await within(section).findByText('So nutzen wir dein Google-Konto')).toBeVisible();
   });
 
   it('hides sending until an admin turns it on', async () => {

@@ -1,5 +1,6 @@
 import { useMutation } from '@tanstack/react-query';
 import { ACHIEVEMENTS_NEEDED, bankLines, withAchievements } from '../text/achievementIdeas';
+import { useGmailStatus } from './gmail';
 import { useSavedSearches } from './hooks';
 import { useMyPoolKey } from './keyPool';
 import { profileToInput, useMyProfile, useUpdateProfile } from './profile';
@@ -14,6 +15,7 @@ export const SETUP_STEPS = [
   'ai',
   'sources',
   'autopilot',
+  'google',
 ] as const;
 export type SetupStepId = (typeof SETUP_STEPS)[number];
 
@@ -43,6 +45,8 @@ export interface SetupInput {
   keys: ApiKey[] | undefined;
   poolKey: MyPoolKey | undefined;
   searches: SavedSearch[] | undefined;
+  /** How many Google (Gmail) accounts are connected. */
+  googleAccounts?: number;
 }
 
 /**
@@ -55,6 +59,7 @@ export function setupProgress({
   keys = [],
   poolKey,
   searches = [],
+  googleAccounts = 0,
 }: SetupInput): SetupProgress {
   const kinds = new Set(keys.map((key) => key.kind));
   const facts = profile ? bankLines(profile.achievements).length : 0;
@@ -68,6 +73,7 @@ export function setupProgress({
     ai: [...kinds].some((kind) => AI_KEYS.has(kind)),
     sources: kinds.has('JOBHUNTER') || poolKey?.state === 'APPROVED' || searches.length > 0,
     autopilot: searches.some((search) => search.autopilot),
+    google: googleAccounts > 0,
   };
   const steps = SETUP_STEPS.map((id) =>
     id === 'achievements' ? { id, done: done[id], count: facts } : { id, done: done[id] },
@@ -87,12 +93,14 @@ export function useSetupProgress(): { progress: SetupProgress; loading: boolean 
   const keys = useMyApiKeys();
   const pool = useMyPoolKey();
   const searches = useSavedSearches();
+  const google = useGmailStatus();
   return {
     progress: setupProgress({
       profile: profile.data,
       keys: keys.data,
       poolKey: pool.data,
       searches: searches.data,
+      googleAccounts: google.data?.accounts.length ?? 0,
     }),
     loading: profile.isPending || keys.isPending || searches.isPending,
   };

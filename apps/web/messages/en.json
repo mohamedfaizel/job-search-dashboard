@@ -63,7 +63,34 @@
     "invited": "You were invited. Welcome!",
     "signupClosed": "Sign-up is closed on this server right now. Ask the admin if you need an account.",
     "needsInvite": "Sign-up on this server is by invite only. Ask the admin for an invite link.",
-    "inviteInvalid": "This invite link has expired, was used up or was canceled. Ask the admin for a new one."
+    "inviteInvalid": "This invite link has expired, was used up or was canceled. Ask the admin for a new one.",
+    "orEmail": "or with email",
+    "google": {
+      "tip": "Use your Google account: no password and no email code needed.",
+      "logIn": "Sign in with Google",
+      "signUp": "Sign up with Google"
+    },
+    "code": {
+      "emailTitle": "Check your email",
+      "appTitle": "2-step login",
+      "emailIntro": "We sent a 6-digit code to {email}. It works for 15 minutes.",
+      "appIntro": "Type the 6-digit code from your authenticator app.",
+      "backupLabel": "Backup code",
+      "boxes": "Code digit",
+      "ok": "Done, logging you in…",
+      "confirm": "Confirm",
+      "confirmTip": "Check the code and log in",
+      "checking": "Checking…",
+      "sendAgainIn": "Send again in {time}",
+      "sendAgain": "Send again",
+      "sendAgainTip": "Email a new code (the old one stops working)",
+      "wrongEmail": "Wrong email?",
+      "changeIt": "Change it",
+      "backupTip": "Lost your phone? Each backup code works once.",
+      "useApp": "Use the app code",
+      "useBackup": "Use a backup code",
+      "back": "Back"
+    }
   },
   "Profile": {
     "title": "My profile",
@@ -333,7 +360,7 @@
     "loading": "Loading…",
     "tabs": {
       "keys": "API keys",
-      "gmail": "Gmail & Calendar",
+      "gmail": "Google",
       "notifications": "Notifications",
       "account": "Account"
     },
@@ -566,7 +593,7 @@
       "alwaysOn": "Always on"
     },
     "mail": {
-      "title": "Email",
+      "title": "Google",
       "intro": "Connect your Gmail accounts and the app reads employer replies. A clear rejection or interview invitation moves the job on your tracker by itself (Undo in the bell); anything else, like an offer, waits as a suggestion for your OK.",
       "loading": "Loading your email accounts…",
       "loadFailed": "Could not load your email accounts: {error}",
@@ -635,7 +662,8 @@
           "not-configured": "Gmail is not set up on this server yet.",
           "not-connected": "Connect this address for reading first, then allow drafts. At Google, pick an address you already connected."
         }
-      }
+      },
+      "connectTip": "Add another Google account. You see what each permission is for first."
     },
     "matcher": {
       "intro": "Scores each job against your resume (ATS score) and writes a tailored version.",
@@ -796,6 +824,51 @@
       "heading": "Move quiet applications to No reply",
       "hint": "An Applied job with no news for 30 days (since you applied or followed up) moves to No reply by itself. The bell shows which ones, with Undo.",
       "saved": "Saved."
+    },
+    "google": {
+      "title": "How we use your Google account",
+      "read": {
+        "title": "Read Gmail",
+        "use": "Finds employer replies and job alert emails. Never changes or deletes your mail."
+      },
+      "compose": {
+        "title": "Drafts and sending",
+        "use": "Saves follow-up drafts in Gmail. Sends only when you press Send."
+      },
+      "calendar": {
+        "title": "Calendar",
+        "use": "Adds your interview dates. Touches no other events."
+      },
+      "safe": "Your Google key is stored encrypted (AES-256). Disconnect any time.",
+      "continue": "Continue with Google",
+      "continueTip": "Google asks once for all three permissions. You can untick any of them there.",
+      "notNow": "Not now"
+    },
+    "twoStep": {
+      "title": "2-step login",
+      "tip": "After your password, you also type a code from an authenticator app on your phone. Google sign-in asks for it too.",
+      "off": "Off: your password is enough to log in.",
+      "on": "On since {date}. {count, plural, one {# backup code} other {# backup codes}} left.",
+      "turnOn": "Turn on",
+      "turnOnTip": "Show a QR code for Google Authenticator or Microsoft Authenticator",
+      "scan": "Scan this QR code with Google Authenticator or Microsoft Authenticator.",
+      "key": "Or type this key:",
+      "copyKey": "Copy key",
+      "copied": "Copied",
+      "enterCode": "Then type the 6-digit code the app shows:",
+      "confirm": "Turn on 2-step login",
+      "backupTitle": "Your backup codes",
+      "backupIntro": "Each one works once, if you lose your phone. Keep them safe: they are not shown again.",
+      "copyCodes": "Copy codes",
+      "download": "Download",
+      "downloadTip": "Save the codes as a text file",
+      "done": "Done",
+      "turnOff": "Turn off",
+      "turnOffTip": "Needs a code from your app or a backup code",
+      "offIntro": "Type a code from your app, or a backup code, to turn it off.",
+      "code": "Code",
+      "cancel": "Cancel",
+      "loading": "Loading…"
     }
   },
   "Resume": {
@@ -3520,7 +3593,15 @@
     "SEND_NOT_UNKNOWN": "This mail is not waiting for your answer any more.",
     "OFFER_AMOUNT_INVALID": "Type the yearly amount as a whole number.",
     "OFFER_NOTE_NOT_FOUND": "There are no offer notes for this job yet.",
-    "NOT_AN_OFFER": "This job is not at Offer any more."
+    "NOT_AN_OFFER": "This job is not at Offer any more.",
+    "CODE_EXPIRED": "This code no longer works. Log in again to get a new one.",
+    "CODE_WRONG": "That code is not right. Check it and try again.",
+    "CODE_WAIT": "Please wait {seconds} seconds before asking for a new code.",
+    "TWO_STEP_ON": "2-step login is already on.",
+    "TWO_STEP_NOT_STARTED": "Start again: press \"Turn on\" to get a new QR code.",
+    "GOOGLE_FAILED": "Signing in with Google did not work. Please try again.",
+    "GOOGLE_DENIED": "You did not allow Google sign-in, so nothing happened.",
+    "GOOGLE_UNVERIFIED": "Google has not confirmed this email address, so we cannot use it."
   },
   "Notifications": {
     "bell": "Notifications",
@@ -4408,7 +4489,8 @@
         "personal": "Personal details",
         "ai": "AI",
         "sources": "Job sources",
-        "autopilot": "Autopilot"
+        "autopilot": "Autopilot",
+        "google": "Google"
       },
       "hints": {
         "resume": "Upload your master resume (PDF or Word).",
@@ -4416,7 +4498,8 @@
         "personal": "Name, phone, address, work permit and a language.",
         "ai": "Save your own AI key, or Gemini's free key.",
         "sources": "A JobsPipe key, or a saved search with free sources.",
-        "autopilot": "Let one saved search queue good jobs by itself."
+        "autopilot": "Let one saved search queue good jobs by itself.",
+        "google": "Connect Google once: Gmail replies, drafts and interview dates."
       }
     }
   }
