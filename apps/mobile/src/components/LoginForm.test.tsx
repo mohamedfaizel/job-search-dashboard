@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import * as Localization from 'expo-localization';
 import { router } from 'expo-router';
-import { fakeApi, user } from '../test/fakeApi';
+import { done, fakeApi, user } from '../test/fakeApi';
 import { renderApp } from '../test/render';
 import { LoginForm } from './LoginForm';
 
@@ -21,7 +21,7 @@ describe('LoginForm', () => {
   it('logs in with the website account and opens the jobs', async () => {
     const calls = fakeApi({
       Me: () => ({ data: { me: null } }),
-      LogIn: () => ({ data: { logIn: user } }),
+      LogIn: () => ({ data: { logIn: done() } }),
     });
     await renderApp(<LoginForm />);
     expect(await screen.findByText('Log in to Job Search Hunter')).toBeOnTheScreen();
@@ -113,7 +113,7 @@ describe('LoginForm sign-up', () => {
     const calls = fakeApi({
       Me: () => ({ data: { me: null } }),
       SignupState: () => ({ data: { signupState: 'OPEN' } }),
-      SignUp: () => ({ data: { signUp: { ...user, onboarded: false } } }),
+      SignUp: () => ({ data: { signUp: done({ ...user, onboarded: false }) } }),
     });
     await renderApp(<LoginForm />);
     await fireEvent.press(

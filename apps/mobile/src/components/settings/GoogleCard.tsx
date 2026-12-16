@@ -7,12 +7,14 @@ import {
   useStopGmailDrafts,
 } from '@jobsearch/data';
 import { CalendarDays, FilePen, Mail, X } from 'lucide-react-native';
+import { useState } from 'react';
 import { Linking, Text, View } from 'react-native';
 import { useTranslations } from 'use-intl';
 import { useErrorText } from '../../lib/useErrorText';
 import { Card, TabState, tabStyles as s } from '../job/parts';
 import { ErrorLine } from '../me/form';
 import { TipButton } from '../people/ui';
+import { GoogleExplainer } from './GoogleExplainer';
 
 /**
  * Opens Google's sign-in in the browser. Google sends you back to this app, where the Google
@@ -42,6 +44,8 @@ export function GoogleCard() {
   const disconnect = useDisconnectGmail();
   const disconnectCalendar = useDisconnectGoogleCalendar();
   const stopDrafts = useStopGmailDrafts();
+  // "Connect" first shows what each permission is for, then goes to Google.
+  const [explain, setExplain] = useState(false);
   if (!gmail.data || !calendar.data) {
     return (
       <Card title={t('title')}>
@@ -102,17 +106,32 @@ export function GoogleCard() {
           />
         </View>
       ))}
-      <View style={s.row}>
-        <TipButton
-          label={gmail.data.accounts.length ? t('connectMore') : t('connect')}
-          tip={t('connectTip')}
-          lead={Mail}
-          disabled={connect.isPending}
-          onPress={() => {
+      {gmail.data.accounts.length === 0 || explain ? (
+        <GoogleExplainer
+          busy={connect.isPending}
+          onContinue={() => {
             connect.start(false);
           }}
+          onCancel={
+            gmail.data.accounts.length > 0
+              ? () => {
+                  setExplain(false);
+                }
+              : undefined
+          }
         />
-      </View>
+      ) : (
+        <View style={s.row}>
+          <TipButton
+            label={t('connectMore')}
+            tip={t('connectTip')}
+            lead={Mail}
+            onPress={() => {
+              setExplain(true);
+            }}
+          />
+        </View>
+      )}
 
       <Text style={s.label}>{t('calendar')}</Text>
       <Text style={s.muted}>{t('calendarIntro')}</Text>

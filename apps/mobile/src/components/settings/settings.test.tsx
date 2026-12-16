@@ -264,6 +264,7 @@ describe('Follow-up drafts', () => {
 describe('Gmail and Calendar', () => {
   it('opens Google to connect Gmail or Calendar, and removes an account', async () => {
     const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    open.mockClear();
     const calls = settings({
       GoogleConnectUrl: ({ calendar }) => ({
         data: {
@@ -274,7 +275,15 @@ describe('Gmail and Calendar', () => {
     });
     await renderApp(<SettingsScreen />);
     expect(await screen.findByText('Token expired')).toBeOnTheScreen();
+    // First what each permission is for; "Not now" closes it, Continue goes to Google.
     await fireEvent.press(screen.getByRole('button', { name: 'Connect another Gmail' }));
+    expect(screen.getByText('How we use your Google account')).toBeOnTheScreen();
+    expect(screen.getByText('Drafts and sending')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Not now' }));
+    expect(screen.queryByText('How we use your Google account')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Connect another Gmail' }));
+    expect(open).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole('button', { name: 'Continue with Google' }));
     await waitFor(() => {
       expect(open).toHaveBeenCalledWith('https://google.test/mail');
     });
@@ -301,7 +310,7 @@ describe('Gmail and Calendar', () => {
       DisconnectGoogleCalendar: () => ({ data: { disconnectGoogleCalendar: true } }),
     });
     await renderApp(<SettingsScreen />);
-    await fireEvent.press(await screen.findByRole('button', { name: 'Connect Gmail' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Continue with Google' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Remove Google Calendar' }));
     await waitFor(() => {
       expect(calls.map((c) => c.operation)).toContain('DisconnectGoogleCalendar');

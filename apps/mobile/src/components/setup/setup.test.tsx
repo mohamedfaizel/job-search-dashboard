@@ -28,6 +28,7 @@ function api({
   resumeText = RESUME,
   achievements = '',
   full = false,
+  google = false,
 } = {}) {
   const me = profile({
     resumeText,
@@ -38,6 +39,9 @@ function api({
     MyProfile: () => ({ data: { myProfile: me } }),
     MyApiKeys: () => ({ data: { myApiKeys: keys } }),
     MyPoolKey: () => ({ data: { myPoolKey: { state: 'NONE', limit: 0 } } }),
+    GmailStatus: () => ({
+      data: { gmailStatus: { configured: true, accounts: google ? [{ id: 1 }] : [] } },
+    }),
     SavedSearches: () => ({ data: { savedSearches: searches } }),
     UpdateProfile: (vars) => ({
       data: {
@@ -57,8 +61,8 @@ describe('SetupCard', () => {
   it('shows the ring, ✓ and ✕ per step, and Do it opens the right screen', async () => {
     api();
     await renderApp(<SetupCard />);
-    expect(await screen.findByText('17%')).toBeOnTheScreen();
-    expect(screen.getByText('1 of 6 done')).toBeOnTheScreen();
+    expect(await screen.findByText('14%')).toBeOnTheScreen();
+    expect(screen.getByText('1 of 7 done')).toBeOnTheScreen();
     expect(screen.getByLabelText('Resume: Done')).toBeOnTheScreen();
     expect(screen.getByLabelText('AI: Not done yet')).toBeOnTheScreen();
     expect(screen.getByText('(0 of 3)')).toBeOnTheScreen();
@@ -72,6 +76,10 @@ describe('SetupCard', () => {
     expect(router.push).toHaveBeenCalledWith('/find');
     await fireEvent.press(doIt[4]!);
     expect(router.push).toHaveBeenLastCalledWith('/find');
+    // Google: Settings, where the permission card is.
+    expect(screen.getByLabelText('Google: Not done yet')).toBeOnTheScreen();
+    await fireEvent.press(doIt[5]!);
+    expect(router.push).toHaveBeenLastCalledWith('/settings');
   });
 
   it('offers resume lines with numbers as achievements and saves the ticked ones', async () => {
@@ -138,11 +146,12 @@ describe('SetupCard', () => {
       searches: [{ ...search, autopilot: true }],
       achievements: 'Cut costs by 10%\nSaved 5 hours a week\nWon 2 awards',
       full: true,
+      google: true,
     });
     await renderApp(<SetupCard />);
     await waitFor(() => {
       expect(calls.map((call) => call.operation)).toEqual(
-        expect.arrayContaining(['MyProfile', 'MyApiKeys', 'SavedSearches']),
+        expect.arrayContaining(['MyProfile', 'MyApiKeys', 'SavedSearches', 'GmailStatus']),
       );
     });
     await new Promise((resolve) => setTimeout(resolve, 50));

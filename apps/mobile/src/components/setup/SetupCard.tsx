@@ -10,7 +10,17 @@ import {
 import type { Href } from 'expo-router';
 import { router } from 'expo-router';
 import type { LucideIcon } from 'lucide-react-native';
-import { Bot, Check, Database, FileUser, Rocket, Trophy, UserRound, X } from 'lucide-react-native';
+import {
+  Bot,
+  Check,
+  Database,
+  FileUser,
+  Link2,
+  Rocket,
+  Trophy,
+  UserRound,
+  X,
+} from 'lucide-react-native';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
@@ -28,6 +38,7 @@ export const STEP_ROUTES: Record<Exclude<SetupStepId, 'achievements'>, Href> = {
   ai: '/settings',
   sources: '/find',
   autopilot: '/find',
+  google: '/settings',
 };
 
 const STEP_ICONS: Record<SetupStepId, LucideIcon> = {
@@ -37,6 +48,7 @@ const STEP_ICONS: Record<SetupStepId, LucideIcon> = {
   ai: Bot,
   sources: Database,
   autopilot: Rocket,
+  google: Link2,
 };
 
 /** The gold ring with the percent in the middle. */

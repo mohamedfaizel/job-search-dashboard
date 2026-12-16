@@ -50,6 +50,11 @@ export const user = {
   onboarded: true,
 };
 
+/** A finished log-in step (logIn, signUp and the code screens answer one). */
+export function done(who: object = user) {
+  return { next: 'DONE', user: who, ticket: null, sentTo: null, resendIn: null };
+}
+
 /** A job with only what the list shows; the rest is filled with empty values. */
 export function job(over: Partial<Job> & Pick<Job, 'id' | 'title'>): Job {
   return {
