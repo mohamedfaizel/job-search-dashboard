@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { HttpResponse } from 'msw';
 import { Intl } from '@/test/intl';
 import { api, server } from '../test/server';
+import { BROWSER_WAIT_MS, translateInBrowser } from './AdTranslate';
 import { highlight, JobAdPanel } from './JobAdPanel';
 
 const TITLES = {
@@ -163,5 +164,21 @@ describe('Translate on the Ad tab', () => {
     renderAd();
     await userEvent.click(screen.getByRole('button', { name: 'Translate' }));
     expect(await screen.findByText('AI text.')).toBeInTheDocument();
+  });
+});
+
+describe('Chrome’s translator taking too long', () => {
+  afterEach(() => {
+    delete (globalThis as { Translator?: unknown }).Translator;
+    BROWSER_WAIT_MS.check = 3_000;
+  });
+
+  it('gives up waiting and asks your AI instead', async () => {
+    BROWSER_WAIT_MS.check = 20;
+    (globalThis as { Translator?: unknown }).Translator = {
+      availability: vi.fn(() => new Promise(() => undefined)),
+      create: vi.fn(),
+    };
+    expect(await translateInBrowser('Hallo', 'de', 'en')).toBeNull();
   });
 });

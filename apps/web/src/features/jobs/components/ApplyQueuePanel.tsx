@@ -349,7 +349,8 @@ export function ApplyQueuePanel({
           {step(2, t('stepApply'), notReady > 0)}
           <ol className="divide-y divide-slate-100 rounded-lg border border-slate-200">
             {items.map((item, index) => (
-              <li key={item.jobId} className="flex items-center gap-2 px-2.5 py-2">
+              // On a phone the buttons move under the title instead of squeezing it.
+              <li key={item.jobId} className="flex flex-wrap items-center gap-2 px-2.5 py-2">
                 <span
                   aria-hidden="true"
                   className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-50 text-xs font-semibold text-brand-700 tabular-nums"
@@ -382,7 +383,7 @@ export function ApplyQueuePanel({
                     <Icon icon={ChevronDown} />
                   </button>
                 </span>
-                <span className="min-w-0 flex-1">
+                <span className="min-w-40 flex-1">
                   <button
                     type="button"
                     onClick={() => {

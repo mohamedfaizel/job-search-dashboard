@@ -19,6 +19,20 @@ interface TranslatorApi {
   create: (o: { sourceLanguage: string; targetLanguage: string }) => Promise<ChromeTranslator>;
 }
 
+/** Chrome's translator can wait a long time (or forever) for its language pack: give up then. */
+export const BROWSER_WAIT_MS = { check: 3_000, translate: 20_000 };
+
+/** The promise's value, or null if it takes longer than `ms`. */
+function within<T>(promise: Promise<T>, ms: number): Promise<T | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<null>((resolve) => {
+    timer = setTimeout(resolve, ms, null);
+  });
+  return Promise.race([promise, late]).finally(() => {
+    clearTimeout(timer);
+  });
+}
+
 function chromeTranslator(): TranslatorApi | null {
   const api = (globalThis as { Translator?: TranslatorApi }).Translator;
   return api ?? null;
@@ -38,14 +52,18 @@ export async function translateInBrowser(
   if (!api || !from) return null;
   try {
     const pair = { sourceLanguage: from.slice(0, 2), targetLanguage: to };
-    if ((await api.availability(pair)) === 'unavailable') return null;
-    const translator = await api.create(pair);
-    const lines = await Promise.all(
-      text
-        .split('\n')
-        .map((line) => (line.trim() ? translator.translate(line) : Promise.resolve(line))),
-    );
-    return lines.join('\n');
+    const available = await within(api.availability(pair), BROWSER_WAIT_MS.check);
+    if (available === null || available === 'unavailable') return null;
+    const work = async () => {
+      const translator = await api.create(pair);
+      const lines = await Promise.all(
+        text
+          .split('\n')
+          .map((line) => (line.trim() ? translator.translate(line) : Promise.resolve(line))),
+      );
+      return lines.join('\n');
+    };
+    return await within(work(), BROWSER_WAIT_MS.translate);
   } catch {
     return null;
   }
