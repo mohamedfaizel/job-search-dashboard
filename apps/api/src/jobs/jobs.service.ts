@@ -700,18 +700,27 @@ export class JobsService implements OnApplicationBootstrap {
   }
 }
 
+/** The words of a search, split at commas: "frontend, react" gives both. Empty parts are dropped. */
+export function searchTerms(search: string | undefined): string[] {
+  return (search ?? '')
+    .split(',')
+    .map((term) => term.trim())
+    .filter(Boolean);
+}
+
 function buildWhere(filter: JobFilterInput | undefined, userId: number): Prisma.JobWhereInput {
   if (!filter) return {};
   const and: Prisma.JobWhereInput[] = [];
   const inList = <T>(values: T[] | undefined) => (values?.length ? { in: values } : null);
 
-  const search = filter.search?.trim();
-  if (search) {
+  // "frontend, react" finds jobs that match any of the words (title chips in My Jobs).
+  const terms = searchTerms(filter.search);
+  if (terms.length) {
     and.push({
-      OR: [
-        { title: { contains: search, mode: 'insensitive' } },
-        { company: { name: { contains: search, mode: 'insensitive' } } },
-      ],
+      OR: terms.flatMap((term) => [
+        { title: { contains: term, mode: 'insensitive' as const } },
+        { company: { name: { contains: term, mode: 'insensitive' as const } } },
+      ]),
     });
   }
   const companies = inList(filter.companies);

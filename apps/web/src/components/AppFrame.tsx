@@ -29,6 +29,7 @@ import {
 import { NotificationBell } from './NotificationBell';
 import { QuickPanel } from './QuickPanel';
 import { ServerDown } from './ServerDown';
+import { SetupRing } from './SetupRing';
 
 interface NavItem {
   href: string;
@@ -267,6 +268,7 @@ function TopBar({ user, pathname, loggingOut, onLogOut, children }: TopBarProps)
             <HeaderIcon href="/about" label={t('about')} current={current}>
               <InfoIcon size="md" />
             </HeaderIcon>
+            <SetupRing />
             <AccountMenu user={user} loggingOut={loggingOut} onLogOut={onLogOut} />
           </div>
         </div>

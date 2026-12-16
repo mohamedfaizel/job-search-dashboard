@@ -7,5 +7,5 @@ export function safeNextPath(next: string | null | undefined, fallback = '/jobs'
   return next;
 }
 
-/** Where logging in takes you when no page asked for it: About us. */
-export const AFTER_LOGIN = '/about';
+/** Where logging in takes you when no page asked for it: My Jobs. */
+export const AFTER_LOGIN = '/jobs';

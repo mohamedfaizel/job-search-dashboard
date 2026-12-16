@@ -95,7 +95,9 @@ describe('SyncPanel', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: 'Fill from my profile' }));
 
-    expect(screen.getByLabelText(/^job titles/i)).toHaveValue('Frontend Engineer, React Developer');
+    // The titles are chips now, each with its own ✕.
+    expect(screen.getByRole('button', { name: 'Remove Frontend Engineer' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Remove React Developer' })).toBeInTheDocument();
     expect(screen.getByLabelText(/^cities or regions/i)).toHaveValue('Berlin');
     // The profile has no skills, so the search keeps its own.
     expect(screen.getByLabelText(/^skills/i)).toHaveValue('react');
@@ -173,7 +175,11 @@ describe('SyncPanel', () => {
 
   it('needs at least one job title', async () => {
     renderWithData(<SyncPanel />);
-    await userEvent.clear(screen.getByLabelText(/^job titles/i));
+    // Backspace in the empty box takes the last chip off, until none is left.
+    await userEvent.type(
+      screen.getByLabelText(/^job titles/i),
+      '{Backspace}{Backspace}{Backspace}',
+    );
     await userEvent.click(screen.getByRole('button', { name: /^import/i }));
 
     expect(await screen.findByText('Enter at least one job title')).toBeInTheDocument();
@@ -612,5 +618,27 @@ describe('SyncPanel', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Your JSearch monthly limit is used up.',
     );
+  });
+});
+
+describe('SyncPanel from the set-up ring (?setup=autopilot)', () => {
+  afterEach(() => {
+    window.history.pushState({}, '', '/');
+  });
+
+  it('fills the search from the profile and saves it with Autopilot on', async () => {
+    window.history.pushState({}, '', '/jobs/add?setup=autopilot');
+    renderWithData(<SyncPanel />);
+    expect(
+      await screen.findByRole('button', { name: 'Remove Frontend Engineer' }),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText('Save as')).toHaveValue('My Autopilot search');
+    expect(screen.getByText(/Save it and Autopilot switches on/)).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Save search' }));
+
+    expect(await screen.findByText(/Autopilot is on for this search/)).toBeInTheDocument();
+    const autopilot = requests.find((r) => r.operation === 'SetSavedSearchAutopilot');
+    expect(autopilot?.variables).toMatchObject({ input: { autopilot: true } });
   });
 });

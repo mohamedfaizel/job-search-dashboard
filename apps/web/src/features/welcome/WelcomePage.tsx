@@ -7,12 +7,14 @@ import {
   useMyApiKeys,
   useMyPoolKey,
   useMyProfile,
+  useSetupProgress,
 } from '@jobsearch/data';
 import { Circle, CircleCheck } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Icon } from '../../components/Icon';
+import { SetupChecklist } from '../../components/SetupChecklist';
 import { useErrorText } from '../../i18n/useErrorText';
 import { ResumeUpload } from '../resume/components/ResumeUpload';
 import type { Step } from '../resume/components/Steps';
@@ -226,6 +228,8 @@ export function WelcomePage() {
             />
           </ul>
           <p className="text-sm text-slate-600">{t('done.later')}</p>
+          {/* The same steps as the gold ring in the header, with "Do it" for each open one. */}
+          <SetupSteps />
           <h3 className="pt-1 font-semibold text-slate-900">{t('whatsNext.title')}</h3>
           <WhatsNext onGo={done} />
           {finish.isError && (
@@ -288,5 +292,23 @@ function Filled({ profile }: { profile: Profile }) {
         ))}
       </ul>
     </div>
+  );
+}
+
+/** All set-up steps, as the header ring shows them. */
+function SetupSteps() {
+  const t = useTranslations('Common.setup');
+  const { progress, loading } = useSetupProgress();
+  if (loading) return null;
+  return (
+    <section aria-labelledby="welcome-setup">
+      <h3 id="welcome-setup" className="font-semibold text-slate-900">
+        {t('title')}{' '}
+        <span className="font-normal text-slate-500">
+          {t('count', { done: progress.done, total: progress.total })}
+        </span>
+      </h3>
+      <SetupChecklist steps={progress.steps} />
+    </section>
   );
 }

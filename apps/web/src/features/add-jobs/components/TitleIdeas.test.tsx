@@ -1,8 +1,8 @@
+import { MAX_TITLES, similarTitles, splitTitles } from '@jobsearch/data';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { Intl } from '@/test/intl';
-import { MAX_TITLES, similarTitles, splitTitles } from '../titleIdeas';
 import { TitleIdeas } from './TitleIdeas';
 
 function Harness({ start }: { start: string }) {

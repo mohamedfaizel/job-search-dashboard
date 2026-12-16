@@ -25,10 +25,14 @@ import {
 /** Column filters. Every field is optional; list filters match any of the given values. */
 @InputType()
 export class JobFilterInput {
-  @Field({ nullable: true, description: 'Free text matched against job title and company name' })
+  @Field({
+    nullable: true,
+    description:
+      'Free text matched against job title and company name. Commas split it into words, and a job that matches any word is found ("frontend, react").',
+  })
   @IsOptional()
   @IsString()
-  @MaxLength(200)
+  @MaxLength(500)
   search?: string;
 
   @Field(() => [String], { nullable: true })

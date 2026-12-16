@@ -1,0 +1,125 @@
+import { useMutation } from '@tanstack/react-query';
+import { ACHIEVEMENTS_NEEDED, bankLines, withAchievements } from '../text/achievementIdeas';
+import { useSavedSearches } from './hooks';
+import { useMyPoolKey } from './keyPool';
+import { profileToInput, useMyProfile, useUpdateProfile } from './profile';
+import { useMyApiKeys } from './settings';
+import type { ApiKey, AutopilotRules, MyPoolKey, Profile, SavedSearch } from './types';
+
+/** The set-up steps, in the order the ring lists them. */
+export const SETUP_STEPS = [
+  'resume',
+  'achievements',
+  'personal',
+  'ai',
+  'sources',
+  'autopilot',
+] as const;
+export type SetupStepId = (typeof SETUP_STEPS)[number];
+
+export interface SetupStep {
+  id: SetupStepId;
+  done: boolean;
+  /** Achievements: how many facts the bank has. */
+  count?: number;
+}
+
+export interface SetupProgress {
+  steps: SetupStep[];
+  done: number;
+  total: number;
+  /** 0 to 100. */
+  percent: number;
+}
+
+/** Keys that count as "your AI" (Gemini's free tier counts). */
+const AI_KEYS = new Set(['ANTHROPIC', 'OPENAI', 'GEMINI', 'NOVA']);
+
+/** The personal details forms ask for most. */
+const PERSONAL = ['firstName', 'lastName', 'phone', 'address', 'workPermit'] as const;
+
+export interface SetupInput {
+  profile: Profile | null | undefined;
+  keys: ApiKey[] | undefined;
+  poolKey: MyPoolKey | undefined;
+  searches: SavedSearch[] | undefined;
+}
+
+/**
+ * How far your set-up is, worked out from what you already saved: no extra storage. Job sources
+ * count as done with a JobsPipe key (your own or one lent from the Key pool) or with any saved
+ * search, because a search with only free sources is a real choice too.
+ */
+export function setupProgress({
+  profile,
+  keys = [],
+  poolKey,
+  searches = [],
+}: SetupInput): SetupProgress {
+  const kinds = new Set(keys.map((key) => key.kind));
+  const facts = profile ? bankLines(profile.achievements).length : 0;
+  const done: Record<SetupStepId, boolean> = {
+    resume: Boolean(profile?.resumeFileName ?? profile?.resumeText.trim()),
+    achievements: facts >= ACHIEVEMENTS_NEEDED,
+    personal:
+      Boolean(profile) &&
+      PERSONAL.every((field) => (profile?.[field] ?? '').trim() !== '') &&
+      (profile?.languages.length ?? 0) > 0,
+    ai: [...kinds].some((kind) => AI_KEYS.has(kind)),
+    sources: kinds.has('JOBHUNTER') || poolKey?.state === 'APPROVED' || searches.length > 0,
+    autopilot: searches.some((search) => search.autopilot),
+  };
+  const steps = SETUP_STEPS.map((id) =>
+    id === 'achievements' ? { id, done: done[id], count: facts } : { id, done: done[id] },
+  );
+  const count = steps.filter((step) => step.done).length;
+  return {
+    steps,
+    done: count,
+    total: steps.length,
+    percent: Math.round((count / steps.length) * 100),
+  };
+}
+
+/** Your set-up progress, for the header ring, the Welcome page and the phone's Me tab. */
+export function useSetupProgress(): { progress: SetupProgress; loading: boolean } {
+  const profile = useMyProfile();
+  const keys = useMyApiKeys();
+  const pool = useMyPoolKey();
+  const searches = useSavedSearches();
+  return {
+    progress: setupProgress({
+      profile: profile.data,
+      keys: keys.data,
+      poolKey: pool.data,
+      searches: searches.data,
+    }),
+    loading: profile.isPending || keys.isPending || searches.isPending,
+  };
+}
+
+/** Adds ticked resume lines to your achievements bank, keeping the rest of your profile. */
+export function useSaveAchievements() {
+  const update = useUpdateProfile();
+  return useMutation({
+    mutationFn: ({ profile, lines }: { profile: Profile; lines: string[] }) =>
+      update.mutateAsync({
+        ...profileToInput(profile),
+        achievements: withAchievements(profile.achievements, lines),
+      }),
+  });
+}
+
+/** A saved search's Autopilot rules as they are, with Autopilot switched on. */
+export function autopilotOn(search: SavedSearch): AutopilotRules & { id: number } {
+  return {
+    id: search.id,
+    autopilot: true,
+    autoQueueFitMin: search.autoQueueFitMin,
+    autoQueueNeedsVisa: search.autoQueueNeedsVisa,
+    autoHideFitBelow: search.autoHideFitBelow,
+    autoQueueMaxPerDay: search.autoQueueMaxPerDay,
+    autoKits: search.autoKits,
+    kitScoreTarget: search.kitScoreTarget,
+  };
+}

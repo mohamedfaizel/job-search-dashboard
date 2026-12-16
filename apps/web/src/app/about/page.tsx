@@ -12,8 +12,8 @@ export async function generateMetadata(): Promise<Metadata> {
 
 /**
  * About us: the intro page, opened from the i in the app's header. Logged in, it sits inside the
- * app (the same header, with the i lit up), and logging in lands here. A visitor sees the public
- * header.
+ * app (the same header, with the i lit up). A logged-out visitor lands here from / and sees
+ * the public header.
  */
 export default async function About({
   searchParams,

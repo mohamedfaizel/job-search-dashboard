@@ -43,7 +43,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
   const router = useRouter();
   const params = useSearchParams();
   const asked = params.get('next');
-  const next = safeNextPath(asked, mode === 'log-in' ? AFTER_LOGIN : '/jobs');
+  const next = safeNextPath(asked, AFTER_LOGIN);
   // /signup?invite=… from an invite link an admin made.
   const invite = params.get('invite');
   const signupState = useSignupState(invite, mode === 'sign-up');

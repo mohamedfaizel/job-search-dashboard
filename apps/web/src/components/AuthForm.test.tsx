@@ -38,7 +38,7 @@ describe('AuthForm', () => {
     );
   });
 
-  it('logs in and opens About us when no page was asked for', async () => {
+  it('logs in and opens My Jobs when no page was asked for', async () => {
     const user = userEvent.setup();
     renderForm('log-in');
 
@@ -47,7 +47,7 @@ describe('AuthForm', () => {
     await user.click(screen.getByRole('button', { name: 'Log in' }));
 
     await vi.waitFor(() => {
-      expect(router.replace).toHaveBeenCalledWith('/about');
+      expect(router.replace).toHaveBeenCalledWith('/jobs');
     });
     expect(screen.getByRole('link', { name: 'Create an account' })).toHaveAttribute(
       'href',

@@ -316,6 +316,15 @@
       "remove": "Remove {item}",
       "more": "+ {count} more",
       "fewer": "Show fewer"
+    },
+    "achievementOffer": {
+      "title": "Save these to your achievements?",
+      "hint": "Lines from your resume that hold numbers. Untick any that isn't a real achievement. Apply kits and the fact check use your achievements.",
+      "save": "Save ticked ({count})",
+      "saveTip": "Add the ticked lines to My profile › Achievements",
+      "notNow": "Not now",
+      "notNowTip": "Close without saving. Upload again later to see them again.",
+      "saved": "{count, plural, one {1 achievement saved} other {# achievements saved}} to My profile."
     }
   },
   "Settings": {
@@ -1409,7 +1418,10 @@
       "active": "{count, plural, one {# filter active} other {# filters active}}",
       "clearAll": "Clear all",
       "filters": "Filters",
-      "done": "Done"
+      "done": "Done",
+      "addTitle": "Add title…",
+      "addSimilar": "Add similar titles",
+      "addSimilarTip": "Add similar titles (free): {titles}"
     },
     "pagination": {
       "label": "Pagination",
@@ -2992,6 +3004,7 @@
       "intro": "Each job fetched uses one JobsPipe credit. Jobs you already have are updated, never added twice, and fetching them again in the same month costs nothing.",
       "fillProfile": "Fill from my profile",
       "titles": "Job titles",
+      "titlesTip": "Press Enter or type a comma after each title",
       "commaSeparated": "Comma separated",
       "skills": "Skills",
       "skillsHint": "Optional, comma separated",
@@ -3120,7 +3133,10 @@
         "label": "Add your {name} key",
         "close": "Close",
         "note": "Saved once, it works here, in Saved searches and in Settings."
-      }
+      },
+      "autopilotName": "My Autopilot search",
+      "autopilotSetup": "Filled from your profile. Save it and Autopilot switches on for this search.",
+      "autopilotOn": "Autopilot is on for this search. Good jobs now go to your Apply queue by themselves."
     },
     "saved": {
       "heading": "Saved searches",
@@ -4353,5 +4369,52 @@
     "queue": "Apply queue",
     "saved": "Saved searches",
     "noOneClick": "No job needs a click right now. Jobs from your alert emails that no source could read show up here."
+  },
+  "Common": {
+    "chips": {
+      "remove": "Remove {chip}"
+    },
+    "export": {
+      "menu": "Download or share this table",
+      "xlsx": "Excel (.xlsx)",
+      "csv": "CSV",
+      "copy": "Copy as table",
+      "xlsxTip": "Save the jobs you see as an Excel file",
+      "csvTip": "Save the jobs you see as a CSV file (Google Sheets, Numbers)",
+      "copyTip": "Copy the jobs you see, to paste into mail, Word or Google Sheets",
+      "making": "Making the file…",
+      "saved": "{count, plural, one {# job saved} other {# jobs saved}}",
+      "copied": "{count, plural, one {# job copied} other {# jobs copied}}. Paste it anywhere.",
+      "capped": "Only the first 2,000 jobs fit in one file."
+    },
+    "setup": {
+      "title": "Finish your set-up",
+      "ring": "Set-up {percent}% done",
+      "count": "{done} of {total}",
+      "done": "Done",
+      "notDone": "Not done yet",
+      "doIt": "Do it",
+      "factsOf": "({count} of {needed})",
+      "neverBlocks": "Nothing is locked: the app works without these, they only make it better.",
+      "left": "{count, plural, one {1 step left:} other {# steps left:}} {steps}",
+      "hideBar": "Hide until next time",
+      "autopilotOnTip": "Switch Autopilot on for “{name}”",
+      "steps": {
+        "resume": "Resume",
+        "achievements": "Achievements",
+        "personal": "Personal details",
+        "ai": "AI",
+        "sources": "Job sources",
+        "autopilot": "Autopilot"
+      },
+      "hints": {
+        "resume": "Upload your master resume (PDF or Word).",
+        "achievements": "Save at least 3 true facts with numbers.",
+        "personal": "Name, phone, address, work permit and a language.",
+        "ai": "Save your own AI key, or Gemini's free key.",
+        "sources": "A JobsPipe key, or a saved search with free sources.",
+        "autopilot": "Let one saved search queue good jobs by itself."
+      }
+    }
   }
 }

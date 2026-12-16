@@ -410,3 +410,21 @@ export type { SourceStatus } from './api/sourceStatus';
 export { KEY_SOURCES, NO_KEY_SOURCES, sourceStatusOf, useSourceStatus } from './api/sourceStatus';
 export type { ScriptId, ScriptInput } from './text/salaryScripts';
 export { bonusFor, money, parseAmount, salaryScripts, spokenTitle } from './text/salaryScripts';
+export { addChips, chipsOf, removeChip, searchOf } from './text/searchChips';
+export type { ExportFormat, ExportKind, TableExport, TableExportArgs } from './api/tableExport';
+export { base64Text, EXPORT_JOBS, useExportJobs } from './api/tableExport';
+export {
+  ACHIEVEMENT_IDEAS_MAX,
+  ACHIEVEMENTS_NEEDED,
+  achievementIdeas,
+  bankLines,
+  withAchievements,
+} from './text/achievementIdeas';
+export type { SetupInput, SetupProgress, SetupStep, SetupStepId } from './api/setupProgress';
+export {
+  autopilotOn,
+  SETUP_STEPS,
+  setupProgress,
+  useSaveAchievements,
+  useSetupProgress,
+} from './api/setupProgress';
