@@ -91,7 +91,17 @@
     "keep": "Keep",
     "keepHint": "Keep this job",
     "confirmDelete": "Delete",
-    "confirmHint": "Delete this job and the data listed"
+    "confirmHint": "Delete this job and the data listed",
+    "translate": "Translate",
+    "translating": "Translating…",
+    "translateTip": "Show this ad in {language}. Your AI translates it once and it is saved.",
+    "byAi": "Translated into {language} by your AI",
+    "original": "Show original",
+    "originalTip": "Back to the ad as it was posted. Scores and kits always use the original.",
+    "google": "Open in Google Translate",
+    "googleTip": "Opens Google Translate with the start of this ad",
+    "langEn": "English",
+    "langDe": "German"
   },
   "Status": {
     "label": "Tracker status",
@@ -247,7 +257,10 @@
     "TWO_STEP_NOT_STARTED": "Start again: press \"Turn on\" to get a new QR code.",
     "GOOGLE_FAILED": "Signing in with Google did not work. Please try again.",
     "GOOGLE_DENIED": "You did not allow Google sign-in, so nothing happened.",
-    "GOOGLE_UNVERIFIED": "Google has not confirmed this email address, so we cannot use it."
+    "GOOGLE_UNVERIFIED": "Google has not confirmed this email address, so we cannot use it.",
+    "NO_AD_TEXT": "This job has no ad text to translate.",
+    "TRANSLATE_LIMIT": "You translated {max} ads with your AI today. Try again tomorrow, or use Google Translate.",
+    "LANGUAGE_INVALID": "Pick English or German."
   },
   "Account": {
     "title": "Account",

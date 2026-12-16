@@ -170,6 +170,7 @@ model User {
   applyQueue          ApplyQueueItem[]
   jobFits             JobFit[]
   jobLanguages        JobLanguages[]
+  jobTranslations     JobTranslation[]
   savedAnswers        SavedAnswer[]
   tableSettings       TableSettings?
   notifications       Notification[]
@@ -648,6 +649,7 @@ model Job {
   contactEvidence   ContactEvidence[]
   peopleSearches    PeopleSearch[]
   offerNotes        OfferNote[]
+  translations      JobTranslation[]
 
   @@index([postedAt])
   @@index([companyId])
@@ -1023,6 +1025,22 @@ model JobLanguages {
   text   String
 
   @@id([userId, jobId])
+}
+
+/// A job ad translated by your AI into one app language ("Translate" on the Ad tab), saved so
+/// each ad is translated only once. Gone with the job or the account.
+model JobTranslation {
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    Int
+  job       Job      @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  jobId     String
+  /// The app language it was translated into: "en" or "de".
+  language  String
+  text      String
+  createdAt DateTime @default(now())
+
+  @@id([userId, jobId, language])
+  @@index([userId, createdAt])
 }
 
 /// How well your profile resume fits a job (0-100): the job popup's score, worked out for every

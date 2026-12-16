@@ -41,6 +41,7 @@ const MY_DATA = {
     interviewPreps: true,
     jobFits: true,
     jobLanguages: true,
+    jobTranslations: true,
     matcherResume: { omit: { rmResumeId: true } },
     jobMatches: true,
     tailored: { omit: { rmResumeId: true } },

@@ -128,3 +128,60 @@ describe('JobDetails', () => {
     expect(screen.queryByRole('header', { name: 'Data Engineer' })).toBeNull();
   });
 });
+
+describe('Translate on the job ad', () => {
+  function translateApi(translate: () => object, saved: string | null = null) {
+    return fakeApi({
+      Me: () => ({ data: { me: user } }),
+      Job: () => ({ data: { job: { ...ad, language: 'de', description: 'Wir suchen dich.' } } }),
+      JobTranslation: () => ({
+        data: {
+          jobTranslation: saved === null ? null : { jobId: '7', language: 'en', text: saved },
+        },
+      }),
+      TranslateJob: translate,
+    });
+  }
+
+  it('translates with your AI, then shows the original again', async () => {
+    translateApi(() => ({
+      data: { translateJob: { jobId: '7', language: 'en', text: 'We are looking for you.' } },
+    }));
+    await renderApp(<JobDetails id="7" />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Translate' }));
+    expect(await screen.findByText('We are looking for you.')).toBeOnTheScreen();
+    expect(screen.getByText('Translated into English by your AI')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Show original' }));
+    expect(screen.getByText('Wir suchen dich.')).toBeOnTheScreen();
+  });
+
+  it('shows the saved translation without asking the AI', async () => {
+    const calls = translateApi(() => ({ errors: [{ message: 'not asked' }] }), 'Saved text.');
+    await renderApp(<JobDetails id="7" />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Translate' }));
+    expect(await screen.findByText('Saved text.')).toBeOnTheScreen();
+    expect(calls.map((c) => c.operation)).not.toContain('TranslateJob');
+  });
+
+  it('offers Google Translate when there is no AI key', async () => {
+    translateApi(() => ({
+      errors: [{ message: 'no key', extensions: { apiCode: 'AI_KEY_MISSING' } }],
+    }));
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    await renderApp(<JobDetails id="7" />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Translate' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/API keys/);
+    await fireEvent.press(screen.getByRole('button', { name: 'Open in Google Translate' }));
+    expect(open.mock.calls.at(-1)?.[0]).toContain('translate.google.com');
+  });
+
+  it('has nothing to translate when the ad is in the app language', async () => {
+    fakeApi({
+      Me: () => ({ data: { me: user } }),
+      Job: () => ({ data: { job: { ...ad, language: 'en' } } }),
+    });
+    await renderApp(<JobDetails id="7" />);
+    expect(await screen.findByText('We build data pipelines.')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Translate' })).toBeNull();
+  });
+});

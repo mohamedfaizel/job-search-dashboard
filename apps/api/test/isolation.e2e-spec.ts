@@ -70,6 +70,7 @@ const COVERAGE: Record<string, Coverage> = {
   InterviewPrep: { cases: ['saveInterviewPrep a-only', 'deleteInterviewPrep shared'] },
   JobFit: { cases: ['jobInsights shared', 'jobsPage'] },
   JobLanguages: { cases: ['setJobLanguages a-only', 'setJobLanguages shared'] },
+  JobTranslation: { cases: ['jobTranslation shared', 'translateJob a-only'] },
   JobMatch: { cases: ['jobMatch a-only', 'jobMatch shared', 'matchJob a-only'] },
   JobResume: { cases: ['jobInsights shared', 'deleteJobResume shared', 'editJobResume a-only'] },
   KeyRequest: { cases: ['myPoolKey', 'cancelPoolKeyRequest'] },
@@ -333,6 +334,9 @@ describe('multi-user isolation', () => {
     await p.interviewPrep.create({ data: { userId: A, jobId: 'shared', text: 'A-SECRET prep' } });
     await p.jobFit.create({ data: { userId: A, jobId: 'shared', score: 77 } });
     await p.jobLanguages.create({ data: { userId: A, jobId: 'shared', text: 'A-SECRET langs' } });
+    await p.jobTranslation.create({
+      data: { userId: A, jobId: 'shared', language: 'de', text: 'A-SECRET translation' },
+    });
     await p.jobMatch.create({
       data: { userId: A, jobId: 'shared', status: 'READY', startedAt: now },
     });
@@ -570,6 +574,11 @@ describe('multi-user isolation', () => {
       m('editJobResume', 'jobId: $jobId, resume: "b", coverLetter: "b", formAnswers: "b"', jobVar),
       aOnly,
     );
+    await asUserB(
+      'translateJob a-only',
+      m('translateJob', 'jobId: $jobId, language: "de"', jobVar),
+      aOnly,
+    );
     await asUserB('tailorResume a-only', m('tailorResume', 'jobId: $jobId', jobVar), aOnly);
     await asUserB('matchJob a-only', m('matchJob', 'jobId: $jobId', jobVar), aOnly);
     await asUserB('findPeople a-only', m('findPeople', 'jobId: $jobId', jobVar), aOnly);
@@ -583,6 +592,12 @@ describe('multi-user isolation', () => {
     const shared = { jobId: 'shared' };
     await asUserB('jobInsights shared', q('jobInsights', 'jobId: $jobId', jobVar), shared, false);
     await asUserB('jobMatch shared', q('jobMatch', 'jobId: $jobId', jobVar), shared);
+    await asUserB(
+      'jobTranslation shared',
+      q('jobTranslation', 'jobId: $jobId, language: "de"', jobVar),
+      shared,
+      false,
+    );
     await asUserB('jobPeople shared', q('jobPeople', 'jobId: $jobId', jobVar), shared, false);
     await asUserB(
       'deleteJobResume shared',

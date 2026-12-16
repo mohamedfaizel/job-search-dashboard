@@ -28,6 +28,7 @@ import { colors } from '../lib/theme';
 import { useErrorText } from '../lib/useErrorText';
 import { DeleteJob } from './DeleteJob';
 import { Icon } from './Icon';
+import { AdText } from './job/AdText';
 import { AiScoreTab } from './job/AiScoreTab';
 import { ApplyKitTab } from './job/ApplyKitTab';
 import { FitTab } from './job/FitTab';
@@ -176,9 +177,11 @@ export function JobDetails({ id }: { id: string }) {
 
       <View style={styles.card}>
         <Text style={styles.heading}>{t('ad')}</Text>
-        <Text selectable style={styles.text}>
-          {data.description ?? t('noAd')}
-        </Text>
+        {data.description ? (
+          <AdText jobId={data.id} description={data.description} adLanguage={data.language} />
+        ) : (
+          <Text style={styles.text}>{t('noAd')}</Text>
+        )}
       </View>
 
       <DeleteJob jobId={data.id} />

@@ -452,7 +452,12 @@ function JobDetails({
                 <MetaLine job={job} part="rest" />
               </div>
             )}
-            <JobAdPanel jobId={job.id} description={ad.description} loading={ad.loading} />
+            <JobAdPanel
+              jobId={job.id}
+              description={ad.description}
+              loading={ad.loading}
+              adLanguage={job.language}
+            />
           </TabPanel>
           <TabPanel id="match" active={tab}>
             <AiMatch jobId={job.id} hasDescription={ad.loading || Boolean(ad.description)} />

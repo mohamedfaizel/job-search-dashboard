@@ -43,6 +43,7 @@ import { SearchTipsModule } from './search-tips/search-tips.module';
 import { SettingsModule } from './settings/settings.module';
 import { StoriesModule } from './stories/stories.module';
 import { SyncModule } from './sync/sync.module';
+import { TranslateModule } from './translate/translate.module';
 
 @Module({
   imports: [
@@ -100,6 +101,7 @@ import { SyncModule } from './sync/sync.module';
     FollowUpDraftsModule,
     SearchTipsModule,
     OfferNotesModule,
+    TranslateModule,
   ],
 })
 export class AppModule {

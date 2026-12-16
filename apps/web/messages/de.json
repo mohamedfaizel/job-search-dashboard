@@ -1768,7 +1768,20 @@
       "loading": "Anzeige wird geladen …",
       "highlight": "Fähigkeiten und Schlagwörter markieren",
       "legendIn": "in deinem Lebenslauf",
-      "legendMissing": "fehlt"
+      "legendMissing": "fehlt",
+      "translate": "Übersetzen",
+      "translating": "Wird übersetzt…",
+      "translateTip": "Diese Anzeige ins {language} übersetzen. Chrome übersetzt auf deinem Computer; sonst übersetzt deine KI sie einmal und sie wird gespeichert.",
+      "byBrowser": "Von deinem Browser ins {language} übersetzt",
+      "byAi": "Von deiner KI ins {language} übersetzt",
+      "original": "Original zeigen",
+      "originalTip": "Zurück zur Anzeige, wie sie veröffentlicht wurde. Bewertungen und Bewerbungssets nutzen immer das Original.",
+      "google": "In Google Übersetzer öffnen",
+      "googleTip": "Öffnet Google Übersetzer in einem neuen Tab mit dem Anfang dieser Anzeige",
+      "lang": {
+        "en": "Englische",
+        "de": "Deutsche"
+      }
     },
     "interview": {
       "loading": "Lädt …",
@@ -3601,7 +3614,10 @@
     "TWO_STEP_NOT_STARTED": "Fang neu an: Drück „Einschalten“ für einen neuen QR-Code.",
     "GOOGLE_FAILED": "Die Anmeldung mit Google hat nicht geklappt. Bitte versuche es noch einmal.",
     "GOOGLE_DENIED": "Du hast die Google-Anmeldung nicht erlaubt, also ist nichts passiert.",
-    "GOOGLE_UNVERIFIED": "Google hat diese E-Mail-Adresse nicht bestätigt, daher können wir sie nicht nutzen."
+    "GOOGLE_UNVERIFIED": "Google hat diese E-Mail-Adresse nicht bestätigt, daher können wir sie nicht nutzen.",
+    "NO_AD_TEXT": "Dieser Job hat keinen Anzeigentext zum Übersetzen.",
+    "TRANSLATE_LIMIT": "Du hast heute {max} Anzeigen mit deiner KI übersetzt. Versuch es morgen wieder oder nutze Google Übersetzer.",
+    "LANGUAGE_INVALID": "Wähle Englisch oder Deutsch."
   },
   "Notifications": {
     "bell": "Benachrichtigungen",
