@@ -17,6 +17,7 @@ import { useTranslations } from 'use-intl';
 import { forgetThisPhone } from '../lib/push';
 import { colors } from '../lib/theme';
 import { Icon } from './Icon';
+import { Dedication } from './me/Dedication';
 
 /** One row of the Me list: an icon, a name, a short line about it, and an arrow. */
 function MenuRow({
@@ -50,7 +51,7 @@ function MenuRow({
 
 /**
  * The Me tab: who you are, then one row per place: Profile, Resume, Settings, Account, Admin
- * (admins only), help, and Log out.
+ * (admins only), help, and Log out. At the bottom: the maker's Bismillah and dedication.
  */
 export function MeMenu() {
   const t = useTranslations('Me');
@@ -123,6 +124,7 @@ export function MeMenu() {
         />
       </View>
       <Text style={styles.note}>{t('webNote')}</Text>
+      <Dedication />
     </ScrollView>
   );
 }

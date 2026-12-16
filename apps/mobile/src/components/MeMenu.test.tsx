@@ -31,6 +31,21 @@ describe('MeMenu', () => {
     expect(screen.queryByRole('button', { name: 'Admin' })).not.toBeOnTheScreen();
   });
 
+  it('ends with the Bismillah and the dedication', async () => {
+    api();
+    await renderApp(<MeMenu />);
+    expect(await screen.findByText('\uFDFD')).toBeOnTheScreen();
+    expect(
+      screen.getByText('In the name of Allah, the Most Gracious, the Most Merciful'),
+    ).toBeOnTheScreen();
+    expect(screen.getByText('Dedicated to')).toBeOnTheScreen();
+    expect(
+      screen.getByText(
+        'For my parents, who taught me to keep going, and for my wife, who walked every step with me.',
+      ),
+    ).toBeOnTheScreen();
+  });
+
   it('shows Admin to an admin', async () => {
     fakeApi({ Me: () => ({ data: { me: { ...user, role: 'ADMIN' } } }) });
     await renderApp(<MeMenu />);
