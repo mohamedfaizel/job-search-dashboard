@@ -53,6 +53,7 @@ describe('setupProgress', () => {
       false,
       false,
       false,
+      false,
     ]);
     expect(progress.steps[1]).toEqual({ id: 'achievements', done: false, count: 0 });
   });
@@ -63,8 +64,9 @@ describe('setupProgress', () => {
       keys: [key('GEMINI'), key('JOBHUNTER')],
       poolKey: undefined,
       searches: [search(false), search(true)],
+      googleAccounts: 1,
     });
-    expect(progress).toMatchObject({ done: 6, total: 6, percent: 100 });
+    expect(progress).toMatchObject({ done: 7, total: 7, percent: 100 });
   });
 
   it('counts free sources: any saved search, or a key lent from the pool', () => {
@@ -82,8 +84,16 @@ describe('setupProgress', () => {
       poolKey: { state: 'APPROVED' } as never,
       searches: [],
     });
-    expect(viaPool.steps.map((step) => step.done)).toEqual([true, true, true, false, true, false]);
-    expect(viaPool.percent).toBe(67);
+    expect(viaPool.steps.map((step) => step.done)).toEqual([
+      true,
+      true,
+      true,
+      false,
+      true,
+      false,
+      false,
+    ]);
+    expect(viaPool.percent).toBe(57);
   });
 
   it('needs every personal detail and a language', () => {
@@ -105,12 +115,15 @@ function wrapper() {
 }
 
 describe('useSetupProgress', () => {
-  it('reads the profile, keys, pool key and saved searches', async () => {
+  it('reads the profile, keys, pool key, saved searches and Google', async () => {
     vi.spyOn(graphqlClient, 'request').mockImplementation((query: unknown) => {
       const text = String(query);
       if (text.includes('myProfile')) return Promise.resolve({ myProfile: full });
       if (text.includes('myApiKeys')) return Promise.resolve({ myApiKeys: [key('OPENAI')] });
       if (text.includes('myPoolKey')) return Promise.resolve({ myPoolKey: { state: 'NONE' } });
+      if (text.includes('gmailStatus')) {
+        return Promise.resolve({ gmailStatus: { configured: true, accounts: [{ id: 1 }] } });
+      }
       return Promise.resolve({ savedSearches: [search(true)] });
     });
     const { result } = renderHook(() => useSetupProgress(), { wrapper: wrapper() });

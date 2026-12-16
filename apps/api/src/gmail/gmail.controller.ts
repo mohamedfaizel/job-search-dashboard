@@ -3,8 +3,17 @@ import { ConfigService } from '@nestjs/config';
 import type { Response } from 'express';
 import type { SessionUser } from '../auth/auth.decorators';
 import { CurrentUser, Public } from '../auth/auth.decorators';
+import { StepsSession } from '../auth/steps/steps-session';
+import { AuthNext } from '../auth/steps/steps.model';
+import { LOGIN, LoginStepsService } from '../auth/steps/steps.service';
 import { PeopleService } from '../people/people.service';
-import { CALENDAR_SCOPES, DRAFT_SCOPES, GmailClient, SEND_SCOPES } from './gmail.client';
+import {
+  ALL_SCOPES,
+  CALENDAR_SCOPES,
+  DRAFT_SCOPES,
+  GmailClient,
+  SEND_SCOPES,
+} from './gmail.client';
 import type { GoogleConnectKind } from './google-connect.service';
 import { CALENDAR, DRAFTS, GoogleConnectService, SEND } from './google-connect.service';
 import { makeState } from './oauth-state';
@@ -22,6 +31,8 @@ export class GmailController {
     private readonly client: GmailClient,
     private readonly config: ConfigService,
     private readonly people: PeopleService,
+    private readonly login: LoginStepsService,
+    private readonly session: StepsSession,
   ) {}
 
   private get secret(): string {
@@ -32,13 +43,47 @@ export class GmailController {
     const web = this.config.get<string>('WEB_URL') || 'http://localhost:3001';
     return `${web}/settings?${what}=${result}`;
   }
+  private get web(): string {
+    return this.config.get<string>('WEB_URL') || 'http://localhost:3001';
+  }
+
+  /** "Connect Google": reading Gmail, drafts + send, and calendar events, in one Google screen. */
   @Get('connect')
   connect(@CurrentUser() user: SessionUser, @Res() res: Response): void {
     res.redirect(
       this.client.configured
-        ? this.client.authUrl(makeState(user.id, this.secret))
+        ? this.client.authUrl(makeState(user.id, this.secret), ALL_SCOPES)
         : this.back('not-configured'),
     );
+  }
+
+  /** Sign in with Google on the website (Log in and Sign up pages). */
+  @Public()
+  @Get('login')
+  googleLogin(@Query('invite') invite: string | undefined, @Res() res: Response): void {
+    const url = this.login.googleUrl(false, invite?.slice(0, 200));
+    res.redirect(url ?? `${this.web}/login?google=GOOGLE_FAILED`);
+  }
+
+  /**
+   * Google came back from Sign in with Google: log in (cookie) and open My Jobs, or open the
+   * 2-step code screen, or the login page with the reason it failed.
+   */
+  private async finishLogin(code: string | undefined, state: string, res: Response): Promise<void> {
+    try {
+      const step = await this.session.finish(await this.login.googleFinish(code, state), { res });
+      if (step.next === AuthNext.DONE) {
+        res.redirect(`${this.web}/jobs`);
+        return;
+      }
+      const query = new URLSearchParams({ step: step.next, ticket: step.ticket ?? '' });
+      res.redirect(`${this.web}/login?${query.toString()}`);
+    } catch (failure) {
+      const code =
+        (failure as { getResponse?: () => { code?: string } }).getResponse?.().code ??
+        'GOOGLE_FAILED';
+      res.redirect(`${this.web}/login?google=${encodeURIComponent(code)}`);
+    }
   }
 
   /** Same as Connect Gmail, but asks Google for calendar events instead of mail. */
@@ -99,6 +144,10 @@ export class GmailController {
   ): Promise<void> {
     if (state && this.connector.fromApp(state)) {
       res.redirect(this.connector.appLink(code, state, error));
+      return;
+    }
+    if (state?.startsWith(LOGIN)) {
+      await this.finishLogin(error ? undefined : code, state, res);
       return;
     }
     const { what, result } = await this.connector.finish(user?.id, code, state, error);

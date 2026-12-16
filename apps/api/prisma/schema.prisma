@@ -235,6 +235,31 @@ model User {
   /// When the clean-up last ran for you, and how many jobs it removed (Settings shows it).
   jobCleanupLastAt    DateTime?
   jobCleanupLastCount Int?
+  /// When you proved the email is yours (a 6-digit code, or Google said so). Null = not yet:
+  /// logging in asks for a code first.
+  emailVerifiedAt     DateTime?
+  /// Google's own id for your account ("sub"), once you used Sign in with Google.
+  googleId            String?               @unique
+  /// 2-step login: the authenticator secret, encrypted like Google tokens. Null = off.
+  totpSecret          String?
+  /// A secret being set up (shown as a QR code) until you type its first code.
+  totpPending         String?
+  totpEnabledAt       DateTime?
+  /// sha256 of the 10 one-time backup codes; a used code is removed.
+  totpBackup          String[]              @default([])
+  loginCode           LoginCode?
+}
+
+/// The 6-digit code emailed to prove your address. One at a time per user; only its hash is kept.
+model LoginCode {
+  id        Int      @id @default(autoincrement())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    Int      @unique
+  codeHash  String
+  expiresAt DateTime
+  /// Wrong tries so far; after 5 the code stops working.
+  tries     Int      @default(0)
+  sentAt    DateTime @default(now())
 }
 
 /// One login on one device. The session cookie names its row: logging out deletes the row, so a

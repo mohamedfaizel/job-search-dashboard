@@ -6,7 +6,7 @@ import type { MailMessage } from '../src/gmail/gmail.client';
 import { GmailService } from '../src/gmail/gmail.service';
 import { makeState } from '../src/gmail/oauth-state';
 import type { TestApp } from './helpers';
-import { createTestApp, resetDatabase, seedTestUsers } from './helpers';
+import { createTestApp, resetDatabase, seedTestUsers, grant } from './helpers';
 
 const KEY = 'test-gmail-key';
 
@@ -81,7 +81,7 @@ describe('Gmail suggestions', () => {
   async function connect(email = 'me@gmail.com', userId = 2) {
     const callback = vi
       .spyOn(client, 'exchangeCode')
-      .mockResolvedValueOnce({ email, refreshToken: `refresh-${email}` });
+      .mockResolvedValueOnce(grant({ email, refreshToken: `refresh-${email}` }));
     const res = await request(t.server)
       .get('/gmail/callback')
       .set('Cookie', t.cookieFor(userId === 1 ? 'ADMIN' : 'USER'))
@@ -137,20 +137,24 @@ describe('Gmail suggestions', () => {
 
   it('keeps the old token when Google sends no new one, and fails for a new account', async () => {
     await connect();
-    vi.spyOn(client, 'exchangeCode').mockResolvedValueOnce({
-      email: 'me@gmail.com',
-      refreshToken: null,
-    });
+    vi.spyOn(client, 'exchangeCode').mockResolvedValueOnce(
+      grant({
+        email: 'me@gmail.com',
+        refreshToken: null,
+      }),
+    );
     const again = await request(t.server)
       .get('/gmail/callback')
       .set('Cookie', t.cookieFor('USER'))
       .query({ code: 'abc', state: makeState(2, KEY) });
     expect(again.headers['location']).toBe('http://web.test/settings?gmail=connected');
 
-    vi.spyOn(client, 'exchangeCode').mockResolvedValueOnce({
-      email: 'new@gmail.com',
-      refreshToken: null,
-    });
+    vi.spyOn(client, 'exchangeCode').mockResolvedValueOnce(
+      grant({
+        email: 'new@gmail.com',
+        refreshToken: null,
+      }),
+    );
     const fresh = await request(t.server)
       .get('/gmail/callback')
       .set('Cookie', t.cookieFor('USER'))
@@ -160,10 +164,12 @@ describe('Gmail suggestions', () => {
 
   it("never puts your mail on someone else's account, even with their valid link", async () => {
     // The user (id 2) started "Connect Gmail" and sent the Google link to the admin (id 1).
-    vi.spyOn(client, 'exchangeCode').mockResolvedValue({
-      email: 'victim@gmail.com',
-      refreshToken: 'refresh-victim',
-    });
+    vi.spyOn(client, 'exchangeCode').mockResolvedValue(
+      grant({
+        email: 'victim@gmail.com',
+        refreshToken: 'refresh-victim',
+      }),
+    );
     const otherPerson = await request(t.server)
       .get('/gmail/callback')
       .set('Cookie', t.cookieFor('ADMIN'))
@@ -326,10 +332,12 @@ describe('Gmail suggestions', () => {
       `app.${calendar ? 'cal.' : ''}${makeState(userId, KEY)}`;
 
     async function finish(state: string) {
-      vi.spyOn(client, 'exchangeCode').mockResolvedValueOnce({
-        email: 'phone@gmail.com',
-        refreshToken: 'refresh-phone',
-      });
+      vi.spyOn(client, 'exchangeCode').mockResolvedValueOnce(
+        grant({
+          email: 'phone@gmail.com',
+          refreshToken: 'refresh-phone',
+        }),
+      );
       const { data } = await t.asUser<{ finishGoogleConnect: string }>(FINISH, {
         code: 'abc',
         state,

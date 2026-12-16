@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom/vitest';
 import { location } from './navigation';
-import { keyPool, savedLocales, server, session, signup } from './server';
+import { keyPool, savedLocales, server, session, signup, twoStep } from './server';
 
 beforeAll(() => {
   server.listen({ onUnhandledFrame: 'error' });
@@ -8,6 +8,7 @@ beforeAll(() => {
 afterEach(() => {
   server.resetHandlers();
   session.user = null;
+  twoStep.on = false;
   signup.mode = 'OPEN';
   signup.invites = [];
   signup.sent = [];

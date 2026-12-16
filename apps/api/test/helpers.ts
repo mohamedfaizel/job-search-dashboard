@@ -7,6 +7,8 @@ import { http, HttpResponse } from 'msw';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { configureApp } from '../src/configure-app';
+import type { GoogleGrant } from '../src/gmail/gmail.client';
+import { READ_SCOPE } from '../src/gmail/gmail.client';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { resolveRunMode } from '../src/run-mode';
 import { TEST_DATABASE_URL, TEST_REDIS_URL } from './env';
@@ -157,4 +159,19 @@ export async function listAllJobsFor(prisma: PrismaService, userId: number): Pro
     data: jobs.map((job) => ({ userId, jobId: job.id })),
     skipDuplicates: true,
   });
+}
+
+/**
+ * What a faked Google sign-in returns: reading Gmail allowed, a verified email. Pass more scopes
+ * (or other fields) to test "Connect Google" with all 3 permissions, or Sign in with Google.
+ */
+export function grant(over: Partial<GoogleGrant> & { email: string }): GoogleGrant {
+  return {
+    refreshToken: 'refresh',
+    scopes: [READ_SCOPE],
+    sub: `google-${over.email}`,
+    name: 'Ada',
+    emailVerified: true,
+    ...over,
+  };
 }

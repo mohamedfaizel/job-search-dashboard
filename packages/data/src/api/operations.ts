@@ -465,10 +465,21 @@ export const ME = /* GraphQL */ `
   }
 `;
 
+/** A login step: logged in (user), or a code to type next with its ticket. */
+const STEP_FIELDS = /* GraphQL */ `
+  next
+  ticket
+  sentTo
+  resendIn
+  user {
+    ${USER_FIELDS}
+  }
+`;
+
 export const SIGN_UP = /* GraphQL */ `
   mutation SignUp($input: SignUpInput!) {
     signUp(input: $input) {
-      ${USER_FIELDS}
+      ${STEP_FIELDS}
     }
   }
 `;
@@ -476,8 +487,80 @@ export const SIGN_UP = /* GraphQL */ `
 export const LOG_IN = /* GraphQL */ `
   mutation LogIn($input: LogInInput!) {
     logIn(input: $input) {
-      ${USER_FIELDS}
+      ${STEP_FIELDS}
     }
+  }
+`;
+
+export const CONFIRM_EMAIL_CODE = /* GraphQL */ `
+  mutation ConfirmEmailCode($ticket: String!, $code: String!) {
+    confirmEmailCode(ticket: $ticket, code: $code) {
+      ${STEP_FIELDS}
+    }
+  }
+`;
+
+export const CONFIRM_TWO_STEP_CODE = /* GraphQL */ `
+  mutation ConfirmTwoStepCode($ticket: String!, $code: String!) {
+    confirmTwoStepCode(ticket: $ticket, code: $code) {
+      ${STEP_FIELDS}
+    }
+  }
+`;
+
+export const RESEND_EMAIL_CODE = /* GraphQL */ `
+  mutation ResendEmailCode($ticket: String!) {
+    resendEmailCode(ticket: $ticket) {
+      ${STEP_FIELDS}
+    }
+  }
+`;
+
+export const GOOGLE_LOG_IN_URL = /* GraphQL */ `
+  query GoogleLogInUrl($app: Boolean!, $invite: String) {
+    googleLogInUrl(app: $app, invite: $invite) {
+      url
+    }
+  }
+`;
+
+export const GOOGLE_LOG_IN = /* GraphQL */ `
+  mutation GoogleLogIn($code: String!, $state: String!) {
+    googleLogIn(code: $code, state: $state) {
+      ${STEP_FIELDS}
+    }
+  }
+`;
+
+export const TWO_STEP_STATUS = /* GraphQL */ `
+  query TwoStepStatus {
+    twoStepStatus {
+      on
+      since
+      backupLeft
+    }
+  }
+`;
+
+export const START_TWO_STEP = /* GraphQL */ `
+  mutation StartTwoStep {
+    startTwoStep {
+      secret
+      link
+      qrSvg
+    }
+  }
+`;
+
+export const CONFIRM_TWO_STEP = /* GraphQL */ `
+  mutation ConfirmTwoStep($code: String!) {
+    confirmTwoStep(code: $code)
+  }
+`;
+
+export const STOP_TWO_STEP = /* GraphQL */ `
+  mutation StopTwoStep($code: String!) {
+    stopTwoStep(code: $code)
   }
 `;
 

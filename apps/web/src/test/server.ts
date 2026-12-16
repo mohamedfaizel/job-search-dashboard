@@ -60,6 +60,35 @@ const poolChange = (operation: string, field: string) =>
     return HttpResponse.json({ data: { [field]: keyPool.pool } });
   });
 
+/** 2-step login in the fake API. */
+export const twoStep = { on: false };
+
+/** A finished log-in step. */
+const done = (user: User) => ({ next: 'DONE', user, ticket: null, sentTo: null, resendIn: null });
+
+/** The API's "That code is not right". */
+const wrongCode = (): Response =>
+  HttpResponse.json({
+    errors: [{ message: 'Wrong code', extensions: { apiCode: 'CODE_WRONG' } }],
+  });
+
+/**
+ * The code screen in the fake API: 123456 is right. An email ticket "t-email-2" still needs the
+ * 2-step code after the email one.
+ */
+function codeReply(field: string, variables: Record<string, unknown>): Response {
+  if (variables['code'] !== '123456' && variables['code'] !== 'abcd-efgh') return wrongCode();
+  if (variables['ticket'] === 't-email-2') {
+    return HttpResponse.json({
+      data: {
+        [field]: { next: 'TWO_STEP', user: null, ticket: 't-two', sentTo: null, resendIn: null },
+      },
+    });
+  }
+  session.user = ADMIN;
+  return HttpResponse.json({ data: { [field]: done(ADMIN) } });
+}
+
 /** The fake API's session: who the cookie says is logged in. */
 export const session: { user: User | null } = { user: null };
 
@@ -88,11 +117,78 @@ export const server = setupServer(
   api.query('Me', () => HttpResponse.json({ data: { me: session.user } })),
   api.mutation('LogIn', ({ variables }) => {
     const input = variables['input'] as { email: string; password: string };
+    // "new device": the email isn't proven yet, so the API emails a code first.
+    const ticket = { 'new device': 't-email', 'new device 2fa': 't-email-2', 'app code': 't-two' }[
+      input.password
+    ];
+    if (ticket) {
+      const email = ticket.startsWith('t-email');
+      return HttpResponse.json({
+        data: {
+          logIn: {
+            next: email ? 'EMAIL_CODE' : 'TWO_STEP',
+            user: null,
+            ticket,
+            sentTo: email ? 'mo…@example.com' : null,
+            resendIn: email ? 2 : null,
+          },
+        },
+      });
+    }
     if (input.password !== 'correct horse') {
       return HttpResponse.json({ errors: [{ message: 'Wrong email or password' }] });
     }
     session.user = ADMIN;
-    return HttpResponse.json({ data: { logIn: ADMIN } });
+    return HttpResponse.json({ data: { logIn: done(ADMIN) } });
+  }),
+  api.mutation('ConfirmEmailCode', ({ variables }) => codeReply('confirmEmailCode', variables)),
+  api.mutation('ConfirmTwoStepCode', ({ variables }) => codeReply('confirmTwoStepCode', variables)),
+  api.mutation('ResendEmailCode', () =>
+    HttpResponse.json({
+      data: {
+        resendEmailCode: {
+          next: 'EMAIL_CODE',
+          user: null,
+          ticket: 't-new',
+          sentTo: 'mo…@example.com',
+          resendIn: 45,
+        },
+      },
+    }),
+  ),
+  api.query('TwoStepStatus', () =>
+    HttpResponse.json({
+      data: {
+        twoStepStatus: {
+          on: twoStep.on,
+          since: twoStep.on ? '2026-12-16T10:00:00.000Z' : null,
+          backupLeft: twoStep.on ? 10 : 0,
+        },
+      },
+    }),
+  ),
+  api.mutation('StartTwoStep', () =>
+    HttpResponse.json({
+      data: {
+        startTwoStep: {
+          secret: 'JBSWY3DPEHPK3PXP',
+          link: 'otpauth://totp/Job%20Search%20Hunter:me?secret=JBSWY3DPEHPK3PXP',
+          qrSvg: '<svg xmlns="http://www.w3.org/2000/svg"></svg>',
+        },
+      },
+    }),
+  ),
+  api.mutation('ConfirmTwoStep', ({ variables }) => {
+    if (variables['code'] !== '123456') return wrongCode();
+    twoStep.on = true;
+    return HttpResponse.json({
+      data: { confirmTwoStep: Array.from({ length: 10 }, (_, i) => `code-000${String(i)}`) },
+    });
+  }),
+  api.mutation('StopTwoStep', ({ variables }) => {
+    if (variables['code'] !== '123456') return wrongCode();
+    twoStep.on = false;
+    return HttpResponse.json({ data: { stopTwoStep: true } });
   }),
   api.mutation('SignUp', ({ variables }) => {
     const input = variables['input'] as { name: string; email: string; locale?: string };
@@ -109,7 +205,7 @@ export const server = setupServer(
       // A new account starts with the first-login steps.
       onboarded: false,
     };
-    return HttpResponse.json({ data: { signUp: session.user } });
+    return HttpResponse.json({ data: { signUp: done(session.user) } });
   }),
   api.mutation('SetLocale', ({ variables }) => {
     const locale = variables['locale'] as string;

@@ -169,6 +169,14 @@ export const API_ERROR_CODES = [
   'OFFER_AMOUNT_INVALID',
   'OFFER_NOTE_NOT_FOUND',
   'NOT_AN_OFFER',
+  'CODE_EXPIRED',
+  'CODE_WRONG',
+  'CODE_WAIT',
+  'TWO_STEP_ON',
+  'TWO_STEP_NOT_STARTED',
+  'GOOGLE_FAILED',
+  'GOOGLE_DENIED',
+  'GOOGLE_UNVERIFIED',
 ] as const;
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];

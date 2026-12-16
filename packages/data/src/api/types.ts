@@ -400,6 +400,35 @@ export interface ImportBudget {
 
 export type Role = 'ADMIN' | 'USER';
 
+/** What a login needs next: nothing (DONE), the emailed code, or the 2-step code. */
+export type AuthNext = 'DONE' | 'EMAIL_CODE' | 'TWO_STEP';
+
+export interface AuthStep {
+  next: AuthNext;
+  /** Set when next is DONE. */
+  user: User | null;
+  /** Pass it back with the code; it works for 15 minutes. */
+  ticket: string | null;
+  /** Where the email code went, like mo…@gmail.com. */
+  sentTo: string | null;
+  /** Seconds until "Send again" works. */
+  resendIn: number | null;
+}
+
+export interface TwoStepStatus {
+  on: boolean;
+  since: string | null;
+  backupLeft: number;
+}
+
+export interface TwoStepSetup {
+  secret: string;
+  /** otpauth:// link: opens an authenticator app on this phone. */
+  link: string;
+  /** The same link as a QR code (SVG text). */
+  qrSvg: string;
+}
+
 export interface User {
   id: number;
   email: string;

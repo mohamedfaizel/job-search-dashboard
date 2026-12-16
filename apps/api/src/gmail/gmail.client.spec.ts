@@ -1,6 +1,13 @@
 import type { ConfigService } from '@nestjs/config';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { AccessRevokedError, GmailClient, SEND_SCOPES, SendError } from './gmail.client';
+import {
+  ALL_SCOPES,
+  AccessRevokedError,
+  GmailClient,
+  LOGIN_SCOPES,
+  SEND_SCOPES,
+  SendError,
+} from './gmail.client';
 
 const settings: Record<string, string> = {
   GOOGLE_CLIENT_ID: 'id',
@@ -36,12 +43,34 @@ describe('GmailClient', () => {
   it('trades a code for the address and the refresh token', async () => {
     const fetchMock = vi
       .fn()
-      .mockReturnValueOnce(reply({ access_token: 'a', refresh_token: 'r' }))
-      .mockReturnValueOnce(reply({ email: 'me@gmail.com' }));
+      .mockReturnValueOnce(reply({ access_token: 'a', refresh_token: 'r', scope: 'openid email' }))
+      .mockReturnValueOnce(
+        reply({ email: 'me@gmail.com', sub: '42', name: 'Me', email_verified: true }),
+      );
     vi.stubGlobal('fetch', fetchMock);
     expect(await make().exchangeCode('code')).toEqual({
       email: 'me@gmail.com',
       refreshToken: 'r',
+      scopes: ['openid', 'email'],
+      sub: '42',
+      name: 'Me',
+      emailVerified: true,
+    });
+    // Google leaving out the extras: empty, never a guess.
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockReturnValueOnce(reply({ access_token: 'a' }))
+        .mockReturnValueOnce(reply({ email: 'me@gmail.com' })),
+    );
+    expect(await make().exchangeCode('code')).toEqual({
+      email: 'me@gmail.com',
+      refreshToken: null,
+      scopes: [],
+      sub: '',
+      name: '',
+      emailVerified: false,
     });
     const body = (fetchMock.mock.calls[0]?.[1] as { body: URLSearchParams }).body;
     expect(body.get('grant_type')).toBe('authorization_code');
@@ -129,9 +158,26 @@ describe('GmailClient', () => {
     expect(String(fetchMock.mock.calls[0]?.[0])).toContain('/revoke');
   });
 
-  it('asks for sending on its own: gmail.send and nothing to read', () => {
+  it('signs in with Google with the basic scopes only, and no lasting access', () => {
+    const url = new URL(make().authUrl('login.state', LOGIN_SCOPES));
+    expect(url.searchParams.get('scope')).toBe('openid email profile');
+    expect(url.searchParams.get('prompt')).toBe('select_account');
+    expect(url.searchParams.get('access_type')).toBeNull();
+  });
+
+  it('asks for all three permissions in one go for Connect Google', () => {
+    const url = new URL(make().authUrl('state', ALL_SCOPES));
+    const scope = url.searchParams.get('scope') ?? '';
+    expect(scope).toContain('gmail.readonly');
+    expect(scope).toContain('gmail.compose');
+    expect(scope).toContain('calendar.events');
+    expect(url.searchParams.get('include_granted_scopes')).toBe('true');
+  });
+
+  it('asks for sending on its own: gmail.compose (it can send too) and nothing to read', () => {
     const url = new URL(make().authUrl('send.state', SEND_SCOPES));
-    expect(url.searchParams.get('scope')).toContain('gmail.send');
+    expect(url.searchParams.get('scope')).toContain('gmail.compose');
+    expect(url.searchParams.get('scope')).not.toContain('gmail.send');
     expect(url.searchParams.get('scope')).not.toContain('gmail.readonly');
   });
 

@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { AuthModule } from '../auth/auth.module';
 import { CalendarModule } from '../calendar/calendar.module';
 import { JobsModule } from '../jobs/jobs.module';
 import { NotificationsModule } from '../notifications/notifications.module';
@@ -11,7 +12,14 @@ import { GoogleConnectService } from './google-connect.service';
 
 /** Connect Gmail accounts (read-only) and turn employer replies into tracker suggestions. */
 @Module({
-  imports: [JobsModule, CalendarModule, GoogleClientModule, NotificationsModule, PeopleModule],
+  imports: [
+    AuthModule,
+    JobsModule,
+    CalendarModule,
+    GoogleClientModule,
+    NotificationsModule,
+    PeopleModule,
+  ],
   controllers: [GmailController],
   providers: [GmailService, GmailResolver, GoogleConnectService],
 })

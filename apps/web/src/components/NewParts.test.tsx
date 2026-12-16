@@ -179,9 +179,19 @@ describe('set-up ring and bar', () => {
   } as unknown as Profile;
   const search = { id: 7, name: 'Frontend Berlin', autopilot: false } as SavedSearch;
 
-  function fakeApi(searches: SavedSearch[], keys = [{ kind: 'GEMINI' }]) {
+  function fakeApi(searches: SavedSearch[], keys = [{ kind: 'GEMINI' }], google = true) {
     const autopilot: unknown[] = [];
     server.use(
+      api.query('GmailStatus', () =>
+        HttpResponse.json({
+          data: {
+            gmailStatus: {
+              configured: true,
+              accounts: google ? [{ id: 1, email: 'me@g.com' }] : [],
+            },
+          },
+        }),
+      ),
       api.query('MyProfile', () => HttpResponse.json({ data: { myProfile: profile } })),
       api.query('MyApiKeys', () => HttpResponse.json({ data: { myApiKeys: keys } })),
       api.query('MyPoolKey', () =>
@@ -202,10 +212,10 @@ describe('set-up ring and bar', () => {
     const user = userEvent.setup();
     const autopilot = fakeApi([search]);
     renderWithData(<SetupRing />);
-    const ring = await screen.findByRole('button', { name: 'Set-up 67% done' });
+    const ring = await screen.findByRole('button', { name: 'Set-up 71% done' });
     await user.click(ring);
     const panel = screen.getByText('Finish your set-up').closest('div')!;
-    expect(within(panel).getByText('4 of 6')).toBeInTheDocument();
+    expect(within(panel).getByText('5 of 7')).toBeInTheDocument();
     expect(within(panel).getByText('(1 of 3)')).toBeInTheDocument();
     expect(within(panel).getByRole('link', { name: 'Do it' })).toHaveAttribute(
       'href',
@@ -229,7 +239,7 @@ describe('set-up ring and bar', () => {
 
   it('sends you to Job Market for Autopilot when you have no saved search', async () => {
     const user = userEvent.setup();
-    fakeApi([], []);
+    fakeApi([], [], false);
     renderWithData(<SetupRing />);
     await user.click(await screen.findByRole('button', { name: /Set-up \d+% done/ }));
     const links = screen.getAllByRole('link', { name: 'Do it' }).map((a) => a.getAttribute('href'));
@@ -238,6 +248,7 @@ describe('set-up ring and bar', () => {
       '/settings?tab=keys',
       '/jobs/add',
       '/jobs/add?setup=autopilot',
+      '/settings?tab=gmail',
     ]);
   });
 

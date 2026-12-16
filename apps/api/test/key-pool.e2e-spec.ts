@@ -375,12 +375,12 @@ describe('Key pool', () => {
   });
 
   describe('on sign-up', () => {
-    const SIGN_UP = 'mutation ($input: SignUpInput!) { signUp(input: $input) { id } }';
+    const SIGN_UP = 'mutation ($input: SignUpInput!) { signUp(input: $input) { user { id } } }';
     const signUp = async (email: string) => {
-      const res = await t.anonymous<{ signUp: { id: number } }>(SIGN_UP, {
+      const res = await t.anonymous<{ signUp: { user: { id: number } } }>(SIGN_UP, {
         input: { name: 'New', email, password: 'a-long-password' },
       });
-      return res.data?.signUp.id ?? 0;
+      return res.data?.signUp.user.id ?? 0;
     };
     const lentTo = async (userId: number) => t.prisma.poolKey.count({ where: { userId } });
 
@@ -502,9 +502,12 @@ describe('Key pool', () => {
     it('gives a new account its key at once, and its first own request still comes by itself', async () => {
       await setWait(48);
       await addKeys('jp_pool_one_1111 jp_pool_two_2222');
-      await t.anonymous('mutation ($input: SignUpInput!) { signUp(input: $input) { id } }', {
-        input: { name: 'New', email: 'wait@example.com', password: 'a-long-password' },
-      });
+      await t.anonymous(
+        'mutation ($input: SignUpInput!) { signUp(input: $input) { user { id } } }',
+        {
+          input: { name: 'New', email: 'wait@example.com', password: 'a-long-password' },
+        },
+      );
       const user = await t.prisma.user.findUniqueOrThrow({ where: { email: 'wait@example.com' } });
       expect(await t.prisma.poolKey.count({ where: { userId: user.id } })).toBe(1);
       expect(

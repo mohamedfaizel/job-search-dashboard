@@ -12,7 +12,14 @@ const SAVED = 'saved';
  * left out, only their names come along; keys, Google sign-ins and passwords never leave.
  */
 const MY_DATA = {
-  omit: { passwordHash: true, adoptedEnvKeys: true },
+  // Secrets stay out: the password hash and the 2-step login secret and backup codes.
+  omit: {
+    passwordHash: true,
+    adoptedEnvKeys: true,
+    totpSecret: true,
+    totpPending: true,
+    totpBackup: true,
+  },
   include: {
     profile: { omit: { resumeFile: true } },
     documentStyle: { omit: { photo: true } },

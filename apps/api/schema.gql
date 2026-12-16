@@ -386,6 +386,31 @@ input ApproveSendInput {
   messageId: Int!
 }
 
+enum AuthNext {
+  DONE
+  EMAIL_CODE
+  TWO_STEP
+}
+
+"""The result of a login step: logged in, or one more code to type"""
+type AuthStep {
+  next: AuthNext!
+
+  """Seconds until "Send again" works (email codes)"""
+  resendIn: Float
+
+  """Where the code went, like mo…@gmail.com"""
+  sentTo: String
+
+  """
+  Pass it back with the code. It works for 15 minutes and only for this login
+  """
+  ticket: String
+
+  """Set when next is DONE"""
+  user: User
+}
+
 input AutopilotInput {
   """Hide a new job under this Fit %. 0 = never hide for its Fit"""
   autoHideFitBelow: Int!
@@ -947,6 +972,11 @@ type GoogleCalendarStatus {
 
   """Why the last calendar change failed."""
   lastError: String
+}
+
+type GoogleLoginLink {
+  """Null when Google sign-in is not set up"""
+  url: String
 }
 
 type HealthCheckModel {
@@ -2107,6 +2137,25 @@ type Mutation {
   """Empties your "do not contact" list; returns how many"""
   clearBlockedContacts: Int!
 
+  """The 6-digit code from the email"""
+  confirmEmailCode(
+    """The 6 digits, or a backup code like k7m2-q9xd for 2-step login"""
+    code: String!
+    ticket: String!
+  ): AuthStep!
+
+  """
+  Turns 2-step login on with the first code; returns 10 backup codes, once
+  """
+  confirmTwoStep(code: String!): [String!]!
+
+  """The authenticator code, or a backup code"""
+  confirmTwoStepCode(
+    """The 6 digits, or a backup code like k7m2-q9xd for 2-step login"""
+    code: String!
+    ticket: String!
+  ): AuthStep!
+
   """Fetch the pages an import left (Import history > Continue)"""
   continueImport(runId: Int!): SyncJobsResult!
 
@@ -2205,6 +2254,11 @@ type Mutation {
   """Gives your lent key back to the pool"""
   givePoolKeyBack: MyPoolKey!
 
+  """
+  The phone app finishes Sign in with Google with the code Google sent back
+  """
+  googleLogIn(code: String!, state: String!): AuthStep!
+
   """Hide a job from your table. Other users still see it."""
   hideJob(id: ID!): Boolean!
 
@@ -2230,7 +2284,9 @@ type Mutation {
   Keep separate: this person is not the same as the others with that name
   """
   keepContactsSeparate(contactId: Int!): Int!
-  logIn(input: LogInInput!): User!
+
+  """Email and password. Then a code may be needed (next is not DONE)"""
+  logIn(input: LogInInput!): AuthStep!
   logOut: Boolean!
 
   """
@@ -2315,6 +2371,9 @@ type Mutation {
 
   """Asks the admins for a token from the Key pool"""
   requestPoolKey: MyPoolKey!
+
+  """Email a new code (at most every 45 seconds)"""
+  resendEmailCode(ticket: String!): AuthStep!
 
   """Throws a job’s changes away: the copy becomes your master resume again"""
   resetJobResumeBuild(jobId: String!): JobResumeBuild!
@@ -2512,8 +2571,8 @@ type Mutation {
   """Turn the Sunday weekly report on or off"""
   setWeeklyReport(on: Boolean!): Boolean!
 
-  """Create an account and log in"""
-  signUp(input: SignUpInput!): User!
+  """Create an account. Then type the emailed code, unless next is DONE"""
+  signUp(input: SignUpInput!): AuthStep!
 
   """The draft of the next follow-up"""
   startFollowUpDraft(threadId: Int!): OutreachMessage!
@@ -2531,6 +2590,9 @@ type Mutation {
   """
   startOutreach(input: StartOutreachInput!): StartOutreachResult!
 
+  """A new secret and QR code to scan"""
+  startTwoStep: TwoStepSetup!
+
   """
   Stops follow-up drafts in this Gmail address at once; reading stays connected.
   """
@@ -2540,6 +2602,9 @@ type Mutation {
   Stops sending from this Gmail address at once; reading stays connected.
   """
   stopGmailSending(id: Int!): Boolean!
+
+  """Turns 2-step login off; needs a current code"""
+  stopTwoStep(code: String!): Boolean!
 
   """Reads the last two weeks of mail in every connected account, now."""
   syncGmail: GmailSyncResult!
@@ -3516,6 +3581,9 @@ type Query {
     drafts: Boolean
   ): String
 
+  """Google's sign-in page for Sign in with Google"""
+  googleLogInUrl(app: Boolean! = false, invite: String): GoogleLoginLink!
+
   """How many jobs you hid yourself (rule-skipped jobs are not counted)"""
   hiddenJobCount: Int!
 
@@ -3710,6 +3778,7 @@ type Query {
   A prompt for Claude that translates your master resume into a language, keeping every fact
   """
   translationPrompt(language: String!): String!
+  twoStepStatus: TwoStepStatus!
 
   """Companies from 3+ of your alerts whose career page you could watch"""
   watchSuggestions: [WatchSuggestionModel!]!
@@ -4577,6 +4646,26 @@ type TermCheck {
   Not in your resume text, but on the Skills list of My profile ("I have this"). It counts as covered, and the prompt tells Claude it must be in the resume
   """
   youHave: Boolean!
+}
+
+"""A new 2-step secret to scan, until its first code is typed"""
+type TwoStepSetup {
+  """The otpauth:// link: opens an authenticator app on this phone"""
+  link: String!
+
+  """The same link as a QR code (SVG)"""
+  qrSvg: String!
+
+  """The secret in base32, for typing it in by hand"""
+  secret: String!
+}
+
+"""2-step login in Settings › Account"""
+type TwoStepStatus {
+  """Backup codes not used yet"""
+  backupLeft: Float!
+  on: Boolean!
+  since: DateTime
 }
 
 input UpdateAppSettingsInput {

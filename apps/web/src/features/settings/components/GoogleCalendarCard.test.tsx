@@ -8,7 +8,7 @@ import { SettingsPage } from '../SettingsPage';
 async function openCalendar() {
   const user = userEvent.setup();
   renderWithData(<SettingsPage />);
-  await user.click(screen.getByRole('tab', { name: 'Gmail & Calendar' }));
+  await user.click(screen.getByRole('tab', { name: 'Google' }));
   return { user, section: await screen.findByRole('region', { name: 'Google Calendar' }) };
 }
 

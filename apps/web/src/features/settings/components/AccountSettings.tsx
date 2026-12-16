@@ -15,6 +15,7 @@ import { TipButton } from '@/components/TipButton';
 import { useErrorText } from '@/i18n/useErrorText';
 import { JobCleanupCard } from './JobCleanupCard';
 import { PeopleDataCard } from './PeopleDataCard';
+import { TwoStepCard } from './TwoStepCard';
 
 /** Where you land after deleting your account: About us, with a note that it worked. */
 export const AFTER_DELETE = '/about?deleted=1';
@@ -75,6 +76,8 @@ export function AccountSettings({
           </p>
         )}
       </section>
+
+      <TwoStepCard />
 
       <JobCleanupCard />
 

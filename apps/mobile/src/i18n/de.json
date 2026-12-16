@@ -23,7 +23,34 @@
     "toLogIn": "Schon ein Konto? Anmelden",
     "toLogInTip": "Zurück zum Anmelden",
     "signupClosed": "Die Registrierung ist auf diesem Server gerade geschlossen. Frag den Admin, wenn du ein Konto brauchst.",
-    "needsInvite": "Auf diesem Server kannst du dich nur mit Einladung registrieren. Frag den Admin nach einem Einladungslink und öffne ihn auf der Website."
+    "needsInvite": "Auf diesem Server kannst du dich nur mit Einladung registrieren. Frag den Admin nach einem Einladungslink und öffne ihn auf der Website.",
+    "orEmail": "oder mit E-Mail",
+    "google": {
+      "tip": "Mit deinem Google-Konto: kein Passwort und kein E-Mail-Code nötig.",
+      "logIn": "Mit Google anmelden",
+      "signUp": "Mit Google registrieren"
+    },
+    "code": {
+      "emailTitle": "Schau in dein E-Mail-Postfach",
+      "appTitle": "Anmeldung in 2 Schritten",
+      "emailIntro": "Wir haben einen 6-stelligen Code an {email} geschickt. Er gilt 15 Minuten.",
+      "appIntro": "Gib den 6-stelligen Code aus deiner Authenticator-App ein.",
+      "backupLabel": "Backup-Code",
+      "boxes": "Code-Ziffer",
+      "ok": "Fertig, du wirst angemeldet…",
+      "confirm": "Bestätigen",
+      "confirmTip": "Code prüfen und anmelden",
+      "checking": "Wird geprüft…",
+      "sendAgainIn": "Erneut senden in {time}",
+      "sendAgain": "Erneut senden",
+      "sendAgainTip": "Einen neuen Code schicken (der alte gilt dann nicht mehr)",
+      "wrongEmail": "Falsche E-Mail?",
+      "changeIt": "Ändern",
+      "backupTip": "Handy verloren? Jeder Backup-Code gilt einmal.",
+      "useApp": "App-Code verwenden",
+      "useBackup": "Backup-Code verwenden",
+      "back": "Zurück"
+    }
   },
   "Jobs": {
     "title": "Stellen",
@@ -212,7 +239,15 @@
     "SEND_NOT_UNKNOWN": "Diese Mail wartet nicht mehr auf deine Antwort.",
     "OFFER_AMOUNT_INVALID": "Gib den Jahresbetrag als ganze Zahl ein.",
     "OFFER_NOTE_NOT_FOUND": "Für diesen Job gibt es noch keine Angebotsnotizen.",
-    "NOT_AN_OFFER": "Dieser Job steht nicht mehr auf Angebot."
+    "NOT_AN_OFFER": "Dieser Job steht nicht mehr auf Angebot.",
+    "CODE_EXPIRED": "Dieser Code gilt nicht mehr. Melde dich neu an, um einen neuen zu bekommen.",
+    "CODE_WRONG": "Der Code stimmt nicht. Prüfe ihn und versuche es noch einmal.",
+    "CODE_WAIT": "Bitte warte {seconds} Sekunden, bevor du einen neuen Code anforderst.",
+    "TWO_STEP_ON": "Die Anmeldung in 2 Schritten ist schon an.",
+    "TWO_STEP_NOT_STARTED": "Fang neu an: Drück „Einschalten“ für einen neuen QR-Code.",
+    "GOOGLE_FAILED": "Die Anmeldung mit Google hat nicht geklappt. Bitte versuche es noch einmal.",
+    "GOOGLE_DENIED": "Du hast die Google-Anmeldung nicht erlaubt, also ist nichts passiert.",
+    "GOOGLE_UNVERIFIED": "Google hat diese E-Mail-Adresse nicht bestätigt, daher können wir sie nicht nutzen."
   },
   "Account": {
     "title": "Konto",
@@ -243,6 +278,34 @@
       "cancel": "Abbrechen",
       "go": "Endgültig löschen",
       "deleting": "Wird gelöscht…"
+    },
+    "twoStep": {
+      "title": "Anmeldung in 2 Schritten",
+      "tip": "Nach dem Passwort gibst du zusätzlich einen Code aus einer Authenticator-App auf deinem Handy ein. Auch die Google-Anmeldung fragt danach.",
+      "off": "Aus: Dein Passwort reicht zum Anmelden.",
+      "on": "An seit {date}. Noch {count, plural, one {# Backup-Code} other {# Backup-Codes}}.",
+      "turnOn": "Einschalten",
+      "turnOnTip": "Einen QR-Code für Google Authenticator oder Microsoft Authenticator zeigen",
+      "scan": "Füge dieses Konto in Google Authenticator oder Microsoft Authenticator auf diesem Handy hinzu.",
+      "key": "Oder tippe diesen Schlüssel ein:",
+      "copyKey": "Schlüssel kopieren",
+      "copied": "Kopiert",
+      "enterCode": "Gib dann den 6-stelligen Code aus der App ein:",
+      "confirm": "Anmeldung in 2 Schritten einschalten",
+      "backupTitle": "Deine Backup-Codes",
+      "backupIntro": "Jeder gilt einmal, falls du dein Handy verlierst. Bewahre sie sicher auf: Sie werden nicht noch einmal gezeigt.",
+      "copyCodes": "Codes kopieren",
+      "done": "Fertig",
+      "turnOff": "Ausschalten",
+      "turnOffTip": "Braucht einen Code aus deiner App oder einen Backup-Code",
+      "offIntro": "Gib einen Code aus deiner App oder einen Backup-Code ein, um sie auszuschalten.",
+      "code": "Code",
+      "cancel": "Abbrechen",
+      "loading": "Wird geladen…",
+      "openApp": "Authenticator-App öffnen",
+      "openAppTip": "Öffnet deine Authenticator-App mit diesem Konto",
+      "shareCodes": "Codes teilen",
+      "shareTip": "Speichere die Codes in deinen Notizen oder im Passwort-Manager"
     }
   },
   "Share": {
@@ -1102,14 +1165,14 @@
     }
   },
   "Google": {
-    "title": "Gmail und Kalender",
+    "title": "Google",
     "loading": "Wird geladen…",
     "notConfigured": "Die Google-Anmeldung ist auf diesem Server noch nicht eingerichtet.",
     "gmail": "Gmail",
     "gmailIntro": "Liest Job-Alert-E-Mails und Antworten von Arbeitgebern. Von hier wird nie etwas gesendet.",
     "connect": "Gmail verbinden",
     "connectMore": "Weiteres Gmail verbinden",
-    "connectTip": "Öffnet Google in deinem Browser und kommt dann zur App zurück",
+    "connectTip": "Zeigt, wofür jede Berechtigung ist, dann öffnet sich Google",
     "remove": "{email} entfernen",
     "calendar": "Google Kalender",
     "calendarIntro": "Vorstellungsgespräche werden Termine in deinem Kalender.",
@@ -1127,7 +1190,28 @@
     "draftsOn": "Nachfass-Entwürfe sind an",
     "allowDrafts": "Entwürfe erlauben",
     "allowDraftsTip": "Die App darf Nachfass-E-Mails in die Gmail-Entwürfe dieser Adresse schreiben. Sie sendet sie nie.",
-    "stopDrafts": "Nachfass-Entwürfe in {email} stoppen"
+    "stopDrafts": "Nachfass-Entwürfe in {email} stoppen",
+    "explain": {
+      "title": "So nutzen wir dein Google-Konto",
+      "read": {
+        "title": "Gmail lesen",
+        "use": "Findet Antworten von Arbeitgebern und Job-Alert-E-Mails. Ändert oder löscht nie deine Mails."
+      },
+      "compose": {
+        "title": "Entwürfe und Senden",
+        "use": "Speichert Nachfass-Entwürfe in Gmail. Sendet nur, wenn du auf Senden drückst."
+      },
+      "calendar": {
+        "title": "Kalender",
+        "use": "Trägt deine Interviewtermine ein. Berührt keine anderen Termine."
+      },
+      "safe": "Dein Google-Schlüssel wird verschlüsselt gespeichert (AES-256). Jederzeit trennbar.",
+      "continue": "Weiter mit Google",
+      "continueTip": "Google fragt einmal nach allen drei Berechtigungen. Dort kannst du jede abwählen.",
+      "notNow": "Jetzt nicht"
+    },
+    "loggingIn": "Anmeldung mit Google läuft…",
+    "toLogin": "Zurück zur Anmeldung"
   },
   "Settings": {
     "title": "Einstellungen",
@@ -1815,7 +1899,8 @@
       "personal": "Persönliche Daten",
       "ai": "KI",
       "sources": "Jobquellen",
-      "autopilot": "Autopilot"
+      "autopilot": "Autopilot",
+      "google": "Google"
     },
     "hints": {
       "resume": "Lade deinen Haupt-Lebenslauf hoch (PDF oder Word).",
@@ -1823,7 +1908,8 @@
       "personal": "Name, Telefon, Adresse, Arbeitserlaubnis und eine Sprache.",
       "ai": "Speichere deinen eigenen KI-Schlüssel oder den kostenlosen von Gemini.",
       "sources": "Ein JobsPipe-Schlüssel oder eine gespeicherte Suche mit kostenlosen Quellen.",
-      "autopilot": "Lass eine gespeicherte Suche gute Jobs selbst einreihen."
+      "autopilot": "Lass eine gespeicherte Suche gute Jobs selbst einreihen.",
+      "google": "Google einmal verbinden: Gmail-Antworten, Entwürfe und Interviewtermine."
     },
     "offer": {
       "title": "Diese als Erfolge speichern?",

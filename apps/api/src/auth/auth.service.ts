@@ -43,7 +43,11 @@ export class AuthService {
       : SignupState.INVITE_INVALID;
   }
 
-  async signUp(input: SignUpInput): Promise<User> {
+  /** `extra` is set by Sign in with Google: the Google id, and the email counts as checked. */
+  async signUp(
+    input: SignUpInput,
+    extra: { googleId?: string; emailVerifiedAt?: Date } = {},
+  ): Promise<User> {
     const { signupMode } = await this.settings.get();
     const passwordHash = await hash(input.password);
     try {
@@ -58,6 +62,7 @@ export class AuthService {
             passwordHash,
             role: first ? 'ADMIN' : 'USER',
             ...(input.locale ? { locale: input.locale } : {}),
+            ...extra,
           },
         });
       });

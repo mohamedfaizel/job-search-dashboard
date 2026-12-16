@@ -1,16 +1,18 @@
 'use client';
 
-import type { SignupState, User } from '@jobsearch/data';
+import type { AuthNext, AuthStep, SignupState, User } from '@jobsearch/data';
 import { useLogIn, useSetLocale, useSignUp, useSignupState } from '@jobsearch/data';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import type { SubmitEvent } from 'react';
-import { useId, useRef } from 'react';
+import { useId, useRef, useState } from 'react';
 import { LegalLinks } from '@/features/site/LegalLinks';
 import { APP_NAME } from '@/lib/app-name';
 import { AFTER_LOGIN, safeNextPath } from '@/lib/safe-next';
 import { useErrorText } from '../i18n/useErrorText';
+import { CodeStep } from './CodeStep';
+import { GoogleButton } from './GoogleButton';
 import { LanguageSwitch } from './LanguageSwitch';
 import { Logo } from './Logo';
 
@@ -28,6 +30,19 @@ function blockedNote(state: SignupState | undefined) {
 function text(form: FormData, name: string): string {
   const value = form.get(name);
   return typeof value === 'string' ? value : '';
+}
+
+/** A code step the API sent us back to after Google (/login?step=TWO_STEP&ticket=…). */
+function stepFromUrl(step: string | null, ticket: string | null): AuthStep | null {
+  const steps: AuthNext[] = ['EMAIL_CODE', 'TWO_STEP'];
+  if (!ticket || !steps.includes(step as AuthNext)) return null;
+  return { next: step as AuthNext, user: null, ticket, sentTo: null, resendIn: null };
+}
+
+/** The Google error code the API sent us back with (/login?google=GOOGLE_DENIED). */
+function googleError(code: string | null) {
+  if (!code) return null;
+  return /^[A-Z_]{3,40}$/.test(code) ? code : 'GOOGLE_FAILED';
 }
 
 const field =
@@ -53,20 +68,31 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
   const active = mode === 'log-in' ? logIn : signUp;
   const id = useId();
   const t = useTranslations('Auth');
+  const errors = useTranslations('Errors');
   const locale = useLocale();
   const setLocale = useSetLocale();
   // True when you picked a language on this page: it's then saved on your account.
   const picked = useRef(false);
+  // The email code or 2-step code screen, when the API asks for one.
+  const [step, setStep] = useState<AuthStep | null>(() =>
+    stepFromUrl(params.get('step'), params.get('ticket')),
+  );
+  const google = googleError(params.get('google'));
+
+  const finish = (user: User) => {
+    if (picked.current && user.locale !== locale) setLocale.mutate(locale);
+    // replace, not push: Back shouldn't return to the login form.
+    router.replace(next);
+  };
 
   function onSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const email = text(form, 'email');
     const password = text(form, 'password');
-    const onSuccess = (user: User) => {
-      if (picked.current && user.locale !== locale) setLocale.mutate(locale);
-      // replace, not push: Back shouldn't return to the login form.
-      router.replace(next);
+    const onSuccess = (reply: AuthStep) => {
+      if (reply.next === 'DONE' && reply.user) finish(reply.user);
+      else setStep(reply);
     };
     if (mode === 'log-in') logIn.mutate({ email, password }, { onSuccess });
     else {
@@ -101,7 +127,15 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
           <p className="mt-3 rounded-md bg-brand-50 p-3 text-sm text-slate-800">{t('invited')}</p>
         )}
 
-        {blocked ? (
+        {step ? (
+          <CodeStep
+            step={step}
+            onDone={finish}
+            onBack={() => {
+              setStep(null);
+            }}
+          />
+        ) : blocked ? (
           <p role="status" className="mt-6 rounded-md bg-slate-100 p-3 text-sm text-slate-800">
             {t(blocked)}
           </p>
@@ -111,11 +145,22 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
             className="mt-6 space-y-4"
             aria-label={mode === 'log-in' ? t('logInTitle') : t('signUpTitle')}
           >
+            {google && !active.isError && (
+              <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-800">
+                {errors.has(google) ? errors(google) : errors('GOOGLE_FAILED')}
+              </p>
+            )}
             {active.isError && (
               <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-800">
                 {errorText(active.error)}
               </p>
             )}
+            <GoogleButton invite={invite} signUp={mode === 'sign-up'} />
+            <p className="flex items-center gap-3 text-xs text-slate-500">
+              <span className="h-px flex-1 bg-slate-200" />
+              {t('orEmail')}
+              <span className="h-px flex-1 bg-slate-200" />
+            </p>
             {mode === 'sign-up' && (
               <label htmlFor={`${id}-name`} className="block text-sm font-medium text-slate-700">
                 {t('name')}

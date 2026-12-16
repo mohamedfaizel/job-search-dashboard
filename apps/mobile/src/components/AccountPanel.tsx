@@ -7,6 +7,7 @@ import { useTranslations } from 'use-intl';
 import { shareMyData } from '../lib/my-data';
 import { colors } from '../lib/theme';
 import { useErrorText } from '../lib/useErrorText';
+import { TwoStepCard } from './auth/TwoStepCard';
 import { Icon } from './Icon';
 import { PeopleDataCard } from './people/PeopleDataCard';
 
@@ -61,6 +62,8 @@ export function AccountPanel() {
           </Text>
         )}
       </View>
+
+      <TwoStepCard />
 
       <PeopleDataCard />
 

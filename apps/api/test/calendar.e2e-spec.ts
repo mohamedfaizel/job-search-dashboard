@@ -4,7 +4,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { AccessRevokedError, GmailClient } from '../src/gmail/gmail.client';
 import { makeState } from '../src/gmail/oauth-state';
 import type { TestApp } from './helpers';
-import { createTestApp, resetDatabase, seedTestUsers } from './helpers';
+import { createTestApp, resetDatabase, seedTestUsers, grant } from './helpers';
 
 const KEY = 'test-gmail-key';
 const STATUS = `query { googleCalendar { configured email lastError } }`;
@@ -78,7 +78,9 @@ describe('interviews into Google Calendar', () => {
   });
 
   async function connect(email = 'me@gmail.com') {
-    vi.spyOn(client, 'exchangeCode').mockResolvedValueOnce({ email, refreshToken: 'refresh' });
+    vi.spyOn(client, 'exchangeCode').mockResolvedValueOnce(
+      grant({ email, refreshToken: 'refresh' }),
+    );
     return request(t.server)
       .get('/gmail/callback')
       .set('Cookie', t.cookieFor('USER'))

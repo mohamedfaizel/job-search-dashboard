@@ -1,5 +1,4 @@
 import {
-  GMAIL_CONNECT_URL,
   useDisconnectGmail,
   useGmailStatus,
   useMe,
@@ -15,6 +14,7 @@ import { useErrorText } from '../../../i18n/useErrorText';
 import { AlertJobsSettings } from './AlertJobsSettings';
 import { DraftResultNote, draftCameBackWith, GmailDraftControls } from './GmailDraftControls';
 import { GmailSendControls, SendResultNote, sendCameBackWith } from './GmailSendControls';
+import { GoogleExplainer } from './GoogleExplainer';
 import { CardTitle, SwitchRow } from './SettingRow';
 
 const RESULTS = ['connected', 'denied', 'error', 'not-configured'] as const;
@@ -53,6 +53,8 @@ export function GmailAccounts() {
   const [draftResult] = useState(draftCameBackWith);
   // After the page has drawn: changing the address while drawing makes Next.js complain.
   useEffect(clearCameBack, []);
+  // "Connect" first shows what each Google permission is for, then goes to Google.
+  const [explain, setExplain] = useState(false);
 
   const accounts = status.data?.accounts ?? [];
   const configured = status.data?.configured ?? false;
@@ -64,14 +66,18 @@ export function GmailAccounts() {
     >
       {/* Title, ⓘ and the connect button share one line; the long text sits in the ⓘ. */}
       <CardTitle id="mail-title" title={t('title')} tip={`${t('intro')} ${t('privacy')}`}>
-        {configured && (
-          <a
-            href={GMAIL_CONNECT_URL}
+        {configured && accounts.length > 0 && !explain && (
+          <button
+            type="button"
+            title={t('connectTip')}
+            onClick={() => {
+              setExplain(true);
+            }}
             className="rounded-md border border-slate-900 bg-white px-2.5 py-1 text-xs font-semibold text-slate-900 hover:bg-slate-50"
           >
             <span aria-hidden="true">+ </span>
-            {accounts.length === 0 ? t('connect') : t('connectAnother')}
-          </a>
+            {t('connectAnother')}
+          </button>
         )}
       </CardTitle>
 
@@ -98,8 +104,19 @@ export function GmailAccounts() {
         </p>
       ) : (
         <>
+          {configured && (accounts.length === 0 || explain) && (
+            <GoogleExplainer
+              onCancel={
+                accounts.length > 0
+                  ? () => {
+                      setExplain(false);
+                    }
+                  : undefined
+              }
+            />
+          )}
           {accounts.length === 0 ? (
-            <p className="text-sm text-slate-600">{t('none')}</p>
+            !configured && <p className="text-sm text-slate-600">{t('none')}</p>
           ) : (
             <ul className="divide-y divide-slate-100 rounded-md border border-slate-200">
               {accounts.map((account) => (
