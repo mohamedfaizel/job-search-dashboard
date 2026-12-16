@@ -3,6 +3,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import * as Clipboard from 'expo-clipboard';
 import { Linking } from 'react-native';
 import { fakeApi, job } from '../../../test/fakeApi';
+import { Directory, fakeFiles } from '../../../test/fakeFileSystem';
 import { pickFromMenu } from '../../../test/menu';
 import { renderApp } from '../../../test/render';
 import { ApplyKitTab } from '../ApplyKitTab';
@@ -215,6 +216,66 @@ describe('Apply kit step 3', () => {
         variables: { id: '7', status: 'APPLIED' },
       });
     });
+  });
+
+  it('downloads both PDFs as the ad opens, into the folder picked once', async () => {
+    fakeFiles.clear();
+    jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    api({}, insights({ jobResume: kit }));
+    await renderApp(<ApplyKitTab job={ad} />);
+    const box = await screen.findByRole('checkbox', {
+      name: 'Also download resume + cover letter (PDF)',
+    });
+    expect(box).toBeChecked();
+    await fireEvent.press(screen.getByRole('button', { name: 'Open the ad' }));
+    await waitFor(() => {
+      expect(fakeFiles.has('content://downloads/cover-letter.pdf')).toBe(true);
+    });
+    expect(fakeFiles.has('content://downloads/resume.pdf')).toBe(true);
+    // The folder is kept: no picker next time.
+    expect(fakeFiles.get('file:///docs/downloads.json')).toContain('content://downloads');
+
+    // Unticked, opening the ad downloads nothing, and the choice is kept.
+    await fireEvent.press(box);
+    expect(box).not.toBeChecked();
+    fakeFiles.delete('content://downloads/resume.pdf');
+    await fireEvent.press(screen.getByRole('button', { name: 'Open the ad' }));
+    expect(fakeFiles.has('content://downloads/resume.pdf')).toBe(false);
+    expect(fakeFiles.get('file:///docs/downloads.json')).toContain('"also":false');
+  });
+
+  it('downloads one PDF with its own button, and asks again for a folder it lost', async () => {
+    fakeFiles.clear();
+    fakeFiles.set('file:///docs/downloads.json', JSON.stringify({ folder: 'content://old' }));
+    Directory.broken = true;
+    const picked = jest.spyOn(Directory, 'pickDirectoryAsync').mockImplementation(() => {
+      Directory.broken = false;
+      return Promise.resolve(new Directory('content://new'));
+    });
+    api({}, insights({ jobResume: kit }));
+    await renderApp(<ApplyKitTab job={ad} />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Download Resume PDF' }));
+    expect(await screen.findByText('Saved in your downloads folder.')).toBeOnTheScreen();
+    expect(picked).toHaveBeenCalledTimes(1);
+    expect(fakeFiles.has('content://new/resume.pdf')).toBe(true);
+  });
+
+  it('says nothing when you close the folder picker, and shows a failed download', async () => {
+    fakeFiles.clear();
+    Directory.picked = null;
+    api({}, insights({ jobResume: kit }));
+    await renderApp(<ApplyKitTab job={ad} />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Download Resume PDF' }));
+    await waitFor(() => {
+      expect(fakeFiles.has('file:///docs/downloads.json')).toBe(false);
+    });
+    expect(screen.queryByText('Saved in your downloads folder.')).toBeNull();
+    Directory.picked = 'content://downloads';
+
+    // The PDF itself fails: the button says so.
+    jest.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('', { status: 500 }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Download Resume PDF' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Could not download the PDF/);
   });
 
   it('says a job is already on the tracker and shows a failed status change', async () => {

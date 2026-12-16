@@ -114,11 +114,13 @@ export function JobsDashboard() {
     setHandledLink(linkedJob);
     if (linkedJob) {
       setOpenJobId(linkedJob);
-      // /jobs?job=<id>&tab=people (from a person's "All jobs" view) opens the People tab.
-      if (searchParams.get('tab') === 'people') {
+      // /jobs?job=<id>&tab=people (from a person's "All jobs" view) opens the People tab;
+      // &tab=apply (a job title in the Apply queue) opens its Apply kit.
+      const linkedTab = searchParams.get('tab');
+      if (linkedTab === 'people' || linkedTab === 'apply') {
         setTabRequest((last) => ({
           jobId: linkedJob,
-          tab: 'people',
+          tab: linkedTab,
           n: (last?.n ?? 0) + 1,
         }));
       }

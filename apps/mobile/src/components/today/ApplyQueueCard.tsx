@@ -1,5 +1,6 @@
 import type { ApplyQueueItem } from '@jobsearch/data';
 import {
+  jobResumeUrl,
   useApplyQueue,
   useApplyQueuePrompt,
   useChangeApplyQueue,
@@ -9,10 +10,11 @@ import {
   useWriteApplyQueueKits,
 } from '@jobsearch/data';
 import { router } from 'expo-router';
-import { ArrowDown, ArrowUp, Check, Sparkles, X } from 'lucide-react-native';
+import { ArrowDown, ArrowUp, Check, Download, Sparkles, X } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 import { useTranslations } from 'use-intl';
+import { downloadPdfs } from '../../lib/downloads';
 import { colors } from '../../lib/theme';
 import { useErrorText } from '../../lib/useErrorText';
 import { IconText } from '../Icon';
@@ -45,13 +47,15 @@ function QueueRow({
   onRemove: () => void;
 }) {
   const t = useTranslations('Today');
+  const [saved, setSaved] = useState<'yes' | 'failed' | null>(null);
+  const base = jobResumeUrl(item.jobId);
   return (
-    <View style={s.row}>
+    <View style={[s.row, { flexWrap: 'wrap' }]}>
       <Pressable
         accessibilityRole="button"
         accessibilityHint={t('openJobTip')}
         onPress={() => {
-          router.push(`/job/${item.jobId}`);
+          router.push(`/job/${item.jobId}?tab=kit`);
         }}
         style={{ flex: 1, minHeight: 44, justifyContent: 'center' }}
       >
@@ -65,7 +69,31 @@ function QueueRow({
         ) : (
           <Text style={s.muted}>{t('kitWaiting')}</Text>
         )}
+        {saved && (
+          <Text accessibilityRole={saved === 'failed' ? 'alert' : 'text'} style={s.muted}>
+            {saved === 'yes' ? t('downloaded') : t('downloadFailed')}
+          </Text>
+        )}
       </Pressable>
+      <TipButton
+        label={t('download', { title: item.title })}
+        tip={item.ready ? t('downloadTip') : t('downloadNoKit')}
+        icon={Download}
+        disabled={!item.ready}
+        onPress={() => {
+          downloadPdfs([
+            { url: `${base}/resume.pdf`, name: 'resume.pdf' },
+            { url: `${base}/cover-letter.pdf`, name: 'cover-letter.pdf' },
+          ]).then(
+            (done) => {
+              setSaved(done ? 'yes' : null);
+            },
+            () => {
+              setSaved('failed');
+            },
+          );
+        }}
+      />
       <TipButton
         label={t('up', { title: item.title })}
         tip={t('upTip')}

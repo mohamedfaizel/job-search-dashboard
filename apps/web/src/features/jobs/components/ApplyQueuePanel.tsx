@@ -1,7 +1,6 @@
 import type { ApplyQueueItem } from '@jobsearch/data';
 import {
   APPLY_QUEUE_URL,
-  applyKitUrl,
   useApplyQueue,
   useApplyQueuePrompt,
   useKitRun,
@@ -10,12 +9,24 @@ import {
   useSaveApplyQueueReply,
   useUpdateJobStatus,
 } from '@jobsearch/data';
-import { Check, ChevronDown, ChevronUp, ClipboardList, Copy, Eye, Pencil, X } from 'lucide-react';
+import {
+  Check,
+  ChevronDown,
+  ChevronUp,
+  ClipboardList,
+  Copy,
+  Download,
+  Eye,
+  Pencil,
+  X,
+} from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Icon, OpensElsewhere } from '../../../components/Icon';
 import { useErrorText } from '../../../i18n/useErrorText';
 import { useAiChat } from '../../../lib/ai-chat';
+import { downloadKitPdfs, useAlsoDownload } from '../../../lib/kit-downloads';
+import { AlsoDownload } from './AlsoDownload';
 import { CopyText } from './CopyText';
 import { WriteWithKey } from './WriteWithKey';
 
@@ -25,7 +36,7 @@ import { WriteWithKey } from './WriteWithKey';
  */
 function queuePrompt(count: number): string {
   const jobs = count === 1 ? 'one job' : `${String(count)} jobs`;
-  return `Please help me apply for ${jobs} in my Apply queue. First open ${APPLY_QUEUE_URL} and read all of it. Then take the jobs one at a time, each in a new tab: open its Apply kit link, then its posting, and fill in the application form following the kit's instructions. Never click Submit: leave each form filled in on its own tab. At the end, tell me for each job what you filled in and what is left for me.`;
+  return `Please help me apply for ${jobs} in my Apply queue. First open ${APPLY_QUEUE_URL} and read all of it. Then take the jobs one at a time, each in a new tab: open its Apply kit link, then its posting, and fill in the application form following the kit's instructions. Leave the resume and cover letter upload boxes for me: I attach the PDFs myself. Never click Submit: leave each form filled in on its own tab. At the end, tell me for each job what you filled in and what is left for me.`;
 }
 
 const LINK = 'text-brand-700 hover:underline';
@@ -239,6 +250,22 @@ export function ApplyQueuePanel({
   // Set once you click "Write with my key", so its result stays after every job is ready.
   const [keyStarted, setKeyStarted] = useState(false);
   const items = queue.data ?? [];
+  const [alsoDownload, setAlsoDownload] = useAlsoDownload();
+  const [downloadNote, setDownloadNote] = useState<string | null>(null);
+  const tDownload = useTranslations('Jobs.download');
+
+  // With the box ticked, Copy prompt also downloads the PDFs of every job that has a kit.
+  const downloadForPrompt = () => {
+    if (!alsoDownload) {
+      setDownloadNote(null);
+      return;
+    }
+    const ready = items.filter((item) => item.ready).map((item) => item.jobId);
+    if (ready.length > 0) downloadKitPdfs(ready);
+    setDownloadNote(
+      tDownload('queueNote', { count: ready.length, skipped: items.length - ready.length }),
+    );
+  };
 
   const notReady = items.filter((item) => !item.ready).length;
   // Marking a job Applied takes it out of the queue on the server; the status change refreshes it.
@@ -383,17 +410,18 @@ export function ApplyQueuePanel({
                         : t('needsReply')}
                   </span>
                 </span>
-                <a
-                  href={applyKitUrl(item.jobId)}
-                  target="_blank"
-                  rel="noreferrer"
-                  title={t('kitHint')}
-                  className="rounded-md border border-slate-300 px-2 py-1 text-xs text-slate-800 hover:bg-slate-50"
-                  aria-label={t('kitLabel', { title: item.title })}
+                <button
+                  type="button"
+                  disabled={!item.ready}
+                  onClick={() => {
+                    downloadKitPdfs([item.jobId]);
+                  }}
+                  title={item.ready ? tDownload('both') : tDownload('noKit')}
+                  className={`${ICON} border-slate-300 text-slate-800 hover:bg-slate-50 disabled:opacity-40`}
+                  aria-label={tDownload('bothLabel', { title: item.title })}
                 >
-                  {t('kit')}
-                  <OpensElsewhere />
-                </a>
+                  <Icon icon={Download} />
+                </button>
                 {item.url && (
                   <a
                     href={item.url}
@@ -438,13 +466,24 @@ export function ApplyQueuePanel({
       {items.length > 0 && (
         <section className="space-y-2">
           {step(3, t('stepChrome'), true)}
+          <AlsoDownload
+            on={alsoDownload}
+            onChange={setAlsoDownload}
+            hint={tDownload('alsoQueueHint')}
+          />
           <CopyText
+            onCopy={downloadForPrompt}
             primary
             label={t('copyPrompt')}
             text={queuePrompt(items.length)}
             copiedHint={t('copiedHint')}
             boxLabel={t('promptBox')}
           />
+          {downloadNote && (
+            <p role="status" className="text-xs text-slate-600">
+              {downloadNote}
+            </p>
+          )}
         </section>
       )}
       {(change.isError || move.isError || updateStatus.isError) && (

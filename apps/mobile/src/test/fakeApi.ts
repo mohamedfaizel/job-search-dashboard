@@ -2,7 +2,7 @@ import type { AppNotification, Job, Profile } from '@jobsearch/data';
 
 /** What a fake operation answers: GraphQL's { data } or { errors }. */
 type Answer = { data: unknown } | { errors: { message: string; extensions?: object }[] };
-type Handler = (variables: Record<string, unknown>) => Answer;
+export type Handler = (variables: Record<string, unknown>) => Answer;
 
 export interface Call {
   operation: string;

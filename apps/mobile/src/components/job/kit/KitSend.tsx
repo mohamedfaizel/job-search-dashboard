@@ -1,10 +1,13 @@
 import type { Job, JobResume } from '@jobsearch/data';
 import { jobResumeUrl, useUpdateJobStatus } from '@jobsearch/data';
-import { CircleCheck, ExternalLink, FileText, Mail } from 'lucide-react-native';
+import { Check, CircleCheck, ExternalLink, FileText, Mail } from 'lucide-react-native';
 import { useState } from 'react';
-import { Linking, Text } from 'react-native';
+import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslations } from 'use-intl';
+import { downloadPdfs, useAlsoDownload } from '../../../lib/downloads';
+import { colors } from '../../../lib/theme';
 import { useErrorText } from '../../../lib/useErrorText';
+import { Icon } from '../../Icon';
 import { TipButton } from '../../people/ui';
 import { MenuPicker } from '../../ui/MenuPicker';
 import { PdfPreview } from '../../ui/PdfPreview';
@@ -25,6 +28,12 @@ export function KitSend({ job, kit }: { job: Job; kit: JobResume }) {
   const hasCover = kit.coverLetter.trim() !== '';
   const applied = job.applicationStatus !== 'NONE' && job.applicationStatus !== 'SAVED';
   const url = job.url;
+  const [also, setAlso] = useAlsoDownload();
+  const [downloadError, setDownloadError] = useState(false);
+  const pdfs = [
+    { url: `${base}/resume.pdf`, name: 'resume.pdf' },
+    ...(hasCover ? [{ url: `${base}/cover-letter.pdf`, name: 'cover-letter.pdf' }] : []),
+  ];
   return (
     <>
       <Card title={t('pdfTitle')}>
@@ -46,6 +55,7 @@ export function KitSend({ job, kit }: { job: Job; kit: JobResume }) {
           name={doc === 'resume' ? 'resume.pdf' : 'cover-letter.pdf'}
           version={kit.updatedAt}
           title={doc === 'resume' ? t('parts.resume') : t('parts.coverLetter')}
+          download
         />
       </Card>
       {kit.formAnswers.trim() !== '' && (
@@ -58,14 +68,42 @@ export function KitSend({ job, kit }: { job: Job; kit: JobResume }) {
       )}
       <Card title={t('applyTitle')}>
         {url && (
-          <TipButton
-            label={t('openAd')}
-            tip={t('openAdTip')}
-            lead={ExternalLink}
-            onPress={() => {
-              void Linking.openURL(url);
-            }}
-          />
+          <>
+            <Pressable
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: also }}
+              accessibilityLabel={t('alsoDownload')}
+              accessibilityHint={t('alsoDownloadTip')}
+              onPress={() => {
+                setAlso(!also);
+              }}
+              style={styles.row}
+            >
+              <View style={[styles.box, also && styles.boxOn]}>
+                {also && <Icon icon={Check} size="xs" color={colors.gold} />}
+              </View>
+              <Text style={s.text}>{t('alsoDownload')}</Text>
+            </Pressable>
+            <TipButton
+              label={t('openAd')}
+              tip={t('openAdTip')}
+              lead={ExternalLink}
+              onPress={() => {
+                setDownloadError(false);
+                if (also) {
+                  downloadPdfs(pdfs).catch(() => {
+                    setDownloadError(true);
+                  });
+                }
+                void Linking.openURL(url);
+              }}
+            />
+            {downloadError && (
+              <Text accessibilityRole="alert" style={s.error}>
+                {t('downloadFailed')}
+              </Text>
+            )}
+          </>
         )}
         {applied ? (
           <Text style={s.text}>{t('appliedDone')}</Text>
@@ -90,3 +128,17 @@ export function KitSend({ job, kit }: { job: Job; kit: JobResume }) {
     </>
   );
 }
+
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 4 },
+  box: {
+    width: 22,
+    height: 22,
+    borderRadius: 5,
+    borderWidth: 1.5,
+    borderColor: colors.black,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  boxOn: { backgroundColor: colors.black },
+});

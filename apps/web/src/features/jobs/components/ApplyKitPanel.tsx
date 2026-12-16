@@ -8,17 +8,19 @@ import { useState } from 'react';
 import { Icon, OpensElsewhere } from '../../../components/Icon';
 import { useErrorText } from '../../../i18n/useErrorText';
 import { useAiChat } from '../../../lib/ai-chat';
+import { downloadKitPdfs, useAlsoDownload } from '../../../lib/kit-downloads';
 import { promptSections } from '../reply';
 import type { JobFormat } from '../useJobFormat';
 import { useJobFormat } from '../useJobFormat';
 import { AiTag } from './AiLabels';
+import { AlsoDownload } from './AlsoDownload';
 import { PRIMARY, ReplyInput, SavedReply } from './JobResumePanel';
 import { LanguagesBadge } from './LanguagesBadge';
 
 /** The short prompt for Claude in Chrome. The Apply kit page it opens holds the rules and facts. */
 export function chromePrompt(job: Job): string {
   const posting = job.url ? ` (${job.url})` : '';
-  return `Please help me apply for "${job.title}" at ${job.company.name}. First open ${applyKitUrl(job.id)} and read all of it. Then go to the job posting${posting} and fill in the application form following the kit's instructions. Never click Submit: stop and tell me what you filled in and what is left for me.`;
+  return `Please help me apply for "${job.title}" at ${job.company.name}. First open ${applyKitUrl(job.id)} and read all of it. Then go to the job posting${posting} and fill in the application form following the kit's instructions. Leave the resume and cover letter upload boxes for me: I attach the PDFs myself. Never click Submit: stop and tell me what you filled in and what is left for me.`;
 }
 
 const LINK = 'text-brand-700 hover:underline';
@@ -256,6 +258,7 @@ function ApplyKit({
     p && ![p.phone, p.address, p.workPermit, p.noticePeriod, p.salaryExpectation].some(Boolean);
   const applied = !['NONE', 'SAVED'].includes(job.applicationStatus);
   const [copyFailed, setCopyFailed] = useState(false);
+  const [alsoDownload, setAlsoDownload] = useAlsoDownload();
   const data = insights.data;
 
   if (insights.isError) {
@@ -394,11 +397,13 @@ function ApplyKit({
             <p className="rounded-lg bg-slate-50 px-3 py-2 text-slate-600">{t('noReply')}</p>
           )}
           <Card title={t('step3Title')} intro={t('step3Intro')}>
+            {data.jobResume && <AlsoDownload on={alsoDownload} onChange={setAlsoDownload} />}
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
               <button
                 type="button"
                 className={PRIMARY}
                 onClick={() => {
+                  if (data.jobResume && alsoDownload) downloadKitPdfs([job.id]);
                   void copyAndOpen(chromePrompt(job), job.url);
                   if (job.url) onApplyStarted(job);
                 }}

@@ -1082,7 +1082,7 @@
     "queueTitle": "Bewerbungsliste ({count})",
     "loading": "Lädt…",
     "queueEmpty": "Deine Bewerbungsliste ist leer. Füge Jobs im Tab Bewerbungsset eines Jobs hinzu.",
-    "openJobTip": "Öffnet den Job",
+    "openJobTip": "Öffnet das Bewerbungsset dieses Jobs",
     "kitReady": "Set fertig",
     "kitWaiting": "Noch kein Set",
     "up": "{title} nach oben",
@@ -1105,7 +1105,12 @@
     "promptHint": "Kopiere diesen Prompt für {count, plural, one {# Job} other {# Jobs}} in deinen AI-Chat. Füge die Antwort dann unten ein.",
     "replyLabel": "AI-Antwort hier einfügen",
     "replySave": "Antwort speichern",
-    "replySaveTip": "Speichert die Sets aus der AI-Antwort bei jedem Job"
+    "replySaveTip": "Speichert die Sets aus der AI-Antwort bei jedem Job",
+    "download": "Lebenslauf und Anschreiben für {title} herunterladen",
+    "downloadTip": "Lebenslauf + Anschreiben herunterladen (PDF)",
+    "downloadNoKit": "Noch kein Bewerbungsset: zuerst schreiben",
+    "downloaded": "PDFs in deinem Download-Ordner gespeichert.",
+    "downloadFailed": "Die PDFs konnten nicht heruntergeladen werden. Versuch es noch einmal."
   },
   "Profile": {
     "title": "Profil",
@@ -1423,7 +1428,11 @@
     "fullTip": "Öffnet das PDF im Vollbild. Mit zwei Fingern zoomen.",
     "share": "Speichern oder teilen",
     "shareTip": "Speichert das PDF oder schickt es an eine andere App (Dateien, Drive, Mail…)",
-    "close": "Vollbild schließen"
+    "close": "Vollbild schließen",
+    "download": "{title} als PDF herunterladen",
+    "downloadTip": "Speichert das PDF im Ordner, den du beim ersten Mal wählst (zum Beispiel Downloads)",
+    "downloaded": "In deinem Download-Ordner gespeichert.",
+    "downloadFailed": "Das PDF konnte nicht heruntergeladen werden. Versuch es noch einmal."
   },
   "Quick": {
     "title": "Schnellzugriff",
@@ -1567,7 +1576,10 @@
     "applied": "Ich habe mich beworben",
     "appliedTip": "Setzt den Job im Tracker auf Beworben",
     "appliedDone": "Im Tracker als beworben.",
-    "covered": "{term}: in deinem Lebenslauf"
+    "covered": "{term}: in deinem Lebenslauf",
+    "alsoDownload": "Auch Lebenslauf + Anschreiben herunterladen (PDF)",
+    "alsoDownloadTip": "Angehakt: Beide PDFs landen beim Öffnen der Anzeige in deinem Download-Ordner, bereit zum Anhängen. Deine Wahl bleibt auf diesem Handy gespeichert.",
+    "downloadFailed": "Die PDFs konnten nicht heruntergeladen werden. Nutze den Download-Knopf oben."
   },
   "AdminPanels": {
     "tabs": {

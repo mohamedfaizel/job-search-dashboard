@@ -1082,7 +1082,7 @@
     "queueTitle": "Apply queue ({count})",
     "loading": "Loading…",
     "queueEmpty": "Your Apply queue is empty. Add jobs from a job’s Apply kit tab.",
-    "openJobTip": "Opens the job",
+    "openJobTip": "Opens this job’s Apply kit",
     "kitReady": "Kit ready",
     "kitWaiting": "No kit yet",
     "up": "Move {title} up",
@@ -1105,7 +1105,12 @@
     "promptHint": "Copy this prompt for {count, plural, one {# job} other {# jobs}} into your AI chat. Then paste the answer below.",
     "replyLabel": "Paste the AI answer here",
     "replySave": "Save answer",
-    "replySaveTip": "Saves the kits from the AI answer to each job"
+    "replySaveTip": "Saves the kits from the AI answer to each job",
+    "download": "Download resume and cover letter for {title}",
+    "downloadTip": "Download resume + cover letter (PDF)",
+    "downloadNoKit": "No kit yet: write it first",
+    "downloaded": "PDFs saved in your downloads folder.",
+    "downloadFailed": "Could not download the PDFs. Try again."
   },
   "Profile": {
     "title": "Profile",
@@ -1423,7 +1428,11 @@
     "fullTip": "Opens the PDF full screen. Pinch to zoom.",
     "share": "Save or share",
     "shareTip": "Saves the PDF or sends it to another app (Files, Drive, mail…)",
-    "close": "Close full screen"
+    "close": "Close full screen",
+    "download": "Download {title} PDF",
+    "downloadTip": "Saves the PDF in the folder you pick the first time (for example Downloads)",
+    "downloaded": "Saved in your downloads folder.",
+    "downloadFailed": "Could not download the PDF. Try again."
   },
   "Quick": {
     "title": "Quick panel",
@@ -1567,7 +1576,10 @@
     "applied": "I applied",
     "appliedTip": "Moves the job to Applied on your tracker",
     "appliedDone": "On your tracker as applied.",
-    "covered": "{term}: in your resume"
+    "covered": "{term}: in your resume",
+    "alsoDownload": "Also download resume + cover letter (PDF)",
+    "alsoDownloadTip": "Ticked: both PDFs go to your downloads folder as the ad opens, ready to attach. Your choice is kept on this phone.",
+    "downloadFailed": "Could not download the PDFs. Use the download button above."
   },
   "AdminPanels": {
     "tabs": {

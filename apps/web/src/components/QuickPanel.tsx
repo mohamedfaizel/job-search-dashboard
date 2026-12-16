@@ -57,9 +57,9 @@ export function QuickPanel() {
     };
   }, []);
 
-  const openJob = (jobId: string) => {
+  const openJob = (jobId: string, tab?: 'apply') => {
     setOpen(false);
-    router.push(`${JOBS}?job=${encodeURIComponent(jobId)}`);
+    router.push(`${JOBS}?job=${encodeURIComponent(jobId)}${tab ? `&tab=${tab}` : ''}`);
   };
   // "Edit" puts the search into the Job Market's import form, opening that page when needed.
   const editSearch = (search: SavedSearch) => {
@@ -139,7 +139,9 @@ export function QuickPanel() {
               ))}
             {tab === 'queue' && (
               <ApplyQueuePanel
-                onOpenJob={openJob}
+                onOpenJob={(jobId) => {
+                  openJob(jobId, 'apply');
+                }}
                 queueOnly={queueOnly}
                 onToggleQueueOnly={toggleQueueOnly}
               />

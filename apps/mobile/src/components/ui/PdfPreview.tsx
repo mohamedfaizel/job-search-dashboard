@@ -1,8 +1,9 @@
-import { Maximize2, Share2, X } from 'lucide-react-native';
+import { Download, Maximize2, Share2, X } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import Pdf from 'react-native-pdf';
 import { useTranslations } from 'use-intl';
+import { downloadPdfs } from '../../lib/downloads';
 import { savePdf, sharePdf } from '../../lib/files';
 import { colors } from '../../lib/theme';
 import { useErrorText } from '../../lib/useErrorText';
@@ -44,6 +45,7 @@ export function PdfPreview({
   name,
   version,
   title,
+  download = false,
 }: {
   url: string;
   /** The file name, e.g. "resume.pdf", as it is saved and shared. */
@@ -51,12 +53,15 @@ export function PdfPreview({
   version: string;
   /** What the PDF is, e.g. "Resume": the share sheet's title. */
   title: string;
+  /** Show "Download" (into the folder you picked once) instead of "Save or share". */
+  download?: boolean;
 }) {
   const t = useTranslations('Pdf');
   const errorText = useErrorText();
   const file = usePdfFile(url, name, version);
   const [pages, setPages] = useState(0);
   const [full, setFull] = useState(false);
+  const [saved, setSaved] = useState<'yes' | 'failed' | null>(null);
   if (file.error) {
     return (
       <Text accessibilityRole="alert" style={styles.error}>
@@ -94,15 +99,40 @@ export function PdfPreview({
           </IconText>
         </Pressable>
       </View>
-      <TipButton
-        label={t('share')}
-        tip={t('shareTip')}
-        tone="dark"
-        lead={Share2}
-        onPress={() => {
-          void sharePdf(uri, title);
-        }}
-      />
+      {download ? (
+        <>
+          <TipButton
+            label={t('download', { title })}
+            tip={t('downloadTip')}
+            icon={Download}
+            onPress={() => {
+              downloadPdfs([{ url, name }]).then(
+                (done) => {
+                  setSaved(done ? 'yes' : null);
+                },
+                () => {
+                  setSaved('failed');
+                },
+              );
+            }}
+          />
+          {saved && (
+            <Text accessibilityRole={saved === 'failed' ? 'alert' : 'text'} style={styles.muted}>
+              {saved === 'yes' ? t('downloaded') : t('downloadFailed')}
+            </Text>
+          )}
+        </>
+      ) : (
+        <TipButton
+          label={t('share')}
+          tip={t('shareTip')}
+          tone="dark"
+          lead={Share2}
+          onPress={() => {
+            void sharePdf(uri, title);
+          }}
+        />
+      )}
       <Modal
         visible={full}
         animationType="slide"

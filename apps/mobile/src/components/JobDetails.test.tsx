@@ -1,5 +1,6 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { Linking } from 'react-native';
+import type { Handler } from '../test/fakeApi';
 import { fakeApi, job, user } from '../test/fakeApi';
 import { renderApp } from '../test/render';
 import { JobDetails } from './JobDetails';
@@ -130,7 +131,7 @@ describe('JobDetails', () => {
 });
 
 describe('Translate on the job ad', () => {
-  function translateApi(translate: () => object, saved: string | null = null) {
+  function translateApi(translate: Handler, saved: string | null = null) {
     return fakeApi({
       Me: () => ({ data: { me: user } }),
       Job: () => ({ data: { job: { ...ad, language: 'de', description: 'Wir suchen dich.' } } }),

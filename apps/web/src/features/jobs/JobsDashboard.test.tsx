@@ -1658,14 +1658,43 @@ describe('JobsDashboard', () => {
       'href',
       'http://localhost:3000/apply-queue',
     );
+    // Each ready job's row downloads both PDFs with one click (no pop-up).
+    const downloads = vi
+      .spyOn(HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(() => undefined);
+    await user.click(
+      within(queue).getByRole('button', {
+        name: 'Download resume and cover letter for Backend Developer',
+      }),
+    );
+    expect(downloads).toHaveBeenCalled();
+    downloads.mockClear();
+    // The box above Copy prompt starts ticked: copying also downloads every kit's PDFs.
+    const also = within(queue).getByRole('checkbox', {
+      name: 'Also download resume + cover letter (PDF)',
+    });
+    expect(also).toBeChecked();
     await user.click(
       within(queue).getByRole('button', { name: 'Copy prompt for Claude in Chrome' }),
     );
+    expect(downloads).toHaveBeenCalled();
+    expect(within(queue).getByText('Downloading the PDFs of 2 jobs.')).toBeInTheDocument();
     expect(
       within(queue).getByRole<HTMLTextAreaElement>('textbox', {
         name: 'Prompt for the Apply queue',
       }).value,
     ).toContain('Never click Submit');
+    // Unticked, copying downloads nothing, and the choice is kept for next time.
+    await user.click(also);
+    downloads.mockClear();
+    await user.click(
+      within(queue).getByRole('button', { name: 'Copy prompt for Claude in Chrome' }),
+    );
+    expect(downloads).not.toHaveBeenCalled();
+    expect(within(queue).queryByText('Downloading the PDFs of 2 jobs.')).toBeNull();
+    expect(localStorage.getItem('jobsearch.alsoDownloadPdfs')).toBe('off');
+    localStorage.removeItem('jobsearch.alsoDownloadPdfs');
+    downloads.mockRestore();
 
     await user.click(
       within(queue).getByRole('button', { name: 'Remove Backend Developer from the queue' }),
@@ -1723,7 +1752,7 @@ describe('JobsDashboard', () => {
 
     // The panel closes and the job opens through /jobs?job=…, on any page.
     await user.click(within(queue).getByRole('button', { name: 'Platform Engineer' }));
-    expect(router.push).toHaveBeenCalledWith(`/jobs?job=${OFF_PAGE_JOB_ID}`);
+    expect(router.push).toHaveBeenCalledWith(`/jobs?job=${OFF_PAGE_JOB_ID}&tab=apply`);
     expect(screen.queryByRole('dialog', { name: 'Quick panel' })).not.toBeInTheDocument();
   });
 

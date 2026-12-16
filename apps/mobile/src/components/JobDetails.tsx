@@ -71,7 +71,7 @@ export type JobTab = (typeof JOB_TABS)[number];
  * One job, like the website's popup: a tab menu on top. The Ad tab has the title, company,
  * Fit %, your tracker status (tap to move it), the link to the ad and the ad's text.
  */
-export function JobDetails({ id }: { id: string }) {
+export function JobDetails({ id, startTab = 'ad' }: { id: string; startTab?: JobTab }) {
   const t = useTranslations('Job');
   const tJobs = useTranslations('Jobs');
   const format = useFormatter();
@@ -80,7 +80,7 @@ export function JobDetails({ id }: { id: string }) {
   const status = useUpdateJobStatus();
   // The People tab is there only when the server says People is on for you.
   const peopleOn = usePeopleEnabled().data === true;
-  const [tab, setTab] = useState<JobTab>('ad');
+  const [tab, setTab] = useState<JobTab>(startTab);
 
   if (job.isPending) {
     return (
