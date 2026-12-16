@@ -73,6 +73,9 @@ const COVERAGE: Record<string, Coverage> = {
   JobMatch: { cases: ['jobMatch a-only', 'jobMatch shared', 'matchJob a-only'] },
   JobResume: { cases: ['jobInsights shared', 'deleteJobResume shared', 'editJobResume a-only'] },
   KeyRequest: { cases: ['myPoolKey', 'cancelPoolKeyRequest'] },
+  LoginCode: {
+    serverOnly: 'the emailed log-in code; only its hash, reached through a signed ticket',
+  },
   LanguageResume: { cases: ['myProfile', 'deleteLanguageResume'] },
   MailSuggestion: { cases: ['mailSuggestions', 'approveMailSuggestion', 'dismissMailSuggestion'] },
   MatcherResume: { cases: ['myMatcherResume'] },
@@ -322,6 +325,9 @@ describe('multi-user isolation', () => {
     ids['gmail'] = gmail.id;
     await p.googleCalendar.create({
       data: { userId: A, email: 'a.secret.cal@x.de', refreshToken: 'x' },
+    });
+    await p.loginCode.create({
+      data: { userId: A, codeHash: 'a-secret-code-hash', expiresAt: new Date(Date.now() + 60_000) },
     });
     await p.hiddenJob.create({ data: { userId: A, jobId: 'shared' } });
     await p.interviewPrep.create({ data: { userId: A, jobId: 'shared', text: 'A-SECRET prep' } });
