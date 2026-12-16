@@ -120,7 +120,8 @@ export function StatCards({
       <div
         role="group"
         aria-label={t('label')}
-        className="flex min-w-0 overflow-x-auto rounded-lg border border-slate-300 bg-white"
+        // A phone wraps the choices onto two lines: nothing hides off the side.
+        className="flex min-w-0 flex-wrap overflow-hidden rounded-lg border border-slate-300 bg-white sm:flex-nowrap sm:overflow-x-auto"
       >
         {shown.map((key, index) => (
           <button
@@ -161,7 +162,7 @@ export function StatCards({
             <div
               role="menu"
               aria-label={t('more')}
-              className="absolute left-0 z-30 mt-1 min-w-44 rounded-lg border border-slate-200 bg-white py-1 shadow-lg"
+              className="absolute right-0 z-30 mt-1 min-w-44 rounded-lg border border-slate-200 bg-white py-1 shadow-lg"
             >
               {more.map((key) => (
                 <button

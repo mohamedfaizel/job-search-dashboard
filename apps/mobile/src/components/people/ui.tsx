@@ -1,16 +1,29 @@
 import type { LucideIcon } from 'lucide-react-native';
 import { Check, X } from 'lucide-react-native';
-import type { ReactNode } from 'react';
-import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import type { ComponentRef, ReactNode } from 'react';
+import { useRef, useState } from 'react';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { colors } from '../../lib/theme';
 import { Icon } from '../Icon';
 
 type Tone = 'dark' | 'gold' | 'outline' | 'danger' | 'yes' | 'no';
 
+/** Space kept between a tooltip and the screen's edge. */
+const EDGE = 8;
+
+/**
+ * Where a tooltip starts, measured from its button's left side: centred under the button, then
+ * moved in so all of it stays on the screen (it never pushes the row wider).
+ */
+export function tipOffset(buttonX: number, buttonWidth: number, tipWidth: number, screen: number) {
+  const centred = buttonX + buttonWidth / 2 - tipWidth / 2;
+  const left = Math.max(EDGE, Math.min(centred, screen - tipWidth - EDGE));
+  return left - buttonX;
+}
+
 /**
  * A button with a tooltip: screen readers read the tip as the hint, and a long press shows it
- * under the button (phones have no hover). `icon` buttons are round, 44 by 44, like the mockup,
+ * under the button (phones have no hover), floating over what is below and inside the screen. `icon` buttons are round, 44 by 44, like the mockup,
  * and show only the Lucide icon; `lead` puts a small icon before the label.
  */
 export function TipButton({
@@ -30,9 +43,23 @@ export function TipButton({
   disabled?: boolean;
   onPress: () => void;
 }) {
-  const [showTip, setShowTip] = useState(false);
+  const [tipAt, setTipAt] = useState<number | null>(null);
+  const wrap = useRef<ComponentRef<typeof View>>(null);
+  const screen = useWindowDimensions().width;
+  const tipWidth = Math.min(260, screen - 2 * EDGE);
+  const toggleTip = () => {
+    if (tipAt !== null) {
+      setTipAt(null);
+      return;
+    }
+    const at = wrap.current;
+    if (!at) return;
+    at.measureInWindow((x: number, _y: number, width: number) => {
+      setTipAt(tipOffset(x, width, tipWidth, screen));
+    });
+  };
   return (
-    <View style={styles.tipWrap}>
+    <View ref={wrap} style={[styles.tipWrap, tipAt !== null && styles.tipOpen]}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={label}
@@ -40,9 +67,7 @@ export function TipButton({
         accessibilityState={{ disabled }}
         disabled={disabled}
         onPress={onPress}
-        onLongPress={() => {
-          setShowTip(!showTip);
-        }}
+        onLongPress={toggleTip}
         style={({ pressed }) => [
           icon ? styles.icon : styles.button,
           styles[tone],
@@ -59,8 +84,14 @@ export function TipButton({
           </View>
         )}
       </Pressable>
-      {showTip && (
-        <Text accessibilityRole="text" style={styles.tip}>
+      {tipAt !== null && (
+        <Text
+          accessibilityRole="text"
+          onPress={() => {
+            setTipAt(null);
+          }}
+          style={[styles.tip, styles.floating, { left: tipAt, width: tipWidth }]}
+        >
           {tip}
         </Text>
       )}
@@ -130,6 +161,9 @@ export const peopleStyles = StyleSheet.create({
 
 const styles = StyleSheet.create({
   tipWrap: { alignItems: 'flex-start' },
+  // Above the buttons next to it, so the floating tip isn't covered.
+  tipOpen: { zIndex: 20, elevation: 20 },
+  floating: { position: 'absolute', top: '100%' },
   button: {
     minHeight: 44,
     paddingHorizontal: 16,

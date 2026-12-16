@@ -214,10 +214,10 @@ function TopBar({ user, pathname, loggingOut, onLogOut, children }: TopBarProps)
             className="flex shrink-0 items-center gap-2 rounded-md font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-400"
           >
             <Logo onDark className="h-9 w-9" />
-            {/* Phones show only the logo, so the ?, i and the other icons fit on one line. */}
-            <span className="sr-only sm:not-sr-only">{APP_NAME}</span>
+            {/* Phones and tablets show only the logo, so the menu and icons fit on one line. */}
+            <span className="sr-only lg:not-sr-only">{APP_NAME}</span>
           </Link>
-          <nav aria-label={t('main')} className="ml-4 hidden md:block">
+          <nav aria-label={t('main')} className="ml-2 hidden md:block lg:ml-4">
             <ul className="flex gap-1">
               {NAV_ITEMS.map(({ href, label, icon: ItemIcon }) => (
                 <li key={href}>
@@ -225,9 +225,11 @@ function TopBar({ user, pathname, loggingOut, onLogOut, children }: TopBarProps)
                     href={href}
                     aria-current={current === href ? 'page' : undefined}
                     className={PILL}
+                    title={t(label)}
                   >
                     <ItemIcon />
-                    {t(label)}
+                    {/* A tablet shows the icons only (the name is the tooltip). */}
+                    <span className="sr-only lg:not-sr-only">{t(label)}</span>
                   </Link>
                 </li>
               ))}
@@ -237,10 +239,11 @@ function TopBar({ user, pathname, loggingOut, onLogOut, children }: TopBarProps)
             <Link
               href={ADD_JOBS.href}
               aria-current={current === ADD_JOBS.href ? 'page' : undefined}
+              title={t('addJobs')}
               className="hidden items-center gap-1 rounded-md bg-brand-400 px-3 py-1.5 text-sm font-semibold text-black hover:bg-brand-300 aria-[current=page]:ring-2 aria-[current=page]:ring-white md:flex"
             >
               <AddIcon />
-              {t('addJobs')}
+              <span className="sr-only lg:not-sr-only">{t('addJobs')}</span>
             </Link>
             {/* The panel's texts name your AI chat too ({ai}), like the pages below. */}
             <AiNameIntl>

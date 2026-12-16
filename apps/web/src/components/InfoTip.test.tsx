@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { InfoTip } from './InfoTip';
 
 describe('InfoTip', () => {
@@ -10,7 +11,7 @@ describe('InfoTip', () => {
     expect(button).toHaveClass('h-6', 'w-6');
   });
 
-  it('opens only from its own ⓘ, not from a parent group like a fold', () => {
+  it('opens only from its own ⓘ, not from a field next to it', async () => {
     render(
       <details className="group" open>
         <summary>Settings</summary>
@@ -19,10 +20,17 @@ describe('InfoTip', () => {
       </details>,
     );
     const tip = screen.getByRole('tooltip', { hidden: true });
-    // A plain `group-focus-within:` would open it when the Days field next to it gets focus.
-    expect(tip.className).toContain('group-focus-within/tip:block');
-    expect(tip.className).toContain('group-hover/tip:block');
-    expect(tip.className).not.toMatch(/(^|\s)group-(hover|focus-within):/);
-    expect(tip.parentElement).toHaveClass('group/tip');
+    await userEvent.click(screen.getByRole('textbox', { name: 'Days' }));
+    expect(tip).toHaveClass('hidden');
+    await userEvent.hover(screen.getByRole('button', { name: 'More' }));
+    expect(tip).toHaveClass('block');
+    await userEvent.unhover(screen.getByRole('button', { name: 'More' }));
+    expect(tip).toHaveClass('hidden');
+    // A tap (focus) opens it too, and moving on closes it.
+    await userEvent.tab();
+    await userEvent.click(screen.getByRole('button', { name: 'More' }));
+    expect(tip).toHaveClass('block');
+    await userEvent.click(screen.getByRole('textbox', { name: 'Days' }));
+    expect(tip).toHaveClass('hidden');
   });
 });

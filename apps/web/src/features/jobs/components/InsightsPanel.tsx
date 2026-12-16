@@ -9,6 +9,7 @@ import { Check, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { useId } from 'react';
+import { FloatTip, useTip } from '../../../components/FloatTip';
 import { Icon } from '../../../components/Icon';
 import { useErrorText } from '../../../i18n/useErrorText';
 import { useJobFormat } from '../useJobFormat';
@@ -82,22 +83,20 @@ function IconButton({
   children: ReactNode;
 }) {
   const tipId = useId();
+  const show = useTip<HTMLButtonElement>();
   return (
     <button
       type="button"
       onClick={onClick}
       aria-label={label}
       aria-describedby={tipId}
-      className={`group relative ${CHIP_BUTTON} ${className}`}
+      {...show.on}
+      className={`relative ${CHIP_BUTTON} ${className}`}
     >
       <span aria-hidden="true">{children}</span>
-      <span
-        id={tipId}
-        role="tooltip"
-        className="pointer-events-none absolute top-full left-0 z-10 mt-1 rounded bg-slate-900 px-2 py-1 text-xs font-normal whitespace-nowrap text-white opacity-0 shadow transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
-      >
+      <FloatTip id={tipId} open={show.open} anchor={show.anchor}>
         {tooltip}
-      </span>
+      </FloatTip>
     </button>
   );
 }

@@ -177,6 +177,9 @@ export const API_ERROR_CODES = [
   'GOOGLE_FAILED',
   'GOOGLE_DENIED',
   'GOOGLE_UNVERIFIED',
+  'NO_AD_TEXT',
+  'TRANSLATE_LIMIT',
+  'LANGUAGE_INVALID',
 ] as const;
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];
