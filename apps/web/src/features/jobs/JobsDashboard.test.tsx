@@ -526,10 +526,10 @@ describe('JobsDashboard', () => {
     expect(screen.queryByText(/Try clearing some filters/)).not.toBeInTheDocument();
   });
 
-  it('leaves room under the page buttons for the round Apply queue button', async () => {
+  it('leaves no empty space under the page buttons', async () => {
     renderDashboard();
     await screen.findByRole('button', { name: 'Senior Frontend Engineer' });
-    expect(screen.getByTestId('pager')).toHaveClass('pb-20');
+    expect(screen.getByTestId('pager')).not.toHaveClass('pb-20');
   });
 
   it('says to clear filters when a search finds nothing', async () => {

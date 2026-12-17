@@ -21,6 +21,7 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'r
 import { Icon } from '../../components/Icon';
 import { SidePanel } from '../../components/SidePanel';
 import { useErrorText } from '../../i18n/useErrorText';
+import { useUrlTab } from '../../lib/use-url-tab';
 import { useIsPhone } from '../jobs/useIsPhone';
 import { CheckPanel } from './components/CheckPanel';
 import { DownloadCard } from './components/DownloadCard';
@@ -75,6 +76,10 @@ function firstTab(job: boolean): BuilderTab {
   return tabsFor(job).find((id) => id === asked) ?? (job ? 'match' : 'edit');
 }
 
+/** The master resume's tab a link asks for (?tab=files), for links while the page is open. */
+const masterTabFrom = (params: URLSearchParams): BuilderTab | null =>
+  tabsFor(false).find((id) => id === params.get('tab')) ?? null;
+
 const param = (name: string) =>
   typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get(name);
 
@@ -108,6 +113,7 @@ function MasterBuilderPage() {
   const router = useRouter();
   const [language, setLanguage] = useState<string | null>(() => param('language'));
   const [tab, setTab] = useState<BuilderTab>(() => firstTab(false));
+  useUrlTab(masterTabFrom, setTab);
   const build = useResumeBuild(language);
 
   // Achievements moved to My profile: an old link goes there.

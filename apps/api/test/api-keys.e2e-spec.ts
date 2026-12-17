@@ -236,14 +236,18 @@ describe('API keys (Settings)', () => {
     expect((await t.asUser(me)).data).toEqual({ me: { aiProvider: 'NOVA' } });
   });
 
-  it('turns the Amazon Nova backup on and off, and refuses any other backup', async () => {
+  it('turns a backup AI on and off, any AI but your main one', async () => {
     const me = `query { me { aiBackup } }`;
     expect((await t.asUser(me)).data).toEqual({ me: { aiBackup: null } });
 
     await t.asUser(`mutation { setAiBackup(provider: NOVA) { aiBackup } }`);
     expect((await t.asUser(me)).data).toEqual({ me: { aiBackup: 'NOVA' } });
 
-    const wrong = await t.asUser(`mutation { setAiBackup(provider: OPENAI) { aiBackup } }`);
+    await t.asUser(`mutation { setAiBackup(provider: GEMINI) { aiBackup } }`);
+    expect((await t.asUser(me)).data).toEqual({ me: { aiBackup: 'GEMINI' } });
+
+    // Your main AI (Claude here) cannot also be its own backup.
+    const wrong = await t.asUser(`mutation { setAiBackup(provider: ANTHROPIC) { aiBackup } }`);
     expect(wrong.errors?.[0]?.extensions?.['apiCode']).toBe('AI_BACKUP_INVALID');
 
     await t.asUser(`mutation { setAiBackup(provider: null) { aiBackup } }`);

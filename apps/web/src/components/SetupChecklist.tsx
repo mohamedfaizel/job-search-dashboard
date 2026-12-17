@@ -1,6 +1,6 @@
 'use client';
 
-import type { SetupStep, SetupStepId } from '@jobsearch/data';
+import type { PersonalField, SetupStep, SetupStepId } from '@jobsearch/data';
 import {
   ACHIEVEMENTS_NEEDED,
   autopilotOn,
@@ -8,7 +8,18 @@ import {
   useSetAutopilot,
 } from '@jobsearch/data';
 import type { LucideIcon } from 'lucide-react';
-import { Bot, Check, Database, FileUser, Link2, Rocket, Trophy, UserRound, X } from 'lucide-react';
+import {
+  Bot,
+  Check,
+  Database,
+  FileUser,
+  Link2,
+  Rocket,
+  Trophy,
+  UserRound,
+  UsersRound,
+  X,
+} from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { Icon } from './Icon';
@@ -21,8 +32,29 @@ export const STEP_LINKS: Record<SetupStepId, string> = {
   ai: '/settings?tab=keys',
   sources: '/jobs/add',
   autopilot: '/jobs/add?setup=autopilot',
+  people: '/settings?tab=keys',
   google: '/settings?tab=gmail',
 };
+
+/**
+ * Phone, address and work permit sit on My profile's "Application answers" tab, not on
+ * "Personal": filling Personal alone never finished this step. "Do it" opens the tab of the
+ * first empty field and puts the cursor in it.
+ */
+const FIELD_TAB: Record<PersonalField, 'personal' | 'applications'> = {
+  firstName: 'personal',
+  lastName: 'personal',
+  languages: 'personal',
+  phone: 'applications',
+  address: 'applications',
+  workPermit: 'applications',
+};
+
+/** Where a step's "Do it" goes: for personal details, straight to the first empty field. */
+export function stepLink(step: SetupStep): string {
+  const field = step.id === 'personal' ? step.missing?.[0] : undefined;
+  return field ? `/profile?tab=${FIELD_TAB[field]}&field=${field}` : STEP_LINKS[step.id];
+}
 
 export const STEP_ICONS: Record<SetupStepId, LucideIcon> = {
   resume: FileUser,
@@ -31,6 +63,7 @@ export const STEP_ICONS: Record<SetupStepId, LucideIcon> = {
   ai: Bot,
   sources: Database,
   autopilot: Rocket,
+  people: UsersRound,
   google: Link2,
 };
 
@@ -107,8 +140,20 @@ export function SetupChecklist({
                 {t('factsOf', { count: step.count ?? 0, needed: ACHIEVEMENTS_NEEDED })}
               </span>
             )}
+            {!step.done && step.id === 'personal' && step.of !== undefined && (
+              <span className="text-slate-500">
+                {' '}
+                {t('factsOf', { count: step.filled ?? 0, needed: step.of })}
+              </span>
+            )}
             {!step.done && (
-              <span className="block text-xs text-slate-500">{t(`hints.${step.id}`)}</span>
+              <span className="block text-xs text-slate-500">
+                {step.id === 'personal' && step.missing?.length
+                  ? t('missing', {
+                      fields: step.missing.map((field) => t(`fields.${field}`)).join(', '),
+                    })
+                  : t(`hints.${step.id}`)}
+              </span>
             )}
           </span>
           {!step.done &&
@@ -116,7 +161,7 @@ export function SetupChecklist({
               <AutopilotDoIt onDone={onNavigate} />
             ) : (
               <Link
-                href={STEP_LINKS[step.id]}
+                href={stepLink(step)}
                 onClick={() => onNavigate?.()}
                 title={t(`hints.${step.id}`)}
                 className={DO_IT}

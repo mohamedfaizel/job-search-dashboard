@@ -1,6 +1,7 @@
 import type { JobContact, JobPeople, SearchedPage } from '@jobsearch/data';
 import {
   dueOutreach,
+  LINKEDIN_ROLES,
   peopleSearchLinks,
   useFindPeople,
   useFindPeopleOnLinkedIn,
@@ -22,6 +23,7 @@ import { AddContactForm } from './AddContactForm';
 import { ContactCard } from './ContactCard';
 import { DraftPanel } from './DraftPanel';
 import { FindButton, LinkedInResults, NoKeyNote, useHasBraveKey } from './FindOnLinkedIn';
+import { FindWithHunter } from './FindWithHunter';
 import { IndicatorLegend } from './Indicators';
 import { PersonView } from './PersonView';
 import { ThreadPanel } from './ThreadPanel';
@@ -186,10 +188,12 @@ function WebsiteRow({ people }: { people: JobPeople }) {
  * The app never reads those sites; you find the person and add them with the link.
  */
 function SearchYourself({
+  jobId,
   companyName,
   onAdd,
   find,
 }: {
+  jobId: string;
   companyName: string;
   onAdd: () => void;
   find: ReturnType<typeof useFindPeopleOnLinkedIn>;
@@ -197,8 +201,8 @@ function SearchYourself({
   const t = useTranslations('Jobs.people.yourself');
   const links = peopleSearchLinks(companyName);
   const hasKey = useHasBraveKey();
-  const link = (href: string, label: string, tip: string, gold: boolean) => (
-    <Hint tip={tip}>
+  const link = (href: string, label: string, tip: string, gold: boolean, key?: string) => (
+    <Hint key={key} tip={tip}>
       <a
         href={href}
         target="_blank"
@@ -222,13 +226,26 @@ function SearchYourself({
       <div className="flex flex-wrap items-center gap-2">
         <FindButton find={find} hasKey={hasKey} />
         {/* Gold goes to the main way: Find automatically once you have a Brave key. */}
-        {link(links.linkedin, t('linkedin'), t('linkedinTip'), !hasKey)}
         {link(links.google, t('google'), t('googleTip'), false)}
         <button type="button" className={BUTTON} title={t('addTip')} onClick={onAdd}>
           + {t('add')}
         </button>
       </div>
       {!hasKey && <NoKeyNote />}
+      {/* LinkedIn's own search box finds nothing for a long list: one short search per role. */}
+      <div className="flex flex-wrap items-center gap-1.5">
+        <span className="text-xs font-medium text-slate-700">{t('linkedinFor')}</span>
+        {LINKEDIN_ROLES.map((role) =>
+          link(
+            links.linkedinByRole[role],
+            t(`role.${role}`),
+            t('roleTip', { company: companyName, role: t(`role.${role}`) }),
+            !hasKey && role === 'recruiter',
+            role,
+          ),
+        )}
+      </div>
+      <FindWithHunter jobId={jobId} />
       <p className="text-xs text-slate-500">{t('appNeverReads')}</p>
     </section>
   );
@@ -547,6 +564,7 @@ export function PeoplePanel({
 
       {!searching && !adding && (
         <SearchYourself
+          jobId={jobId}
           companyName={people.companyName}
           find={findOnLinkedIn}
           onAdd={() => {

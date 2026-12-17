@@ -52,7 +52,8 @@ const NAMES = new Map(COUNTRIES);
 
 /**
  * "DE" → "Germany" / "Deutschland". English keeps JobHunter's names; other languages get the
- * browser's. A code nobody knows stays as it is.
+ * browser's. Where the engine has no Intl.DisplayNames (the phone), the English name is used. A
+ * code nobody knows stays as it is. Shared by the website and the phone.
  */
 export function countryName(code: string, locale = 'en'): string {
   const upper = code.toUpperCase();
@@ -61,7 +62,7 @@ export function countryName(code: string, locale = 'en'): string {
   try {
     return new Intl.DisplayNames([locale], { type: 'region' }).of(upper) ?? upper;
   } catch {
-    return upper;
+    return NAMES.get(upper) ?? upper;
   }
 }
 

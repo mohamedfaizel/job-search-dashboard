@@ -208,15 +208,43 @@ const LEGAL_ENDING =
 const HIRING_ROLES =
   '(recruiter OR "talent acquisition" OR "hiring manager" OR "head of" OR "team lead" OR teamleiter OR personalreferent)';
 
+/** The roles you can look for on LinkedIn, one short search each. */
+export const LINKEDIN_ROLES = ['recruiter', 'hr', 'teamLead', 'hiringManager'] as const;
+export type LinkedInRole = (typeof LINKEDIN_ROLES)[number];
+
+/**
+ * What LinkedIn's own search box understands. It finds nothing for a long OR list (it showed
+ * "No results"), so each role is its own short search: the company name and one or two words.
+ */
+const LINKEDIN_WORDS: Record<LinkedInRole, string> = {
+  recruiter: 'recruiter',
+  hr: 'HR',
+  teamLead: 'team lead',
+  hiringManager: 'hiring manager',
+};
+
 /**
  * Ready searches for the people who hire at this company. They open in your own browser: you
- * look yourself, and the app never reads LinkedIn or Google (their terms forbid it).
+ * look yourself, and the app never reads LinkedIn or Google (their terms forbid it). Google
+ * handles the long OR list well; LinkedIn gets one short search per role.
  */
-export function peopleSearchLinks(companyName: string): { linkedin: string; google: string } {
+export function peopleSearchLinks(companyName: string): {
+  linkedin: string;
+  linkedinByRole: Record<LinkedInRole, string>;
+  google: string;
+} {
   const company = companyName.replace(LEGAL_ENDING, '').replace(/"/g, '').trim() || companyName;
   const words = `"${company}" ${HIRING_ROLES}`;
+  const linkedInFor = (role: LinkedInRole) =>
+    `https://www.linkedin.com/search/results/people/?keywords=${encodeURIComponent(
+      `${company} ${LINKEDIN_WORDS[role]}`,
+    )}`;
+  const linkedinByRole = Object.fromEntries(
+    LINKEDIN_ROLES.map((role) => [role, linkedInFor(role)]),
+  ) as Record<LinkedInRole, string>;
   return {
-    linkedin: `https://www.linkedin.com/search/results/people/?keywords=${encodeURIComponent(words)}`,
+    linkedin: linkedinByRole.recruiter,
+    linkedinByRole,
     google: `https://www.google.com/search?q=${encodeURIComponent(`site:linkedin.com/in ${words}`)}`,
   };
 }
@@ -559,6 +587,53 @@ export function useFindPeople(jobId: string) {
     onSuccess: (people) => {
       queryClient.setQueryData(peopleKeys.job(jobId), people);
     },
+  });
+}
+
+export const FIND_PEOPLE_WITH_HUNTER = /* GraphQL */ `
+  mutation FindPeopleWithHunter($jobId: ID!) { findPeopleWithHunter(jobId: $jobId) { ${JOB_PEOPLE_FIELDS} } }
+`;
+export const HUNTER_SEARCH_USAGE = /* GraphQL */ `
+  query HunterSearchUsage {
+    hunterSearchUsage {
+      left
+      limit
+    }
+  }
+`;
+export const hunterUsageKey = ['people', 'hunterUsage'] as const;
+
+/** "Today: 3 / 20" Hunter searches left, before you press Find with Hunter. */
+export function useHunterSearchUsage(enabled = true) {
+  return useQuery({
+    queryKey: hunterUsageKey,
+    queryFn: async () =>
+      (
+        await graphqlClient.request<{ hunterSearchUsage: { left: number; limit: number } }>(
+          HUNTER_SEARCH_USAGE,
+        )
+      ).hunterSearchUsage,
+    enabled,
+  });
+}
+
+/**
+ * "Find with Hunter": asks Hunter now, with your own key. The answer is the whole People tab,
+ * with Hunter's line in "Where we looked" and anyone it found.
+ */
+export function useFindWithHunter(jobId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async () =>
+      (
+        await graphqlClient.request<{ findPeopleWithHunter: JobPeople }>(FIND_PEOPLE_WITH_HUNTER, {
+          jobId,
+        })
+      ).findPeopleWithHunter,
+    onSuccess: (people) => {
+      queryClient.setQueryData(peopleKeys.job(jobId), people);
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: hunterUsageKey }),
   });
 }
 

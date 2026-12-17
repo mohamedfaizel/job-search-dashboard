@@ -69,6 +69,43 @@ describe('setupProgress', () => {
     expect(progress).toMatchObject({ done: 7, total: 7, percent: 100 });
   });
 
+  it('says which personal details are still empty', () => {
+    const half = { ...full, phone: ' ', languages: [] } as Profile;
+    const step = setupProgress({ profile: half, keys: [], poolKey: undefined, searches: [] })
+      .steps[2];
+    expect(step).toEqual({
+      id: 'personal',
+      done: false,
+      filled: 4,
+      of: 6,
+      missing: ['phone', 'languages'],
+    });
+    const none = setupProgress({ profile: null, keys: [], poolKey: undefined, searches: [] });
+    expect(none.steps[2]).toMatchObject({ filled: 0, of: 6 });
+  });
+
+  it('adds the People finder step only when People is on, done with a Hunter or Brave key', () => {
+    const off = setupProgress({ profile: full, keys: [], poolKey: undefined, searches: [] });
+    expect(off.steps.map((step) => step.id)).not.toContain('people');
+    const on = setupProgress({
+      profile: full,
+      keys: [key('BRAVE')],
+      poolKey: undefined,
+      searches: [],
+      people: true,
+    });
+    expect(on.total).toBe(8);
+    expect(on.steps.find((step) => step.id === 'people')?.done).toBe(true);
+    const noKey = setupProgress({
+      profile: full,
+      keys: [key('GEMINI')],
+      poolKey: undefined,
+      searches: [],
+      people: true,
+    });
+    expect(noKey.steps.find((step) => step.id === 'people')?.done).toBe(false);
+  });
+
   it('counts free sources: any saved search, or a key lent from the pool', () => {
     const viaSearch = setupProgress({
       profile: null,

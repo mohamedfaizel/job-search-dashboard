@@ -62,6 +62,14 @@ export class ResumeSyncService {
         message: 'You uploaded a newer resume. Send it again so jobs are matched against it.',
       };
     }
+    // Saving an AI key or picking another AI clears the error: the old reason may be fixed.
+    if (copy.status === MatcherResumeStatus.FAILED && !copy.error) {
+      return {
+        ...base,
+        state: MatcherResumeState.RETRY,
+        message: 'Your AI settings changed since the last try. Send your resume again.',
+      };
+    }
     if (copy.status === MatcherResumeStatus.FAILED) {
       return {
         ...base,

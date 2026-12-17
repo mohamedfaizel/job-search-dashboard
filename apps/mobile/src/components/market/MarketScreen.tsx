@@ -1,10 +1,16 @@
 import type { SyncJobsResult } from '@jobsearch/data';
-import { MAX_TITLES, similarTitles, useSaveSearch, useSyncJobs } from '@jobsearch/data';
+import {
+  countriesIn,
+  MAX_TITLES,
+  similarTitles,
+  useSaveSearch,
+  useSyncJobs,
+} from '@jobsearch/data';
 import { router } from 'expo-router';
 import { Bookmark, Link, Plus, Save, Search } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { useTranslations } from 'use-intl';
+import { useLocale, useTranslations } from 'use-intl';
 import type { MarketForm } from '../../lib/marketInput';
 import {
   AGE_STEPS,
@@ -22,6 +28,7 @@ import { Icon } from '../Icon';
 import { Card, tabStyles as s } from '../job/parts';
 import { TipButton } from '../people/ui';
 import { ShareJob } from '../ShareJob';
+import { MenuPicker } from '../ui/MenuPicker';
 import { ChipInput } from './ChipInput';
 import { SourceList } from './SourceList';
 
@@ -132,6 +139,7 @@ function AddFromLink() {
  */
 export function MarketScreen() {
   const t = useTranslations('Market');
+  const locale = useLocale();
   const errorText = useErrorText();
   const sync = useSyncJobs();
   const save = useSaveSearch();
@@ -170,6 +178,15 @@ export function MarketScreen() {
           }}
         />
         <Text style={s.muted}>{t('skillsNote')}</Text>
+        <MenuPicker
+          title={t('country')}
+          tip={t('countryTip')}
+          value={form.country}
+          options={countriesIn(locale).map(([key, label]) => ({ key, label }))}
+          onChange={(country) => {
+            set({ country });
+          }}
+        />
         <ChipInput
           label={t('places')}
           placeholder={t('placesPlaceholder')}

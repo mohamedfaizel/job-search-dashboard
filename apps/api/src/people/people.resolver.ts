@@ -185,6 +185,24 @@ export class PeopleResolver {
   }
 
   @Mutation(() => JobPeopleModel, {
+    description:
+      'Find with Hunter: asks Hunter.io now (your own key, 1 of your daily Hunter searches); Hunter\'s line in "Where we looked" shows the result',
+  })
+  findPeopleWithHunter(
+    @CurrentUser() user: SessionUser,
+    @Args('jobId', { type: () => ID }) jobId: string,
+  ): Promise<JobPeopleModel> {
+    return this.search.findWithHunter(user.id, jobId);
+  }
+
+  @Query(() => LinkedInSearchUsageModel, {
+    description: 'Hunter searches left today, and the daily limit',
+  })
+  hunterSearchUsage(@CurrentUser() user: SessionUser): Promise<LinkedInSearchUsageModel> {
+    return this.search.hunterLeft(user.id);
+  }
+
+  @Mutation(() => JobPeopleModel, {
     description: "Saves the company's website for you only (empty removes it); never shared",
   })
   setCompanyWebsite(

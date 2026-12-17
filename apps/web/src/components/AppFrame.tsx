@@ -280,7 +280,7 @@ function TopBar({ user, pathname, loggingOut, onLogOut, children }: TopBarProps)
       <main
         id="main"
         tabIndex={-1}
-        className="px-4 pt-6 pb-[calc(1.5rem+var(--tabbar))] focus:outline-none sm:px-6"
+        className="px-4 pt-6 pb-[calc(1rem+var(--tabbar))] focus:outline-none sm:px-6"
       >
         <AiNameIntl>{children}</AiNameIntl>
       </main>

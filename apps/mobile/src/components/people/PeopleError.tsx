@@ -5,6 +5,7 @@ import { Pressable, Text, View } from 'react-native';
 import { useTranslations } from 'use-intl';
 import { useErrorText } from '../../lib/useErrorText';
 import { IconText } from '../Icon';
+import { ErrorGuide } from '../ui/Guide';
 import { Box, peopleStyles as s, TipButton } from './ui';
 
 /**
@@ -49,11 +50,8 @@ export function PeopleError({ error }: { error: unknown }) {
   if (code === 'PEOPLE_DISABLED' || code === 'CONTACT_NOT_FOUND') {
     return <PeopleBlocked code={code} />;
   }
-  return (
-    <Text accessibilityRole="alert" style={s.error}>
-      {errorText(error)}
-    </Text>
-  );
+  // A missing or refused key: the error and the buttons that fix it.
+  return <ErrorGuide error={error} text={errorText(error)} />;
 }
 
 /** "← Back to people". */

@@ -1298,6 +1298,7 @@ export const NOTIFICATIONS = /* GraphQL */ `
         backupUsed
         backupReason
         mainAi
+        backupAi
         briefing {
           newJobs
           kits

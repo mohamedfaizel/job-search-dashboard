@@ -2067,6 +2067,7 @@ enum MatcherResumeState {
   NO_FILE
   OUTDATED
   READY
+  RETRY
 }
 
 """
@@ -2253,6 +2254,11 @@ type Mutation {
   Find automatically: asks Brave (your own key, 1 search) for LinkedIn profiles at this company. Nothing is saved; add a person with addContact
   """
   findPeopleOnLinkedIn(jobId: ID!): LinkedInSearch!
+
+  """
+  Find with Hunter: asks Hunter.io now (your own key, 1 of your daily Hunter searches); Hunter's line in "Where we looked" shows the result
+  """
+  findPeopleWithHunter(jobId: ID!): JobPeople!
 
   """
   Phone app: finishes a Google sign-in the app got back. Says connected, denied, error or not-connected.
@@ -2479,7 +2485,7 @@ type Mutation {
   sendMessage(input: SendMessageInput!): Message!
 
   """
-  Turns your backup AI on (NOVA) or off (null): asked once when your AI hits its limit, is busy or refuses the key.
+  Picks your backup AI (any AI other than your main one) or turns it off (null): asked once when your AI hits its limit, is busy or refuses the key.
   """
   setAiBackup(provider: AiProvider): User!
 
@@ -2792,11 +2798,16 @@ type Notification {
   at: DateTime
 
   """
+  KITS_READY: the backup AI that wrote kits (ANTHROPIC, OPENAI, GEMINI or NOVA)
+  """
+  backupAi: String
+
+  """
   KITS_READY: why the backup AI was asked: DAILY_LIMIT, BUSY, UNREACHABLE or KEY_REFUSED
   """
   backupReason: String
 
-  """KITS_READY: kits your backup AI (Amazon Nova) wrote"""
+  """KITS_READY: kits your backup AI wrote"""
   backupUsed: Int!
 
   """
@@ -3602,6 +3613,9 @@ type Query {
 
   """How many jobs you hid yourself (rule-skipped jobs are not counted)"""
   hiddenJobCount: Int!
+
+  """Hunter searches left today, and the daily limit"""
+  hunterSearchUsage: LinkedInSearchUsage!
 
   """Today's credits you used against the daily limit (Admin › Limits)"""
   importBudget: ImportBudget!

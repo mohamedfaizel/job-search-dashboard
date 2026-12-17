@@ -1,6 +1,7 @@
 import type { JobContact, JobPeople, SearchedPage } from '@jobsearch/data';
 import {
   dueOutreach,
+  LINKEDIN_ROLES,
   peopleSearchLinks,
   useFindPeople,
   useFindPeopleOnLinkedIn,
@@ -29,6 +30,7 @@ import { IconText } from '../Icon';
 import { ContactView } from './ContactView';
 import { DraftView } from './DraftView';
 import { FindButton, LinkedInResults } from './FindOnLinkedIn';
+import { FindWithHunter } from './FindWithHunter';
 import { MessageView } from './MessageView';
 import { ReasonText, ThreadChips } from './OutreachParts';
 import { BackLink, PeopleBlocked, PeopleError } from './PeopleError';
@@ -247,9 +249,11 @@ type View_ =
  * reads those sites; the person can be added on the website with the link.
  */
 function SearchYourself({
+  jobId,
   companyName,
   find,
 }: {
+  jobId: string;
   companyName: string;
   find: ReturnType<typeof useFindPeopleOnLinkedIn>;
 }) {
@@ -260,14 +264,21 @@ function SearchYourself({
       <Text style={[s.text, s.bold]}>{t('title')}</Text>
       <Text style={s.small}>{t('text', { company: companyName })}</Text>
       <FindButton find={find} />
+      {/* LinkedIn's search finds nothing for a long list: one short search per role. */}
+      <Text style={[s.small, s.bold]}>{t('linkedinFor')}</Text>
       <View style={[s.row, { flexWrap: 'wrap' }]}>
-        <TipButton
-          label={t('linkedin')}
-          tip={t('linkedinTip')}
-          onPress={() => {
-            void Linking.openURL(links.linkedin);
-          }}
-        />
+        {LINKEDIN_ROLES.map((role) => (
+          <TipButton
+            key={role}
+            label={t(`role.${role}`)}
+            tip={t('roleTip', { company: companyName, role: t(`role.${role}`) })}
+            onPress={() => {
+              void Linking.openURL(links.linkedinByRole[role]);
+            }}
+          />
+        ))}
+      </View>
+      <View style={[s.row, { flexWrap: 'wrap' }]}>
         <TipButton
           label={t('google')}
           tip={t('googleTip')}
@@ -276,6 +287,7 @@ function SearchYourself({
           }}
         />
       </View>
+      <FindWithHunter jobId={jobId} />
       <Text style={s.small}>{t('appNeverReads')}</Text>
     </Box>
   );
@@ -467,7 +479,9 @@ export function PeopleTab({ jobId }: { jobId: string }) {
       <Group title={t('legal')} hint={t('legalHint')} folded contacts={legal} row={row} />
       <Group title={t('hidden')} hint={t('hiddenHint')} folded contacts={hidden} row={row} />
 
-      {!searching && <SearchYourself companyName={people.companyName} find={findOnLinkedIn} />}
+      {!searching && (
+        <SearchYourself jobId={jobId} companyName={people.companyName} find={findOnLinkedIn} />
+      )}
       {!searching && <LinkedInResults jobId={jobId} find={findOnLinkedIn} />}
 
       {status === 'DONE' && pages.length > 0 && (

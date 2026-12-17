@@ -1,7 +1,8 @@
 import { fireEvent, screen } from '@testing-library/react-native';
-import { Text, View } from 'react-native';
+import { router } from 'expo-router';
+import { Linking, Text, View } from 'react-native';
 import { renderApp } from '../../test/render';
-import { TipButton, tipOffset } from '../people/ui';
+import { placePhoneTip, TipButton, tipOffset } from '../people/ui';
 import { MenuPicker } from './MenuPicker';
 import { PdfPreview } from './PdfPreview';
 import { Sheet } from './Sheet';
@@ -84,13 +85,36 @@ describe('TipButton tooltip', () => {
     const button = screen.getByRole('button', { name: 'Delete' });
     await fireEvent(button, 'longPress');
     const tip = screen.getByText('Deletes this job for good');
-    expect(tip).toHaveStyle({ position: 'absolute' });
+    // Under the button (100 + 44 + 6) and moved in from the right edge.
+    expect(screen.getByTestId('phone-tip')).toHaveStyle({ position: 'absolute', top: 150 });
     expect(measure).toHaveBeenCalled();
     await fireEvent.press(tip);
     expect(screen.queryByText('Deletes this job for good')).toBeNull();
     await fireEvent(button, 'longPress');
     await fireEvent(button, 'longPress');
     expect(screen.queryByText('Deletes this job for good')).toBeNull();
+  });
+
+  it('puts the tip above the button near the bottom of the screen', () => {
+    const screenSize = { width: 390, height: 800 };
+    const below = placePhoneTip({ x: 340, y: 100, width: 44, height: 44 }, screenSize, 260);
+    expect(below).toEqual({ left: 122, width: 260, top: 150, arrow: 240 });
+    const above = placePhoneTip({ x: 0, y: 740, width: 44, height: 44 }, screenSize, 260);
+    expect(above).toEqual({ left: 8, width: 260, bottom: 66, arrow: 14 });
+  });
+
+  it('opens the guide sheet on a long press when the button has a guide', async () => {
+    await renderApp(
+      <TipButton label="Find" tip="Find people" guide="braveKey" onPress={jest.fn()} />,
+    );
+    await fireEvent(screen.getByRole('button', { name: 'Find' }), 'longPress');
+    expect(await screen.findByText('Open API keys')).toBeOnTheScreen();
+    const openUrl = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    await fireEvent.press(screen.getAllByRole('link', { hidden: true })[1]!);
+    expect(openUrl).toHaveBeenCalledWith(expect.stringMatching(/^https:\/\//));
+    await fireEvent.press(screen.getByText('Open API keys'));
+    expect(router.push).toHaveBeenCalledWith('/settings');
+    expect(screen.queryByText('Open API keys')).toBeNull();
   });
 
   it('keeps the tip inside the screen', () => {

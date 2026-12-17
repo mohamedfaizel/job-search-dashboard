@@ -4,6 +4,7 @@ import { Check, X, Zap } from 'lucide-react-native';
 import { useState } from 'react';
 import { Linking, Pressable, Text, View } from 'react-native';
 import { useTranslations } from 'use-intl';
+import { GuideButton } from '../ui/Guide';
 import { PeopleError } from './PeopleError';
 import { Box, peopleStyles as s, TipButton } from './ui';
 
@@ -31,7 +32,12 @@ export function FindButton({ find }: { find: Find }) {
           find.mutate();
         }}
       />
-      {!hasKey && <Text style={s.small}>{t('autoNoKey')}</Text>}
+      {!hasKey && (
+        <View style={[s.row, { alignItems: 'center' }]}>
+          <Text style={[s.small, s.grow]}>{t('autoNoKey')}</Text>
+          <GuideButton id="braveKey" />
+        </View>
+      )}
     </View>
   );
 }

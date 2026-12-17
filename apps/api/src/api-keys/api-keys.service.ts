@@ -94,6 +94,9 @@ const ENV_KEYS: Partial<Record<ApiKeyKind, string>> = {
  * encrypted (AES-256-GCM, the same lock as Gmail tokens) and only ever leaves this service to
  * call that service from the server. The screens only see the last 4 characters.
  */
+/** The key kinds that belong to an AI, not a job board. */
+const AI_KINDS: ReadonlySet<ApiKeyKind> = new Set(Object.values(AI_PROVIDERS).map((p) => p.kind));
+
 @Injectable()
 export class ApiKeysService {
   private readonly logger = new Logger(ApiKeysService.name);
@@ -130,7 +133,20 @@ export class ApiKeysService {
     const saved = await this.store(userId, kind, plain, model);
     // Your own token wins: a key lent from the Key pool goes back, and a request waiting is over.
     if (kind === 'JOBHUNTER') await this.leavePool(userId);
+    if (AI_KINDS.has(kind)) await this.forgetMatcherFailure(userId);
     return saved;
+  }
+
+  /**
+   * A new AI key or another AI may fix why your resume couldn't be sent to Resume-Matcher, so
+   * its old error ("add your key first") would only mislead. The copy then asks you to send it
+   * again instead.
+   */
+  async forgetMatcherFailure(userId: number): Promise<void> {
+    await this.prisma.matcherResume.updateMany({
+      where: { userId, status: 'FAILED' },
+      data: { error: null },
+    });
   }
 
   /** Gives back a lent pool key and cancels a waiting request. True when a key went back. */

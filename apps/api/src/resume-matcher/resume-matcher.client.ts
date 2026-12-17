@@ -71,7 +71,7 @@ export class ResumeMatcherClient {
    * Puts one key into Resume-Matcher's key store; an empty string removes it. Resume-Matcher
    * keeps one key per provider, for everyone, so the AI queue sets the right one per run.
    */
-  async setApiKeys(keys: { anthropic?: string; openai?: string }): Promise<void> {
+  async setApiKeys(keys: { anthropic?: string; openai?: string; google?: string }): Promise<void> {
     await this.request('POST', '/config/api-keys', HEALTH_TIMEOUT_MS, keys);
   }
 

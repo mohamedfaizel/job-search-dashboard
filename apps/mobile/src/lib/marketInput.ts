@@ -5,7 +5,9 @@ import { KEY_SOURCES, NO_KEY_SOURCES } from '@jobsearch/data';
 export interface MarketForm {
   titles: string[];
   skills: string[];
-  /** Cities or regions, e.g. "Berlin". */
+  /** The country to look in, as a 2-letter code ("DE"), like the website's Country box. */
+  country: string;
+  /** Optional cities inside it, e.g. "Berlin". */
   locations: string[];
   sources: ImportSource[];
   /** Company career pages, e.g. "greenhouse:n26", when Company career pages is ticked. */
@@ -16,6 +18,7 @@ export interface MarketForm {
 export const DEFAULT_MARKET: MarketForm = {
   titles: [],
   skills: [],
+  country: 'DE',
   locations: [],
   sources: ['ARBEITSAGENTUR', 'ARBEITNOW'],
   boards: [],
@@ -44,7 +47,11 @@ export function marketInput(form: MarketForm): SyncJobsInput {
     ...(picked.includes('COMPANY_BOARDS') ? { boards: form.boards } : {}),
     titles: form.titles,
     ...(form.skills.length > 0 && !free ? { skills: form.skills } : {}),
-    ...(free && picked.some((s) => ONE_COUNTRY.includes(s)) ? { countryCodes: ['DE'] } : {}),
+    // The website's rules: JobsPipe takes the country; free JSearch and Adzuna one country each.
+    ...(!free && form.country ? { countryCodes: [form.country] } : {}),
+    ...(free && picked.some((s) => ONE_COUNTRY.includes(s))
+      ? { countryCodes: [form.country || 'DE'] }
+      : {}),
     ...(form.locations.length > 0 ? { locations: form.locations } : {}),
     maxAgeDays: form.maxAgeDays,
     pageSize: jsearchOnly ? 10 : 25,

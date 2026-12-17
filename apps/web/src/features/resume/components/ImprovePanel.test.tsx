@@ -94,10 +94,12 @@ describe('Improve a section with AI', () => {
     const user = await renderMaster();
     let panel = await openImprove(user);
     expect(within(panel).getByRole('button', { name: /Improve with my key/ })).toBeDisabled();
-    expect(within(panel).getByRole('link', { name: 'Add a key in Settings' })).toHaveAttribute(
-      'href',
-      '/settings',
-    );
+    await user.click(within(panel).getByRole('button', { name: 'Add a key in Settings' }));
+    expect(
+      within(await screen.findByRole('dialog')).getByRole('link', {
+        name: /Open Settings › API keys/,
+      }),
+    ).toHaveAttribute('href', '/settings?tab=keys');
     await user.click(within(panel).getByRole('button', { name: 'Close' }));
 
     apiKeys.push({ kind: 'ANTHROPIC', last4: '1234', model: null, credits: null, updatedAt: '' });

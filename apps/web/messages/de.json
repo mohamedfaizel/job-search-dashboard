@@ -419,8 +419,8 @@
         "modelSaved": "Modell gespeichert",
         "confirmDelete": "Diesen Schlüssel löschen? Der KI-Score stoppt, bis du wieder einen hinzufügst.",
         "chatOpens": "Kopieren-und-öffnen-Knöpfe öffnen {chat}.",
-        "backup": "Ersatz-KI: Amazon Nova",
-        "backupHint": "Wenn {ai} sein Tageslimit erreicht, ausgelastet oder nicht erreichbar ist oder deinen Schlüssel ablehnt, fragt die App einmal Amazon Nova mit demselben Prompt. Klappt es auch mit Nova nicht, hört sie dort auf. Die Glocke zeigt, welche Pakete Nova geschrieben hat."
+        "backup": "Ersatz-KI: {backupAi}",
+        "backupHint": "Wenn {mainAi} sein Tageslimit erreicht, ausgelastet oder nicht erreichbar ist oder deinen Schlüssel ablehnt, fragt die App einmal {backupAi} mit demselben Prompt. Klappt es auch mit {backupAi} nicht, hört sie dort auf. Die Glocke zeigt, welche Pakete {backupAi} geschrieben hat. Nur eine KI kann die Ersatz-KI sein."
       },
       "pool": {
         "or": "oder",
@@ -681,7 +681,8 @@
         "NOT_SENT": "Nicht gesendet",
         "OUTDATED": "Veraltet",
         "READY": "Bereit",
-        "FAILED": "Fehlgeschlagen"
+        "FAILED": "Fehlgeschlagen",
+        "RETRY": "Erneut senden"
       },
       "sending": "Wird gesendet… Die KI von Resume-Matcher liest deinen Lebenslauf, das kann eine Minute dauern.",
       "send": "Lebenslauf senden",
@@ -702,7 +703,8 @@
           "NOT_SENT": "Dein Lebenslauf wurde noch nicht an Resume-Matcher gesendet.",
           "OUTDATED": "Du hast einen neueren Lebenslauf hochgeladen. Sende ihn erneut, damit Jobs damit abgeglichen werden.",
           "READY": "Resume-Matcher hat {file} gelesen. Jobs werden damit abgeglichen.",
-          "FAILED": "Resume-Matcher hat die Datei bekommen, aber seine KI konnte sie nicht lesen. Prüfe den Schlüssel mit „KI-Verbindung testen“ und sende sie dann erneut."
+          "FAILED": "Der letzte Versuch ({time}) hat nicht geklappt. Behebe, was unten steht, und sende deinen Lebenslauf dann erneut.",
+          "RETRY": "Deine KI-Einstellungen haben sich seit dem letzten Versuch ({time}) geändert. Sende deinen Lebenslauf erneut."
         },
         "detail": "Details: {error}"
       }
@@ -2450,6 +2452,8 @@
         "NO_WEBSITE": "die Firmen-Website ist noch nicht bekannt",
         "KEY_INVALID": "Hunter nimmt deinen Schlüssel nicht an (Einstellungen › API-Schlüssel)",
         "NO_CREDITS": "dein Hunter-Tarif hat keine Suchen mehr",
+        "RATE_LIMIT": "Hunter ist gerade ausgelastet: warte eine Minute und tippe erneut auf Mit Hunter suchen",
+        "BAD_REQUEST": "Hunter konnte diese Firma nicht suchen: prüfe oben die Firmenwebsite",
         "NOT_ALLOWED": "Hunter hat diese Firma abgelehnt",
         "DAILY_LIMIT": "Tageslimit für Hunter-Suchen erreicht"
       },
@@ -2478,7 +2482,23 @@
         "noneTitle": "Keine Personen gefunden",
         "noneText": "Brave hat keine LinkedIn-Profile für diese Firma gefunden. Versuche „Auf LinkedIn suchen“ oder füge eine Person von Hand hinzu.",
         "savedNote": "Aus einem Suchergebnis",
-        "openProfile": "LinkedIn-Profil öffnen"
+        "openProfile": "LinkedIn-Profil öffnen",
+        "linkedinFor": "Auf LinkedIn suchen nach:",
+        "role": {
+          "recruiter": "Recruiter",
+          "hr": "HR",
+          "teamLead": "Teamleitung",
+          "hiringManager": "Hiring Manager"
+        },
+        "roleTip": "Öffnet die LinkedIn-Personensuche nach „{company} {role}“ in deinem Browser",
+        "hunter": "Mit Hunter suchen",
+        "hunterTip": "Fragt Hunter.io jetzt mit deinem eigenen Schlüssel · 1 deiner täglichen Hunter-Suchen · findet Personen mit beruflicher E-Mail",
+        "hunterNoKey": "Füge einen Hunter-Schlüssel hinzu, um Personen mit beruflicher E-Mail zu finden.",
+        "hunterSearching": "Frage Hunter…",
+        "hunterToday": "Hunter heute: {used} / {limit}",
+        "hunterFound": "{count, plural, =0 {Hunter hat niemand Neues bei dieser Firma gefunden} one {Hunter hat # Person gefunden: siehe Liste oben} other {Hunter hat # Personen gefunden: siehe Liste oben}}",
+        "hunterSkipped": "Hunter: {why}",
+        "hunterAddKey": "Hunter-Schlüssel hinzufügen"
       },
       "website": {
         "label": "Firmen-Website:",
@@ -3513,7 +3533,7 @@
     "JOBHUNTER_NO_CREDITS": "Dein JobsPipe-Konto hat keine Credits mehr.",
     "SOURCE_DOWN": "{source} antwortet gerade nicht. Versuche es in ein paar Minuten erneut.",
     "JOB_ALREADY_LISTED": "Dieser Job ist schon in deiner Liste: {title} bei {company}.",
-    "AI_BACKUP_INVALID": "Nur Amazon Nova kann die Ersatz-KI sein.",
+    "AI_BACKUP_INVALID": "Die Ersatz-KI muss eine andere KI als deine Haupt-KI sein.",
     "AI_SCORE_NEEDS_OTHER_AI": "Der KI-Score braucht Claude, OpenAI oder Gemini. Amazon Nova kann ihn noch nicht ausführen: wähle unter Einstellungen › API-Schlüssel eine andere KI.",
     "AI_KEY_MISSING": "Füge zuerst deinen Claude-, OpenAI-, Gemini- oder Amazon-Nova-API-Schlüssel unter Einstellungen › API-Schlüssel hinzu.",
     "API_KEY_NOT_FOUND": "Speichere zuerst den Schlüssel.",
@@ -3569,6 +3589,7 @@
     "AI_DAILY_LIMIT": "Du hast heute alle {limit} KI-Verbesserungen genutzt. Der Entwurf ohne KI funktioniert weiter; versuche es morgen wieder.",
     "PEOPLE_SEARCH_LIMIT": "Du hast in dieser Stunde {limit} Personen-Suchen gestartet. Warte bitte kurz und versuche es dann erneut.",
     "BRAVE_KEY_MISSING": "Füge deinen Brave-Search-Schlüssel unter Einstellungen › API-Schlüssel hinzu, um automatisch zu suchen.",
+    "HUNTER_KEY_MISSING": "Füge deinen Hunter-Schlüssel unter Einstellungen › API-Schlüssel hinzu, um mit Hunter Personen zu finden.",
     "BRAVE_KEY_REJECTED": "Brave akzeptiert deinen Schlüssel nicht (Einstellungen › API-Schlüssel).",
     "BRAVE_NO_CREDITS": "Dein Brave-Tarif hat diesen Monat keine Suchen mehr.",
     "BRAVE_BUSY": "Brave hat nicht geantwortet. Versuche es gleich noch einmal.",
@@ -3626,6 +3647,7 @@
     "LANGUAGE_INVALID": "Wähle Englisch oder Deutsch."
   },
   "Notifications": {
+    "infoOnly": "Nur zur Info: nichts zu öffnen",
     "bell": "Benachrichtigungen",
     "bellUnread": "Benachrichtigungen, {count} ungelesen",
     "title": "Benachrichtigungen",
@@ -3694,7 +3716,7 @@
     "kitsCostHint": "Was diese Kits mit deinem KI-Schlüssel gekostet haben. Ungefähr: Claude rechnet in US-Dollar ab.",
     "kitsSaved": "Cache sparte {percent} %",
     "kitsSavedHint": "Claude hat den Teil behalten, der für jeden Job gleich ist. Spätere Kits lesen ihn für ein Zehntel des Preises.",
-    "kitsBackup": "{count, plural, one {# Paket wurde} other {# Pakete wurden}} von Amazon Nova geschrieben: {mainAi} {reason, select, DAILY_LIMIT {hat sein Tageslimit erreicht} BUSY {war ausgelastet} UNREACHABLE {war nicht erreichbar} KEY_REFUSED {hat deinen Schlüssel abgelehnt} other {hat nicht geantwortet}}.",
+    "kitsBackup": "{count, plural, one {# Paket wurde} other {# Pakete wurden}} von {backupAi} geschrieben: {mainAi} {reason, select, DAILY_LIMIT {hat sein Tageslimit erreicht} BUSY {war ausgelastet} UNREACHABLE {war nicht erreichbar} KEY_REFUSED {hat deinen Schlüssel abgelehnt} other {hat nicht geantwortet}}.",
     "kitsUsedMaster": "{count, plural, one {# nutzte} other {# nutzten}} deinen Master-Lebenslauf unverändert (er passte schon).",
     "keyWait": "Token-Anfrage erhalten. Bitte komm in etwa {count} Stunden wieder: dann ist dein Schlüssel von selbst eingetragen.",
     "jsearchLow": "JSearch: nur noch {count, plural, one {1 Anfrage} other {# Anfragen}} diesen Monat.",
@@ -4512,6 +4534,7 @@
         "ai": "KI",
         "sources": "Jobquellen",
         "autopilot": "Autopilot",
+        "people": "Personensuche",
         "google": "Google"
       },
       "hints": {
@@ -4521,8 +4544,123 @@
         "ai": "Speichere deinen eigenen KI-Schlüssel oder den kostenlosen von Gemini.",
         "sources": "Ein JobsPipe-Schlüssel oder eine gespeicherte Suche mit kostenlosen Quellen.",
         "autopilot": "Lass eine gespeicherte Suche gute Jobs selbst einreihen.",
+        "people": "Füge einen Hunter- oder Brave-Schlüssel hinzu, um Recruiter und Teamleitungen zu finden.",
         "google": "Google einmal verbinden: Gmail-Antworten, Entwürfe und Interviewtermine."
+      },
+      "missing": "Noch leer: {fields}.",
+      "fields": {
+        "firstName": "Vorname",
+        "lastName": "Nachname",
+        "phone": "Telefon",
+        "address": "Adresse",
+        "workPermit": "Arbeitserlaubnis",
+        "languages": "eine Sprache"
       }
+    }
+  },
+  "Guide": {
+    "more": "So geht’s",
+    "newTab": "(öffnet in einem neuen Tab)",
+    "go": {
+      "keys": "Einstellungen › API-Schlüssel öffnen",
+      "google": "Einstellungen › Google öffnen",
+      "account": "Einstellungen › Konto öffnen",
+      "personal": "Mein Profil › Persönlich öffnen",
+      "applications": "Mein Profil › Bewerbungsangaben öffnen",
+      "achievements": "Mein Profil › Erfolge öffnen",
+      "never": "Mein Profil › Jobs, die ich nie will öffnen",
+      "resume": "Lebenslauf › Dateien öffnen",
+      "jobMarket": "Jobmarkt öffnen"
+    },
+    "get": {
+      "JOBHUNTER": "JobsPipe-Schlüssel holen",
+      "JSEARCH": "JSearch-Schlüssel holen",
+      "ADZUNA": "Adzuna-Schlüssel holen",
+      "ANTHROPIC": "Claude-Schlüssel holen",
+      "OPENAI": "OpenAI-Schlüssel holen",
+      "GEMINI": "Kostenlosen Gemini-Schlüssel holen",
+      "NOVA": "Amazon-Nova-Schlüssel holen",
+      "HUNTER": "Hunter-Schlüssel holen",
+      "BRAVE": "Brave-Schlüssel holen"
+    },
+    "aiKey": {
+      "title": "Eigenen KI-Schlüssel hinzufügen",
+      "text": "Das nutzt deine eigene KI. Gemini hat einen kostenlosen Plan, ohne Karte.",
+      "s1": "Schlüssel holen (Gemini ist kostenlos)",
+      "s2": "In Einstellungen › API-Schlüssel einfügen und als Deine KI wählen",
+      "s3": "Zurückkommen und erneut versuchen"
+    },
+    "braveKey": {
+      "title": "Personen automatisch finden",
+      "text": "Brave sucht auf LinkedIn nach Recruitern und Teamleitern dieser Firma, mit deinem eigenen Brave-Schlüssel.",
+      "s1": "Brave-Schlüssel holen (Plan „Search“)",
+      "s2": "In Einstellungen › API-Schlüssel einfügen",
+      "s3": "Zurückkommen und Automatisch finden drücken"
+    },
+    "hunterKey": {
+      "title": "Personen mit Hunter finden",
+      "text": "Hunter.io listet Personen dieser Firma mit Arbeits-E-Mail, mit deinem eigenen Hunter-Schlüssel (auch im kostenlosen Plan).",
+      "s1": "Hunter-Schlüssel holen",
+      "s2": "In Einstellungen › API-Schlüssel einfügen",
+      "s3": "Zurückkommen und Mit Hunter finden drücken"
+    },
+    "jsearchKey": {
+      "title": "JSearch-Schlüssel hinzufügen",
+      "text": "JSearch bringt Jobs aus Google for Jobs mit deinem eigenen Schlüssel.",
+      "s1": "JSearch-Schlüssel holen",
+      "s2": "In Einstellungen › API-Schlüssel einfügen"
+    },
+    "adzunaKey": {
+      "title": "Adzuna-Schlüssel hinzufügen",
+      "text": "Adzuna braucht deine eigene App-ID und deinen Schlüssel.",
+      "s1": "Adzuna App-ID und Schlüssel holen",
+      "s2": "Beides in Einstellungen › API-Schlüssel einfügen"
+    },
+    "jobsPipeKey": {
+      "title": "JobsPipe-Schlüssel hinzufügen",
+      "text": "JobsPipe bringt Jobs aus über 60 Quellen, mit deinem eigenen Schlüssel oder einem vom Admin.",
+      "s1": "JobsPipe-Schlüssel holen",
+      "s2": "In Einstellungen › API-Schlüssel einfügen"
+    },
+    "savedKeys": {
+      "title": "Deine gespeicherten Schlüssel",
+      "text": "Ein einmal gespeicherter Schlüssel gilt hier, bei Gespeicherten Suchen und in den Einstellungen."
+    },
+    "google": {
+      "title": "Google verbinden",
+      "text": "Gmail und Google Kalender verbindest du in den Einstellungen.",
+      "s1": "Einstellungen › Google öffnen",
+      "s2": "Google verbinden und erlauben, was du brauchst"
+    },
+    "account": {
+      "title": "Einstellungen › Konto",
+      "text": "Deine „Nicht kontaktieren“-Liste, Aufräum-Tage und deine Daten findest du unter Einstellungen › Konto."
+    },
+    "personal": {
+      "title": "Deine persönlichen Angaben",
+      "text": "Formulare und Entwürfe nutzen, was du unter Mein Profil › Persönlich einträgst.",
+      "s1": "Mein Profil › Persönlich öffnen",
+      "s2": "Leere Felder ausfüllen und speichern"
+    },
+    "applications": {
+      "title": "Deine gespeicherten Antworten",
+      "text": "Antworten aus Formularen bleiben unter Mein Profil › Bewerbungsangaben und werden bei den nächsten Jobs eingefüllt."
+    },
+    "achievements": {
+      "title": "Deine Erfolge",
+      "text": "Echte Fakten mit Zahlen machen Lebensläufe und Anschreiben stärker.",
+      "s1": "Mein Profil › Erfolge öffnen",
+      "s2": "Mindestens 3 Fakten mit Zahlen hinzufügen"
+    },
+    "never": {
+      "title": "Jobs, die ich nie will",
+      "text": "Wörter hier überspringen Alert-Jobs mit diesem Wort im Titel, für jede gespeicherte Suche."
+    },
+    "resume": {
+      "title": "Dein Lebenslauf",
+      "text": "Lade deinen Lebenslauf als PDF oder Word-Datei hoch.",
+      "s1": "Lebenslauf › Dateien öffnen",
+      "s2": "Lebenslauf hochladen"
     }
   }
 }

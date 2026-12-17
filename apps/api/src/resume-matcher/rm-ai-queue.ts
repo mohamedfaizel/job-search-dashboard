@@ -6,6 +6,9 @@ import type { AiProvider } from '../generated/prisma/enums';
 import { PrismaService } from '../prisma/prisma.service';
 import { describeError, ResumeMatcherClient } from './resume-matcher.client';
 
+/** Empty keys for every provider we use, so nothing stays in Resume-Matcher after a run. */
+const NO_KEYS = { anthropic: '', openai: '', google: '' };
+
 /** Whose AI a Resume-Matcher run uses: the user's own provider, model and key. */
 export interface UserAi {
   provider: AiProvider;
@@ -60,14 +63,14 @@ export class RmAiQueue {
   run<T>(ai: UserAi, call: () => Promise<T>): Promise<T> {
     const turn = this.tail.then(async () => {
       // userAi() lets only providers with a Resume-Matcher name through.
-      const rmName = AI_PROVIDERS[ai.provider].rmName ?? '';
-      await this.client.setApiKeys({ [rmName]: ai.key });
+      const { rmName, rmKeyName } = AI_PROVIDERS[ai.provider];
+      await this.client.setApiKeys({ [rmKeyName ?? '']: ai.key });
       try {
-        await this.client.setLlm(rmName, ai.model, ai.key);
+        await this.client.setLlm(rmName ?? '', ai.model, ai.key);
         return await call();
       } finally {
         // Resume-Matcher keeps no key between runs.
-        await this.client.setApiKeys({ anthropic: '', openai: '' }).catch((error: unknown) => {
+        await this.client.setApiKeys(NO_KEYS).catch((error: unknown) => {
           this.logger.warn(`Could not clear the key in Resume-Matcher: ${describeError(error)}`);
         });
       }

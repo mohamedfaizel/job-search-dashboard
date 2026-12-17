@@ -1,5 +1,6 @@
 import type { AiProvider, ApiKey, ApiKeyKind } from '@jobsearch/data';
 import {
+  KEY_SIGNUP,
   useDeleteApiKey,
   useMe,
   useSaveApiKey,
@@ -9,7 +10,7 @@ import {
   useSetApiKeyModel,
   useTestApiKey,
 } from '@jobsearch/data';
-import { Check, X } from 'lucide-react';
+import { Check, ExternalLink, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { KeyboardEvent, ReactNode } from 'react';
 import { useId, useState } from 'react';
@@ -300,7 +301,9 @@ export function AiKeys({ keys, matcher = true }: { keys: ApiKey[]; matcher?: boo
           provider={provider}
           saved={keys.find((key) => key.kind === provider) ?? null}
         />
-        <BackupSwitch keys={keys} provider={provider} />
+        {PROVIDERS.map((backup) => (
+          <BackupSwitch key={backup} keys={keys} provider={provider} backup={backup} />
+        ))}
         {matcher && <ResumeMatcherStatus />}
       </div>
     </div>
@@ -308,22 +311,32 @@ export function AiKeys({ keys, matcher = true }: { keys: ApiKey[]; matcher?: boo
 }
 
 /**
- * Backup AI: when your AI hits its daily limit, is busy or refuses the key, Amazon Nova is asked
- * once instead. Shown only when a Nova key is saved and Nova is not already your AI.
+ * Backup AI: when your AI hits its daily limit, is busy or refuses the key, the backup is asked
+ * once instead. Any AI with a saved key can be it, except your main AI; only one at a time, so
+ * turning one on replaces the other.
  */
-export function BackupSwitch({ keys, provider }: { keys: ApiKey[]; provider: AiProvider }) {
+export function BackupSwitch({
+  keys,
+  provider,
+  backup,
+}: {
+  keys: ApiKey[];
+  provider: AiProvider;
+  backup: AiProvider;
+}) {
   const t = useTranslations('Settings.keys.ai');
   const { data: me } = useMe();
   const setBackup = useSetAiBackup();
-  if (provider === 'NOVA' || !keys.some((key) => key.kind === 'NOVA')) return null;
+  if (backup === provider || !keys.some((key) => key.kind === backup)) return null;
+  const names = { mainAi: AI_CHATS[provider].name, backupAi: AI_CHATS[backup].name };
   return (
     <SwitchRow
-      label={t('backup')}
-      tip={t('backupHint', { ai: t(provider) })}
-      checked={me?.aiBackup === 'NOVA'}
+      label={t('backup', names)}
+      tip={t('backupHint', names)}
+      checked={me?.aiBackup === backup}
       disabled={setBackup.isPending}
       onChange={(on) => {
-        setBackup.mutate(on ? 'NOVA' : null);
+        setBackup.mutate(on ? backup : null);
       }}
     />
   );
@@ -422,6 +435,7 @@ export function KeyCard({
 }: CardProps) {
   const errorText = useErrorText();
   const t = useTranslations('Settings.keys');
+  const tg = useTranslations('Guide');
   const inputId = useId();
   const modelId = useId();
   const save = useSaveApiKey();
@@ -458,6 +472,8 @@ export function KeyCard({
     : undefined;
 
   const tips = `${hint}${saved ? ` ${testHint}` : ''}`;
+  // Every key says where to get one: its own link, else the sign-up page in KEY_SIGNUP.
+  const getKey = link ?? { href: KEY_SIGNUP[kind], label: tg(`get.${kind}`) };
   const form = showForm && (
     <KeyForm nested={nested} label={name} onSave={submit}>
       <label htmlFor={inputId} className="sr-only">
@@ -523,6 +539,19 @@ export function KeyCard({
         </TipButton>
       )}
       {models && <ModelBox id={modelId} models={models} value={model} onChange={setModel} />}
+      {/* No key yet: the way to get one, in words, not only the small ↗ at the end. */}
+      {!saved && (
+        <a
+          href={getKey.href}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1 text-xs font-semibold whitespace-nowrap text-brand-700 underline hover:text-brand-800"
+        >
+          {getKey.label}
+          <Icon icon={ExternalLink} size="xs" />
+          <span className="sr-only">{tg('newTab')}</span>
+        </a>
+      )}
     </KeyForm>
   );
 
@@ -587,8 +616,8 @@ export function KeyCard({
               </TipButton>
             </>
           )}
-          {link && (
-            <TipLink tip={link.label} href={link.href}>
+          {saved && (
+            <TipLink tip={getKey.label} href={getKey.href}>
               <OutIcon />
             </TipLink>
           )}

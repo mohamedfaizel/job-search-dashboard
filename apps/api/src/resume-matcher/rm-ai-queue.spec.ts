@@ -34,14 +34,16 @@ afterAll(() => {
 
 /**
  * User 1 picked Claude with a key; user 2 picked OpenAI with its own model; user 3 has no key;
- * user 4 picked Amazon Nova with a key.
+ * user 4 picked Amazon Nova with a key; user 5 picked Gemini with a key.
  */
 function queue() {
   const prisma = {
     user: {
       findUnique: ({ where }: { where: { id: number } }) =>
         Promise.resolve({
-          aiProvider: where.id === 2 ? 'OPENAI' : where.id === 4 ? 'NOVA' : 'ANTHROPIC',
+          aiProvider:
+            ({ 2: 'OPENAI', 4: 'NOVA', 5: 'GEMINI' } as Record<number, string>)[where.id] ??
+            'ANTHROPIC',
         }),
     },
   } as unknown as PrismaService;
@@ -54,7 +56,9 @@ function queue() {
             ? { key: 'sk-two', model: 'gpt-5' }
             : userId === 4 && kind === 'NOVA'
               ? { key: 'nova-four', model: null }
-              : null,
+              : userId === 5 && kind === 'GEMINI'
+                ? { key: 'gem-five', model: null }
+                : null,
       ),
   } as unknown as ApiKeysService;
   const client = new ResumeMatcherClient(new ConfigService({ RESUME_MATCHER_URL: RM_URL }));
@@ -76,7 +80,17 @@ describe('RmAiQueue', () => {
       'keys {"anthropic":"sk-ant-one"}',
       'llm anthropic claude-sonnet-5-5 base=null',
       'run',
-      'keys {"anthropic":"","openai":""}',
+      'keys {"anthropic":"","openai":"","google":""}',
+    ]);
+  });
+
+  it("sends a Gemini key under Resume-Matcher's name for it, google", async () => {
+    const q = queue();
+    await q.run(await q.userAi(5), () => Promise.resolve());
+    expect(log).toEqual([
+      'keys {"google":"gem-five"}',
+      'llm gemini gemini-3.8-flash base=null',
+      'keys {"anthropic":"","openai":"","google":""}',
     ]);
   });
 
@@ -125,6 +139,8 @@ describe('RmAiQueue', () => {
     await expect(q.run(ai, () => Promise.reject(new Error('boom')))).rejects.toThrow('boom');
     await q.run(ai, () => Promise.resolve());
 
-    expect(log.filter((line) => line === 'keys {"anthropic":"","openai":""}')).toHaveLength(2);
+    expect(
+      log.filter((line) => line === 'keys {"anthropic":"","openai":"","google":""}'),
+    ).toHaveLength(2);
   });
 });

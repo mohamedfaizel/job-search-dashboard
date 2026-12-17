@@ -1,6 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { CreateJobInput, JobPageDraft } from '@jobsearch/data';
 import {
+  countriesIn,
   APPLICATION_STATUSES,
   getErrorCode,
   useAddJobFromPage,
@@ -16,7 +17,6 @@ import { AutoHide } from '../../../components/AutoHide';
 import { jobLink } from '../../../components/NotificationBell';
 import { useErrorText } from '../../../i18n/useErrorText';
 import { useJobFormat } from '../../jobs/useJobFormat';
-import { countriesIn } from '../countries';
 import type { JobFormValues } from '../schema';
 import { emptyJobForm, jobFormSchema, SENIORITIES, toCreateJobInput } from '../schema';
 import { AiProblemNote } from './AiProblemNote';

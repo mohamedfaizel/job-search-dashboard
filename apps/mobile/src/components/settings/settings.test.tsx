@@ -86,6 +86,16 @@ describe('API keys', () => {
     expect(screen.getAllByText('No key saved')).toHaveLength(8);
   });
 
+  it('opens the page where you get a key, for each key not saved yet', async () => {
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    settings();
+    await renderApp(<SettingsScreen />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Get a free Gemini key' }));
+    expect(open).toHaveBeenCalledWith('https://aistudio.google.com/apikey');
+    // The saved Claude key shows no link until you press Change.
+    expect(screen.queryByRole('button', { name: 'Get a Claude key' })).toBeNull();
+  });
+
   it('adds a key, and cancels another', async () => {
     const calls = settings({ SaveApiKey: () => ({ data: { saveApiKey: KEY } }) });
     await renderApp(<SettingsScreen />);
@@ -136,6 +146,24 @@ describe('AI, alerts, clean-up and language', () => {
     await fireEvent.press(screen.getByRole('radio', { name: 'Deutsch' }));
     await waitFor(() => {
       expect(calls).toContainEqual({ operation: 'SetLocale', variables: { locale: 'de' } });
+    });
+  });
+
+  it('picks a backup AI among the other AIs with a key', async () => {
+    const calls = settings({
+      MyApiKeys: () => ({
+        data: { myApiKeys: [KEY, { ...KEY, kind: 'NOVA', last4: 'n0va' }] },
+      }),
+      SetAiBackup: () => ({ data: { setAiBackup: { ...user, aiBackup: 'NOVA' } } }),
+    });
+    await renderApp(<SettingsScreen />);
+    expect(await screen.findByText('Backup AI')).toBeOnTheScreen();
+    // Off, and Nova (has a key); not Claude, the main AI, and not Gemini (no key).
+    expect(screen.getAllByRole('radio', { name: 'Off' })[0]).toBeChecked();
+    expect(screen.queryAllByRole('radio', { name: 'Amazon Nova' })).toHaveLength(2);
+    await fireEvent.press(screen.getAllByRole('radio', { name: 'Amazon Nova' })[1]!);
+    await waitFor(() => {
+      expect(calls).toContainEqual({ operation: 'SetAiBackup', variables: { provider: 'NOVA' } });
     });
   });
 

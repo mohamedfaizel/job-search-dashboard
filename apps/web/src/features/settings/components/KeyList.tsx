@@ -670,8 +670,8 @@ function UseThisAi({ service, view }: { service: KeyService; view: ServiceView }
           if (on) pick.mutate(ai);
         }}
       />
-      {/* Nova can stand in for your AI when it is out for the day. */}
-      {ai === 'NOVA' && <BackupSwitch keys={view.keys} provider={view.inUse} />}
+      {/* Any other AI with a key can stand in for your AI when it is out for the day. */}
+      <BackupSwitch keys={view.keys} provider={view.inUse} backup={ai} />
     </div>
   );
 }

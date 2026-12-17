@@ -19,6 +19,7 @@ import {
   Rocket,
   Trophy,
   UserRound,
+  UsersRound,
   X,
 } from 'lucide-react-native';
 import { useState } from 'react';
@@ -38,7 +39,9 @@ export const STEP_ROUTES: Record<Exclude<SetupStepId, 'achievements'>, Href> = {
   ai: '/settings',
   sources: '/find',
   autopilot: '/find',
-  google: '/settings',
+  people: '/settings',
+  // Its own screen: Settings only links to it, so "Do it" would stop one step short.
+  google: '/google',
 };
 
 const STEP_ICONS: Record<SetupStepId, LucideIcon> = {
@@ -48,6 +51,7 @@ const STEP_ICONS: Record<SetupStepId, LucideIcon> = {
   ai: Bot,
   sources: Database,
   autopilot: Rocket,
+  people: UsersRound,
   google: Link2,
 };
 
@@ -139,11 +143,23 @@ function StepRow({ step, onAchievements }: { step: SetupStep; onAchievements: ()
               {t('factsOf', { count: step.count ?? 0, needed: ACHIEVEMENTS_NEEDED })}
             </Text>
           )}
+          {!done && id === 'personal' && step.of !== undefined && (
+            <Text style={styles.muted}>
+              {' '}
+              {t('factsOf', { count: step.filled ?? 0, needed: step.of })}
+            </Text>
+          )}
         </Text>
       </View>
       {!done && (
         <>
-          <Text style={styles.muted}>{t(`hints.${id}`)}</Text>
+          <Text style={styles.muted}>
+            {id === 'personal' && step.missing?.length
+              ? t('missing', {
+                  fields: step.missing.map((field) => t(`fields.${field}`)).join(', '),
+                })
+              : t(`hints.${id}`)}
+          </Text>
           <View style={styles.buttons}>
             {id === 'autopilot' && <AutopilotDoIt />}
             {id !== 'autopilot' && (

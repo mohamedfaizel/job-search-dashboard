@@ -1,9 +1,9 @@
 import type { LinkedInPerson, useFindPeopleOnLinkedIn } from '@jobsearch/data';
 import { useAddFromSearch, useLinkedInSearchUsage, useMyApiKeys } from '@jobsearch/data';
 import { Check, X, Zap } from 'lucide-react';
-import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { ErrorGuide, GuideTip } from '../../../components/GuideTip';
 import { Hint } from '../../../components/Hint';
 import { Icon } from '../../../components/Icon';
 import { TipButton } from '../../../components/TipButton';
@@ -26,22 +26,22 @@ export function useHasBraveKey(): boolean {
  */
 export function FindButton({ find, hasKey }: { find: Find; hasKey: boolean }) {
   const t = useTranslations('Jobs.people.yourself');
-  return (
-    <Hint tip={hasKey ? t('autoTip') : t('autoNoKey')}>
-      <button
-        type="button"
-        aria-label={`${t('auto')}: ${hasKey ? t('autoTip') : t('autoNoKey')}`}
-        disabled={!hasKey || find.isPending}
-        onClick={() => {
-          find.mutate();
-        }}
-        className="inline-flex h-8 items-center gap-1 rounded-md bg-amber-400 px-2.5 text-xs font-semibold text-slate-900 hover:bg-amber-300 disabled:opacity-45"
-      >
-        <Icon icon={Zap} size="xs" inline />
-        {find.isPending ? t('searchingAuto') : t('auto')}
-      </button>
-    </Hint>
+  const button = (
+    <button
+      type="button"
+      aria-label={`${t('auto')}: ${hasKey ? t('autoTip') : t('autoNoKey')}`}
+      disabled={!hasKey || find.isPending}
+      onClick={() => {
+        find.mutate();
+      }}
+      className="inline-flex h-8 items-center gap-1 rounded-md bg-amber-400 px-2.5 text-xs font-semibold text-slate-900 hover:bg-amber-300 disabled:opacity-45"
+    >
+      <Icon icon={Zap} size="xs" inline />
+      {find.isPending ? t('searchingAuto') : t('auto')}
+    </button>
   );
+  // Without a key the guide ⓘ under the button (NoKeyNote) shows the steps and the links.
+  return <Hint tip={hasKey ? t('autoTip') : t('autoNoKey')}>{button}</Hint>;
 }
 
 /** "Add a Brave key in Settings › API keys", shown under the greyed button. */
@@ -49,10 +49,7 @@ export function NoKeyNote() {
   const t = useTranslations('Jobs.people.yourself');
   return (
     <p className="text-xs text-slate-600">
-      {t('autoNoKey')}{' '}
-      <Link href="/settings?tab=keys" className="font-medium underline">
-        {t('addKey')}
-      </Link>
+      {t('autoNoKey')} <GuideTip id="braveKey" label={t('addKey')} />
     </p>
   );
 }
@@ -86,11 +83,7 @@ export function LinkedInResults({ jobId, find }: { jobId: string; find: Find }) 
   );
 
   if (find.isError) {
-    return (
-      <p role="alert" className="text-xs text-red-700">
-        {errorText(find.error)}
-      </p>
-    );
+    return <ErrorGuide error={find.error} text={errorText(find.error)} />;
   }
   if (!answer) return null;
   const people = answer.people.filter((p) => !names.has(p.url));

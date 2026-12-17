@@ -7,6 +7,7 @@ import {
 import { Check, Pencil, X, type LucideIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { GuideTip } from '../../../components/GuideTip';
 import { Icon } from '../../../components/Icon';
 import { useErrorText } from '../../../i18n/useErrorText';
 import type { NoteAnswers, NoteEntry } from '../claudeAnswers';
@@ -267,7 +268,9 @@ export function ClaudeNotes({
           <ul aria-label={t('questionsList')} className="space-y-2">
             {open.map(questionRow)}
           </ul>
-          <p className="text-xs text-slate-600">{t('keptHint')}</p>
+          <p className="text-xs text-slate-600">
+            {t('keptHint')} <GuideTip id="applications" />
+          </p>
         </div>
       )}
 

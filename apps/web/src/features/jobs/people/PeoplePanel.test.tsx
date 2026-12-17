@@ -320,11 +320,16 @@ describe('PeoplePanel', () => {
     renderPanel();
 
     expect(await screen.findByText('Not the right people?')).toBeVisible();
-    const linkedin = screen.getByRole('link', { name: /^Search LinkedIn/ });
+    // One short LinkedIn search per role: LinkedIn finds nothing for a long OR list.
+    expect(screen.getByText('Search LinkedIn for:')).toBeVisible();
+    const linkedin = screen.getByRole('link', { name: /^Recruiter:/ });
     expect(linkedin).toHaveAttribute('target', '_blank');
     expect(linkedin).toHaveAttribute('rel', 'noopener noreferrer');
-    expect(linkedin.getAttribute('href')).toMatch(
-      /^https:\/\/www\.linkedin\.com\/search\/results\/people\/\?keywords=%22Acme%22/,
+    expect(linkedin.getAttribute('href')).toBe(
+      'https://www.linkedin.com/search/results/people/?keywords=Acme%20recruiter',
+    );
+    expect(screen.getByRole('link', { name: /^Team lead:/ }).getAttribute('href')).toContain(
+      'keywords=Acme%20team%20lead',
     );
     expect(screen.getByRole('link', { name: /^Search Google/ }).getAttribute('href')).toMatch(
       /^https:\/\/www\.google\.com\/search\?q=site%3Alinkedin\.com%2Fin/,
@@ -486,9 +491,17 @@ describe('PeoplePanel › Find automatically (Brave)', () => {
     expect(await screen.findByText('Not the right people?')).toBeVisible();
     const button = screen.getByRole('button', { name: /^Find automatically/ });
     expect(button).toBeDisabled();
-    expect(screen.getByRole('link', { name: 'Add key' })).toHaveAttribute(
+    // The guide: steps, Settings › API keys and Brave's own page.
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Add key' }));
+    const guide = await screen.findByRole('dialog');
+    expect(within(guide).getByText('Find people automatically')).toBeVisible();
+    expect(within(guide).getByRole('link', { name: /Open Settings › API keys/ })).toHaveAttribute(
       'href',
       '/settings?tab=keys',
+    );
+    expect(within(guide).getByRole('link', { name: /Get a Brave key/ })).toHaveAttribute(
+      'href',
+      'https://api-dashboard.search.brave.com/app/keys',
     );
   });
 
@@ -502,7 +515,7 @@ describe('PeoplePanel › Find automatically (Brave)', () => {
       expect(button).toBeEnabled();
     });
     // Gold now belongs to Find automatically, not to the LinkedIn link.
-    expect(screen.queryByRole('link', { name: 'Add key' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Add key' })).not.toBeInTheDocument();
     await user.click(button);
 
     const list = await screen.findByRole('region', { name: '7 people found' });

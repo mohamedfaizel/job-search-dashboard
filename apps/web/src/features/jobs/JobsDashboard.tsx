@@ -706,9 +706,9 @@ export function JobsDashboard() {
       )}
 
       {jobsQuery.data && (
-        // Room under the page buttons for the round Apply queue button, which floats at the
-        // bottom right: scrolled to the end, it sits below "Next" instead of on top of it.
-        <div data-testid="pager" className={showingHidden ? undefined : 'pb-20'}>
+        // No extra room under the page buttons: the Apply queue lives in the header's Quick
+        // panel now, so nothing floats over "Next".
+        <div data-testid="pager">
           <Pagination
             page={tableState.page}
             pageSize={tableState.pageSize}

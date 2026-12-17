@@ -59,6 +59,8 @@ export enum MatcherResumeState {
   OUTDATED = 'OUTDATED',
   READY = 'READY',
   FAILED = 'FAILED',
+  /** The last send failed, but you changed your AI key or AI since: send it again. */
+  RETRY = 'RETRY',
 }
 registerEnumType(MatcherResumeState, { name: 'MatcherResumeState' });
 

@@ -29,6 +29,8 @@ import { ApiKeysService } from './api-keys.service';
 const HUNTER_TEST_ERRORS: Record<HunterError['problem'], string> = {
   KEY_INVALID: 'Hunter does not accept this key.',
   NO_CREDITS: 'Hunter says the plan has no searches left this month.',
+  RATE_LIMIT: 'Hunter is busy. Try again in a minute.',
+  BAD_REQUEST: 'Hunter could not read the request. Try again later.',
   NOT_ALLOWED: 'Hunter refused the request.',
   UNREACHABLE: 'Hunter did not answer. Try again later.',
 };
@@ -85,26 +87,35 @@ export class ApiKeysResolver {
     @CurrentUser() user: SessionUser,
     @Args('provider', { type: () => AiProvider }) provider: AiProvider,
   ): Promise<UserModel> {
-    return toUserModel(
-      await this.prisma.user.update({ where: { id: user.id }, data: { aiProvider: provider } }),
-    );
+    const updated = await this.prisma.user.update({
+      where: { id: user.id },
+      data: { aiProvider: provider },
+    });
+    await this.keys.forgetMatcherFailure(user.id);
+    return toUserModel(updated);
   }
 
   @Mutation(() => UserModel, {
     description:
-      'Turns your backup AI on (NOVA) or off (null): asked once when your AI hits its limit, is busy or refuses the key.',
+      'Picks your backup AI (any AI other than your main one) or turns it off (null): asked once when your AI hits its limit, is busy or refuses the key.',
   })
   async setAiBackup(
     @CurrentUser() user: SessionUser,
     @Args('provider', { type: () => AiProvider, nullable: true }) provider: AiProvider | null,
   ): Promise<UserModel> {
-    // Only Amazon Nova can be the backup for now.
-    if (provider !== null && provider !== AiProvider.NOVA) {
-      throw apiError(
-        BadRequestException,
-        'AI_BACKUP_INVALID',
-        'Only Amazon Nova can be the backup AI.',
-      );
+    // Any AI can be the backup, but not your main AI itself: that would only ask it twice.
+    if (provider !== null) {
+      const { aiProvider } = await this.prisma.user.findUniqueOrThrow({
+        where: { id: user.id },
+        select: { aiProvider: true },
+      });
+      if (provider === aiProvider) {
+        throw apiError(
+          BadRequestException,
+          'AI_BACKUP_INVALID',
+          'The backup AI must be another AI than your main one.',
+        );
+      }
     }
     return toUserModel(
       await this.prisma.user.update({ where: { id: user.id }, data: { aiBackup: provider } }),

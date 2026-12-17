@@ -169,13 +169,19 @@ describe('apply kits', () => {
     expect(novaAsked).toHaveLength(2);
     const { data } = await t.gql<{
       notifications: {
-        items: { backupUsed: number; backupReason: string | null; mainAi: string | null }[];
+        items: {
+          backupUsed: number;
+          backupReason: string | null;
+          mainAi: string | null;
+          backupAi: string | null;
+        }[];
       };
-    }>(`query { notifications { items { backupUsed backupReason mainAi } } }`);
+    }>(`query { notifications { items { backupUsed backupReason mainAi backupAi } } }`);
     expect(data!.notifications.items[0]).toEqual({
       backupUsed: 2,
       backupReason: 'DAILY_LIMIT',
       mainAi: 'ANTHROPIC',
+      backupAi: 'NOVA',
     });
   });
 

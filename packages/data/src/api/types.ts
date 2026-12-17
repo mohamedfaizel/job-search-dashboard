@@ -652,7 +652,7 @@ export interface ResumeMatcherStatus {
   error: string | null;
 }
 
-export type MatcherResumeState = 'NO_FILE' | 'NOT_SENT' | 'OUTDATED' | 'READY' | 'FAILED';
+export type MatcherResumeState = 'NO_FILE' | 'NOT_SENT' | 'OUTDATED' | 'READY' | 'FAILED' | 'RETRY';
 
 /** Your master resume's copy in Resume-Matcher, which jobs are matched against. */
 export interface MatcherResume {
@@ -1072,6 +1072,8 @@ export interface AppNotification {
   backupReason: string | null;
   /** Your main AI when the backup wrote kits: ANTHROPIC, OPENAI or GEMINI. */
   mainAi: AiProvider | null;
+  /** KITS_READY: the AI that stood in for your main AI. */
+  backupAi: AiProvider | null;
   /** BRIEFING: what the morning briefing counted. */
   briefing: BriefingCounts | null;
   /** WEEKLY_REPORT: what the weekly report counted. */
