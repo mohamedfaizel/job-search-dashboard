@@ -93,6 +93,15 @@ export function LimitsPanel() {
           busy={update.isPending}
           onSave={save}
         />
+        <SwitchRow
+          label={t('aiScore')}
+          hint={t('aiScoreHint')}
+          settings={s}
+          field="aiScoreOn"
+          offInEnv={false}
+          busy={update.isPending}
+          onSave={save}
+        />
       </section>
       <p aria-live="polite" className="text-xs text-slate-600">
         {update.isError ? (
@@ -179,7 +188,7 @@ function SwitchRow({
   label: string;
   hint: string;
   settings: AppSettings;
-  field: 'schedulerOn' | 'stillOpenOn';
+  field: 'schedulerOn' | 'stillOpenOn' | 'aiScoreOn';
   offInEnv: boolean;
   busy: boolean;
   onSave: (change: AppSettingsChange) => void;

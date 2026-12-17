@@ -108,6 +108,15 @@ function LimitsForm({ settings }: { settings: AppSettings }) {
             save({ stillOpenOn });
           }}
         />
+        <SwitchRow
+          label={t('aiScore')}
+          hint={t('aiScoreHint')}
+          value={settings.aiScoreOn}
+          disabled={update.isPending}
+          onChange={(aiScoreOn) => {
+            save({ aiScoreOn });
+          }}
+        />
         {update.isSuccess && <Text style={s.muted}>{t('saved')}</Text>}
         <ErrorLine text={update.isError && errorText(update.error)} />
         <Text style={s.muted}>{t('note')}</Text>

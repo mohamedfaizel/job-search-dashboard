@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react';
 import { API_URL, graphqlClient } from './client';
 import { queryKeys } from './hooks';
 import {
+  AI_SCORE_ENABLED,
   JOB_MATCH,
   MATCH_JOB,
   MY_MATCHER_RESUME,
@@ -13,6 +14,7 @@ import {
 } from './operations';
 import type { JobMatch, MatcherResume, ResumeMatcherStatus, TailoredResume } from './types';
 
+export const aiScoreEnabledKey = ['resumeMatcher', 'enabled'] as const;
 export const resumeMatcherStatusKey = ['resumeMatcher', 'status'] as const;
 export const matcherResumeKey = ['resumeMatcher', 'resume'] as const;
 const syncResumeKey = ['resumeMatcher', 'sync'] as const;
@@ -35,6 +37,19 @@ async function fetchStatus(checkAi: boolean) {
     { checkAi },
   );
   return data.resumeMatcherStatus;
+}
+
+/**
+ * False when an admin switched the AI score off (Admin › Limits): its tab and the score in the
+ * Scores column hide. Saved scores stay, so they come back when it is switched on again.
+ */
+export function useAiScoreEnabled() {
+  return useQuery({
+    queryKey: aiScoreEnabledKey,
+    queryFn: async () =>
+      (await graphqlClient.request<{ aiScoreEnabled: boolean }>(AI_SCORE_ENABLED)).aiScoreEnabled,
+    staleTime: 5 * 60_000,
+  });
 }
 
 /** Is Resume-Matcher running? Free to call: it never reaches the AI provider. */

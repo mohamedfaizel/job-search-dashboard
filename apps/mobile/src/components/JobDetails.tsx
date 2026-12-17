@@ -1,5 +1,5 @@
 import type { Job } from '@jobsearch/data';
-import { useJob, usePeopleEnabled, useUpdateJobStatus } from '@jobsearch/data';
+import { useAiScoreEnabled, useJob, usePeopleEnabled, useUpdateJobStatus } from '@jobsearch/data';
 import type { LucideIcon } from 'lucide-react-native';
 import {
   Euro,
@@ -80,7 +80,10 @@ export function JobDetails({ id, startTab = 'ad' }: { id: string; startTab?: Job
   const status = useUpdateJobStatus();
   // The People tab is there only when the server says People is on for you.
   const peopleOn = usePeopleEnabled().data === true;
-  const [tab, setTab] = useState<JobTab>(startTab);
+  // An admin can switch the AI score off for everyone (Admin › Limits).
+  const aiScoreOn = useAiScoreEnabled().data !== false;
+  const [picked, setTab] = useState<JobTab>(startTab);
+  const tab = picked === 'score' && !aiScoreOn ? 'ad' : picked;
 
   if (job.isPending) {
     return (
@@ -102,14 +105,14 @@ export function JobDetails({ id, startTab = 'ad' }: { id: string; startTab?: Job
   // The status shown moves at once; the server's answer follows.
   const current = status.isPending ? status.variables.status : data.applicationStatus;
 
-  const tabs = <Tabs tab={tab} people={peopleOn} onChange={setTab} />;
+  const tabs = <Tabs tab={tab} people={peopleOn} aiScore={aiScoreOn} onChange={setTab} />;
   const other: Partial<Record<JobTab, ReactNode>> = {
     fit: <FitTab jobId={data.id} />,
     kit: <ApplyKitTab job={data} />,
     interview: <InterviewTab jobId={data.id} />,
     salary: <SalaryTab job={data} />,
     messages: <MessagesTab job={data} />,
-    score: <AiScoreTab jobId={data.id} />,
+    score: aiScoreOn ? <AiScoreTab jobId={data.id} /> : undefined,
     people: peopleOn ? <PeopleTab jobId={data.id} /> : undefined,
   };
   const content = other[tab];
@@ -204,10 +207,12 @@ const TAB_ICONS: Record<JobTab, LucideIcon> = {
 function Tabs({
   tab,
   people,
+  aiScore,
   onChange,
 }: {
   tab: JobTab;
   people: boolean;
+  aiScore: boolean;
   onChange: (tab: JobTab) => void;
 }) {
   const t = useTranslations('JobTabs');
@@ -216,7 +221,9 @@ function Tabs({
       title={t('menu')}
       tip={t(`tips.${tab}`)}
       value={tab}
-      options={JOB_TABS.filter((key) => key !== 'people' || people).map((key) => ({
+      options={JOB_TABS.filter(
+        (key) => (key !== 'people' || people) && (key !== 'score' || aiScore),
+      ).map((key) => ({
         key,
         label: t(`tabs.${key}`),
         icon: TAB_ICONS[key],

@@ -3,7 +3,15 @@
     "name": "Job Search Hunter",
     "slug": "job-search-hunter",
     "scheme": "jobsearchhunter",
-    "version": "0.1.0",
+    "version": "0.2.0",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/c9854be4-a4d6-4d89-9ebc-d05618b1465b",
+      "checkAutomatically": "ON_LOAD",
+      "fallbackToCacheTimeout": 0
+    },
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",

@@ -130,6 +130,24 @@ describe('JobDetails', () => {
   });
 });
 
+describe('AI score switched off by an admin', () => {
+  it('leaves the AI score out of the tab menu, and a link to it opens the ad', async () => {
+    fakeApi({
+      Me: () => ({ data: { me: user } }),
+      Job: () => ({ data: { job: ad } }),
+      PeopleEnabled: () => ({ data: { peopleEnabled: false } }),
+      AiScoreEnabled: () => ({ data: { aiScoreEnabled: false } }),
+    });
+    await renderApp(<JobDetails id="7" startTab="score" />);
+    expect(await screen.findByRole('header', { name: 'Data Engineer' })).toBeOnTheScreen();
+    await waitFor(() => {
+      expect(screen.getByText('1 of 6')).toBeOnTheScreen();
+    });
+    await fireEvent.press(screen.getByRole('button', { name: 'Job tabs: Ad' }));
+    expect(screen.queryByRole('button', { name: 'AI score' })).toBeNull();
+  });
+});
+
 describe('Translate on the job ad', () => {
   function translateApi(translate: Handler, saved: string | null = null) {
     return fakeApi({

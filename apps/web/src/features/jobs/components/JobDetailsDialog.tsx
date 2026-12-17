@@ -6,12 +6,13 @@ import {
   useJobInsights,
   useJobPeopleCounts,
   useLastPdfCheck,
+  useAiScoreEnabled,
   usePeopleEnabled,
 } from '@jobsearch/data';
 import { Check, ChevronUp, Ellipsis, Maximize2, Minimize2, Minus, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { CSSProperties, KeyboardEvent, ReactNode } from 'react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon, OpensElsewhere } from '../../../components/Icon';
 import { useAiState } from '../../../lib/ai-status';
 import { useDismiss } from '../../../lib/use-dismiss';
@@ -77,8 +78,6 @@ const ALL_TABS = [
   'match',
 ] as const;
 export type Tab = (typeof ALL_TABS)[number];
-/** People shows only while People Intelligence is on for you (admins first). */
-const NO_PEOPLE = ALL_TABS.filter((id) => id !== 'people');
 
 const ICON_BUTTON =
   'h-11 w-11 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 hover:text-slate-900 sm:h-9 sm:w-9';
@@ -183,7 +182,15 @@ function JobDetails({
   // request for this job (the gold people count) wins until you pick a tab again.
   const requestN = tabRequest?.jobId === job.id ? tabRequest.n : 0;
   const [choice, setChoice] = useState<{ tab: Tab; n: number }>({ tab: 'fit', n: 0 });
-  const tab = tabRequest && requestN > choice.n ? tabRequest.tab : choice.tab;
+  const peopleOn = usePeopleEnabled().data === true;
+  // An admin can switch the AI score off (Admin › Limits) for everyone.
+  const aiScoreOn = useAiScoreEnabled().data !== false;
+  const tabs: readonly Tab[] = ALL_TABS.filter(
+    (id) => (id !== 'people' || peopleOn) && (id !== 'match' || aiScoreOn),
+  );
+  const wanted = tabRequest && requestN > choice.n ? tabRequest.tab : choice.tab;
+  // A tab that is hidden now (the AI score was switched off) falls back to Fit.
+  const tab = tabs.includes(wanted) ? wanted : 'fit';
   const setTab = (next: Tab) => {
     setChoice({ tab: next, n: requestN });
   };
@@ -202,13 +209,11 @@ function JobDetails({
   const isPhone = useIsPhone();
   const [moreOpen, setMoreOpen] = useState(false);
   const footer = useRef<HTMLElement>(null);
-  const closeMore = useCallback(() => {
+  const closeMore = () => {
     setMoreOpen(false);
-  }, []);
+  };
   useDismiss(moreOpen, footer, closeMore);
-  const peopleOn = usePeopleEnabled().data === true;
   const peopleCount = useJobPeopleCounts(peopleOn).data?.get(job.id) ?? 0;
-  const tabs: readonly Tab[] = peopleOn ? ALL_TABS : NO_PEOPLE;
   const extras = !isPhone || moreOpen;
   // Table rows come without the ad text, so the popup loads it.
   const ad = useJobAd(job.id, job.description);
@@ -459,9 +464,11 @@ function JobDetails({
               adLanguage={job.language}
             />
           </TabPanel>
-          <TabPanel id="match" active={tab}>
-            <AiMatch jobId={job.id} hasDescription={ad.loading || Boolean(ad.description)} />
-          </TabPanel>
+          {aiScoreOn && (
+            <TabPanel id="match" active={tab}>
+              <AiMatch jobId={job.id} hasDescription={ad.loading || Boolean(ad.description)} />
+            </TabPanel>
+          )}
         </div>
       </PopupLayoutContext.Provider>
 

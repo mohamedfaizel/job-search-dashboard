@@ -46,11 +46,12 @@ describe('the nightly job clean-up', () => {
     (await t.prisma.job.findUniqueOrThrow({ where: { externalId } })).id;
 
   /** Puts jobs on a user's list as if they arrived `daysAgo` days before NOW. */
-  async function listed(userId: number, ids: string[], daysAgo: number): Promise<void> {
+  /** `from` is NOW for runs given that time; Settings counts from the real clock. */
+  async function listed(userId: number, ids: string[], daysAgo: number, from = NOW): Promise<void> {
     await jobs.upsertMany(ids.map(posting), userId);
     await t.prisma.userJob.updateMany({
       where: { userId, job: { externalId: { in: ids } } },
-      data: { addedAt: new Date(NOW.getTime() - daysAgo * DAY) },
+      data: { addedAt: new Date(from.getTime() - daysAgo * DAY) },
     });
   }
 
@@ -172,8 +173,8 @@ describe('the nightly job clean-up', () => {
   });
 
   it('Settings shows what the next run would remove', async () => {
-    await listed(USER, ['due-1', 'due-2'], 30);
-    await listed(USER, ['fresh'], 0);
+    await listed(USER, ['due-1', 'due-2'], 30, new Date());
+    await listed(USER, ['fresh'], 0, new Date());
     const res = await t.asUser(CLEANUP);
     expect(res.data).toMatchObject({
       jobCleanup: { days: 7, skippedDays: 60, dueTonight: 2, waitsForWarning: true },

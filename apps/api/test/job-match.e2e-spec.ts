@@ -121,6 +121,29 @@ describe('matching your resume against a job', () => {
       { timeout: 3000, interval: 20 },
     );
 
+  it('refuses new AI scores while an admin has them switched off, and says so to everyone', async () => {
+    const off = await t.gql<{ updateAppSettings: { aiScoreOn: boolean } }>(
+      `mutation { updateAppSettings(input: { aiScoreOn: false }) { aiScoreOn } }`,
+    );
+    expect(off.data?.updateAppSettings.aiScoreOn).toBe(false);
+    const enabled = await t.asUser<{ aiScoreEnabled: boolean }>(`query { aiScoreEnabled }`);
+    expect(enabled.data?.aiScoreEnabled).toBe(false);
+
+    const res = await t.asUser(MATCH, { jobId });
+    const tailored = await t.asUser(
+      `mutation ($jobId: ID!) { tailorResume(jobId: $jobId) { status } }`,
+      { jobId },
+    );
+
+    expect(res.errors?.[0]?.extensions?.['apiCode']).toBe('AI_SCORE_OFF');
+    expect(tailored.errors?.[0]?.extensions?.['apiCode']).toBe('AI_SCORE_OFF');
+    expect(rm.previews).toEqual([]);
+    await t.gql(`mutation { updateAppSettings(input: { aiScoreOn: true }) { aiScoreOn } }`);
+    expect((await t.asUser<{ aiScoreEnabled: boolean }>(`query { aiScoreEnabled }`)).data).toEqual({
+      aiScoreEnabled: true,
+    });
+  });
+
   it('asks you to add an AI key in Settings first', async () => {
     await t.prisma.apiKey.deleteMany({ where: { userId: 2 } });
 

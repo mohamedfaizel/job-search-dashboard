@@ -17,6 +17,7 @@ import {
   SIGNUP_STATE,
   UPDATE_APP_SETTINGS,
 } from './operations';
+import { aiScoreEnabledKey } from './resumeMatcher';
 import type {
   AdminOverview,
   AdminQueues,
@@ -126,6 +127,8 @@ export function useUpdateAppSettings() {
       await queryClient.invalidateQueries({ queryKey: ['admin', 'keyPool'] });
       // The People rollout changes your own People tab at once.
       await queryClient.invalidateQueries({ queryKey: ['people'] });
+      // The AI score switch shows or hides the tab at once.
+      await queryClient.invalidateQueries({ queryKey: aiScoreEnabledKey });
     },
   });
 }

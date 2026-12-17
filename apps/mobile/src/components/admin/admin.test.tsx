@@ -43,6 +43,7 @@ const SETTINGS: AppSettings = {
   maxSavedSearches: 5,
   schedulerOn: true,
   stillOpenOn: true,
+  aiScoreOn: true,
   poolAutoApprove: false,
   poolKeyLimit: 500,
   poolWaitHours: 0,
@@ -314,6 +315,13 @@ describe('AdminScreen', () => {
       expect(calls).toContainEqual({
         operation: 'UpdateAppSettings',
         variables: { input: { schedulerOn: false } },
+      });
+    });
+    await fireEvent(screen.getByLabelText('AI score tab'), 'valueChange', false);
+    await waitFor(() => {
+      expect(calls).toContainEqual({
+        operation: 'UpdateAppSettings',
+        variables: { input: { aiScoreOn: false } },
       });
     });
     expect(screen.getAllByText(/Switched off in the server/)).toHaveLength(1);

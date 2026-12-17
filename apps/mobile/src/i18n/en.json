@@ -222,6 +222,7 @@
     "CONTACT_BLOCK_IMPOSSIBLE": "This person has no name or email that could be blocked. Delete them instead.",
     "CONTACT_EMAIL_INVALID": "Enter an email address, e.g. anna@acme.de.",
     "AI_SCORE_NEEDS_OTHER_AI": "The AI score needs Claude, OpenAI or Gemini. Amazon Nova cannot run it yet: pick another AI in Settings › API keys.",
+    "AI_SCORE_OFF": "An admin switched the AI score off for now. Your saved scores are kept.",
     "AI_KEY_MISSING": "Add your Claude, OpenAI, Gemini or Amazon Nova API key in Settings › API keys first.",
     "AI_CALL_FAILED": "The AI provider did not answer: {reason}",
     "OUTREACH_DISABLED": "Outreach is not switched on for your account yet.",
@@ -1718,6 +1719,8 @@
       "schedulerHint": "Off pauses every saved search’s schedule. Nothing is deleted.",
       "stillOpen": "Nightly “still open?” check",
       "stillOpenHint": "Checks tracked jobs’ links each night and marks closed ones.",
+      "aiScore": "AI score tab",
+      "aiScoreHint": "Off hides the AI score tab and the AI score in the Scores column, on web and phone, for everyone. Saved scores are kept.",
       "offInEnv": "Switched off in the server’s .env file, so it stays off.",
       "note": "Changes save on their own and work right away. If the server’s .env switches the scheduler off, it stays off here too, and the switch says so.",
       "saved": "Saved.",
@@ -2087,5 +2090,17 @@
       "s1": "Open the Resume tab",
       "s2": "Upload your resume"
     }
+  },
+  "Update": {
+    "readyTitle": "Update ready",
+    "readyText": "A new version was downloaded. Restart the app to use it.",
+    "restart": "Restart now",
+    "restartTip": "Closes and opens the app again with the new version. Nothing you saved is lost.",
+    "apkTitle": "New app version {version}",
+    "apkText": "This one needs a fresh install. Download the file, open it and allow the install.",
+    "download": "Download APK",
+    "downloadTip": "Opens the download of the new install file in your browser.",
+    "later": "Later",
+    "laterTip": "Hides this until you open the app again."
   }
 }

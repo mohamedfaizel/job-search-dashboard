@@ -1208,6 +1208,9 @@ model AppSetting {
   waitingJobsPerUser Int           @default(20)
   /// Who may send approved outreach emails with Gmail (G1). Starts Off; also needs Outreach.
   gmailSendRollout   PeopleRollout @default(OFF)
+  /// Off hides the AI score (Resume-Matcher) tab and score for everyone and refuses new runs.
+  /// Saved scores are kept, so switching it on again shows them.
+  aiScoreOn          Boolean       @default(true)
   updatedAt          DateTime      @updatedAt
 }
 
