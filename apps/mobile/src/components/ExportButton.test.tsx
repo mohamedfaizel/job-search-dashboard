@@ -7,6 +7,7 @@ import { renderApp } from '../test/render';
 import { ExportButton } from './ExportButton';
 
 jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn(() => Promise.resolve(true)) }));
+jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
 jest.mock('expo-sharing', () => ({ shareAsync: jest.fn(() => Promise.resolve()) }));
 
 afterEach(() => {

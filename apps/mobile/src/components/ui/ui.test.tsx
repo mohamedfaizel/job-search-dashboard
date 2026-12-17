@@ -1,5 +1,6 @@
 import { fireEvent, screen } from '@testing-library/react-native';
-import { Text, View } from 'react-native';
+import { router } from 'expo-router';
+import { Linking, Text, View } from 'react-native';
 import { renderApp } from '../../test/render';
 import { placePhoneTip, TipButton, tipOffset } from '../people/ui';
 import { MenuPicker } from './MenuPicker';
@@ -108,6 +109,12 @@ describe('TipButton tooltip', () => {
     );
     await fireEvent(screen.getByRole('button', { name: 'Find' }), 'longPress');
     expect(await screen.findByText('Open API keys')).toBeOnTheScreen();
+    const openUrl = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    await fireEvent.press(screen.getAllByRole('link', { hidden: true })[1]!);
+    expect(openUrl).toHaveBeenCalledWith(expect.stringMatching(/^https:\/\//));
+    await fireEvent.press(screen.getByText('Open API keys'));
+    expect(router.push).toHaveBeenCalledWith('/settings');
+    expect(screen.queryByText('Open API keys')).toBeNull();
   });
 
   it('keeps the tip inside the screen', () => {

@@ -728,4 +728,16 @@ describe('NotificationBell', () => {
       '/settings',
     );
   });
+
+  it('marks a notice with nothing to open as just for your information', async () => {
+    bell.items = [{ ...NEW_MATCHES, id: 30, searchName: 'Data jobs', count: 0, jobs: [] }];
+    bell.unread = 1;
+    const user = userEvent.setup();
+    renderBell();
+
+    await user.click(await screen.findByRole('button', { name: 'Notifications, 1 unread' }));
+    expect(
+      screen.getByRole('img', { name: 'Just for your information: nothing to open' }),
+    ).toBeInTheDocument();
+  });
 });
