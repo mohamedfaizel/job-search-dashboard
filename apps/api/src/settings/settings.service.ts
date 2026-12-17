@@ -70,6 +70,11 @@ export class SettingsService {
     return !this.schedulerOffInEnv && (await this.get()).schedulerOn;
   }
 
+  /** Admin › Limits › AI score tab. Off hides it for everyone and refuses new AI scores. */
+  async aiScoreOn(): Promise<boolean> {
+    return (await this.get()).aiScoreOn;
+  }
+
   async stillOpenOn(): Promise<boolean> {
     return !this.stillOpenOffInEnv && (await this.get()).stillOpenOn;
   }

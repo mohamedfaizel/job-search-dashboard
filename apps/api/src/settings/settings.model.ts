@@ -33,6 +33,9 @@ export class AppSettingsModel {
   @Field({ description: "Key pool: a user's first token request gets a free key at once" })
   poolAutoApprove!: boolean;
 
+  @Field({ description: 'The AI score tab (Resume-Matcher) shows, and new AI scores can run' })
+  aiScoreOn!: boolean;
+
   @Field(() => Int, { description: 'Key pool: credits each user may spend with a lent key' })
   poolKeyLimit!: number;
 
@@ -113,6 +116,11 @@ export class UpdateAppSettingsInput {
   @IsOptional()
   @IsBoolean()
   poolAutoApprove?: boolean;
+
+  @Field({ nullable: true })
+  @IsOptional()
+  @IsBoolean()
+  aiScoreOn?: boolean;
 
   @Field(() => Int, { nullable: true })
   @IsOptional()

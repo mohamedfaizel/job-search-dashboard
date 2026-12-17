@@ -9,10 +9,12 @@
       "environment": "preview",
       "android": {
         "buildType": "apk"
-      }
+      },
+      "channel": "preview"
     },
     "production": {
-      "environment": "production"
+      "environment": "production",
+      "channel": "production"
     }
   }
 }

@@ -271,6 +271,9 @@ type AppSettings {
   """AI jobs one user may have running at once, across every worker"""
   aiRunningPerUser: Int!
 
+  """The AI score tab (Resume-Matcher) shows, and new AI scores can run"""
+  aiScoreOn: Boolean!
+
   """Per user and day: scheduled runs stop before going over it"""
   dailyCreditCap: Int!
 
@@ -3276,6 +3279,16 @@ type PeopleSummary {
   jobs: Int!
 }
 
+type PhoneApp {
+  """Where to download that install file, an https link (PHONE_APK_URL)"""
+  downloadUrl: String
+
+  """
+  The newest app version that needs a fresh install, e.g. "0.3.0" (PHONE_APK_VERSION)
+  """
+  latestVersion: String
+}
+
 """A key in the pool, by number only. The key is never sent"""
 type PoolKey {
   createdAt: DateTime!
@@ -3533,6 +3546,11 @@ type Query {
   """Every account, oldest first (admins only)"""
   adminUsers: [AdminUserModel!]!
 
+  """
+  False when an admin switched the AI score off (Admin › Limits): its tab and score are hidden
+  """
+  aiScoreEnabled: Boolean!
+
   """Jobs from job alert emails: on/off and senders"""
   alertJobs: AlertJobsModel!
 
@@ -3758,6 +3776,9 @@ type Query {
   Settings › Account summary of your people; works even when People is off
   """
   peopleSummary: PeopleSummary!
+
+  """The newest phone app version and its download link"""
+  phoneApp: PhoneApp!
 
   """Your master resume as sections; your main language when none is given"""
   resumeBuild(language: String): ResumeBuild!
@@ -4703,6 +4724,7 @@ type TwoStepStatus {
 
 input UpdateAppSettingsInput {
   aiRunningPerUser: Int
+  aiScoreOn: Boolean
   dailyCreditCap: Int
   gmailSendRollout: PeopleRollout
   maxSavedSearches: Int

@@ -1,6 +1,9 @@
+import { ForbiddenException } from '@nestjs/common';
 import { Args, ID, Mutation, Query, Resolver } from '@nestjs/graphql';
 import type { SessionUser } from '../auth/auth.decorators';
 import { CurrentUser } from '../auth/auth.decorators';
+import { apiError } from '../common/api-error';
+import { SettingsService } from '../settings/settings.service';
 import { JobMatchService } from './job-match.service';
 import {
   JobMatchModel,
@@ -20,7 +23,27 @@ export class ResumeMatcherResolver {
     private readonly resumeSync: ResumeSyncService,
     private readonly jobMatches: JobMatchService,
     private readonly tailor: TailorService,
+    private readonly settings: SettingsService,
   ) {}
+
+  @Query(() => Boolean, {
+    description:
+      'False when an admin switched the AI score off (Admin › Limits): its tab and score are hidden',
+  })
+  aiScoreEnabled(): Promise<boolean> {
+    return this.settings.aiScoreOn();
+  }
+
+  /** New AI scores and tailoring stop while an admin has the AI score switched off. */
+  private async assertAiScoreOn(): Promise<void> {
+    if (!(await this.settings.aiScoreOn())) {
+      throw apiError(
+        ForbiddenException,
+        'AI_SCORE_OFF',
+        'The AI score is switched off by an admin for now.',
+      );
+    }
+  }
 
   @Query(() => ResumeMatcherStatusModel)
   resumeMatcherStatus(
@@ -64,10 +87,11 @@ export class ResumeMatcherResolver {
     description:
       'Score your resume against a job with Resume-Matcher. Returns at once as PENDING; poll jobMatch until READY or FAILED (a minute or two). Uses AI credits',
   })
-  matchJob(
+  async matchJob(
     @CurrentUser() user: SessionUser,
     @Args('jobId', { type: () => ID }) jobId: string,
   ): Promise<JobMatchModel> {
+    await this.assertAiScoreOn();
     return this.jobMatches.start(user.id, jobId);
   }
 
@@ -86,10 +110,11 @@ export class ResumeMatcherResolver {
     description:
       'Have Resume-Matcher rewrite your resume for a job and write a cover letter. Returns at once as PENDING; poll tailoredResume until READY or FAILED. Uses AI credits',
   })
-  tailorResume(
+  async tailorResume(
     @CurrentUser() user: SessionUser,
     @Args('jobId', { type: () => ID }) jobId: string,
   ): Promise<TailoredResumeModel> {
+    await this.assertAiScoreOn();
     return this.tailor.start(user.id, jobId);
   }
 }

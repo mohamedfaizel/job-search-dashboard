@@ -1812,6 +1812,7 @@ const APP_SETTINGS_FIELDS = `
   maxSavedSearches
   schedulerOn
   stillOpenOn
+  aiScoreOn
   poolAutoApprove
   poolKeyLimit
   poolWaitHours
@@ -2350,5 +2351,11 @@ export const REWRITE_OFFER_NOTES = /* GraphQL */ `
     rewriteOfferNotes(jobId: $jobId) {
       ${OFFER_NOTE_FIELDS}
     }
+  }
+`;
+
+export const AI_SCORE_ENABLED = /* GraphQL */ `
+  query AiScoreEnabled {
+    aiScoreEnabled
   }
 `;

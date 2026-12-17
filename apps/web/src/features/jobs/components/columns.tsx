@@ -5,7 +5,12 @@ import type {
   JobSource,
   ListFilterKey,
 } from '@jobsearch/data';
-import { APPLICATION_STATUSES, VISA_SPONSORSHIPS, WORKPLACES } from '@jobsearch/data';
+import {
+  APPLICATION_STATUSES,
+  useAiScoreEnabled,
+  VISA_SPONSORSHIPS,
+  WORKPLACES,
+} from '@jobsearch/data';
 import { columnVisibilityFeature, createColumnHelper, tableFeatures } from '@tanstack/react-table';
 import { Check, Mail, UserRound, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -549,7 +554,10 @@ export function MatchCell({ job, labelled = false }: { job: Job; labelled?: bool
  * job doesn't have yet are left out.
  */
 export function ScoresCell({ job, inline = false }: { job: Job; inline?: boolean }) {
-  if (job.fitScore === null && job.applyScore === null && !job.matchStatus) {
+  // An admin can switch the AI score off (Admin › Limits): its score hides, the others stay.
+  const aiScoreOn = useAiScoreEnabled().data !== false;
+  const match = aiScoreOn ? job.matchStatus : null;
+  if (job.fitScore === null && job.applyScore === null && !match) {
     return <FitCell job={job} />;
   }
   return (
@@ -560,7 +568,7 @@ export function ScoresCell({ job, inline = false }: { job: Job; inline?: boolean
           {job.applyScore !== null && <ApplyKitCell job={job} labelled />}
         </div>
       )}
-      {job.matchStatus && <MatchCell job={job} labelled />}
+      {match && <MatchCell job={job} labelled />}
     </div>
   );
 }

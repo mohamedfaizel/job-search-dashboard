@@ -347,6 +347,7 @@ export {
 } from './api/documents';
 export {
   tailoredPdfUrl,
+  useAiScoreEnabled,
   useIsSyncingResume,
   useJobMatch,
   useMatchJob,
@@ -464,3 +465,5 @@ export {
 export type { AppPlace, Guide, GuideId } from './api/guides';
 export { GUIDES, KEY_SIGNUP, guideForError } from './api/guides';
 export { countriesIn, countryName } from './text/countries';
+export type { PhoneApp } from './api/phoneApp';
+export { isNewerVersion, usePhoneApp } from './api/phoneApp';

@@ -144,6 +144,28 @@ When it finishes, Expo shows a download link. Send it to friends; they allow "in
 apps" once. After app changes, build again and send the new link. If you already had your own
 `apps/mobile/eas.json`, keep the `preview` part from this one.
 
+### Updating the phone app
+
+Most changes (screens, texts) reach phones by themselves with **Expo updates**: send them once,
+and each phone downloads them in the background and shows **Update ready › Restart now**.
+
+```powershell
+cd apps\mobile
+npx eas-cli update --channel preview --environment preview --message "What changed"
+```
+
+An update only reaches phones built with the same app `version` (in `apps/mobile/app.json`).
+When the phone's own parts change (a new package in `apps/mobile/package.json`), raise that
+version (for example `0.2.0` to `0.3.0`), build a new APK as above, and tell the server about it
+in `deploy/.env`. Phones on an older version then show **New app version › Download APK**:
+
+```bash
+PHONE_APK_VERSION=0.3.0
+PHONE_APK_URL=https://expo.dev/artifacts/eas/....apk
+```
+
+Then run `docker compose -f docker-compose.prod.yml up -d` so the API reads them.
+
 **iPhone**: Apple charges $99 a year to share an app. Friends use the web app instead: open
 `https://app.<domain>` in Safari › Share › **Add to Home Screen**.
 

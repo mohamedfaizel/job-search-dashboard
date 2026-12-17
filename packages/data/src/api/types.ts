@@ -1436,6 +1436,8 @@ export interface AppSettings {
   maxSavedSearches: number;
   schedulerOn: boolean;
   stillOpenOn: boolean;
+  /** The AI score tab shows for everyone, and new AI scores can run. */
+  aiScoreOn: boolean;
   /** Key pool: a user's first token request gets a free key at once. */
   poolAutoApprove: boolean;
   /** Key pool: credits each user may spend with a lent key. */
@@ -1466,6 +1468,7 @@ export type AppSettingsChange = Partial<
     | 'maxSavedSearches'
     | 'schedulerOn'
     | 'stillOpenOn'
+    | 'aiScoreOn'
     | 'poolAutoApprove'
     | 'poolKeyLimit'
     | 'poolWaitHours'

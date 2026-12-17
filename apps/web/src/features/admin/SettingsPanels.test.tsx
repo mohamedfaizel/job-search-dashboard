@@ -50,6 +50,7 @@ beforeEach(() => {
     maxSavedSearches: 10,
     schedulerOn: true,
     stillOpenOn: true,
+    aiScoreOn: true,
     schedulerOffInEnv: false,
     stillOpenOffInEnv: true,
     poolAutoApprove: true,
@@ -385,9 +386,18 @@ describe('Admin › Limits', () => {
     expect(stillOpen).toBeDisabled();
     expect(stillOpen).toHaveAccessibleDescription(/Switched off in the server’s .env file/);
 
+    // Off hides the AI score tab for everyone.
+    const aiScore = screen.getByRole('switch', { name: 'AI score tab' });
+    expect(aiScore).toHaveAccessibleDescription(/hides the AI score tab/);
+    await user.click(aiScore);
+    await vi.waitFor(() => {
+      expect(aiScore).not.toBeChecked();
+    });
+
     expect(sent).toEqual([
       { operation: 'UpdateAppSettings', input: { dailyCreditCap: 40 } },
       { operation: 'UpdateAppSettings', input: { schedulerOn: false } },
+      { operation: 'UpdateAppSettings', input: { aiScoreOn: false } },
     ]);
   });
 

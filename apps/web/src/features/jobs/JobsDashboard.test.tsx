@@ -684,6 +684,33 @@ describe('JobsDashboard', () => {
     expect(screen.getByRole('dialog', { name: 'Senior Frontend Engineer' })).toBeInTheDocument();
   });
 
+  it('hides the AI score and its tab while an admin has it switched off', async () => {
+    server.use(
+      api.query('AiScoreEnabled', () => HttpResponse.json({ data: { aiScoreEnabled: false } })),
+      api.query('JobsPage', () =>
+        HttpResponse.json({
+          data: {
+            jobsPage: {
+              items: [makeJob({ matchStatus: 'READY', matchScore: 81.6 })],
+              total: 1,
+              page: 1,
+              pageSize: 25,
+            },
+          },
+        }),
+      ),
+    );
+    renderDashboard();
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Senior Frontend Engineer' }));
+    const dialog = screen.getByRole('dialog', { name: 'Senior Frontend Engineer' });
+    await waitFor(() => {
+      expect(within(dialog).queryByRole('tab', { name: 'AI score' })).toBeNull();
+    });
+    expect(within(dialog).getByRole('tab', { name: 'Job ad' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /resume match for/ })).toBeNull();
+  });
+
   it('hides and shows columns from the Columns menu, and remembers the choice', async () => {
     renderDashboard();
     await screen.findByRole('button', { name: 'Senior Frontend Engineer' });

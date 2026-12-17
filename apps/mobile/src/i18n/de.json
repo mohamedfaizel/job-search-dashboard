@@ -222,6 +222,7 @@
     "CONTACT_BLOCK_IMPOSSIBLE": "Diese Person hat keinen Namen und keine E-Mail, die gesperrt werden könnten. Lösche sie stattdessen.",
     "CONTACT_EMAIL_INVALID": "Gib eine E-Mail-Adresse ein, z. B. anna@acme.de.",
     "AI_SCORE_NEEDS_OTHER_AI": "Der KI-Score braucht Claude, OpenAI oder Gemini. Amazon Nova kann ihn noch nicht ausführen: wähle unter Einstellungen › API-Schlüssel eine andere KI.",
+    "AI_SCORE_OFF": "Ein Admin hat den KI-Score vorerst ausgeschaltet. Deine gespeicherten Scores bleiben erhalten.",
     "AI_KEY_MISSING": "Füge zuerst deinen Claude-, OpenAI-, Gemini- oder Amazon-Nova-API-Schlüssel unter Einstellungen › API-Schlüssel hinzu.",
     "AI_CALL_FAILED": "Der KI-Anbieter hat nicht geantwortet: {reason}",
     "OUTREACH_DISABLED": "Outreach ist für dein Konto noch nicht eingeschaltet.",
@@ -1718,6 +1719,8 @@
       "schedulerHint": "Aus pausiert den Zeitplan aller gespeicherten Suchen. Nichts wird gelöscht.",
       "stillOpen": "Nächtliche Prüfung „noch offen?“",
       "stillOpenHint": "Prüft jede Nacht die Links der verfolgten Jobs und markiert geschlossene.",
+      "aiScore": "Tab „KI-Score“",
+      "aiScoreHint": "Aus blendet den Tab „KI-Score“ und den KI-Score in der Spalte „Scores“ für alle aus, im Web und auf dem Handy. Gespeicherte Scores bleiben erhalten.",
       "offInEnv": "In der .env-Datei des Servers ausgeschaltet, bleibt also aus.",
       "note": "Änderungen speichern sich selbst und gelten sofort. Schaltet die .env des Servers den Zeitplan aus, bleibt er auch hier aus, und der Schalter sagt es.",
       "saved": "Gespeichert.",
@@ -2087,5 +2090,17 @@
       "s1": "Tab Lebenslauf öffnen",
       "s2": "Lebenslauf hochladen"
     }
+  },
+  "Update": {
+    "readyTitle": "Update bereit",
+    "readyText": "Eine neue Version wurde geladen. Starte die App neu, um sie zu nutzen.",
+    "restart": "Jetzt neu starten",
+    "restartTip": "Schließt die App und öffnet sie mit der neuen Version. Nichts Gespeichertes geht verloren.",
+    "apkTitle": "Neue App-Version {version}",
+    "apkText": "Diese muss neu installiert werden. Lade die Datei, öffne sie und erlaube die Installation.",
+    "download": "APK laden",
+    "downloadTip": "Öffnet den Download der neuen Installationsdatei im Browser.",
+    "later": "Später",
+    "laterTip": "Blendet das aus, bis du die App wieder öffnest."
   }
 }
