@@ -2,7 +2,9 @@ import type { AiProvider, Profile } from '@jobsearch/data';
 import {
   useJobCleanup,
   useMe,
+  useMyApiKeys,
   useMyProfile,
+  useSetAiBackup,
   useSetAiProvider,
   useSetAutoNoReply,
   useSetBriefing,
@@ -33,6 +35,15 @@ function AiCard() {
   const errorText = useErrorText();
   const me = useMe();
   const pick = useSetAiProvider();
+  const setBackup = useSetAiBackup();
+  const keys = useMyApiKeys();
+  const main = me.data?.aiProvider ?? 'ANTHROPIC';
+  // Any other AI with a saved key can stand in when your AI is out for the day.
+  const backups: (AiProvider | null)[] = [
+    null,
+    ...AIS.filter((ai) => ai !== main && keys.data?.some((key) => key.kind === ai) === true),
+  ];
+  const backup = me.data?.aiBackup && me.data.aiBackup !== main ? me.data.aiBackup : null;
   return (
     <Card title={t('aiTitle')}>
       <Text style={s.muted}>{t('aiIntro')}</Text>
@@ -45,7 +56,24 @@ function AiCard() {
           pick.mutate(ai);
         }}
       />
-      <ErrorLine text={pick.isError && errorText(pick.error)} />
+      {backups.length > 1 && (
+        <>
+          <Text style={s.label}>{t('backupTitle')}</Text>
+          <Text style={s.muted}>{t('backupHint', { mainAi: tKeys(`names.${main}`) })}</Text>
+          <ChoiceChips
+            options={backups}
+            value={backup}
+            label={(ai) => (ai ? tKeys(`names.${ai}`) : t('off'))}
+            disabled={setBackup.isPending}
+            onPick={(ai) => {
+              setBackup.mutate(ai);
+            }}
+          />
+        </>
+      )}
+      <ErrorLine
+        text={(pick.isError || setBackup.isError) && errorText(pick.error ?? setBackup.error)}
+      />
     </Card>
   );
 }

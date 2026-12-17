@@ -1,8 +1,14 @@
 import type { ApiKey, ApiKeyKind } from '@jobsearch/data';
-import { useDeleteApiKey, useMyApiKeys, useMyPoolKey, useSaveApiKey } from '@jobsearch/data';
-import { Check, KeyRound, Trash2, X } from 'lucide-react-native';
+import {
+  KEY_SIGNUP,
+  useDeleteApiKey,
+  useMyApiKeys,
+  useMyPoolKey,
+  useSaveApiKey,
+} from '@jobsearch/data';
+import { Check, ExternalLink, KeyRound, Trash2, X } from 'lucide-react-native';
 import { useState } from 'react';
-import { Text, TextInput, View } from 'react-native';
+import { Linking, Text, TextInput, View } from 'react-native';
 import { useTranslations } from 'use-intl';
 import { useErrorText } from '../../lib/useErrorText';
 import { Card, TabState, tabStyles as s } from '../job/parts';
@@ -31,6 +37,7 @@ export const AI_KINDS: readonly ApiKeyKind[] = ['ANTHROPIC', 'OPENAI', 'GEMINI',
  */
 export function KeyRow({ kind, saved }: { kind: ApiKeyKind; saved: ApiKey | null }) {
   const t = useTranslations('Keys');
+  const tg = useTranslations('Guide');
   const errorText = useErrorText();
   const save = useSaveApiKey();
   const remove = useDeleteApiKey();
@@ -106,6 +113,20 @@ export function KeyRow({ kind, saved }: { kind: ApiKeyKind; saved: ApiKey | null
             onPress={() => {
               setValue('');
               setOpen(false);
+            }}
+          />
+        </View>
+      )}
+      {/* No key yet, or the box is open: where to get one, in the browser. */}
+      {(!saved || open) && (
+        <View style={s.row}>
+          <TipButton
+            label={tg(`get.${kind}`)}
+            tip={tg(`get.${kind}`)}
+            lead={ExternalLink}
+            tone="gold"
+            onPress={() => {
+              void Linking.openURL(KEY_SIGNUP[kind]);
             }}
           />
         </View>

@@ -1,9 +1,9 @@
+import { countriesIn, countryName } from '@jobsearch/data';
 import { Check, X } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Icon } from '../../../components/Icon';
 import { splitList } from '../../../lib/split-list';
-import { countriesIn, countryName } from '../countries';
 import type { Region } from '../regions';
 import { REGIONS, groupPicked, pickedIn } from '../regions';
 import { inputClass } from './Field';

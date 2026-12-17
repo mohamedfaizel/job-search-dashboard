@@ -103,8 +103,18 @@ describe('AlertList', () => {
     expect(router.push).toHaveBeenCalledWith('/messages');
     // Without a name, the maker answered.
     expect(screen.getByText('Mohamed Faizel replied to your message')).toBeOnTheScreen();
-    expect(screen.getAllByText('Open to read it ›')).toHaveLength(2);
+    expect(screen.getAllByText('Open to read it')).toHaveLength(2);
+    // Whole-row notes you can open show no ⓘ.
+    expect(screen.queryByLabelText(/nothing to open/)).toBeNull();
     expect(screen.getAllByLabelText('unread')).toHaveLength(1);
+  });
+
+  it('marks a note with nothing to open with an ⓘ', async () => {
+    api([notification({ id: 9, kind: 'OFFER_NOTES', jobs: [], count: 0 })]);
+    await renderApp(<AlertList />);
+    expect(
+      await screen.findByLabelText('Just for your information: nothing to open'),
+    ).toBeOnTheScreen();
   });
 
   it('says when there is nothing yet, without marking anything read', async () => {

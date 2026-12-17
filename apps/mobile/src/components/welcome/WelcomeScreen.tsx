@@ -1,3 +1,4 @@
+import type { GuideId } from '@jobsearch/data';
 import {
   useFinishOnboarding,
   useMe,
@@ -20,13 +21,14 @@ import { TipButton } from '../people/ui';
 import { ResumeUpload } from '../resume/ResumeUpload';
 import { AI_KINDS, KeyRows } from '../settings/KeysCard';
 import { SetupCard } from '../setup/SetupCard';
+import { GuideButton } from '../ui/Guide';
 
 export const WELCOME_STEPS = ['key', 'ai', 'resume', 'done'] as const;
 type Step = (typeof WELCOME_STEPS)[number];
 
 /** A line of the last step: a green tick when it's done, an empty circle when not. */
-function Done({ ok, text }: { ok: boolean; text: string }) {
-  return (
+function Done({ ok, text, guide }: { ok: boolean; text: string; guide?: GuideId }) {
+  const line = (
     <IconText
       icon={ok ? CircleCheck : Circle}
       color={ok ? colors.green : colors.muted}
@@ -34,6 +36,14 @@ function Done({ ok, text }: { ok: boolean; text: string }) {
     >
       {text}
     </IconText>
+  );
+  if (ok || !guide) return line;
+  // Not done yet: the ⓘ guide says how, with the buttons.
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+      <View style={{ flex: 1 }}>{line}</View>
+      <GuideButton id={guide} />
+    </View>
   );
 }
 
@@ -141,8 +151,9 @@ export function WelcomeScreen() {
                   ? t('done.key')
                   : t('done.noKey')
             }
+            guide="jobsPipeKey"
           />
-          <Done ok={aiKey} text={aiKey ? t('done.aiKey') : t('done.noAiKey')} />
+          <Done ok={aiKey} text={aiKey ? t('done.aiKey') : t('done.noAiKey')} guide="aiKey" />
           <Done ok={!!resume} text={resume ? t('done.resume') : t('done.noResume')} />
           <Text style={s.muted}>{t('done.later')}</Text>
           <SetupCard compact />

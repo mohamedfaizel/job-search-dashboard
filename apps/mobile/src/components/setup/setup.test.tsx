@@ -76,10 +76,13 @@ describe('SetupCard', () => {
     expect(router.push).toHaveBeenCalledWith('/find');
     await fireEvent.press(doIt[4]!);
     expect(router.push).toHaveBeenLastCalledWith('/find');
-    // Google: Settings, where the permission card is.
+    // Google: straight to its own screen, where the permission card is.
     expect(screen.getByLabelText('Google: Not done yet')).toBeOnTheScreen();
     await fireEvent.press(doIt[5]!);
-    expect(router.push).toHaveBeenLastCalledWith('/settings');
+    expect(router.push).toHaveBeenLastCalledWith('/google');
+    // Personal details say what is still empty, and how many are filled.
+    expect(screen.getByText(/^Still empty: /)).toBeOnTheScreen();
+    expect(screen.getByText(/of 6\)/)).toBeOnTheScreen();
   });
 
   it('offers resume lines with numbers as achievements and saves the ticked ones', async () => {

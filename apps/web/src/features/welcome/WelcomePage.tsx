@@ -1,6 +1,6 @@
 'use client';
 
-import type { Profile } from '@jobsearch/data';
+import type { Profile, GuideId } from '@jobsearch/data';
 import {
   useFinishOnboarding,
   useMe,
@@ -13,6 +13,7 @@ import { Circle, CircleCheck } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { GuideTip } from '../../components/GuideTip';
 import { Icon } from '../../components/Icon';
 import { SetupChecklist } from '../../components/SetupChecklist';
 import { useErrorText } from '../../i18n/useErrorText';
@@ -220,8 +221,9 @@ export function WelcomePage() {
                     ? t('done.key')
                     : t('done.noKey')
               }
+              guide="jobsPipeKey"
             />
-            <Check ok={aiKey} text={aiKey ? t('done.aiKey') : t('done.noAiKey')} />
+            <Check ok={aiKey} text={aiKey ? t('done.aiKey') : t('done.noAiKey')} guide="aiKey" />
             <Check
               ok={!!resume?.resumeFileName}
               text={resume?.resumeFileName ? t('done.resume') : t('done.noResume')}
@@ -265,13 +267,15 @@ export function WelcomePage() {
   );
 }
 
-function Check({ ok, text }: { ok: boolean; text: string }) {
+function Check({ ok, text, guide }: { ok: boolean; text: string; guide?: GuideId }) {
   return (
     <li className="flex items-start gap-2">
       <span aria-hidden className={ok ? 'text-emerald-700' : 'text-slate-400'}>
         <Icon icon={ok ? CircleCheck : Circle} size="xs" />
       </span>
-      <span className={ok ? 'text-slate-900' : 'text-slate-600'}>{text}</span>
+      <span className={ok ? 'text-slate-900' : 'text-slate-600'}>
+        {text} {!ok && guide && <GuideTip id={guide} />}
+      </span>
     </li>
   );
 }

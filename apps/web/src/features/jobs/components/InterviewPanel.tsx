@@ -7,6 +7,7 @@ import {
 import { Calendar, Check } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
+import { GuideTip } from '../../../components/GuideTip';
 import { Icon } from '../../../components/Icon';
 import { useErrorText } from '../../../i18n/useErrorText';
 import { useAiChat } from '../../../lib/ai-chat';
@@ -380,6 +381,8 @@ function InterviewDate({
               {t('addToCalendar')}
             </a>
           )}
+          {/* Connecting Google Calendar adds the event by itself: the guide goes there. */}
+          {!inCalendar && <GuideTip id="google" />}
           <button
             type="button"
             className={LINK + ' text-xs'}

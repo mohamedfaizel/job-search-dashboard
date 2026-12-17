@@ -51,6 +51,8 @@ export interface NotificationData {
   backupUsed?: number;
   backupReason?: string;
   mainAi?: string;
+  /** KITS_READY: the AI that stood in (any AI can be the backup). Older notes have none: Nova. */
+  backupAi?: string;
   /** KITS_FAILED (or a run that stopped early): NO_KEY, KEY_REFUSED, NO_RESUME, NONE_WRITTEN. */
   reason?: string;
   /** ALERT_JOBS: how many job alert emails the run read. */
@@ -105,6 +107,7 @@ function toModel(row: {
     backupUsed: data.backupUsed ?? 0,
     backupReason: data.backupReason ?? null,
     mainAi: data.mainAi ?? null,
+    backupAi: data.backupAi ?? (data.backupUsed ? 'NOVA' : null),
     readAt: row.readAt,
     createdAt: row.createdAt,
   };

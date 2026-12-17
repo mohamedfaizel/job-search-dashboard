@@ -3,6 +3,7 @@
 import { createQueryClient, DataProvider, makeStore } from '@jobsearch/data';
 import type { ReactNode } from 'react';
 import { useState } from 'react';
+import { GlobalTips } from '@/components/GlobalTips';
 import { ToastProvider } from '@/components/Toasts';
 
 /**
@@ -15,6 +16,8 @@ export function Providers({ children }: { children: ReactNode }) {
   return (
     <DataProvider store={store} queryClient={queryClient}>
       <ToastProvider>{children}</ToastProvider>
+      {/* Every title= in the app shows as the app's own tooltip. */}
+      <GlobalTips />
     </DataProvider>
   );
 }

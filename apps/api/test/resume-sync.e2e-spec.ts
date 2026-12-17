@@ -142,6 +142,32 @@ describe('sending the master resume to Resume-Matcher', () => {
     expect(row?.rmResumeId).toBe('rm-9');
   });
 
+  it('asks you to send it again once you change your AI key or AI', async () => {
+    server.use(http.post(`${RM_URL}/api/v1/resumes/upload`, () => HttpResponse.error()));
+    await upload();
+    expect(await sync()).toMatchObject({ state: 'FAILED' });
+
+    await t.asUser(`mutation { setAiProvider(provider: ANTHROPIC) { aiProvider } }`);
+    expect(await mine()).toMatchObject({
+      state: 'RETRY',
+      message: expect.stringMatching(/settings changed/) as unknown,
+    });
+
+    server.resetHandlers();
+    expect(await sync()).toMatchObject({ state: 'READY' });
+    // A key saved while the copy is fine leaves it alone.
+    await saveAiKey(t.asUser);
+    expect(await mine()).toMatchObject({ state: 'READY' });
+  });
+
+  it('forgets the old error when you save an AI key', async () => {
+    server.use(http.post(`${RM_URL}/api/v1/resumes/upload`, () => HttpResponse.error()));
+    await upload();
+    await sync();
+    await saveAiKey(t.asUser);
+    expect(await mine()).toMatchObject({ state: 'RETRY' });
+  });
+
   it('explains the 5-resume limit', async () => {
     server.use(
       http.post(`${RM_URL}/api/v1/resumes/upload`, () =>

@@ -135,6 +135,64 @@ export class PeopleSearchService implements OnModuleInit {
   }
 
   /**
+   * "Find with Hunter": asks Hunter right now (your own key, 1 of your daily Hunter searches)
+   * and puts its line in "Where we looked". The full search asks Hunter only once per search,
+   * so this is how you try again after adding or fixing the key. Safe to repeat: a person
+   * already saved is found again, not doubled.
+   */
+  async findWithHunter(userId: number, jobId: string): Promise<JobPeopleModel> {
+    await this.people.assertEnabled(userId);
+    const job = await this.prisma.job.findFirst({
+      where: { id: jobId, ...listedFor(userId) },
+      select: { companyId: true, company: { select: { name: true, domain: true } } },
+    });
+    if (!job) {
+      throw apiError(NotFoundException, 'JOB_NOT_FOUND', `Job ${jobId} not found`, { id: jobId });
+    }
+    const website = await this.websiteFor(userId, job.companyId, job.company.domain);
+    const hunter = await this.hunter.search({
+      userId,
+      jobId,
+      companyId: job.companyId,
+      companyName: job.company.name,
+      website: website?.url ?? '',
+      // No background job here: nothing to reuse, and nothing to save for a retry.
+      checkpoint: null,
+      save: () => Promise.resolve(true),
+    });
+    if (!hunter.page) {
+      throw apiError(
+        BadRequestException,
+        'HUNTER_KEY_MISSING',
+        'Add a Hunter key in Settings first',
+      );
+    }
+    await this.checkMailServers(userId, hunter.contactIds);
+    const before = await this.prisma.peopleSearch.findUnique({
+      where: { userId_jobId: { userId, jobId } },
+      select: { pages: true },
+    });
+    // Hunter's new line replaces its old one; the other pages stay as the last search left them.
+    const pages = [
+      ...((before?.pages ?? []) as unknown as SearchedPage[]).filter((p) => p.source !== 'HUNTER'),
+      hunter.page,
+    ] as unknown as Prisma.InputJsonValue;
+    await this.prisma.peopleSearch.upsert({
+      where: { userId_jobId: { userId, jobId } },
+      create: { userId, jobId, status: 'DONE', pages, finishedAt: new Date() },
+      update: { pages },
+    });
+    return this.forJob(userId, jobId);
+  }
+
+  /** Hunter searches left today and the daily limit, for "Today: 3 / 20". */
+  async hunterLeft(userId: number): Promise<{ left: number; limit: number }> {
+    await this.people.assertEnabled(userId);
+    const left = await this.usage.left(userId, 'PROVIDER');
+    return { left, limit: this.usage.limit('PROVIDER') };
+  }
+
+  /**
    * Runs one search. Safe to run twice: saving the same person or proof again finds what is
    * there (see ContactStore).
    */

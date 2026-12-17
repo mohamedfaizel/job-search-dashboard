@@ -136,3 +136,42 @@ describe('your resume in Resume-Matcher', () => {
     expect(screen.queryByRole('button', { name: /Send/ })).toBeNull();
   });
 });
+
+describe('an earlier failed send', () => {
+  const failed = (state: string, error: string | null) => {
+    server.use(
+      api.query('MyMatcherResume', () =>
+        HttpResponse.json({
+          data: {
+            myMatcherResume: {
+              ...MATCHER_RESUME,
+              state,
+              error,
+              fileName: 'ada.pdf',
+              syncedAt: '2026-12-16T09:30:00.000Z',
+            },
+          },
+        }),
+      ),
+    );
+  };
+
+  it('says when it was tried, with the reason under it', async () => {
+    failed('FAILED', 'Add your Claude, OpenAI, Gemini or Amazon Nova API key first.');
+    renderWithData(<ResumeMatcherStatus />);
+
+    expect(await screen.findByText(/The last try \(.*2026.*\) didn't work/)).toBeInTheDocument();
+    expect(screen.getByText(/Add your Claude, OpenAI/)).toBeInTheDocument();
+  });
+
+  it('asks to send it again after the AI settings changed, without the old reason', async () => {
+    failed('RETRY', null);
+    renderWithData(<ResumeMatcherStatus />);
+
+    expect(
+      await screen.findByText(/Your AI settings changed since the last try/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Add your Claude/)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Send again' })).toBeInTheDocument();
+  });
+});

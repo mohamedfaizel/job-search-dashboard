@@ -451,6 +451,7 @@ export class NightlyKitsService implements OnModuleInit {
     // Kits your backup AI wrote, and why it was asked first (for the bell).
     const mainProvider = ai.main.provider;
     let backupUsed = 0;
+    let backupAi: string | null = null;
     let backupWhy: BackupReason | null = null;
     let failed = 0;
     let belowTarget = 0;
@@ -471,6 +472,7 @@ export class NightlyKitsService implements OnModuleInit {
         const { score, cost, used, fellBack } = await this.writeOne(userId, item, ai, goal, cache);
         if (used.provider !== mainProvider) {
           backupUsed += 1;
+          backupAi ??= used.provider;
           backupWhy ??= fellBack;
         }
         // Your AI is out for today (limit or refused key): the backup writes the rest of this batch,
@@ -552,7 +554,12 @@ export class NightlyKitsService implements OnModuleInit {
           : {}),
         ...(stop ? { reason: stop } : {}),
         ...(backupUsed > 0
-          ? { backupUsed, mainAi: mainProvider, ...(backupWhy ? { backupReason: backupWhy } : {}) }
+          ? {
+              backupUsed,
+              mainAi: mainProvider,
+              ...(backupAi ? { backupAi } : {}),
+              ...(backupWhy ? { backupReason: backupWhy } : {}),
+            }
           : {}),
       });
     }

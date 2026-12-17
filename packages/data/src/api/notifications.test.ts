@@ -31,6 +31,7 @@ const notice = (id: number, readAt: string | null): AppNotification => ({
   backupUsed: 0,
   backupReason: null,
   mainAi: null,
+  backupAi: null,
   currency: null,
   reason: null,
   briefing: null,

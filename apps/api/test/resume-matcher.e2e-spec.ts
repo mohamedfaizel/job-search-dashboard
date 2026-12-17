@@ -86,7 +86,7 @@ describe('resumeMatcherStatus', () => {
     expect(rmLog).toEqual([
       'keys {"anthropic":"sk-ant-user-two"}',
       'llm anthropic claude-sonnet-5-5',
-      'keys {"anthropic":"","openai":""}',
+      'keys {"anthropic":"","openai":"","google":""}',
     ]);
   });
 

@@ -1,9 +1,9 @@
 import type { FactFinding } from '@jobsearch/data';
 import { useMyApiKeys } from '@jobsearch/data';
 import { Check } from 'lucide-react';
-import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
+import { GuideTip } from '../../../components/GuideTip';
 import { Icon } from '../../../components/Icon';
 import { useErrorText } from '../../../i18n/useErrorText';
 import { AI_KEY_KINDS, useAiChat } from '../../../lib/ai-chat';
@@ -228,11 +228,7 @@ export function ImproveFlow<T>({ title, hint, getPrompt, run, onKeep, onClose }:
           </span>
           {pending === 'key' ? t('asking') : t('withKey')}
         </button>
-        {!hasKey && (
-          <Link href="/settings" className="text-xs font-medium text-slate-600 underline">
-            {t('addKey')}
-          </Link>
-        )}
+        {!hasKey && <GuideTip id="aiKey" label={t('addKey')} />}
       </div>
       <div className="space-y-1">
         <label htmlFor={replyId} className="block text-xs font-medium text-slate-600">

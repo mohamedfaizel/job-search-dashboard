@@ -1,10 +1,12 @@
+import type { GuideId } from '@jobsearch/data';
 import type { LucideIcon } from 'lucide-react-native';
 import { Check, X } from 'lucide-react-native';
 import type { ComponentRef, ReactNode } from 'react';
 import { useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { colors } from '../../lib/theme';
 import { Icon } from '../Icon';
+import { GuideSheet } from '../ui/Guide';
 
 type Tone = 'dark' | 'gold' | 'outline' | 'danger' | 'yes' | 'no';
 
@@ -21,10 +23,45 @@ export function tipOffset(buttonX: number, buttonWidth: number, tipWidth: number
   return left - buttonX;
 }
 
+/** Room a short tip needs under its button before it goes above instead. */
+const TIP_ROOM = 72;
+const GAP = 6;
+
+/** Where a phone tooltip goes, in screen points: under the button, or above it near the bottom. */
+export interface TipPlace {
+  left: number;
+  width: number;
+  /** Set when the tip goes under the button. */
+  top?: number;
+  /** Set when it goes above (measured from the screen's bottom, so its height doesn't matter). */
+  bottom?: number;
+  /** Where the arrow points, from the tip's left side. */
+  arrow: number;
+}
+
+/**
+ * Places a tip next to its button inside the screen, like the website's Floating UI: centred on
+ * the button, moved in from the edges, and above the button when there is no room below.
+ */
+export function placePhoneTip(
+  button: { x: number; y: number; width: number; height: number },
+  screen: { width: number; height: number },
+  tipWidth: number,
+): TipPlace {
+  const left = button.x + tipOffset(button.x, button.width, tipWidth, screen.width);
+  const arrow = Math.max(10, Math.min(tipWidth - 10, button.x + button.width / 2 - left));
+  const below = button.y + button.height + GAP + TIP_ROOM <= screen.height - EDGE;
+  return below
+    ? { left, width: tipWidth, top: button.y + button.height + GAP, arrow }
+    : { left, width: tipWidth, bottom: screen.height - button.y + GAP, arrow };
+}
+
 /**
  * A button with a tooltip: screen readers read the tip as the hint, and a long press shows it
- * under the button (phones have no hover), floating over what is below and inside the screen. `icon` buttons are round, 44 by 44, like the mockup,
- * and show only the Lucide icon; `lead` puts a small icon before the label.
+ * next to the button (phones have no hover), floating above everything and inside the screen.
+ * A button with a `guide` opens the guide sheet instead: the steps and the buttons that go there.
+ * `icon` buttons are round, 44 by 44, like the mockup, and show only the Lucide icon; `lead` puts
+ * a small icon before the label.
  */
 export function TipButton({
   label,
@@ -33,6 +70,7 @@ export function TipButton({
   icon,
   lead,
   disabled = false,
+  guide,
   onPress,
 }: {
   label: string;
@@ -41,21 +79,28 @@ export function TipButton({
   icon?: LucideIcon;
   lead?: LucideIcon;
   disabled?: boolean;
+  /** A long press opens this guide (steps + links) instead of the short tip. */
+  guide?: GuideId;
   onPress: () => void;
 }) {
-  const [tipAt, setTipAt] = useState<number | null>(null);
+  const [tipAt, setTipAt] = useState<TipPlace | null>(null);
+  const [guideOpen, setGuideOpen] = useState(false);
   const wrap = useRef<ComponentRef<typeof View>>(null);
-  const screen = useWindowDimensions().width;
-  const tipWidth = Math.min(260, screen - 2 * EDGE);
+  const screen = useWindowDimensions();
+  const tipWidth = Math.min(260, screen.width - 2 * EDGE);
   const toggleTip = () => {
+    if (guide) {
+      setGuideOpen(true);
+      return;
+    }
     if (tipAt !== null) {
       setTipAt(null);
       return;
     }
     const at = wrap.current;
     if (!at) return;
-    at.measureInWindow((x: number, _y: number, width: number) => {
-      setTipAt(tipOffset(x, width, tipWidth, screen));
+    at.measureInWindow((x: number, y: number, width: number, height: number) => {
+      setTipAt(placePhoneTip({ x, y, width, height }, screen, tipWidth));
     });
   };
   return (
@@ -84,16 +129,54 @@ export function TipButton({
           </View>
         )}
       </Pressable>
-      {tipAt !== null && (
-        <Text
-          accessibilityRole="text"
+      {/* In a see-through Modal: above every card and scroll view, so nothing cuts it off. */}
+      <Modal
+        visible={tipAt !== null}
+        transparent
+        statusBarTranslucent
+        animationType="fade"
+        onRequestClose={() => {
+          setTipAt(null);
+        }}
+      >
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={tip}
+          style={StyleSheet.absoluteFill}
           onPress={() => {
             setTipAt(null);
           }}
-          style={[styles.tip, styles.floating, { left: tipAt, width: tipWidth }]}
         >
-          {tip}
-        </Text>
+          {tipAt && (
+            <View
+              testID="phone-tip"
+              style={[
+                styles.floating,
+                { left: tipAt.left, width: tipAt.width },
+                tipAt.top === undefined ? { bottom: tipAt.bottom } : { top: tipAt.top },
+              ]}
+            >
+              {tipAt.top !== undefined && (
+                <View style={[styles.arrow, styles.arrowUp, { left: tipAt.arrow - 6 }]} />
+              )}
+              <Text accessibilityRole="text" style={styles.tip}>
+                {tip}
+              </Text>
+              {tipAt.bottom !== undefined && (
+                <View style={[styles.arrow, styles.arrowDown, { left: tipAt.arrow - 6 }]} />
+              )}
+            </View>
+          )}
+        </Pressable>
+      </Modal>
+      {guide && (
+        <GuideSheet
+          id={guide}
+          open={guideOpen}
+          onClose={() => {
+            setGuideOpen(false);
+          }}
+        />
       )}
     </View>
   );
@@ -163,7 +246,17 @@ const styles = StyleSheet.create({
   tipWrap: { alignItems: 'flex-start' },
   // Above the buttons next to it, so the floating tip isn't covered.
   tipOpen: { zIndex: 20, elevation: 20 },
-  floating: { position: 'absolute', top: '100%' },
+  floating: { position: 'absolute', alignItems: 'flex-start' },
+  arrow: {
+    width: 0,
+    height: 0,
+    borderLeftWidth: 6,
+    borderRightWidth: 6,
+    borderLeftColor: 'transparent',
+    borderRightColor: 'transparent',
+  },
+  arrowUp: { borderBottomWidth: 6, borderBottomColor: colors.black },
+  arrowDown: { borderTopWidth: 6, borderTopColor: colors.black },
   button: {
     minHeight: 44,
     paddingHorizontal: 16,
@@ -183,13 +276,16 @@ const styles = StyleSheet.create({
   off: { opacity: 0.5 },
   pressed: { opacity: 0.8 },
   tip: {
-    marginTop: 4,
     maxWidth: 260,
     backgroundColor: colors.black,
     color: colors.white,
-    fontSize: 12,
-    borderRadius: 6,
-    padding: 6,
+    fontSize: 13,
+    fontWeight: '600',
+    lineHeight: 18,
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    overflow: 'hidden',
   },
   box: { borderRadius: 14, padding: 14, gap: 8 },
   confirm: {

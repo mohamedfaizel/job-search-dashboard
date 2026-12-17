@@ -9,6 +9,7 @@ import {
   DELETE_CONTACT,
   PEOPLE_POLL_LIMIT_MS,
   peopleKeys,
+  LINKEDIN_ROLES,
   peopleSearchLinks,
   useAddContact,
   useContactDetail,
@@ -16,6 +17,8 @@ import {
   useFindPeople,
   useImproveOutreachDraft,
   useJobPeople,
+  useFindWithHunter,
+  useHunterSearchUsage,
   useJobPeopleCounts,
   useMarkOutreachSent,
   useMergeContacts,
@@ -265,21 +268,63 @@ describe('People hooks', () => {
   });
 });
 
+describe('Find with Hunter', () => {
+  it('asks Hunter now, puts the answer on the People tab and reloads the day count', async () => {
+    const withHunter = { ...tab, contacts: [] };
+    const request = vi
+      .spyOn(graphqlClient, 'request')
+      .mockImplementation((query: unknown) =>
+        Promise.resolve(
+          String(query).includes('hunterSearchUsage')
+            ? { hunterSearchUsage: { left: 19, limit: 20 } }
+            : { findPeopleWithHunter: withHunter },
+        ),
+      );
+    const { queryClient, wrapper } = setup();
+    const usage = renderHook(() => useHunterSearchUsage(), { wrapper });
+    await waitFor(() => {
+      expect(usage.result.current.data).toEqual({ left: 19, limit: 20 });
+    });
+    const find = renderHook(() => useFindWithHunter('job-1'), { wrapper });
+    await act(() => find.result.current.mutateAsync());
+    expect(queryClient.getQueryData(peopleKeys.job('job-1'))).toBe(withHunter);
+    expect(request).toHaveBeenCalledWith(expect.stringContaining('findPeopleWithHunter'), {
+      jobId: 'job-1',
+    });
+    // The day count is asked again after the search.
+    await waitFor(() => {
+      expect(
+        request.mock.calls.filter(([q]) => JSON.stringify(q).includes('hunterSearchUsage')),
+      ).toHaveLength(2);
+    });
+  });
+});
+
 describe('peopleSearchLinks', () => {
-  it('searches the company without its legal ending, for the roles that hire', () => {
+  it('searches Google for the company without its legal ending and the roles that hire', () => {
     const links = peopleSearchLinks('Müller Logistik GmbH & Co. KG');
-    const keywords = new URL(links.linkedin).searchParams.get('keywords');
-    expect(keywords).toMatch(/^"Müller Logistik" \(recruiter OR /);
-    expect(keywords).toContain('teamleiter');
-    expect(links.linkedin.startsWith('https://www.linkedin.com/search/results/people/')).toBe(true);
     const q = new URL(links.google).searchParams.get('q');
-    expect(q).toBe(`site:linkedin.com/in ${keywords ?? ''}`);
+    expect(q).toMatch(/^site:linkedin\.com\/in "Müller Logistik" \(recruiter OR /);
+    expect(q).toContain('teamleiter');
+  });
+
+  it('gives LinkedIn one short search per role, which its search box can answer', () => {
+    const links = peopleSearchLinks('Müller Logistik GmbH & Co. KG');
+    const keywords = (url: string) => new URL(url).searchParams.get('keywords');
+    expect(links.linkedin.startsWith('https://www.linkedin.com/search/results/people/')).toBe(true);
+    expect(keywords(links.linkedin)).toBe('Müller Logistik recruiter');
+    expect(keywords(links.linkedinByRole.hr)).toBe('Müller Logistik HR');
+    expect(keywords(links.linkedinByRole.teamLead)).toBe('Müller Logistik team lead');
+    expect(keywords(links.linkedinByRole.hiringManager)).toBe('Müller Logistik hiring manager');
+    expect(Object.keys(links.linkedinByRole)).toEqual([...LINKEDIN_ROLES]);
   });
 
   it('keeps a name that is only a legal word, and drops quotes', () => {
-    expect(new URL(peopleSearchLinks('AG').linkedin).searchParams.get('keywords')).toMatch(/^"AG"/);
-    expect(new URL(peopleSearchLinks('Say "Hi" AG').linkedin).searchParams.get('keywords')).toMatch(
-      /^"Say Hi" /,
+    expect(new URL(peopleSearchLinks('AG').linkedin).searchParams.get('keywords')).toBe(
+      'AG recruiter',
+    );
+    expect(new URL(peopleSearchLinks('Say "Hi" AG').google).searchParams.get('q')).toContain(
+      '"Say Hi" ',
     );
   });
 });

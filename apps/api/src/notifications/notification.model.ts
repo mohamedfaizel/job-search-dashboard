@@ -238,7 +238,7 @@ export class NotificationModel {
   })
   reason!: string | null;
 
-  @Field(() => Int, { description: 'KITS_READY: kits your backup AI (Amazon Nova) wrote' })
+  @Field(() => Int, { description: 'KITS_READY: kits your backup AI wrote' })
   backupUsed!: number;
 
   @Field(() => String, {
@@ -253,6 +253,12 @@ export class NotificationModel {
     description: 'KITS_READY: your main AI (ANTHROPIC, OPENAI, GEMINI) when the backup wrote kits',
   })
   mainAi!: string | null;
+
+  @Field(() => String, {
+    nullable: true,
+    description: 'KITS_READY: the backup AI that wrote kits (ANTHROPIC, OPENAI, GEMINI or NOVA)',
+  })
+  backupAi!: string | null;
 
   @Field(() => Date, { nullable: true, description: 'When you read it. Null = unread' })
   readAt!: Date | null;

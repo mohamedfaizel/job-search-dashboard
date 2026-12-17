@@ -1,5 +1,5 @@
 import type { MatcherResume, ResumeMatcherStatus } from '@jobsearch/data';
-import { useTranslations } from 'next-intl';
+import { useFormatter, useTranslations } from 'next-intl';
 
 /**
  * Resume-Matcher's state in the user's language. The server's `message` is English, so the
@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl';
  */
 export function useMatcherText() {
   const t = useTranslations('Settings.matcher.text');
+  const format = useFormatter();
 
   /** The sentence for a status, with or without the AI test. Setup hints are for admins. */
   function status(data: ResumeMatcherStatus, isAdmin: boolean): string {
@@ -20,7 +21,11 @@ export function useMatcherText() {
   }
 
   function resume(data: MatcherResume): string {
-    return t(`resume.${data.state}`, { file: data.fileName ?? '' });
+    // When it was last tried, so an old failure isn't mistaken for today's.
+    const time = data.syncedAt
+      ? format.dateTime(new Date(data.syncedAt), { dateStyle: 'medium', timeStyle: 'short' })
+      : '';
+    return t(`resume.${data.state}`, { file: data.fileName ?? '', time });
   }
 
   function detail(error: string | null | undefined): string | null {

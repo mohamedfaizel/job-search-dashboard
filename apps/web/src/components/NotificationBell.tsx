@@ -1,6 +1,6 @@
 'use client';
 
-import type { AppNotification } from '@jobsearch/data';
+import type { GuideId, AppNotification } from '@jobsearch/data';
 import {
   useApproveKeyRequest,
   useDenyKeyRequest,
@@ -11,7 +11,7 @@ import {
   useUndoMailAuto,
   useUndoNoReply,
 } from '@jobsearch/data';
-import { ArrowRight, Bell, Check, X } from 'lucide-react';
+import { ArrowRight, Bell, Check, ChevronRight, Info, X } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
@@ -22,9 +22,31 @@ import { MAKER } from '../lib/maker';
 import { openMessageWindow } from '../lib/message-window';
 import { formatCost } from '../lib/money';
 import { useDismiss } from '../lib/use-dismiss';
+import { GuideActions } from './GuideTip';
 import { Icon } from './Icon';
 import { TipButton } from './TipButton';
 import { useToast } from './Toasts';
+
+/**
+ * Notes you can open get a gold edge and a › so they look like buttons; notes that only tell you
+ * something stay plain with an ⓘ, so nobody clicks them and wonders why nothing happens.
+ */
+const OPEN_ROW = 'border-l-4 border-brand-400';
+const OPEN_CHEVRON = 'shrink-0 text-brand-700';
+
+/** The ⓘ in front of a note that only tells you something. */
+function InfoMark() {
+  const t = useTranslations('Notifications');
+  return (
+    <span
+      role="img"
+      aria-label={t('infoOnly')}
+      className="mr-1.5 inline-flex align-[-2px] text-slate-500"
+    >
+      <Icon icon={Info} size="xs" />
+    </span>
+  );
+}
 
 /** A job's link: Job posts opens its popup. */
 export const jobLink = (jobId: string) => `/jobs?job=${encodeURIComponent(jobId)}`;
@@ -92,6 +114,12 @@ const CHROME_DONE = 'CHROME_DONE';
 const CHROME_REMINDER = 'CHROME_REMINDER';
 const KIT_REASONS = ['NO_KEY', 'KEY_REFUSED', 'NO_RESUME', 'NONE_WRITTEN'] as const;
 type KitReason = (typeof KIT_REASONS)[number];
+/** The guide whose button fixes each reason (none when the AI simply didn't answer). */
+const KIT_GUIDES: Partial<Record<KitReason, GuideId>> = {
+  NO_KEY: 'aiKey',
+  KEY_REFUSED: 'aiKey',
+  NO_RESUME: 'resume',
+};
 const kitReason = (reason: string | null): KitReason =>
   KIT_REASONS.find((known) => known === reason) ?? 'NONE_WRITTEN';
 
@@ -260,7 +288,7 @@ function JobRow({
       <Link
         href={jobLink(job.id)}
         onClick={onOpen}
-        className="flex items-baseline justify-between gap-2 rounded-md px-1.5 py-1 text-sm hover:bg-slate-100"
+        className="flex items-center justify-between gap-2 rounded-md bg-white px-1.5 py-1 text-sm ring-1 ring-slate-200 hover:bg-brand-50 hover:ring-brand-400"
       >
         <span className="min-w-0 truncate">
           <b className="font-medium text-slate-900">{job.title}</b>{' '}
@@ -277,6 +305,7 @@ function JobRow({
             {t('fit', { fit: job.fit })}
           </span>
         )}
+        <Icon icon={ChevronRight} size="xs" className={OPEN_CHEVRON} />
       </Link>
     </li>
   );
@@ -442,6 +471,7 @@ function KitsFailedItem({ item, onOpen }: { item: AppNotification; onOpen: () =>
   const locale = useLocale();
   const headline = useHeadline();
   const reason = kitReason(item.reason);
+  const guide = KIT_GUIDES[reason];
   return (
     <li className={`space-y-1 px-3 py-2.5 ${item.readAt ? '' : 'bg-brand-50'}`}>
       <p className="text-sm text-slate-900">
@@ -451,24 +481,13 @@ function KitsFailedItem({ item, onOpen }: { item: AppNotification; onOpen: () =>
             className="mr-1.5 inline-block h-2 w-2 rounded-full bg-red-600"
           />
         )}
+        {!guide && <InfoMark />}
         {headline(item)}
       </p>
       <p className="text-xs text-slate-700">{t(`kitsReason.${reason}`)}</p>
-      <p className="text-xs text-slate-600">
-        {timeAgo(item.createdAt, locale)}
-        {reason !== 'NONE_WRITTEN' && (
-          <>
-            {' · '}
-            <Link
-              href={reason === 'NO_RESUME' ? '/profile' : '/settings'}
-              onClick={onOpen}
-              className="text-brand-700 hover:underline"
-            >
-              {t('openSettingsKits')}
-            </Link>
-          </>
-        )}
-      </p>
+      {/* A missing or refused key, or no resume: the button that fixes it. */}
+      {guide && <GuideActions id={guide} onGo={onOpen} />}
+      <p className="text-xs text-slate-600">{timeAgo(item.createdAt, locale)}</p>
     </li>
   );
 }
@@ -552,55 +571,66 @@ function Item({ item, onOpen }: { item: AppNotification; onOpen: () => void }) {
   const alerts = [ALERT_JOBS, CHROME_DONE, CHROME_REMINDER].includes(item.kind);
   if (OUTREACH_KINDS.has(item.kind) && item.refId !== null) {
     return (
-      <li className={item.readAt ? '' : 'bg-brand-50'}>
+      <li className={`${OPEN_ROW} ${item.readAt ? '' : 'bg-brand-50'}`}>
         <Link
           href={threadLink(item.refId)}
           onClick={onOpen}
-          className="block space-y-1 px-3 py-2.5 hover:bg-slate-100"
+          className="flex items-center gap-2 px-3 py-2.5 hover:bg-brand-100"
         >
-          <span className="block text-sm text-slate-900">
-            {!item.readAt && (
-              <span
-                aria-label={t('unread')}
-                className="mr-1.5 inline-block h-2 w-2 rounded-full bg-red-600"
-              />
-            )}
-            {headline(item)}
+          <span className="min-w-0 flex-1 space-y-1">
+            <span className="block text-sm text-slate-900">
+              {!item.readAt && (
+                <span
+                  aria-label={t('unread')}
+                  className="mr-1.5 inline-block h-2 w-2 rounded-full bg-red-600"
+                />
+              )}
+              {headline(item)}
+            </span>
+            <span className="block text-xs text-slate-600">
+              {t('outreachHint')} · {timeAgo(item.createdAt, locale)}
+            </span>
           </span>
-          <span className="block text-xs text-slate-600">
-            {t('outreachHint')} · {timeAgo(item.createdAt, locale)}
-          </span>
+          <Icon icon={ChevronRight} size="sm" className={OPEN_CHEVRON} />
         </Link>
       </li>
     );
   }
   if (item.kind === 'MESSAGE_REPLY') {
     return (
-      <li className={item.readAt ? '' : 'bg-brand-50'}>
+      <li className={`${OPEN_ROW} ${item.readAt ? '' : 'bg-brand-50'}`}>
         <button
           type="button"
           onClick={() => {
             onOpen();
             openMessageWindow();
           }}
-          className="w-full space-y-1 px-3 py-2.5 text-left hover:bg-slate-100"
+          className="flex w-full items-center gap-2 px-3 py-2.5 text-left hover:bg-brand-100"
         >
-          <span className="block text-sm text-slate-900">
-            {!item.readAt && (
-              <span
-                aria-label={t('unread')}
-                className="mr-1.5 inline-block h-2 w-2 rounded-full bg-red-600"
-              />
-            )}
-            {headline(item)}
+          <span className="min-w-0 flex-1 space-y-1">
+            <span className="block text-sm text-slate-900">
+              {!item.readAt && (
+                <span
+                  aria-label={t('unread')}
+                  className="mr-1.5 inline-block h-2 w-2 rounded-full bg-red-600"
+                />
+              )}
+              {headline(item)}
+            </span>
+            <span className="block text-xs text-slate-600">
+              {t('messageHint')} · {timeAgo(item.createdAt, locale)}
+            </span>
           </span>
-          <span className="block text-xs text-slate-600">
-            {t('messageHint')} · {timeAgo(item.createdAt, locale)}
-          </span>
+          <Icon icon={ChevronRight} size="sm" className={OPEN_CHEVRON} />
         </button>
       </li>
     );
   }
+  const nothingToOpen =
+    item.jobs.length === 0 &&
+    !(drafts && item.searchName) &&
+    !item.alerts &&
+    item.count <= item.jobs.length;
   return (
     <li className={`space-y-1.5 px-3 py-2.5 ${item.readAt ? '' : 'bg-brand-50'}`}>
       <p className="text-sm text-slate-900">
@@ -610,6 +640,7 @@ function Item({ item, onOpen }: { item: AppNotification; onOpen: () => void }) {
             className="mr-1.5 inline-block h-2 w-2 rounded-full bg-red-600"
           />
         )}
+        {nothingToOpen && <InfoMark />}
         {headline(item)}
       </p>
       <p className="text-xs text-slate-600">
@@ -652,6 +683,7 @@ function Item({ item, onOpen }: { item: AppNotification; onOpen: () => void }) {
           {t('kitsBackup', {
             count: item.backupUsed,
             mainAi: item.mainAi ? AI_CHATS[item.mainAi].name : '',
+            backupAi: AI_CHATS[item.backupAi ?? 'NOVA'].name,
             reason: item.backupReason ?? 'other',
           })}
         </p>

@@ -4,6 +4,7 @@ import { Check } from 'lucide-react';
 import Link from 'next/link';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
+import { GuideTip } from '../../../components/GuideTip';
 import { Icon } from '../../../components/Icon';
 import { InfoTip } from '../../../components/InfoTip';
 import { useErrorText } from '../../../i18n/useErrorText';
@@ -169,10 +170,7 @@ export function WriteWithKey({
 
       {waiting > 0 && noKey && (
         <p role="alert" className="text-xs text-red-700">
-          {t('keyNoKey')}{' '}
-          <Link href="/settings?tab=keys" className="font-medium underline">
-            {t('keyAddKey')}
-          </Link>
+          {t('keyNoKey')} <GuideTip id="aiKey" label={t('keyAddKey')} />
         </p>
       )}
 
@@ -225,9 +223,7 @@ export function WriteWithKey({
           {result.reason === 'NO_KEY' || result.reason === 'KEY_REFUSED' ? (
             <>
               {t(result.reason === 'NO_KEY' ? 'keyNoKey' : 'keyRefused')}{' '}
-              <Link href="/settings?tab=keys" className="font-medium underline">
-                {t('keyCheck')}
-              </Link>
+              <GuideTip id="aiKey" label={t('keyCheck')} />
             </>
           ) : result.reason === 'NO_RESUME' ? (
             <>

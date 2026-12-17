@@ -77,7 +77,7 @@ describe('HunterClient', () => {
   });
   const client = new HunterClient(new ConfigService({ HUNTER_API_URL: 'https://hunter.test/v2/' }));
 
-  it('sends the key in a header, never in the address, and asks for people with a role', async () => {
+  it('sends the key in a header, never in the address, and asks for people with a full name', async () => {
     const fetch = vi
       .fn()
       .mockResolvedValue(
@@ -88,7 +88,7 @@ describe('HunterClient', () => {
     expect(people.map((p) => p.name)).toEqual(['Anna Schmidt']);
     const [url, init] = fetch.mock.calls[0] as [string, RequestInit];
     expect(url).toBe(
-      'https://hunter.test/v2/domain-search?domain=acme.de&type=personal&required_field=full_name%2Cposition&limit=10',
+      'https://hunter.test/v2/domain-search?domain=acme.de&type=personal&required_field=full_name&limit=10',
     );
     expect(url).not.toContain('secret-key');
     expect((init.headers as Record<string, string>)['X-API-KEY']).toBe('secret-key');
@@ -103,7 +103,9 @@ describe('HunterClient', () => {
 
   it.each([
     [401, 'KEY_INVALID'],
-    [403, 'NO_CREDITS'],
+    [400, 'BAD_REQUEST'],
+    [403, 'RATE_LIMIT'],
+    [422, 'BAD_REQUEST'],
     [429, 'NO_CREDITS'],
     [451, 'NOT_ALLOWED'],
     [500, 'UNREACHABLE'],

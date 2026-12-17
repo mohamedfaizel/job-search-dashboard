@@ -1,28 +1,20 @@
-import type { CSSProperties, FocusEvent, ReactNode } from 'react';
+import {
+  arrow,
+  autoUpdate,
+  flip,
+  FloatingArrow,
+  offset,
+  shift,
+  useFloating,
+} from '@floating-ui/react';
+import type { FocusEvent, ReactNode } from 'react';
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 
 /** Space kept between a tooltip and the screen's edge, and between it and its button. */
-const EDGE = 8;
-const GAP = 6;
-
-/**
- * Where a tooltip goes: centred on its button, moved in so it stays fully on the screen, and
- * below the button unless there is only room above. Pure, so it is easy to test.
- */
-export function placeTip(
-  anchor: { left: number; top: number; bottom: number; width: number },
-  tip: { width: number; height: number },
-  screen: { width: number; height: number },
-  prefer: 'above' | 'below' = 'below',
-): { left: number; top: number } {
-  const width = Math.min(tip.width, screen.width - 2 * EDGE);
-  const centred = anchor.left + anchor.width / 2 - width / 2;
-  const left = Math.max(EDGE, Math.min(centred, screen.width - width - EDGE));
-  const fitsBelow = anchor.bottom + GAP + tip.height <= screen.height - EDGE;
-  const fitsAbove = anchor.top - GAP - tip.height >= EDGE;
-  const below = prefer === 'below' ? fitsBelow || !fitsAbove : !fitsAbove && fitsBelow;
-  return { left, top: below ? anchor.bottom + GAP : anchor.top - GAP - tip.height };
-}
+export const EDGE = 8;
+const GAP = 8;
+/** The short tip's colour, also used for its arrow. */
+const TIP_FILL = '#111111';
 
 /**
  * Shows a tooltip while the pointer is on its button or the button has focus (a tap on a phone).
@@ -54,9 +46,11 @@ export function useTip<T extends HTMLElement>() {
 }
 
 /**
- * The app's tooltip. It floats above the page (position: fixed) and is moved in from the screen's
- * edges, so it is never cut off and can never make the page wider or scroll sideways. It is in
- * the page all the time (hidden until shown), so screen readers read it as the description.
+ * The app's short tooltip: black, rounded, with a small arrow that points at its button.
+ * Floating UI places it: next to the button, flipped to the other side when there is no room,
+ * and moved in from the screen's edges, so it is never cut off and never makes the page wider.
+ * It follows the button while the page scrolls. It stays in the page (hidden until shown), so
+ * screen readers read it as the button's description.
  */
 export function FloatTip({
   id,
@@ -74,37 +68,48 @@ export function FloatTip({
   wrap?: boolean;
   prefer?: 'above' | 'below';
 }) {
-  const tip = useRef<HTMLSpanElement>(null);
-  const [style, setStyle] = useState<CSSProperties>({ left: 0, top: 0, visibility: 'hidden' });
+  // State, not a ref: Floating UI reads the arrow while it renders.
+  const [arrowEl, setArrowEl] = useState<SVGSVGElement | null>(null);
+  const { refs, floatingStyles, context, update } = useFloating({
+    open,
+    placement: prefer === 'above' ? 'top' : 'bottom',
+    // Fixed: a tip inside a scrolling table or a sliding panel is never clipped by it.
+    strategy: 'fixed',
+    whileElementsMounted: autoUpdate,
+    middleware: [
+      offset(GAP),
+      flip({ padding: EDGE }),
+      shift({ padding: EDGE }),
+      arrow({ element: arrowEl, padding: 6 }),
+    ],
+  });
 
+  const setFloating = useCallback(
+    (node: HTMLElement | null) => {
+      refs.setFloating(node);
+    },
+    [refs],
+  );
+  // The button is owned by the caller (useTip), so it is handed to Floating UI each time the tip
+  // opens: the button's ref is only set after this part first renders, as it sits inside it.
   useLayoutEffect(() => {
-    const box = tip.current;
-    const owner = anchor.current;
-    if (!open || !box || !owner) return;
-    // A parent with a transform (a sliding panel) moves "fixed" too: measure where 0,0 lands.
-    box.style.left = '0px';
-    box.style.top = '0px';
-    const origin = box.getBoundingClientRect();
-    const place = placeTip(
-      owner.getBoundingClientRect(),
-      { width: origin.width, height: origin.height },
-      { width: window.innerWidth, height: window.innerHeight },
-      prefer,
-    );
-    setStyle({ left: place.left - origin.left, top: place.top - origin.top });
-  }, [open, anchor, prefer, children]);
+    if (!open) return;
+    refs.setReference(anchor.current);
+    update();
+  }, [open, anchor, refs, update]);
 
   return (
     <span
       id={id}
-      ref={tip}
+      ref={setFloating}
       role="tooltip"
-      style={open ? style : undefined}
-      className={`pointer-events-none fixed z-[70] w-max rounded bg-slate-900 px-2 py-1 text-xs font-semibold text-white shadow ${
+      style={floatingStyles}
+      className={`pointer-events-none z-[70] w-max rounded-lg bg-[#111] px-2.5 py-1.5 text-xs font-semibold text-white shadow-lg ${
         wrap ? 'max-w-[min(16rem,calc(100vw-1rem))] font-normal' : 'max-w-[calc(100vw-1rem)]'
       } ${open ? 'block' : 'hidden'}`}
     >
       {children}
+      <FloatingArrow ref={setArrowEl} context={context} fill={TIP_FILL} width={10} height={5} />
     </span>
   );
 }

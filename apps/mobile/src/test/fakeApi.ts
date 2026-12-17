@@ -115,6 +115,7 @@ export function notification(over: Partial<AppNotification> & Pick<AppNotificati
     backupUsed: 0,
     backupReason: null,
     mainAi: null,
+    backupAi: null,
     currency: null,
     reason: null,
     briefing: null,

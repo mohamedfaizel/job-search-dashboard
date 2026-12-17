@@ -11,7 +11,8 @@ export const HUNTER_LIMIT = 10;
 const MAX_TITLE = 80;
 
 /** Why Hunter gave nothing: shown in "Where we looked" next to Hunter. */
-export type HunterProblem = 'KEY_INVALID' | 'NO_CREDITS' | 'NOT_ALLOWED' | 'UNREACHABLE';
+export type HunterProblem =
+  'KEY_INVALID' | 'NO_CREDITS' | 'RATE_LIMIT' | 'BAD_REQUEST' | 'NOT_ALLOWED' | 'UNREACHABLE';
 
 export class HunterError extends Error {
   constructor(readonly problem: HunterProblem) {
@@ -119,7 +120,11 @@ export class HunterClient {
       throw new HunterError('UNREACHABLE');
     });
     if (res.status === 401) throw new HunterError('KEY_INVALID');
-    if (res.status === 429 || res.status === 403) throw new HunterError('NO_CREDITS');
+    // Hunter's own meanings: 429 = the plan's searches are used up, 403 = too many calls in a
+    // short time (wait a moment), 400 = it could not use the website or name we sent.
+    if (res.status === 429) throw new HunterError('NO_CREDITS');
+    if (res.status === 403) throw new HunterError('RATE_LIMIT');
+    if (res.status === 400 || res.status === 422) throw new HunterError('BAD_REQUEST');
     if (res.status === 451) throw new HunterError('NOT_ALLOWED');
     if (!res.ok) throw new HunterError('UNREACHABLE');
     return res.json();
@@ -127,7 +132,8 @@ export class HunterClient {
 
   /**
    * People with a work email at this company: by its website when we know it, else by its name.
-   * Only personal addresses with a full name and a role, at most 10.
+   * Only personal addresses with a full name, at most 10. A role is welcome but not required:
+   * asking for both dropped most people at smaller companies.
    */
   async domainSearch(
     key: string,
@@ -136,7 +142,7 @@ export class HunterClient {
     const params = new URLSearchParams({
       ...where,
       type: 'personal',
-      required_field: 'full_name,position',
+      required_field: 'full_name',
       limit: String(HUNTER_LIMIT),
     });
     const answer = (await this.get(

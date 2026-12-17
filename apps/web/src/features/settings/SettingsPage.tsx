@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { useUrlTab } from '../../lib/use-url-tab';
 import type { TabItem } from '../profile/components/TabList';
 import { TabList } from '../profile/components/TabList';
 import { AccountSettings } from './components/AccountSettings';
@@ -13,6 +14,12 @@ import { NotificationSettings } from './components/NotificationSettings';
 export type SettingsTab = 'keys' | 'gmail' | 'notifications' | 'account';
 const TAB_IDS: SettingsTab[] = ['keys', 'gmail', 'notifications', 'account'];
 
+/** The tab a link asks for: Google's sign-in comes back with ?gmail= or ?calendar=. */
+function tabFrom(params: URLSearchParams): SettingsTab | null {
+  if (params.has('gmail') || params.has('calendar')) return 'gmail';
+  return TAB_IDS.find((id) => id === params.get('tab')) ?? null;
+}
+
 /**
  * Settings: how the app works for you (My profile is about you and your resume). Each setting
  * lives here only, nowhere else.
@@ -22,12 +29,12 @@ export function SettingsPage() {
   const tabs: TabItem<SettingsTab>[] = TAB_IDS.map((id) => ({ id, label: t(`tabs.${id}`) }));
   // Coming back from Google's sign-in (?gmail=...) opens Gmail to show the result; a link can
   // open any tab (?tab=notifications).
-  const [tab, setTab] = useState<SettingsTab>(() => {
-    if (typeof window === 'undefined') return 'keys';
-    const params = new URLSearchParams(window.location.search);
-    if (params.has('gmail') || params.has('calendar')) return 'gmail';
-    return TAB_IDS.find((id) => id === params.get('tab')) ?? 'keys';
-  });
+  const [tab, setTab] = useState<SettingsTab>(() =>
+    typeof window === 'undefined'
+      ? 'keys'
+      : (tabFrom(new URLSearchParams(window.location.search)) ?? 'keys'),
+  );
+  useUrlTab(tabFrom, setTab);
 
   return (
     <section aria-labelledby="settings-title" className="mx-auto max-w-3xl space-y-4">

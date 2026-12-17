@@ -2,25 +2,29 @@ import { AiProvider, ApiKeyKind } from '../generated/prisma/enums';
 
 /**
  * The AI providers you can pick in Settings > API keys, and how each one is named where it
- * matters: its key in our store, its name in Resume-Matcher, and the model used when you
+ * matters: its key in our store, its name in Resume-Matcher (as AI and in its key store), and the model used when you
  * leave the model box empty.
  */
 export const AI_PROVIDERS = {
   [AiProvider.ANTHROPIC]: {
     kind: ApiKeyKind.ANTHROPIC,
     rmName: 'anthropic',
+    rmKeyName: 'anthropic',
     defaultModel: 'claude-sonnet-5-5',
     modelsUrl: 'https://api.anthropic.com/v1/models?limit=1000',
   },
   [AiProvider.OPENAI]: {
     kind: ApiKeyKind.OPENAI,
     rmName: 'openai',
+    rmKeyName: 'openai',
     defaultModel: 'gpt-5-mini',
     modelsUrl: 'https://api.openai.com/v1/models',
   },
   [AiProvider.GEMINI]: {
     kind: ApiKeyKind.GEMINI,
     rmName: 'gemini',
+    // Resume-Matcher's key store calls Gemini's key "google"; a "gemini" key is ignored.
+    rmKeyName: 'google',
     // On Google's free tier (aistudio.google.com, no card), within its daily limits.
     defaultModel: 'gemini-3.8-flash',
     modelsUrl: 'https://generativelanguage.googleapis.com/v1beta/openai/models',
@@ -29,6 +33,7 @@ export const AI_PROVIDERS = {
     kind: ApiKeyKind.NOVA,
     // Resume-Matcher can't talk to Nova, so the AI score needs one of the other three.
     rmName: null,
+    rmKeyName: null,
     // Amazon's free Nova key (nova.amazon.com/dev), with rate limits.
     defaultModel: 'nova-2-lite-v1',
     modelsUrl: 'https://api.nova.amazon.com/v1/models',

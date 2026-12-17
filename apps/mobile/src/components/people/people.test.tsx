@@ -156,9 +156,10 @@ describe('People on the phone', () => {
     api();
     await renderApp(<PeopleTab jobId="7" />);
     expect(await screen.findByText('Not the right people?')).toBeOnTheScreen();
-    await fireEvent.press(screen.getByRole('button', { name: 'Search LinkedIn' }));
-    expect(open.mock.calls[0]?.[0]).toMatch(
-      /^https:\/\/www\.linkedin\.com\/search\/results\/people\/\?keywords=%22Acme%22/,
+    // One short LinkedIn search per role.
+    await fireEvent.press(screen.getByRole('button', { name: 'Hiring manager' }));
+    expect(open.mock.calls[0]?.[0]).toBe(
+      'https://www.linkedin.com/search/results/people/?keywords=Acme%20hiring%20manager',
     );
     await fireEvent.press(screen.getByRole('button', { name: 'Search Google' }));
     expect(open.mock.calls[1]?.[0]).toMatch(
@@ -395,6 +396,60 @@ describe('Find automatically (Brave) on the phone', () => {
   });
   const usage = () => ({ data: { linkedInSearchUsage: { left: 7, limit: 10 } } });
 
+  it('Find with Hunter shows an error with the way to fix it', async () => {
+    api(people(), {
+      MyApiKeys: keys(['HUNTER']),
+      LinkedInSearchUsage: usage,
+      HunterSearchUsage: () => ({ data: { hunterSearchUsage: { left: 20, limit: 20 } } }),
+      FindPeopleWithHunter: () => ({
+        errors: [{ message: 'x', extensions: { apiCode: 'HUNTER_KEY_MISSING' } }],
+      }),
+    });
+    await renderApp(<PeopleTab jobId="7" />);
+    expect(await screen.findByText('Hunter today: 0 / 20')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Find with Hunter' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Add your Hunter key/);
+  });
+
+  it('Find with Hunter without a key opens the guide with the links', async () => {
+    api(people(), { MyApiKeys: keys([]), LinkedInSearchUsage: usage });
+    await renderApp(<PeopleTab jobId="7" />);
+    expect(
+      await screen.findByText('Add a Hunter key to find people with their work email.'),
+    ).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Add Hunter key' }));
+    expect(await screen.findByText('Get a Hunter key')).toBeOnTheScreen();
+  });
+
+  it('Find with Hunter asks Hunter now and says what it found', async () => {
+    let calls = 0;
+    api(people(), {
+      MyApiKeys: keys(['HUNTER']),
+      LinkedInSearchUsage: usage,
+      HunterSearchUsage: () => ({ data: { hunterSearchUsage: { left: 18, limit: 20 } } }),
+      FindPeopleWithHunter: () => {
+        calls += 1;
+        const page =
+          calls === 1
+            ? { source: 'HUNTER', url: 'https://hunter.io', found: 0, skipped: 'BAD_REQUEST' }
+            : { source: 'HUNTER', url: 'https://hunter.io', found: 1, skipped: null };
+        return {
+          data: {
+            findPeopleWithHunter: people({
+              search: { status: 'DONE', error: null, finishedAt: null, pages: [page] },
+            }),
+          },
+        };
+      },
+    });
+    await renderApp(<PeopleTab jobId="7" />);
+    expect(await screen.findByText('Hunter today: 2 / 20')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Find with Hunter' }));
+    expect(await screen.findByText(/^Hunter: Hunter could not search/)).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Find with Hunter' }));
+    expect(await screen.findByText('Hunter found 1 person: see the list above')).toBeOnTheScreen();
+  });
+
   it('is greyed out without a Brave key, and says where to add one', async () => {
     api(people(), { MyApiKeys: keys([]), LinkedInSearchUsage: usage });
     await renderApp(<PeopleTab jobId="7" />);
@@ -422,7 +477,8 @@ describe('Find automatically (Brave) on the phone', () => {
     });
     await fireEvent.press(button);
     expect(await screen.findByText('7 people found')).toBeOnTheScreen();
-    expect(screen.getByText('Recruiter')).toBeOnTheScreen();
+    // One role badge in the list, one LinkedIn search button above it.
+    expect(screen.getAllByText('Recruiter')).toHaveLength(2);
     expect(screen.getByText(/Today: 4 \/ 10/)).toBeOnTheScreen();
     expect(screen.queryByText('Person 6')).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Show all 7' }));

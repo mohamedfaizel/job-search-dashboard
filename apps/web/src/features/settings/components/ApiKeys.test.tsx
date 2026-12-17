@@ -223,6 +223,11 @@ describe('Settings > API keys > AI', () => {
     const gemini = await card('Gemini API key');
     expect(gemini.getByLabelText('Model')).toHaveAttribute('placeholder', 'gemini-3.8-flash');
     expect(gemini.getByText(/aistudio\.google\.com/)).toBeVisible();
+    // No key yet: a link in words to where you get one.
+    expect(gemini.getByRole('link', { name: /^Get a free Gemini key/ })).toHaveAttribute(
+      'href',
+      'https://aistudio.google.com/apikey',
+    );
     expect(screen.getByRole('button', { name: 'Use this AI' })).toHaveAccessibleDescription(
       /Copy-and-open buttons open Gemini\./,
     );
@@ -269,6 +274,29 @@ describe('Settings > API keys > AI', () => {
     expect(backup).toBeChecked();
     await user.click(backup);
     expect(requests).toContainEqual({ operation: 'SetAiBackup', variables: { provider: null } });
+  });
+
+  it('offers any other AI with a key as the backup, never your main AI', async () => {
+    const user = userEvent.setup();
+    apiKeys.push({
+      kind: 'GEMINI',
+      last4: 'g3Mi',
+      model: null,
+      credits: null,
+      updatedAt: new Date().toISOString(),
+    });
+    renderWithData(<SettingsPage />);
+    await open(user, 'Gemini');
+    const backup = await screen.findByRole('checkbox', { name: 'Backup AI: Gemini' });
+    await user.click(backup);
+    expect(requests).toContainEqual({
+      operation: 'SetAiBackup',
+      variables: { provider: 'GEMINI' },
+    });
+    // Claude is your main AI here: its own panel offers no backup switch.
+    await open(user, 'Claude');
+    await card('Claude API key');
+    expect(screen.queryByRole('checkbox', { name: 'Backup AI: Claude' })).toBeNull();
   });
 
   it('shows no backup switch without a Nova key', async () => {
@@ -440,7 +468,7 @@ describe('Settings > Notifications', () => {
       '182',
     );
     expect(jsearch.getByText(/Almost used up: 182 of 200/)).toBeVisible();
-    expect(jsearch.getByRole('link', { name: 'Get your key here' })).toHaveAttribute(
+    expect(jsearch.getByRole('link', { name: /^Get your key here/ })).toHaveAttribute(
       'href',
       'https://app.openwebninja.com/api/jsearch',
     );
@@ -461,7 +489,7 @@ describe('Settings > Notifications', () => {
     renderWithData(<SettingsPage />);
     await open(userEvent.setup(), 'JobsPipe');
     const jobsPipe = await card('JobsPipe token');
-    expect(jobsPipe.getByRole('link', { name: 'Get your token here' })).toHaveAttribute(
+    expect(jobsPipe.getByRole('link', { name: /^Get your token here/ })).toHaveAttribute(
       'href',
       'https://jobspipe.dev',
     );
@@ -472,7 +500,7 @@ describe('Settings > Notifications', () => {
     renderWithData(<SettingsPage />);
     await open(user, 'Adzuna');
     const adzuna = await card('Adzuna App ID and key');
-    expect(adzuna.getByRole('link', { name: 'Get your key here' })).toHaveAttribute(
+    expect(adzuna.getByRole('link', { name: /^Get your key here/ })).toHaveAttribute(
       'href',
       'https://developer.adzuna.com/signup',
     );
@@ -512,7 +540,7 @@ describe('Settings > Notifications', () => {
     await user.click(within(add).getByRole('button', { name: 'Add your Hunter.io key' }));
     expect(await screen.findByRole('dialog', { name: 'Hunter.io' })).toBeVisible();
     const hunter = await card('Hunter.io key (optional)');
-    expect(hunter.getByRole('link', { name: 'Get your key here' })).toHaveAttribute(
+    expect(hunter.getByRole('link', { name: /^Get your key here/ })).toHaveAttribute(
       'href',
       'https://hunter.io/api',
     );
@@ -533,10 +561,9 @@ describe('Settings > Notifications', () => {
     await open(user, 'Brave Search');
     const brave = await card('Brave Search key (optional)');
     expect(brave.getByText(/at most 10 a day/)).toBeVisible();
-    expect(brave.getByRole('link', { name: 'Get your key here (plan "Search")' })).toHaveAttribute(
-      'href',
-      'https://api-dashboard.search.brave.com/app/keys',
-    );
+    expect(
+      brave.getByRole('link', { name: /^Get your key here \(plan "Search"\)/ }),
+    ).toHaveAttribute('href', 'https://api-dashboard.search.brave.com/app/keys');
     await user.type(brave.getByLabelText('Brave Search key (optional)'), 'b'.repeat(32));
     await user.click(brave.getByRole('button', { name: 'Save' }));
     expect(requests).toContainEqual({

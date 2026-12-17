@@ -48,6 +48,7 @@ const NEW_MATCHES = {
   backupUsed: 0,
   backupReason: null,
   mainAi: null,
+  backupAi: null,
   currency: null,
   reason: null,
   briefing: null,
@@ -610,6 +611,7 @@ describe('NotificationBell', () => {
         backupUsed: 1,
         backupReason: 'DAILY_LIMIT',
         mainAi: 'GEMINI',
+        backupAi: 'OPENAI',
       },
       { ...NEW_MATCHES, id: 13, kind: 'KITS_FAILED', count: 0, jobs: [], reason: 'NO_KEY' },
     ];
@@ -626,7 +628,7 @@ describe('NotificationBell', () => {
       ),
     ).toBeInTheDocument();
     expect(
-      within(list).getByText('1 kit was written by Amazon Nova: Gemini hit its daily limit.'),
+      within(list).getByText('1 kit was written by ChatGPT: Gemini hit its daily limit.'),
     ).toBeInTheDocument();
     expect(within(list).getByText('Cost €0.31')).toBeInTheDocument();
     expect(within(list).getByText('Cache saved 23%')).toBeInTheDocument();
@@ -636,9 +638,13 @@ describe('NotificationBell', () => {
     expect(
       within(list).getByText(/Add your Claude, OpenAI, Gemini or Amazon Nova key/),
     ).toBeInTheDocument();
-    expect(within(list).getByRole('link', { name: 'Open Settings' })).toHaveAttribute(
+    expect(within(list).getByRole('link', { name: /Open Settings › API keys/ })).toHaveAttribute(
       'href',
-      '/settings',
+      '/settings?tab=keys',
+    );
+    expect(within(list).getByRole('link', { name: /Get a free Gemini key/ })).toHaveAttribute(
+      'href',
+      'https://aistudio.google.com/apikey',
     );
   });
 

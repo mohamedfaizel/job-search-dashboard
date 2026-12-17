@@ -1,3 +1,5 @@
+// First: plural texts need Intl.PluralRules, which the phone's engine lacks.
+import '../lib/intl-polyfill';
 import { Stack } from 'expo-router';
 import { ShareIntentProvider } from 'expo-share-intent';
 import { StatusBar } from 'expo-status-bar';

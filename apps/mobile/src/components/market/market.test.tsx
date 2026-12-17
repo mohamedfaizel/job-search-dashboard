@@ -55,7 +55,9 @@ describe('MarketScreen', () => {
     await addChip('Job titles', 'Data Analyst, Data Analyst');
     await fireEvent.press(screen.getByRole('button', { name: 'Add BI Analyst' }));
     await addChip('Skills', 'SQL');
-    await addChip('Places', 'Berlin');
+    await fireEvent.press(screen.getByRole('button', { name: 'Country: Germany' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Austria' }));
+    await addChip('City (optional)', 'Vienna');
     await fireEvent.press(screen.getByRole('button', { name: 'Remove SQL' }));
     // JSearch has your key; JobsPipe needs one first.
     await waitFor(() => {
@@ -74,8 +76,8 @@ describe('MarketScreen', () => {
           source: 'JSEARCH',
           extraSources: ['ARBEITSAGENTUR'],
           titles: ['Data Analyst', 'BI Analyst'],
-          countryCodes: ['DE'],
-          locations: ['Berlin'],
+          countryCodes: ['AT'],
+          locations: ['Vienna'],
           maxAgeDays: 3,
           pageSize: 25,
           maxPages: 1,

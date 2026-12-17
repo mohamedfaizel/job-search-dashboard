@@ -184,6 +184,7 @@ export type {
   ContactJobDetail,
   JobContact,
   JobPeople,
+  LinkedInRole,
   OutreachChannel,
   OutreachDraft,
   OutreachDraftInput,
@@ -200,11 +201,14 @@ export type {
 export {
   PEOPLE_POLL_LIMIT_MS,
   peopleKeys,
+  LINKEDIN_ROLES,
   peopleSearchLinks,
   useAddContact,
   useClearBlockedContacts,
   useDeleteAllContacts,
   useFindPeople,
+  useFindWithHunter,
+  useHunterSearchUsage,
   useImproveOutreachDraft,
   useContactDetail,
   useJobPeople,
@@ -442,11 +446,21 @@ export {
   bankLines,
   withAchievements,
 } from './text/achievementIdeas';
-export type { SetupInput, SetupProgress, SetupStep, SetupStepId } from './api/setupProgress';
+export type {
+  PersonalField,
+  SetupInput,
+  SetupProgress,
+  SetupStep,
+  SetupStepId,
+} from './api/setupProgress';
 export {
   autopilotOn,
+  PERSONAL_FIELDS,
   SETUP_STEPS,
   setupProgress,
   useSaveAchievements,
   useSetupProgress,
 } from './api/setupProgress';
+export type { AppPlace, Guide, GuideId } from './api/guides';
+export { GUIDES, KEY_SIGNUP, guideForError } from './api/guides';
+export { countriesIn, countryName } from './text/countries';

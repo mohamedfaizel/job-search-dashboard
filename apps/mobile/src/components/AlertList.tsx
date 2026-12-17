@@ -1,6 +1,7 @@
 import type { AppNotification } from '@jobsearch/data';
 import { useMarkNotificationsRead, useNotifications, useUndoNoReply } from '@jobsearch/data';
 import { router } from 'expo-router';
+import { ChevronRight, Info } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
@@ -15,6 +16,7 @@ import { useTranslations } from 'use-intl';
 import { useHeadline } from '../lib/alerts';
 import { colors } from '../lib/theme';
 import { useErrorText } from '../lib/useErrorText';
+import { Icon } from './Icon';
 import { FitPill } from './JobRow';
 import { TipButton } from './people/ui';
 
@@ -101,20 +103,34 @@ function Alert({ item, unread }: { item: AppNotification; unread: boolean }) {
         onPress={() => {
           router.push('/messages');
         }}
-        style={({ pressed }) => [styles.card, unread && styles.unread, pressed && styles.pressed]}
+        style={({ pressed }) => [
+          styles.card,
+          styles.opens,
+          unread && styles.unread,
+          pressed && styles.pressed,
+        ]}
       >
         <View style={styles.headLine}>
           {unread && <View accessibilityLabel={t('unread')} style={styles.dot} />}
           <Text style={styles.headline}>{headline(item)}</Text>
+          <Icon icon={ChevronRight} size="sm" color={colors.orange} />
         </View>
-        <Text style={styles.hint}>{t('messageHint')} ›</Text>
+        <Text style={styles.hint}>{t('messageHint')}</Text>
       </Pressable>
     );
   }
+  // A note with nothing to open gets an ⓘ, so it doesn't look like a button.
+  const infoOnly =
+    item.jobs.length === 0 && !(item.kind === 'FOLLOW_UP_DRAFTS' && item.searchName !== '');
   return (
     <View style={[styles.card, unread && styles.unread]}>
       <View style={styles.headLine}>
         {unread && <View accessibilityLabel={t('unread')} style={styles.dot} />}
+        {infoOnly && (
+          <View accessible accessibilityLabel={t('infoOnly')}>
+            <Icon icon={Info} size="sm" color={colors.muted} />
+          </View>
+        )}
         <Text style={styles.headline}>{headline(item)}</Text>
       </View>
       {item.jobs.map((job) => (
@@ -135,6 +151,7 @@ function Alert({ item, unread }: { item: AppNotification; unread: boolean }) {
             </Text>
           </View>
           {!NO_FIT.has(item.kind) && <FitPill score={job.fit} />}
+          <Icon icon={ChevronRight} size="sm" color={colors.orange} />
         </Pressable>
       ))}
       {item.kind === 'INTERVIEW_SOON' && <Text style={styles.hint}>{t('interviewHint')}</Text>}
@@ -185,6 +202,8 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.line,
   },
   unread: { backgroundColor: colors.orangeBg },
+  // Notes you can open: a gold edge, like the website's bell.
+  opens: { borderLeftWidth: 4, borderLeftColor: colors.gold },
   headLine: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.red },
   headline: { flexShrink: 1, fontSize: 15, fontWeight: '600', color: colors.text },
@@ -195,7 +214,11 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     paddingHorizontal: 8,
     borderRadius: 6,
-    backgroundColor: colors.page,
+    backgroundColor: colors.white,
+    borderWidth: 1,
+    borderColor: colors.line,
+    borderLeftWidth: 3,
+    borderLeftColor: colors.gold,
   },
   pressed: { backgroundColor: colors.line },
   jobText: { flex: 1 },

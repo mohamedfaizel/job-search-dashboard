@@ -4,6 +4,7 @@ import { useMe, useMyProfile } from '@jobsearch/data';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { useErrorText } from '../../i18n/useErrorText';
+import { useUrlTab } from '../../lib/use-url-tab';
 import { AchievementsTab } from '../resume/components/AchievementsTab';
 import { NeverWant } from './components/NeverWant';
 import type { ProfileTab } from './components/ProfileForm';
@@ -30,6 +31,11 @@ function savedTab(): ProfileTab {
   }
 }
 
+/** The tab a link asks for (?tab=personal). */
+function tabFrom(params: URLSearchParams): ProfileTab | null {
+  return TAB_IDS.find((id) => id === params.get('tab')) ?? null;
+}
+
 /** The My profile screen: your details, application answers and resumes. */
 export function ProfilePage() {
   const errorText = useErrorText();
@@ -38,11 +44,12 @@ export function ProfilePage() {
   const { data: profile, isPending, error } = useMyProfile();
   const { data: me } = useMe();
   // A link can open a tab (?tab=resume).
-  const [tab, setTab] = useState<ProfileTab>(() => {
-    if (typeof window === 'undefined') return savedTab();
-    const params = new URLSearchParams(window.location.search);
-    return TAB_IDS.find((id) => id === params.get('tab')) ?? savedTab();
-  });
+  const [tab, setTab] = useState<ProfileTab>(() =>
+    typeof window === 'undefined'
+      ? savedTab()
+      : (tabFrom(new URLSearchParams(window.location.search)) ?? savedTab()),
+  );
+  useUrlTab(tabFrom, setTab);
   // Email and Resume-Matcher moved to Settings, Design and Resume to the Resume page: an old
   // link (?tab=mail, ?gmail=..., ?tab=matcher, ?tab=design, ?tab=resume) goes there.
   useEffect(() => {

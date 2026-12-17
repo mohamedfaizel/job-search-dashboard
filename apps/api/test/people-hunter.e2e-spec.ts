@@ -15,6 +15,9 @@ const PEOPLE = `query ($jobId: ID!) { jobPeople(jobId: $jobId) {
   contacts { name email roleKind evidenceConfidence
     evidence { source url quote quoteMatched } emailChecks { state url } } } }`;
 const SAVE_KEY = `mutation ($value: String!) { saveApiKey(input: { kind: HUNTER, value: $value }) { kind } }`;
+const HUNTER_NOW = `mutation ($jobId: ID!) { findPeopleWithHunter(jobId: $jobId) {
+  search { status pages { source found skipped } } contacts { name } } }`;
+const HUNTER_USAGE = `query { hunterSearchUsage { left limit } }`;
 const TEST_KEY = `mutation { testApiKey(kind: HUNTER) { ok error } }`;
 
 interface People {
@@ -181,6 +184,52 @@ describe('People Intelligence › Hunter with your own key', () => {
     await t.app.get(JobRunnerService).drain();
     expect(search).toHaveBeenCalledTimes(1);
     expect(await t.prisma.contact.count()).toBe(1);
+  });
+
+  it('Find with Hunter: says to add a key first, then asks Hunter now and replaces its line', async () => {
+    const jobId = await job('acme.de');
+    const missing = await t.gql(HUNTER_NOW, { jobId });
+    expect(missing.errors?.[0]?.extensions?.['apiCode']).toBe('HUNTER_KEY_MISSING');
+    expect(search).not.toHaveBeenCalled();
+
+    // A full search without a key: no Hunter line yet.
+    await find(jobId);
+    await t.gql(SAVE_KEY, { value: 'hunter-test-key-1' });
+    search.mockRejectedValueOnce(new HunterError('RATE_LIMIT'));
+    type Now = { findPeopleWithHunter: People['jobPeople'] };
+    const busy = (await t.gql<Now>(HUNTER_NOW, { jobId })).data!.findPeopleWithHunter;
+    expect(busy.search.pages.filter((p) => p.source === 'HUNTER')).toEqual([
+      { source: 'HUNTER', found: 0, skipped: 'RATE_LIMIT' },
+    ]);
+
+    const again = (await t.gql<Now>(HUNTER_NOW, { jobId })).data!.findPeopleWithHunter;
+    // Still one Hunter line, now with Tom; the job ad's line stays.
+    expect(again.search.pages.filter((p) => p.source === 'HUNTER')).toEqual([
+      { source: 'HUNTER', found: 1, skipped: null },
+    ]);
+    expect(again.search.pages.map((p) => p.source)).toContain('JOB_AD');
+    expect(again.contacts.map((c) => c.name)).toEqual(['Tom Keller']);
+    expect((await t.gql(HUNTER_USAGE)).data).toEqual({
+      hunterSearchUsage: { left: 18, limit: 20 },
+    });
+  });
+
+  it('Find with Hunter works before any full search, and refuses a job not on your list', async () => {
+    await t.gql(SAVE_KEY, { value: 'hunter-test-key-1' });
+    const jobId = await job();
+    type Now = { findPeopleWithHunter: People['jobPeople'] };
+    const people = (await t.gql<Now>(HUNTER_NOW, { jobId })).data!.findPeopleWithHunter;
+    expect(search).toHaveBeenCalledWith('hunter-test-key-1', { company: 'Acme GmbH' });
+    expect(people.search).toEqual({
+      status: 'DONE',
+      pages: [{ source: 'HUNTER', found: 1, skipped: null }],
+    });
+    // A job that is not on your list is "not found", like a wrong id.
+    const notYours = await t.prisma.job.create({
+      data: { source: 'MANUAL', title: 'Other', companyId, postedAt: new Date() },
+    });
+    const other = await t.gql(HUNTER_NOW, { jobId: notYours.id });
+    expect(other.errors?.[0]?.extensions?.['apiCode']).toBe('JOB_NOT_FOUND');
   });
 
   it('tests a key without spending a search', async () => {

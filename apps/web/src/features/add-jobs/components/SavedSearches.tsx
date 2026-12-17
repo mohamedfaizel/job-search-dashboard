@@ -1,5 +1,6 @@
 import type { SavedSearch, SyncJobsResult } from '@jobsearch/data';
 import {
+  countryName,
   useDeleteSavedSearch,
   useImportBudget,
   useMyApiKeys,
@@ -28,7 +29,6 @@ import { Icon } from '../../../components/Icon';
 import { TipButton } from '../../../components/TipButton';
 import { useErrorText } from '../../../i18n/useErrorText';
 import { useJobFormat } from '../../jobs/useJobFormat';
-import { countryName } from '../countries';
 import { nextMonthStart, useDateTime, useDay } from '../format';
 import { savedSearchToForm, toSavedSearchInput } from '../schema';
 import { useWarningText } from '../useWarningText';

@@ -2,8 +2,9 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import type { Profile } from '@jobsearch/data';
 import { useUpdateProfile } from '@jobsearch/data';
 import { X } from 'lucide-react';
+import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { FieldErrors } from 'react-hook-form';
 import { Controller, useFieldArray, useForm, useWatch } from 'react-hook-form';
 import { AutoHide } from '../../../components/AutoHide';
@@ -102,6 +103,18 @@ export function ProfileForm({ profile, accountName = '', tab, onTab }: Props) {
       reset(profileToForm(result));
     }
   }, onInvalid);
+
+  // "Do it" in the set-up list links here with ?field=phone: put the cursor in that box, once
+  // its tab shows (a hidden box cannot take the focus).
+  // Null outside Next's App Router (unit tests, Storybook).
+  const field = (useSearchParams() as URLSearchParams | null)?.get('field') ?? null;
+  useEffect(() => {
+    if (!field) return;
+    const box = document.getElementById(field);
+    if (!(box instanceof HTMLElement) || box.closest('[hidden]')) return;
+    box.focus();
+    box.scrollIntoView({ block: 'center' });
+  }, [field, tab]);
 
   // Props that link each input to its error message for screen readers.
   const a11y = (name: keyof ProfileFormValues) => ({

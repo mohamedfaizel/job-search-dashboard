@@ -1,5 +1,6 @@
 import { useMe, useTestAiConnection } from '@jobsearch/data';
 import { useTranslations } from 'next-intl';
+import { GuideActions } from '../../../components/GuideTip';
 import { OpensElsewhere } from '../../../components/Icon';
 import type { AiState } from '../../../lib/ai-status';
 import { markKeyFailed, noteAiResult, useAiState } from '../../../lib/ai-status';
@@ -76,15 +77,20 @@ export function AiOffNote({ state, compact = false }: { state: AiState; compact?
             {test.isPending ? t('testing') : t('test')}
           </button>
         )}
-        <a
-          href="/settings?tab=keys"
-          target="_blank"
-          rel="noreferrer"
-          className="text-xs font-medium text-brand-700 hover:underline"
-        >
-          {t('openSettings')}
-          <OpensElsewhere />
-        </a>
+        {/* Key problems: the guide's buttons (Settings › API keys, a free Gemini key). */}
+        {state === 'noKey' || state === 'keyFailed' ? (
+          <GuideActions id="aiKey" />
+        ) : (
+          <a
+            href="/settings?tab=keys"
+            target="_blank"
+            rel="noreferrer"
+            className="text-xs font-medium text-brand-700 hover:underline"
+          >
+            {t('openSettings')}
+            <OpensElsewhere />
+          </a>
+        )}
         {test.data && !(test.data.aiConfigured && test.data.aiHealthy) && (
           <span className="basis-full break-words text-xs text-red-700">
             {text.status(test.data, me?.role === 'ADMIN')} {text.detail(test.data.error)}

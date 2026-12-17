@@ -3,6 +3,7 @@ import { ACHIEVEMENTS_NEEDED, bankLines, withAchievements } from '../text/achiev
 import { useGmailStatus } from './gmail';
 import { useSavedSearches } from './hooks';
 import { useMyPoolKey } from './keyPool';
+import { usePeopleEnabled } from './people';
 import { profileToInput, useMyProfile, useUpdateProfile } from './profile';
 import { useMyApiKeys } from './settings';
 import type { ApiKey, AutopilotRules, MyPoolKey, Profile, SavedSearch } from './types';
@@ -15,6 +16,7 @@ export const SETUP_STEPS = [
   'ai',
   'sources',
   'autopilot',
+  'people',
   'google',
 ] as const;
 export type SetupStepId = (typeof SETUP_STEPS)[number];
@@ -24,6 +26,10 @@ export interface SetupStep {
   done: boolean;
   /** Achievements: how many facts the bank has. */
   count?: number;
+  /** Personal details: how many of the fields are filled, and which are still empty. */
+  filled?: number;
+  of?: number;
+  missing?: PersonalField[];
 }
 
 export interface SetupProgress {
@@ -37,8 +43,26 @@ export interface SetupProgress {
 /** Keys that count as "your AI" (Gemini's free tier counts). */
 const AI_KEYS = new Set(['ANTHROPIC', 'OPENAI', 'GEMINI', 'NOVA']);
 
-/** The personal details forms ask for most. */
-const PERSONAL = ['firstName', 'lastName', 'phone', 'address', 'workPermit'] as const;
+/** The personal details forms ask for most: all six count, so the step says which are empty. */
+export const PERSONAL_FIELDS = [
+  'firstName',
+  'lastName',
+  'phone',
+  'address',
+  'workPermit',
+  'languages',
+] as const;
+export type PersonalField = (typeof PERSONAL_FIELDS)[number];
+
+/** Keys that find people (People tab): Hunter's work emails or Brave's LinkedIn search. */
+const PEOPLE_KEYS = new Set(['HUNTER', 'BRAVE']);
+
+function personalMissing(profile: Profile | null | undefined): PersonalField[] {
+  if (!profile) return [...PERSONAL_FIELDS];
+  return PERSONAL_FIELDS.filter((field) =>
+    field === 'languages' ? profile.languages.length === 0 : profile[field].trim() === '',
+  );
+}
 
 export interface SetupInput {
   profile: Profile | null | undefined;
@@ -47,6 +71,8 @@ export interface SetupInput {
   searches: SavedSearch[] | undefined;
   /** How many Google (Gmail) accounts are connected. */
   googleAccounts?: number;
+  /** People finder is on for you: then a Hunter or Brave key is a step too. */
+  people?: boolean;
 }
 
 /**
@@ -60,24 +86,29 @@ export function setupProgress({
   poolKey,
   searches = [],
   googleAccounts = 0,
+  people = false,
 }: SetupInput): SetupProgress {
   const kinds = new Set(keys.map((key) => key.kind));
   const facts = profile ? bankLines(profile.achievements).length : 0;
+  const missing = personalMissing(profile);
   const done: Record<SetupStepId, boolean> = {
     resume: Boolean(profile?.resumeFileName ?? profile?.resumeText.trim()),
     achievements: facts >= ACHIEVEMENTS_NEEDED,
-    personal:
-      Boolean(profile) &&
-      PERSONAL.every((field) => (profile?.[field] ?? '').trim() !== '') &&
-      (profile?.languages.length ?? 0) > 0,
+    personal: missing.length === 0,
     ai: [...kinds].some((kind) => AI_KEYS.has(kind)),
     sources: kinds.has('JOBHUNTER') || poolKey?.state === 'APPROVED' || searches.length > 0,
     autopilot: searches.some((search) => search.autopilot),
+    people: [...kinds].some((kind) => PEOPLE_KEYS.has(kind)),
     google: googleAccounts > 0,
   };
-  const steps = SETUP_STEPS.map((id) =>
-    id === 'achievements' ? { id, done: done[id], count: facts } : { id, done: done[id] },
-  );
+  const steps: SetupStep[] = SETUP_STEPS.filter((id) => id !== 'people' || people).map((id) => {
+    if (id === 'achievements') return { id, done: done[id], count: facts };
+    if (id === 'personal') {
+      const of = PERSONAL_FIELDS.length;
+      return { id, done: done[id], filled: of - missing.length, of, missing };
+    }
+    return { id, done: done[id] };
+  });
   const count = steps.filter((step) => step.done).length;
   return {
     steps,
@@ -94,6 +125,7 @@ export function useSetupProgress(): { progress: SetupProgress; loading: boolean 
   const pool = useMyPoolKey();
   const searches = useSavedSearches();
   const google = useGmailStatus();
+  const people = usePeopleEnabled();
   return {
     progress: setupProgress({
       profile: profile.data,
@@ -101,6 +133,7 @@ export function useSetupProgress(): { progress: SetupProgress; loading: boolean 
       poolKey: pool.data,
       searches: searches.data,
       googleAccounts: google.data?.accounts.length ?? 0,
+      people: people.data === true,
     }),
     loading: profile.isPending || keys.isPending || searches.isPending,
   };
