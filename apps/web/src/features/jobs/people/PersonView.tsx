@@ -3,7 +3,7 @@ import { splitReasons, useContactDetail } from '@jobsearch/data';
 import Link from 'next/link';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useState } from 'react';
-import { Tip } from '@/components/Tip';
+import { Tip } from '../../../components/Tip';
 import { useErrorText } from '../../../i18n/useErrorText';
 import { Badge } from '../components/Badge';
 import { Evidence } from './ContactCard';

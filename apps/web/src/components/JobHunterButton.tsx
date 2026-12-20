@@ -2,9 +2,9 @@
 
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef } from 'react';
-import { Tip } from '@/components/Tip';
 import { bookmarkletFor } from '../lib/jobHunterButton';
 import { GuideTip } from './GuideTip';
+import { Tip } from './Tip';
 
 /**
  * The "+ Job Hunter" bookmark to drag to your bookmark bar, with the two steps. React won't

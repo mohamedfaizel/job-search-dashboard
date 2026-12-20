@@ -4,8 +4,8 @@ import { X } from 'lucide-react';
 
 import { useTranslations } from 'next-intl';
 import { useSyncExternalStore } from 'react';
-import { Tip } from '@/components/Tip';
 import { Icon } from '../../components/Icon';
+import { Tip } from '../../components/Tip';
 import { markWhatsNewSeen, subscribeWhatsNew, whatsNewSeen } from './whats-new-seen';
 import { WhatsNext } from './WhatsNext';
 

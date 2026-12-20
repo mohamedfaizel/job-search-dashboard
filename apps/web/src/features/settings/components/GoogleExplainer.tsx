@@ -2,9 +2,9 @@ import { GMAIL_CONNECT_URL } from '@jobsearch/data';
 import type { LucideIcon } from 'lucide-react';
 import { CalendarDays, MailOpen, PenLine, ShieldCheck } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { Tip } from '@/components/Tip';
 import { GoogleG } from '../../../components/GoogleButton';
 import { Icon } from '../../../components/Icon';
+import { Tip } from '../../../components/Tip';
 
 const ROWS: { id: 'read' | 'compose' | 'calendar'; icon: LucideIcon }[] = [
   { id: 'read', icon: MailOpen },

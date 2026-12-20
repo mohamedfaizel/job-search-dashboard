@@ -3,10 +3,10 @@ import { useAlertJobs, useAlertSetup } from '@jobsearch/data';
 import { Check, Mail } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { Tip } from '@/components/Tip';
 import { GuideTip } from '../../../components/GuideTip';
 import { Icon, OpensElsewhere } from '../../../components/Icon';
 import { InfoTip } from '../../../components/InfoTip';
+import { Tip } from '../../../components/Tip';
 
 /**
  * Saved search › "Get this search by email too": one row per board. A board whose alert for

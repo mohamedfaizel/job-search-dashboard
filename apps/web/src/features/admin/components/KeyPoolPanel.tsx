@@ -16,10 +16,10 @@ import { useId, useState } from 'react';
 import { GuideTip } from '@/components/GuideTip';
 import { InfoTip } from '@/components/InfoTip';
 import { timeAgo } from '@/components/NotificationBell';
-import { Tip } from '@/components/Tip';
 import { SwapIcon, TipButton } from '@/components/TipButton';
 import { useErrorText } from '@/i18n/useErrorText';
 import { Icon } from '../../../components/Icon';
+import { Tip } from '../../../components/Tip';
 import { StatStrip } from './StatStrip';
 
 const CARD = 'rounded-lg border border-slate-200 bg-white p-4 sm:p-5';

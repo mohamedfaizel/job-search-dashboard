@@ -7,9 +7,9 @@ import {
 import { Calendar, Check } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
-import { Tip } from '@/components/Tip';
 import { GuideTip } from '../../../components/GuideTip';
 import { Icon } from '../../../components/Icon';
+import { Tip } from '../../../components/Tip';
 import { useErrorText } from '../../../i18n/useErrorText';
 import { useAiChat } from '../../../lib/ai-chat';
 import { useJobFormat } from '../useJobFormat';

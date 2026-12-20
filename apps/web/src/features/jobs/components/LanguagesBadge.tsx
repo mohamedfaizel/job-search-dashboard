@@ -3,8 +3,8 @@ import { useSetJobLanguages } from '@jobsearch/data';
 import { Pencil } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
-import { Tip } from '@/components/Tip';
 import { Icon } from '../../../components/Icon';
+import { Tip } from '../../../components/Tip';
 import { useErrorText } from '../../../i18n/useErrorText';
 
 const BADGE =

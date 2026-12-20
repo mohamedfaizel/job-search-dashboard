@@ -1,6 +1,6 @@
 import { GOOGLE_LOGIN_URL } from '@jobsearch/data';
 import { useTranslations } from 'next-intl';
-import { Tip } from '@/components/Tip';
+import { Tip } from './Tip';
 
 /** Google's own coloured "G", as its sign-in rules ask (no other colours, no changes). */
 export function GoogleG({ className = 'h-[18px] w-[18px]' }: { className?: string }) {

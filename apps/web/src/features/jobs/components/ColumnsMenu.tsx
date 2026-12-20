@@ -1,8 +1,8 @@
 import { Columns3 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState } from 'react';
-import { Tip } from '@/components/Tip';
 import { Icon } from '../../../components/Icon';
+import { Tip } from '../../../components/Tip';
 
 export interface ColumnChoice {
   id: string;

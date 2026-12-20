@@ -5,8 +5,8 @@ import { fetchJobDeleteImpact, useDeleteJobs } from '@jobsearch/data';
 import { Check, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Tip } from '@/components/Tip';
 import { Icon } from '../../components/Icon';
+import { Tip } from '../../components/Tip';
 import { useErrorText } from '../../i18n/useErrorText';
 
 /** How long "Job deleted · Undo" waits before the delete is really sent. */

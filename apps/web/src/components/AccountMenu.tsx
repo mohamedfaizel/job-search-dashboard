@@ -5,7 +5,6 @@ import { useSetLocale } from '@jobsearch/data';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Tip } from '@/components/Tip';
 import { useInstallApp } from '@/lib/install-app';
 import { useDismiss } from '@/lib/use-dismiss';
 import { LanguageSwitch } from './LanguageSwitch';
@@ -17,6 +16,7 @@ import {
   LogOutIcon,
   ProfileIcon,
 } from './NavIcons';
+import { Tip } from './Tip';
 
 /** Everything you can reach in the open menu, top to bottom. */
 function menuItems(menu: HTMLElement | null): HTMLElement[] {

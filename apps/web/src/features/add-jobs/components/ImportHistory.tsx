@@ -3,8 +3,8 @@ import { useContinueImport, useSyncRuns } from '@jobsearch/data';
 import { ChevronDown } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
-import { Tip } from '@/components/Tip';
 import { Icon } from '../../../components/Icon';
+import { Tip } from '../../../components/Tip';
 import { useErrorText } from '../../../i18n/useErrorText';
 import { useDateTime } from '../format';
 

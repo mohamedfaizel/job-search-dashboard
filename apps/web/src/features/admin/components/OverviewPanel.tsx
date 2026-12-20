@@ -5,9 +5,9 @@ import { useAdminOverview } from '@jobsearch/data';
 import { Check, CircleAlert, Minus } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { InfoTip } from '@/components/InfoTip';
-import { Tip } from '@/components/Tip';
 import { useErrorText } from '@/i18n/useErrorText';
 import { Icon } from '../../../components/Icon';
+import { Tip } from '../../../components/Tip';
 import { StatStrip } from './StatStrip';
 
 const MARK = {

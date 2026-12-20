@@ -1,8 +1,8 @@
 import { useMe, useTestAiConnection } from '@jobsearch/data';
 import { useTranslations } from 'next-intl';
-import { Tip } from '@/components/Tip';
 import { GuideActions } from '../../../components/GuideTip';
 import { OpensElsewhere } from '../../../components/Icon';
+import { Tip } from '../../../components/Tip';
 import type { AiState } from '../../../lib/ai-status';
 import { markKeyFailed, noteAiResult, useAiState } from '../../../lib/ai-status';
 import { useMatcherText } from '../../../lib/matcher-text';

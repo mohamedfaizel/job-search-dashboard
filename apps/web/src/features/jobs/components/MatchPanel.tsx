@@ -1,8 +1,8 @@
 import type { JobMatch } from '@jobsearch/data';
 import { useJobMatch, useMatchJob } from '@jobsearch/data';
 import { useTranslations } from 'next-intl';
-import { Tip } from '@/components/Tip';
 import { GuideTip } from '../../../components/GuideTip';
+import { Tip } from '../../../components/Tip';
 import { AiRunSection } from './AiRunSection';
 import { Badge } from './Badge';
 import type { BadgeTone } from './Badge';

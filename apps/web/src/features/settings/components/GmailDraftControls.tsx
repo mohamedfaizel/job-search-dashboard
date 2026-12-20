@@ -2,8 +2,8 @@ import type { GmailAccount } from '@jobsearch/data';
 import { GMAIL_DRAFTS_CONNECT_URL, useStopGmailDrafts } from '@jobsearch/data';
 import { Check, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { Tip } from '@/components/Tip';
 import { Icon } from '../../../components/Icon';
+import { Tip } from '../../../components/Tip';
 import { TipButton } from '../../../components/TipButton';
 import { useErrorText } from '../../../i18n/useErrorText';
 

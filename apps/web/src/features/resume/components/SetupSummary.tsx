@@ -3,8 +3,8 @@
 import { useMyProfile } from '@jobsearch/data';
 import { Check, FileText } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { Tip } from '@/components/Tip';
 import { Icon } from '../../../components/Icon';
+import { Tip } from '../../../components/Tip';
 
 import { useLanguageName } from '../../profile/components/useLanguageName';
 

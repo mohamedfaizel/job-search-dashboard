@@ -2,9 +2,9 @@ import { chipsOf, similarTitles } from '@jobsearch/data';
 import { Search, Sparkles } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
-import { Tip } from '@/components/Tip';
 import { ChipField } from '../../../components/ChipField';
 import { Icon } from '../../../components/Icon';
+import { Tip } from '../../../components/Tip';
 
 interface Props {
   search: string;

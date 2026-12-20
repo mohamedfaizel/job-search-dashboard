@@ -2,7 +2,7 @@ import type { Job } from '@jobsearch/data';
 import { useCheckJobStillOpen } from '@jobsearch/data';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useEffect, useRef } from 'react';
-import { Tip } from '@/components/Tip';
+import { Tip } from '../../../components/Tip';
 import { useErrorText } from '../../../i18n/useErrorText';
 
 /** Opening the Apply tab checks again when the last check is older than this. */

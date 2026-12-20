@@ -2,7 +2,7 @@ import type { Job, JobTrustLevel } from '@jobsearch/data';
 import { useJobTrust } from '@jobsearch/data';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
-import { Tip } from '@/components/Tip';
+import { Tip } from '../../../components/Tip';
 import { COMPACT_CHIP } from './StillOpen';
 
 const DOT: Record<JobTrustLevel, string> = {

@@ -2,10 +2,10 @@ import type { JobPageDraft } from '@jobsearch/data';
 import { getErrorCode, useReadJobPage } from '@jobsearch/data';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
-import { Tip } from '@/components/Tip';
 import { ClaudeChromePrompt } from '../../../components/ClaudeChromePrompt';
 import { InfoTip } from '../../../components/InfoTip';
 import { JobHunterButton } from '../../../components/JobHunterButton';
+import { Tip } from '../../../components/Tip';
 import { useErrorText } from '../../../i18n/useErrorText';
 import { inputClass } from './Field';
 

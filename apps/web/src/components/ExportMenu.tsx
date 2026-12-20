@@ -6,9 +6,9 @@ import type { LucideIcon } from 'lucide-react';
 import { ClipboardCopy, Download, FileSpreadsheet, FileText } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState } from 'react';
-import { Tip } from '@/components/Tip';
 import { useErrorText } from '@/i18n/useErrorText';
 import { Icon } from './Icon';
+import { Tip } from './Tip';
 
 interface Props {
   /** My Jobs, or the Tracker (only the jobs with a status). */

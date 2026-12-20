@@ -3,9 +3,9 @@ import { useMergeContacts, useRemoveContact, useSetContactState } from '@jobsear
 import { Check, ChevronDown, ChevronUp, Mail, Pencil, Star, Undo2, X } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
-import { Tip } from '@/components/Tip';
 import { Hint } from '../../../components/Hint';
 import { Icon } from '../../../components/Icon';
+import { Tip } from '../../../components/Tip';
 import { TipButton } from '../../../components/TipButton';
 import { useErrorText } from '../../../i18n/useErrorText';
 import type { BadgeTone } from '../components/Badge';

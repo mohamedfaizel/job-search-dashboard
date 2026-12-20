@@ -13,8 +13,8 @@ import { CodeBoxes } from '@/components/CodeBoxes';
 import { GuideTip } from '@/components/GuideTip';
 import { Icon } from '@/components/Icon';
 import { InfoTip } from '@/components/InfoTip';
-import { Tip } from '@/components/Tip';
 import { useErrorText } from '@/i18n/useErrorText';
+import { Tip } from '../../../components/Tip';
 
 const BUTTON =
   'inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-900 hover:bg-slate-50 disabled:opacity-50';

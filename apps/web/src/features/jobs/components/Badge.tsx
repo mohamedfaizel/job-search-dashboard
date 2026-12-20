@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Tip } from '@/components/Tip';
+import { Tip } from '../../../components/Tip';
 
 export type BadgeTone = 'gray' | 'red' | 'orange' | 'purple' | 'blue' | 'green' | 'pink' | 'flag';
 

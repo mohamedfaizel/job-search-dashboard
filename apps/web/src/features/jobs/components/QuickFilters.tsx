@@ -1,6 +1,6 @@
 import type { JobFilterOptions, JobsTableState, ListFilterKey } from '@jobsearch/data';
 import { useTranslations } from 'next-intl';
-import { Tip } from '@/components/Tip';
+import { Tip } from '../../../components/Tip';
 import { capitalize } from '../format';
 import { useJobFormat } from '../useJobFormat';
 import { ColumnFilter } from './ColumnFilter';

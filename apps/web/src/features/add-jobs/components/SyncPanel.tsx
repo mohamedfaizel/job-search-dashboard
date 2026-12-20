@@ -20,11 +20,11 @@ import {
 import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
-import { Tip } from '@/components/Tip';
 import { ChipField } from '../../../components/ChipField';
 import { GuideTip } from '../../../components/GuideTip';
 import { Icon } from '../../../components/Icon';
 import { InfoTip } from '../../../components/InfoTip';
+import { Tip } from '../../../components/Tip';
 import { useErrorText } from '../../../i18n/useErrorText';
 import { useDismiss } from '../../../lib/use-dismiss';
 import { useJobFormat } from '../../jobs/useJobFormat';

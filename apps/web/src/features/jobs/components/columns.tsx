@@ -15,9 +15,9 @@ import { columnVisibilityFeature, createColumnHelper, tableFeatures } from '@tan
 import { Check, Mail, UserRound, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { createContext, useContext } from 'react';
-import { Tip } from '@/components/Tip';
 import { Icon } from '../../../components/Icon';
 import { InfoTip } from '../../../components/InfoTip';
+import { Tip } from '../../../components/Tip';
 import { rememberGetItNow } from '../../../lib/jobHunterButton';
 import { capitalize } from '../format';
 import type { JobFormat } from '../useJobFormat';

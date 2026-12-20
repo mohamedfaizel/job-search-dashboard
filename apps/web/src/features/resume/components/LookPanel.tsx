@@ -22,9 +22,9 @@ import {
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { useEffect, useId, useState } from 'react';
-import { Tip } from '@/components/Tip';
 import { OpensElsewhere } from '../../../components/Icon';
 import { Popover } from '../../../components/Popover';
+import { Tip } from '../../../components/Tip';
 import { useErrorText } from '../../../i18n/useErrorText';
 import { useAiChat } from '../../../lib/ai-chat';
 

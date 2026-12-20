@@ -3,10 +3,10 @@ import { useAddFromSearch, useLinkedInSearchUsage, useMyApiKeys } from '@jobsear
 import { Check, X, Zap } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
-import { Tip } from '@/components/Tip';
 import { ErrorGuide, GuideTip } from '../../../components/GuideTip';
 import { Hint } from '../../../components/Hint';
 import { Icon } from '../../../components/Icon';
+import { Tip } from '../../../components/Tip';
 import { TipButton } from '../../../components/TipButton';
 import { useErrorText } from '../../../i18n/useErrorText';
 

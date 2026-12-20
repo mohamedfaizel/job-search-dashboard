@@ -6,10 +6,10 @@ import { CircleCheck, KeyRound, MailCheck } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { SubmitEvent } from 'react';
 import { useEffect, useState } from 'react';
-import { Tip } from '@/components/Tip';
 import { useErrorText } from '../i18n/useErrorText';
 import { CodeBoxes } from './CodeBoxes';
 import { Icon } from './Icon';
+import { Tip } from './Tip';
 
 /** "0:45" */
 const clock = (seconds: number) =>

@@ -7,11 +7,11 @@ import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { useEffect, useId, useRef, useState } from 'react';
-import { Tip } from '@/components/Tip';
 import { useErrorText } from '@/i18n/useErrorText';
 import { MAKER } from '@/lib/maker';
 import { closeMessageWindow, useMessageWindowOpen } from '@/lib/message-window';
 import { Icon } from '../../components/Icon';
+import { Tip } from '../../components/Tip';
 
 export const TOPICS: readonly MessageTopic[] = ['QUESTION', 'SUGGESTION', 'BROKEN'];
 const MAX_BODY = 2000;

@@ -7,7 +7,6 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { useCallback, useEffect, useRef } from 'react';
-import { Tip } from '@/components/Tip';
 import { isLocale, writeLocaleCookie } from '@/i18n/config';
 import { AiNameIntl } from '@/lib/ai-chat';
 import { APP_NAME } from '@/lib/app-name';
@@ -31,6 +30,7 @@ import { NotificationBell } from './NotificationBell';
 import { QuickPanel } from './QuickPanel';
 import { ServerDown } from './ServerDown';
 import { SetupRing } from './SetupRing';
+import { Tip } from './Tip';
 
 interface NavItem {
   href: string;

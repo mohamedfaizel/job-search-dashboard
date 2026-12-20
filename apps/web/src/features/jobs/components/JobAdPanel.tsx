@@ -3,7 +3,7 @@ import { useJobInsights } from '@jobsearch/data';
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { useMemo, useState } from 'react';
-import { Tip } from '@/components/Tip';
+import { Tip } from '../../../components/Tip';
 import type { AdTranslation } from './AdTranslate';
 import { AdTranslate } from './AdTranslate';
 

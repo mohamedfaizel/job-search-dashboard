@@ -1,8 +1,8 @@
 import { Check, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
-import { Tip } from '@/components/Tip';
 import { Icon } from '../../../components/Icon';
+import { Tip } from '../../../components/Tip';
 import type { Edit } from '../formatText';
 import { addLink, clearMarks, toggleMark } from '../formatText';
 import { EraserIcon, LinkIcon } from './icons';

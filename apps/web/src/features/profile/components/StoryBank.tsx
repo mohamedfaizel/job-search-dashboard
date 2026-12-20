@@ -4,7 +4,7 @@ import type { Story, StoryInput } from '@jobsearch/data';
 import { useDeleteStory, useSaveStory, useStories } from '@jobsearch/data';
 import { useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
-import { Tip } from '@/components/Tip';
+import { Tip } from '../../../components/Tip';
 import { useErrorText } from '../../../i18n/useErrorText';
 import { PencilIcon, TickIcon, TrashIcon, XIcon } from '../../resume/components/icons';
 import { ICON_BUTTON } from '../../resume/components/ui';

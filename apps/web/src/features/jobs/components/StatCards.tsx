@@ -2,8 +2,8 @@ import type { Application } from '@jobsearch/data';
 import { ChevronDown } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
-import { Tip } from '@/components/Tip';
 import { Icon } from '../../../components/Icon';
+import { Tip } from '../../../components/Tip';
 
 export type StatCardKey =
   | 'total'

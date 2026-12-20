@@ -4,9 +4,9 @@ import { X } from 'lucide-react';
 
 import { useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
-import { Tip } from '@/components/Tip';
 import { Icon } from '../../../components/Icon';
 import { Popover } from '../../../components/Popover';
+import { Tip } from '../../../components/Tip';
 import { splitList } from '../../../lib/split-list';
 
 /** Chips shown before "+ N more": about two rows on a laptop. */

@@ -2,9 +2,9 @@
 
 import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
-import { Tip } from '@/components/Tip';
 import type { Locale } from '@/i18n/config';
 import { LOCALES, writeLocaleCookie } from '@/i18n/config';
+import { Tip } from './Tip';
 
 /**
  * EN | DE buttons. Picking one saves it in a cookie and reloads the server parts of the page

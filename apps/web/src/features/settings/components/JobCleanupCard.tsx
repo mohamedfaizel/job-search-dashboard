@@ -1,9 +1,9 @@
 import type { JobCleanup } from '@jobsearch/data';
 import { useJobCleanup, useSetJobCleanup } from '@jobsearch/data';
 import { useFormatter, useTranslations } from 'next-intl';
-import { Tip } from '@/components/Tip';
 import { GuideTip } from '../../../components/GuideTip';
 import { InfoTip } from '../../../components/InfoTip';
+import { Tip } from '../../../components/Tip';
 import { useErrorText } from '../../../i18n/useErrorText';
 
 /** The choices, as the server accepts them. Null is Off (untouched) or Never (skipped). */

@@ -1,7 +1,7 @@
 import { useTranslations } from 'next-intl';
 import type { DragEvent, KeyboardEvent } from 'react';
 import { useEffect, useRef } from 'react';
-import { Tip } from '@/components/Tip';
+import { Tip } from '../../../components/Tip';
 import { insertAt, move, removeAt, replaceAt } from '../docOps';
 import { KEYWORD_TYPE, withKeyword } from '../keywordDrag';
 import { GripIcon, XIcon } from './icons';

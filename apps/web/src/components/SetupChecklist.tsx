@@ -23,9 +23,9 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { Tip } from '@/components/Tip';
 import { GuideTip } from './GuideTip';
 import { Icon } from './Icon';
+import { Tip } from './Tip';
 
 /** Where each step's "Do it" goes. */
 export const STEP_LINKS: Record<SetupStepId, string> = {

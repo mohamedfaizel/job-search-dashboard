@@ -7,8 +7,8 @@ import {
 import { ExternalLink, Languages, LoaderCircle, Undo2 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
-import { Tip } from '@/components/Tip';
 import { Icon } from '../../../components/Icon';
+import { Tip } from '../../../components/Tip';
 import { useErrorText } from '../../../i18n/useErrorText';
 
 /** The part of Chrome's built-in Translator API (desktop Chrome 138+) that we use. */

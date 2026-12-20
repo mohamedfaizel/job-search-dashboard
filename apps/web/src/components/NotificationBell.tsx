@@ -16,7 +16,6 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Tip } from '@/components/Tip';
 import { useErrorText } from '../i18n/useErrorText';
 import { AI_CHATS } from '../lib/ai-chat';
 import { MAKER } from '../lib/maker';
@@ -25,6 +24,7 @@ import { formatCost } from '../lib/money';
 import { useDismiss } from '../lib/use-dismiss';
 import { GuideActions } from './GuideTip';
 import { Icon } from './Icon';
+import { Tip } from './Tip';
 import { TipButton } from './TipButton';
 import { useToast } from './Toasts';
 

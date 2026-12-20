@@ -10,7 +10,7 @@ import {
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { useEffect, useState } from 'react';
-import { Tip } from '@/components/Tip';
+import { Tip } from '../../../components/Tip';
 import { useErrorText } from '../../../i18n/useErrorText';
 import { move, removeAt, replaceAt } from '../docOps';
 import { DownIcon, TrashIcon, UpIcon } from './icons';

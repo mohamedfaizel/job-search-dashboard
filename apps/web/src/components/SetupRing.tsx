@@ -4,9 +4,9 @@ import { useSetupProgress } from '@jobsearch/data';
 import { X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState } from 'react';
-import { Tip } from '@/components/Tip';
 import { Icon } from './Icon';
 import { SetupChecklist } from './SetupChecklist';
+import { Tip } from './Tip';
 
 /**
  * The gold ring in the header: how much of your set-up is done. A click lists the steps with

@@ -1,5 +1,5 @@
 import { useTranslations } from 'next-intl';
-import { Tip } from '@/components/Tip';
+import { Tip } from '../../../components/Tip';
 
 /** The tick box that sits above a Copy prompt button. */
 export function AlsoDownload({

@@ -8,10 +8,10 @@ import type { ReactNode } from 'react';
 import { GuideTip } from '@/components/GuideTip';
 import { InfoTip } from '@/components/InfoTip';
 import { timeAgo } from '@/components/NotificationBell';
-import { Tip } from '@/components/Tip';
 import { TipButton } from '@/components/TipButton';
 import { useErrorText } from '@/i18n/useErrorText';
 import { Icon } from '../../../components/Icon';
+import { Tip } from '../../../components/Tip';
 import { StatStrip } from './StatStrip';
 
 const QUEUE_KEYS = ['ai', 'resume-matcher', 'sync', 'email', 'system'] as const;

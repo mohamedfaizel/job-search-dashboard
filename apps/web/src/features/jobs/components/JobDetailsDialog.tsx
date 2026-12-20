@@ -13,8 +13,8 @@ import { Check, ChevronUp, Ellipsis, Maximize2, Minimize2, Minus, X } from 'luci
 import { useTranslations } from 'next-intl';
 import type { CSSProperties, KeyboardEvent, ReactNode } from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Tip } from '@/components/Tip';
 import { Icon, OpensElsewhere } from '../../../components/Icon';
+import { Tip } from '../../../components/Tip';
 import { useAiState } from '../../../lib/ai-status';
 import { useDismiss } from '../../../lib/use-dismiss';
 import { capitalize } from '../format';

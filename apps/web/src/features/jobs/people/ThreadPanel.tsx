@@ -12,8 +12,8 @@ import {
 import { useTranslations } from 'next-intl';
 import type { SubmitEvent } from 'react';
 import { useState } from 'react';
-import { Tip } from '@/components/Tip';
 import { InfoTip } from '../../../components/InfoTip';
+import { Tip } from '../../../components/Tip';
 import { useErrorText } from '../../../i18n/useErrorText';
 import { ThreadView } from './ThreadView';
 

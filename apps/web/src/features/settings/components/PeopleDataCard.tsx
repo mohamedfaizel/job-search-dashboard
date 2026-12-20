@@ -2,11 +2,11 @@ import { useDeleteAllContacts, usePeopleEnabled, usePeopleSummary } from '@jobse
 import { Check, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
-import { Tip } from '@/components/Tip';
 import { GuideTip } from '../../../components/GuideTip';
 import { Icon } from '../../../components/Icon';
 import { InfoTip } from '../../../components/InfoTip';
 import { MoreIcon } from '../../../components/RowIcons';
+import { Tip } from '../../../components/Tip';
 import { TipButton } from '../../../components/TipButton';
 import { useErrorText } from '../../../i18n/useErrorText';
 import { BlockedListControls } from './BlockedListControls';

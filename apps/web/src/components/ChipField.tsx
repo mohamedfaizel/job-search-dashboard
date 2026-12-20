@@ -3,8 +3,8 @@ import { X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { useState } from 'react';
-import { Tip } from '@/components/Tip';
 import { Icon } from './Icon';
+import { Tip } from './Tip';
 
 interface Props {
   /** The words as one comma list: "frontend, react". */

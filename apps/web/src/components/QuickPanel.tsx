@@ -12,7 +12,6 @@ import type { SavedSearch } from '@jobsearch/data';
 import { usePathname, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
-import { Tip } from '@/components/Tip';
 import { SavedSearches } from '../features/add-jobs/components/SavedSearches';
 import { ApplyQueuePanel } from '../features/jobs/components/ApplyQueuePanel';
 import { OneClickPanel } from '../features/jobs/components/OneClickPanel';
@@ -20,6 +19,7 @@ import { QuickPanelIcon } from './NavIcons';
 import type { QuickTab as Tab } from './quickPanelEvents';
 import { editSavedSearch, OPEN_QUICK_PANEL } from './quickPanelEvents';
 import { SidePanel } from './SidePanel';
+import { Tip } from './Tip';
 
 const JOBS = '/jobs';
 const MARKET = '/jobs/add';

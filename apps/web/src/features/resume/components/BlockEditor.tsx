@@ -2,7 +2,7 @@ import type { BuilderBlock, BuilderEntry, BuilderProject } from '@jobsearch/data
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { useId, useState } from 'react';
-import { Tip } from '@/components/Tip';
+import { Tip } from '../../../components/Tip';
 import { insertAt, joinSkill, move, newProject, removeAt, replaceAt, splitSkill } from '../docOps';
 import { DownIcon, TrashIcon, UpIcon } from './icons';
 import { ListEditor } from './ListEditor';
