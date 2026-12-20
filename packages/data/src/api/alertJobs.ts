@@ -28,8 +28,8 @@ import type {
   WatchSuggestion,
 } from './types';
 
-export const alertJobsKey = ['gmail', 'alertJobs'] as const;
-export const chromeJobsKey = ['gmail', 'chromeJobs'] as const;
+export const alertJobsKey = queryKeys.alertJobs;
+export const chromeJobsKey = queryKeys.chromeJobs;
 export const alertSetupKey = ['gmail', 'alertSetup'] as const;
 export const watchSuggestionsKey = ['gmail', 'watchSuggestions'] as const;
 export const skipRulesKey = ['gmail', 'skipRules'] as const;

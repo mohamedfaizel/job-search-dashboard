@@ -90,6 +90,28 @@ describe('QuickPanel', () => {
     expect(within(panel).getByRole('tabpanel', { name: 'One click' })).toBeInTheDocument();
   });
 
+  it('hides a job whose page does not open, and it leaves the queue at once', async () => {
+    applyQueue.push(queued('job-1', 'Senior Frontend Engineer'), queued('job-2', 'Data Analyst'));
+    const user = userEvent.setup();
+    renderPanel();
+    await user.click(
+      await screen.findByRole('button', { name: 'Open the Quick panel, 2 things to do' }),
+    );
+    const queue = within(screen.getByRole('dialog', { name: 'Quick panel' })).getByRole(
+      'tabpanel',
+      { name: 'Apply queue' },
+    );
+    const hide = within(queue).getByRole('button', { name: 'Hide Senior Frontend Engineer' });
+    expect(tipOf(hide)).toContain('Hide it');
+    await user.click(hide);
+
+    await waitFor(() => {
+      expect(within(queue).queryByText('Senior Frontend Engineer')).not.toBeInTheDocument();
+    });
+    expect(within(queue).getByText('Data Analyst')).toBeInTheDocument();
+    expect(requests).toContainEqual({ operation: 'HideJob', variables: { id: 'job-1' } });
+  });
+
   it('shows the queued jobs in the table from another page by going to My Jobs', async () => {
     applyQueue.push(queued('job-1', 'Senior Frontend Engineer'));
     location.pathname = '/tracker';
@@ -228,6 +250,17 @@ describe('QuickPanel', () => {
     await user.click(await screen.findByRole('button', { name: /^Open the Quick panel, 1/ }));
     await user.click(screen.getByRole('button', { name: /^Remove Developer/ }));
     expect(await screen.findByRole('alert')).toBeInTheDocument();
+  });
+
+  it('says when a queued job could not be hidden, and keeps it in the queue', async () => {
+    applyQueue.push(queued('job-1', 'Senior Frontend Engineer'));
+    server.use(api.mutation('HideJob', () => HttpResponse.json({ errors: [{ message: 'boom' }] })));
+    const user = userEvent.setup();
+    renderPanel();
+    await user.click(await screen.findByRole('button', { name: /^Open the Quick panel, 1/ }));
+    await user.click(screen.getByRole('button', { name: 'Hide Senior Frontend Engineer' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not change the queue');
+    expect(screen.getByText('Senior Frontend Engineer')).toBeInTheDocument();
   });
 
   it('says when the skip rule could not be saved', async () => {
