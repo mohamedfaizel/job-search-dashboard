@@ -454,6 +454,15 @@ export class DocumentsService {
     });
   }
 
+  /** The text of your master resume, or null when you have none. */
+  private async masterResumeText(userId: number): Promise<string | null> {
+    const profile = await this.prisma.profile.findUnique({
+      where: { userId },
+      select: { resumeText: true },
+    });
+    return profile?.resumeText ?? null;
+  }
+
   /** The resume or cover letter saved for a job, and the language it is written in. */
   private async jobText(userId: number, jobId: string, kind: DocumentKind) {
     const [row, me, job] = await Promise.all([
@@ -473,7 +482,10 @@ export class DocumentsService {
         },
       }),
     ]);
-    const text = kind === 'resume' ? row?.text : row?.coverLetter;
+    let text: string | null | undefined = kind === 'resume' ? row?.text : row?.coverLetter;
+    // A job whose master resume already fitted has no copy of its own (the kit only wrote the
+    // cover letter), so the resume you send is the master one.
+    if (kind === 'resume' && !text?.trim()) text = await this.masterResumeText(userId);
     if (!text?.trim() || !job) {
       throw kind === 'resume'
         ? apiError(NotFoundException, 'JOB_RESUME_MISSING', 'No resume saved for this job')

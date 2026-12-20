@@ -1695,7 +1695,9 @@
       "missing": "{count} von {total} fehlen",
       "postingHint": "Stellenanzeige öffnen",
       "appliedHint": "Ich habe mich beworben: als beworben markieren",
-      "removeHint": "Aus der Warteschlange nehmen"
+      "removeHint": "Aus der Warteschlange nehmen",
+      "hideLabel": "{title} ausblenden",
+      "hideHint": "Ausblenden: Die Anzeige öffnet sich nicht oder passt nicht"
     },
     "copy": {
       "copied": "Kopiert. {hint}",

@@ -7,6 +7,7 @@ import {
   useChangeApplyQueue,
   useMoveInApplyQueue,
   useSaveApplyQueueReply,
+  useSetJobHidden,
   useUpdateJobStatus,
 } from '@jobsearch/data';
 import {
@@ -17,6 +18,7 @@ import {
   Copy,
   Download,
   Eye,
+  EyeOff,
   Pencil,
   X,
 } from 'lucide-react';
@@ -244,6 +246,7 @@ export function ApplyQueuePanel({
   const change = useChangeApplyQueue();
   const move = useMoveInApplyQueue();
   const updateStatus = useUpdateJobStatus();
+  const setHidden = useSetJobHidden();
   const kitRun = useKitRun();
   const writingId = kitRun.data?.running ? kitRun.data.jobId : null;
   const [savedNote, setSavedNote] = useState<string | null>(null);
@@ -450,6 +453,18 @@ export function ApplyQueuePanel({
                 <button
                   type="button"
                   onClick={() => {
+                    // Some posting pages do not open: hide the job, it also leaves every list.
+                    setHidden.mutate({ id: item.jobId, hidden: true });
+                  }}
+                  title={t('hideHint')}
+                  className={`${ICON} border-slate-300 text-slate-700 hover:bg-slate-50`}
+                  aria-label={t('hideLabel', { title: item.title })}
+                >
+                  <Icon icon={EyeOff} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
                     change.mutate({ jobIds: [item.jobId], remove: true });
                   }}
                   title={t('removeHint')}
@@ -487,10 +502,10 @@ export function ApplyQueuePanel({
           )}
         </section>
       )}
-      {(change.isError || move.isError || updateStatus.isError) && (
+      {(change.isError || move.isError || updateStatus.isError || setHidden.isError) && (
         <p role="alert" className="text-red-700">
           {t('changeError', {
-            error: errorText(change.error ?? move.error ?? updateStatus.error),
+            error: errorText(change.error ?? move.error ?? updateStatus.error ?? setHidden.error),
           })}
         </p>
       )}

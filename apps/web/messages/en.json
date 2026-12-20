@@ -1695,7 +1695,9 @@
       "missing": "{count} of {total} missing",
       "postingHint": "Open the job ad",
       "appliedHint": "I applied: mark it as Applied",
-      "removeHint": "Take it out of the queue"
+      "removeHint": "Take it out of the queue",
+      "hideLabel": "Hide {title}",
+      "hideHint": "Hide it: the posting does not open or is not for me"
     },
     "copy": {
       "copied": "Copied. {hint}",

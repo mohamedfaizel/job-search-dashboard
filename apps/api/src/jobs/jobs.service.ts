@@ -482,6 +482,8 @@ export class JobsService implements OnApplicationBootstrap {
       create: { userId, jobId },
       update: {},
     });
+    // A hidden job no longer waits in your Apply queue.
+    await this.prisma.applyQueueItem.deleteMany({ where: { userId, jobId } });
     return true;
   }
 
