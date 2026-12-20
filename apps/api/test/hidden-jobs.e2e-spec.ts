@@ -52,6 +52,23 @@ describe('hidden jobs', () => {
     expect((await t.asUser(COUNT)).data).toEqual({ hiddenJobCount: 1 });
   });
 
+  it('takes a hidden job out of your Apply queue', async () => {
+    const jobId = ids['Data Analyst']!;
+    await t.prisma.applyQueueItem.createMany({
+      data: [
+        { userId: 2, jobId },
+        { userId: 2, jobId: ids['Backend Engineer']! },
+        { userId: 1, jobId },
+      ],
+    });
+    await t.asUser(HIDE, { id: jobId });
+
+    const mine = await t.prisma.applyQueueItem.findMany({ where: { userId: 2 } });
+    expect(mine.map((item) => item.jobId)).toEqual([ids['Backend Engineer']]);
+    // Someone else's queue is theirs.
+    expect(await t.prisma.applyQueueItem.count({ where: { userId: 1 } })).toBe(1);
+  });
+
   it('only hides the job for the user who hid it', async () => {
     await t.asUser(HIDE, { id: ids['Data Analyst'] });
 

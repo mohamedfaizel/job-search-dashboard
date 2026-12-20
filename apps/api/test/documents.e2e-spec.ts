@@ -243,6 +243,28 @@ describe('resume and cover letter templates', () => {
     await pdf(`/job-resume/${jobId}/resume.pdf`, 'ADMIN').expect(404);
   });
 
+  it('sends your master resume when the job has no resume of its own', async () => {
+    // A kit that kept the master resume only wrote the cover letter.
+    await t.prisma.jobResume.update({
+      where: { userId_jobId: { userId: 2, jobId } },
+      data: { text: '' },
+    });
+    // No master resume either: nothing to send.
+    await pdf(`/job-resume/${jobId}/resume.pdf`).expect(404);
+
+    // A profile with an empty master resume is the same: nothing to send.
+    await t.prisma.profile.create({ data: { userId: 2 } });
+    await pdf(`/job-resume/${jobId}/resume.pdf`).expect(404);
+
+    await t.prisma.profile.update({
+      where: { userId: 2 },
+      data: { resumeText: '# Ada Lovelace\n\n## Skills\n- React' },
+    });
+    const res = await pdf(`/job-resume/${jobId}/resume.pdf`).expect(200);
+    expect(res.headers['content-type']).toContain('application/pdf');
+    expect(rendered.at(-1)?.tex).toContain('Ada Lovelace');
+  });
+
   it('writes a German cover letter as a DIN 5008 letter', async () => {
     await t.prisma.profile.create({
       data: { userId: 2, address: 'Hauptstraße 1, 52062 Aachen', phone: '+49 151 0000000' },

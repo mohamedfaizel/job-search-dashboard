@@ -846,6 +846,9 @@ const handlers = [
   api.mutation('HideJob', ({ variables }) => {
     requests.push({ operation: 'HideJob', variables });
     hiddenIds.add(variables['id'] as string);
+    // Like the API: a hidden job leaves the Apply queue.
+    const at = applyQueue.findIndex((q) => q.jobId === variables['id']);
+    if (at >= 0) applyQueue.splice(at, 1);
     return HttpResponse.json({ data: { hideJob: true } });
   }),
   api.mutation('DeleteJobs', ({ variables }) => {

@@ -74,6 +74,9 @@ export const queryKeys = {
   // Not under 'jobs': refreshing the jobs must not start a new visit.
   jobsVisit: ['jobsVisit'] as const,
   tableSettings: ['tableSettings'] as const,
+  // Email alert jobs and the one-click jobs: they leave when you hide or apply to a job.
+  alertJobs: ['gmail', 'alertJobs'] as const,
+  chromeJobs: ['gmail', 'chromeJobs'] as const,
 };
 
 export function useJobsPage(args: JobsPageArgs, { enabled = true }: { enabled?: boolean } = {}) {
@@ -212,7 +215,7 @@ export function useUpdateJobStatus() {
     onError: (_error, _vars, context) => {
       if (context?.previous) queryClient.setQueryData(queryKeys.applications, context.previous);
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.jobs }),
+    onSettled: () => refreshAfterJobChange(queryClient),
   });
 }
 
@@ -271,8 +274,21 @@ export function useSetJobHidden() {
     mutationFn: async ({ id, hidden }: { id: string; hidden: boolean }) => {
       await graphqlClient.request(hidden ? HIDE_JOB : UNHIDE_JOB, { id });
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.jobs }),
+    onSuccess: () => refreshAfterJobChange(queryClient),
   });
+}
+
+/**
+ * Hiding a job or marking it applied changes every list that shows it: the table, the Apply
+ * queue, the "one click" jobs and the notifications. They all refresh together.
+ */
+export function refreshAfterJobChange(queryClient: ReturnType<typeof useQueryClient>) {
+  return Promise.all([
+    queryClient.invalidateQueries({ queryKey: queryKeys.jobs }),
+    queryClient.invalidateQueries({ queryKey: queryKeys.chromeJobs }),
+    queryClient.invalidateQueries({ queryKey: queryKeys.alertJobs }),
+    queryClient.invalidateQueries({ queryKey: notificationsKey }),
+  ]);
 }
 
 export function useSyncJobs() {
