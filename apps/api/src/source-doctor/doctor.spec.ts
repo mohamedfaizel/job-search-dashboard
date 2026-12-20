@@ -166,7 +166,9 @@ describe('job-source doctor', () => {
     const fetchMock = vi.fn((input: string | URL) => {
       const url = input.toString();
       if (url.includes('arbeitsagentur')) {
-        return json({ stellenangebote: [{ refnr: '1', titel: 'Dev', arbeitgeber: 'A' }, {}] });
+        return json({
+          ergebnisliste: [{ referenznummer: '1', stellenangebotsTitel: 'Dev', firma: 'A' }, {}],
+        });
       }
       if (url.includes('arbeitnow')) {
         return json({ data: [{ slug: 's', title: 'Dev', company_name: 'A', url: 'u', tags: [] }] });
