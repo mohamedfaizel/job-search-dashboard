@@ -24,6 +24,8 @@ export default tseslint.config(
       '**/next-env.d.ts',
       'apps/api/src/generated/**',
       'apps/mobile/.expo/**',
+      // The Claude Code Stop hook is a small script outside the TypeScript project.
+      '.claude/hooks/**',
     ],
   },
 
