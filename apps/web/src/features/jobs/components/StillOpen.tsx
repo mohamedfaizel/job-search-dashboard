@@ -2,6 +2,7 @@ import type { Job } from '@jobsearch/data';
 import { useCheckJobStillOpen } from '@jobsearch/data';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useEffect, useRef } from 'react';
+import { Tip } from '../../../components/Tip';
 import { useErrorText } from '../../../i18n/useErrorText';
 
 /** Opening the Apply tab checks again when the last check is older than this. */
@@ -101,21 +102,22 @@ export function StillOpen({
       <>
         <span aria-live="polite" className="contents">
           {job.url ? (
-            <button
-              type="button"
-              onClick={() => {
-                check.mutate(job.id);
-              }}
-              disabled={check.isPending}
-              title={`${status}. ${t('checkNow')}`}
-              className={COMPACT_CHIP}
-            >
-              {chip}
-            </button>
+            <Tip text={`${status}. ${t('checkNow')}`}>
+              <button
+                type="button"
+                onClick={() => {
+                  check.mutate(job.id);
+                }}
+                disabled={check.isPending}
+                className={COMPACT_CHIP}
+              >
+                {chip}
+              </button>
+            </Tip>
           ) : (
-            <span title={status} className={COMPACT_CHIP}>
-              {chip}
-            </span>
+            <Tip text={status}>
+              <span className={COMPACT_CHIP}>{chip}</span>
+            </Tip>
           )}
         </span>
         {check.isError && (

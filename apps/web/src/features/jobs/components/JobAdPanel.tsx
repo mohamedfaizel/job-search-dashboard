@@ -3,6 +3,7 @@ import { useJobInsights } from '@jobsearch/data';
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { useMemo, useState } from 'react';
+import { Tip } from '../../../components/Tip';
 import type { AdTranslation } from './AdTranslate';
 import { AdTranslate } from './AdTranslate';
 
@@ -42,13 +43,9 @@ export function highlight(
         ? 'bg-sky-100 text-sky-900'
         : 'bg-red-100 text-red-900';
     return (
-      <mark
-        key={i}
-        title={have ? titles.inResume : term.youHave ? titles.youHave : titles.missing}
-        className={`rounded px-0.5 ${color}`}
-      >
-        {part}
-      </mark>
+      <Tip text={have ? titles.inResume : term.youHave ? titles.youHave : titles.missing} key={i}>
+        <mark className={`rounded px-0.5 ${color}`}>{part}</mark>
+      </Tip>
     );
   });
 }

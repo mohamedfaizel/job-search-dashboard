@@ -4,6 +4,7 @@ import { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useFormatter, useTranslations } from 'use-intl';
 import { colors, fitColors } from '../lib/theme';
+import { Tip } from './ui/Tip';
 
 const WORKPLACE = { REMOTE: 'remote', HYBRID: 'hybrid', ONSITE: 'onSite' } as const;
 
@@ -64,47 +65,48 @@ export const JobRow = memo(function JobRow({
     date: format.dateTime(new Date(job.postedAt), { day: 'numeric', month: 'short' }),
   });
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityHint={t('openHint')}
-      accessibilityActions={actions.map(({ name, label }) => ({ name, label }))}
-      onAccessibilityAction={(event) => {
-        actions.find((a) => a.name === event.nativeEvent.actionName)?.run();
-      }}
-      onPress={() => {
-        router.push(`/job/${job.id}`);
-      }}
-      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
-    >
-      <View style={styles.main}>
-        <View style={styles.titleLine}>
-          {isNew && (
-            <Text style={styles.new} numberOfLines={1}>
-              {t('new')}
+    <Tip text={t('openHint')}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityActions={actions.map(({ name, label }) => ({ name, label }))}
+        onAccessibilityAction={(event) => {
+          actions.find((a) => a.name === event.nativeEvent.actionName)?.run();
+        }}
+        onPress={() => {
+          router.push(`/job/${job.id}`);
+        }}
+        style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+      >
+        <View style={styles.main}>
+          <View style={styles.titleLine}>
+            {isNew && (
+              <Text style={styles.new} numberOfLines={1}>
+                {t('new')}
+              </Text>
+            )}
+            <Text style={styles.title} numberOfLines={2}>
+              {job.title}
+            </Text>
+          </View>
+          <Text style={styles.company} numberOfLines={1}>
+            {job.company.name}
+          </Text>
+          {place !== '' && <Text style={styles.place}>{place}</Text>}
+          <Text style={styles.place} numberOfLines={1}>
+            {[posted, job.provider ?? null].filter(Boolean).join(' · ')}
+          </Text>
+          {job.skills.length > 0 && (
+            <Text style={styles.skills} numberOfLines={1}>
+              {job.skills.slice(0, SKILLS_SHOWN).join(' · ')}
             </Text>
           )}
-          <Text style={styles.title} numberOfLines={2}>
-            {job.title}
-          </Text>
+          {job.applicationStatus !== 'NONE' && (
+            <Text style={styles.status}>{tStatus(job.applicationStatus)}</Text>
+          )}
         </View>
-        <Text style={styles.company} numberOfLines={1}>
-          {job.company.name}
-        </Text>
-        {place !== '' && <Text style={styles.place}>{place}</Text>}
-        <Text style={styles.place} numberOfLines={1}>
-          {[posted, job.provider ?? null].filter(Boolean).join(' · ')}
-        </Text>
-        {job.skills.length > 0 && (
-          <Text style={styles.skills} numberOfLines={1}>
-            {job.skills.slice(0, SKILLS_SHOWN).join(' · ')}
-          </Text>
-        )}
-        {job.applicationStatus !== 'NONE' && (
-          <Text style={styles.status}>{tStatus(job.applicationStatus)}</Text>
-        )}
-      </View>
-      <FitPill score={job.fitScore} estimate={job.fitEstimate} />
-    </Pressable>
+        <FitPill score={job.fitScore} estimate={job.fitEstimate} />
+      </Pressable>
+    </Tip>
   );
 });
 

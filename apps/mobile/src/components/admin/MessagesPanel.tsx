@@ -7,7 +7,7 @@ import { colors } from '../../lib/theme';
 import { useErrorText } from '../../lib/useErrorText';
 import { Card, TabState, tabStyles as s } from '../job/parts';
 import { ErrorLine } from '../me/form';
-import { TipButton } from '../people/ui';
+import { TipButton } from '../ui/TipButton';
 
 /** One user's messages, oldest first, and the answer box. Opening it marks it read. */
 function Conversation({

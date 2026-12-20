@@ -5,6 +5,7 @@ import { useMe, useSavedSearches } from '@jobsearch/data';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { EDIT_SAVED_SEARCH, openQuickPanel } from '../../components/quickPanelEvents';
+import { Tip } from '../../components/Tip';
 import { useErrorText } from '../../i18n/useErrorText';
 import { AddJobForm } from './components/AddJobForm';
 import { ImportHistory } from './components/ImportHistory';
@@ -94,19 +95,20 @@ function AddJobs() {
         <h1 id="add-jobs-title" className="text-xl font-semibold text-slate-900">
           {t('title')}
         </h1>
-        <button
-          type="button"
-          onClick={() => {
-            openQuickPanel('saved');
-          }}
-          title={t('saved.openHint')}
-          className="ml-auto flex min-h-9 items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-800 hover:border-brand-400 focus-visible:outline-2 focus-visible:outline-brand-400"
-        >
-          {t('saved.heading')}
-          <span className="rounded-full bg-slate-900 px-1.5 text-xs text-brand-400 tabular-nums">
-            {searches?.length ?? 0}
-          </span>
-        </button>
+        <Tip text={t('saved.openHint')}>
+          <button
+            type="button"
+            onClick={() => {
+              openQuickPanel('saved');
+            }}
+            className="ml-auto flex min-h-9 items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-800 hover:border-brand-400 focus-visible:outline-2 focus-visible:outline-brand-400"
+          >
+            {t('saved.heading')}
+            <span className="rounded-full bg-slate-900 px-1.5 text-xs text-brand-400 tabular-nums">
+              {searches?.length ?? 0}
+            </span>
+          </button>
+        </Tip>
       </div>
       <Tabs
         label={t('tabsLabel')}

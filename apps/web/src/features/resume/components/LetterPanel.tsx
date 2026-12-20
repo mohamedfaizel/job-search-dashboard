@@ -10,6 +10,7 @@ import {
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { useEffect, useState } from 'react';
+import { Tip } from '../../../components/Tip';
 import { useErrorText } from '../../../i18n/useErrorText';
 import { move, removeAt, replaceAt } from '../docOps';
 import { DownIcon, TrashIcon, UpIcon } from './icons';
@@ -269,41 +270,44 @@ function LetterEditor({
               className={`${FIELD} min-w-0 flex-1`}
             />
             <div className="flex flex-col">
-              <button
-                type="button"
-                className={ICON_BUTTON}
-                disabled={index === 0}
-                aria-label={t('up', { n: index + 1 })}
-                title={t('upShort')}
-                onClick={() => {
-                  setList(move(list, index, index - 1));
-                }}
-              >
-                <UpIcon />
-              </button>
-              <button
-                type="button"
-                className={ICON_BUTTON}
-                disabled={index === list.length - 1}
-                aria-label={t('down', { n: index + 1 })}
-                title={t('downShort')}
-                onClick={() => {
-                  setList(move(list, index, index + 1));
-                }}
-              >
-                <DownIcon />
-              </button>
-              <button
-                type="button"
-                className={`${ICON_BUTTON} hover:bg-red-50 hover:text-red-700`}
-                aria-label={t('remove', { n: index + 1 })}
-                title={t('removeShort')}
-                onClick={() => {
-                  setList(removeAt(list, index));
-                }}
-              >
-                <TrashIcon />
-              </button>
+              <Tip text={t('upShort')}>
+                <button
+                  type="button"
+                  className={ICON_BUTTON}
+                  disabled={index === 0}
+                  aria-label={t('up', { n: index + 1 })}
+                  onClick={() => {
+                    setList(move(list, index, index - 1));
+                  }}
+                >
+                  <UpIcon />
+                </button>
+              </Tip>
+              <Tip text={t('downShort')}>
+                <button
+                  type="button"
+                  className={ICON_BUTTON}
+                  disabled={index === list.length - 1}
+                  aria-label={t('down', { n: index + 1 })}
+                  onClick={() => {
+                    setList(move(list, index, index + 1));
+                  }}
+                >
+                  <DownIcon />
+                </button>
+              </Tip>
+              <Tip text={t('removeShort')}>
+                <button
+                  type="button"
+                  className={`${ICON_BUTTON} hover:bg-red-50 hover:text-red-700`}
+                  aria-label={t('remove', { n: index + 1 })}
+                  onClick={() => {
+                    setList(removeAt(list, index));
+                  }}
+                >
+                  <TrashIcon />
+                </button>
+              </Tip>
             </div>
           </li>
         ))}

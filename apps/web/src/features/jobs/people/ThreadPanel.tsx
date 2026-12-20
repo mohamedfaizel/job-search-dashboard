@@ -13,6 +13,7 @@ import { useTranslations } from 'next-intl';
 import type { SubmitEvent } from 'react';
 import { useState } from 'react';
 import { InfoTip } from '../../../components/InfoTip';
+import { Tip } from '../../../components/Tip';
 import { useErrorText } from '../../../i18n/useErrorText';
 import { ThreadView } from './ThreadView';
 
@@ -94,16 +95,17 @@ function StartForm({
               job: recent.jobTitle,
             })}
           </p>
-          <button
-            type="button"
-            className="rounded-md border border-amber-400 bg-white px-2.5 py-1 text-xs font-medium hover:bg-amber-100"
-            title={t('writeAnywayTip')}
-            onClick={() => {
-              setWriteAnyway(true);
-            }}
-          >
-            {t('writeAnyway')}
-          </button>
+          <Tip text={t('writeAnywayTip')}>
+            <button
+              type="button"
+              className="rounded-md border border-amber-400 bg-white px-2.5 py-1 text-xs font-medium hover:bg-amber-100"
+              onClick={() => {
+                setWriteAnyway(true);
+              }}
+            >
+              {t('writeAnyway')}
+            </button>
+          </Tip>
         </div>
       )}
 
@@ -115,7 +117,7 @@ function StartForm({
           {PURPOSES.map((id) => (
             <label
               key={id}
-              title={t(`purposeTip.${id}`)}
+              data-tip={t(`purposeTip.${id}`)}
               className={`grid cursor-pointer grid-cols-[auto_1fr] gap-x-2 rounded-lg border p-2.5 text-sm ${
                 purpose === id ? 'border-amber-400 bg-amber-50' : 'border-slate-200'
               }`}
@@ -175,24 +177,24 @@ function StartForm({
                 ? t('noEmailTip')
                 : t(`channelTip.${id}`);
             return (
-              <label
-                key={id}
-                title={why}
-                className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm ${
-                  channel === id ? 'border-amber-400 bg-amber-50' : 'border-slate-200'
-                } ${!fits || noEmail ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'}`}
-              >
-                <input
-                  type="radio"
-                  name="outreach-channel"
-                  checked={channel === id}
-                  disabled={!fits || noEmail}
-                  onChange={() => {
-                    setChannel(id);
-                  }}
-                />
-                {t(`channel.${id}`)}
-              </label>
+              <Tip text={why} key={id}>
+                <label
+                  className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm ${
+                    channel === id ? 'border-amber-400 bg-amber-50' : 'border-slate-200'
+                  } ${!fits || noEmail ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'}`}
+                >
+                  <input
+                    type="radio"
+                    name="outreach-channel"
+                    checked={channel === id}
+                    disabled={!fits || noEmail}
+                    onChange={() => {
+                      setChannel(id);
+                    }}
+                  />
+                  {t(`channel.${id}`)}
+                </label>
+              </Tip>
             );
           })}
           <InfoTip label={t('channelLabel')} text={t('neverSends')} />
@@ -219,14 +221,11 @@ function StartForm({
           {errorText(start.error)}
         </p>
       )}
-      <button
-        type="submit"
-        className={PRIMARY}
-        title={t('startTip')}
-        disabled={!canStart || start.isPending}
-      >
-        {t('start')}
-      </button>
+      <Tip text={t('startTip')}>
+        <button type="submit" className={PRIMARY} disabled={!canStart || start.isPending}>
+          {t('start')}
+        </button>
+      </Tip>
       <p className="text-xs text-slate-500">{t('neverSends')}</p>
     </form>
   );

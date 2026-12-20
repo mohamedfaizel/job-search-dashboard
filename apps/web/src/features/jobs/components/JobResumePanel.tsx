@@ -25,6 +25,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import type { DragEvent } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from '../../../components/Icon';
+import { Tip } from '../../../components/Tip';
 import { useToast } from '../../../components/Toasts';
 import { useErrorText } from '../../../i18n/useErrorText';
 import { useAiState } from '../../../lib/ai-status';
@@ -386,9 +387,11 @@ function DownloadIcon({
   icon?: keyof typeof ICONS;
 }) {
   return (
-    <a href={href} download aria-label={label} title={hint} className={ICON}>
-      <NamedIcon name={icon} />
-    </a>
+    <Tip text={hint}>
+      <a href={href} download aria-label={label} className={ICON}>
+        <NamedIcon name={icon} />
+      </a>
+    </Tip>
   );
 }
 
@@ -397,24 +400,25 @@ function CopyIcon({ text, label }: { text: string; label: string }) {
   const t = useTranslations('Jobs.reply');
   const toast = useToast();
   return (
-    <button
-      type="button"
-      aria-label={label}
-      title={label}
-      className={ICON}
-      onClick={() => {
-        navigator.clipboard.writeText(text).then(
-          () => {
-            toast(t('copiedToast'));
-          },
-          () => {
-            toast(t('copyBlocked'));
-          },
-        );
-      }}
-    >
-      <NamedIcon name="copy" />
-    </button>
+    <Tip text={label}>
+      <button
+        type="button"
+        aria-label={label}
+        className={ICON}
+        onClick={() => {
+          navigator.clipboard.writeText(text).then(
+            () => {
+              toast(t('copiedToast'));
+            },
+            () => {
+              toast(t('copyBlocked'));
+            },
+          );
+        }}
+      >
+        <NamedIcon name="copy" />
+      </button>
+    </Tip>
   );
 }
 
@@ -446,12 +450,11 @@ function AiMatch({ jobId, jobResume }: { jobId: string; jobResume: JobResumeScor
       className={`space-y-2 rounded-xl border border-slate-200 px-3 py-2.5 ${off ? 'bg-slate-50' : 'bg-white'}`}
     >
       <div className="flex flex-wrap items-center gap-2">
-        <p
-          className={`text-sm font-semibold ${off ? 'text-slate-600' : 'text-slate-900'}`}
-          title={t('aiTitleHint')}
-        >
-          {t('aiTitle')}
-        </p>
+        <Tip text={t('aiTitleHint')}>
+          <p className={`text-sm font-semibold ${off ? 'text-slate-600' : 'text-slate-900'}`}>
+            {t('aiTitle')}
+          </p>
+        </Tip>
         <AiStateTag />
         {ready && (
           <Badge tone={scoreTone(aiScore)}>
@@ -570,16 +573,17 @@ export function SavedReply({ insights }: { insights: JobInsights }) {
               icon="file"
             />
           )}
-          <button
-            type="button"
-            aria-label={t('pdfAgain')}
-            title={t('pdfAgain')}
-            disabled={pdf.pending}
-            onClick={pdf.run}
-            className={ICON}
-          >
-            <NamedIcon name="again" spin={pdf.pending} />
-          </button>
+          <Tip text={t('pdfAgain')}>
+            <button
+              type="button"
+              aria-label={t('pdfAgain')}
+              disabled={pdf.pending}
+              onClick={pdf.run}
+              className={ICON}
+            >
+              <NamedIcon name="again" spin={pdf.pending} />
+            </button>
+          </Tip>
         </>
       );
     }
@@ -606,40 +610,43 @@ export function SavedReply({ insights }: { insights: JobInsights }) {
   const tabsEnd = (
     <>
       {jobResume.costCents !== null && (
-        <span
-          title={t('costHint')}
-          className="rounded-full bg-slate-900 px-2 py-0.5 text-xs font-semibold whitespace-nowrap text-white tabular-nums"
-        >
-          {t('cost', { cost: formatCost(jobResume.costCents, jobResume.currency, locale) })}
-        </span>
+        <Tip text={t('costHint')}>
+          <span className="rounded-full bg-slate-900 px-2 py-0.5 text-xs font-semibold whitespace-nowrap text-white tabular-nums">
+            {t('cost', { cost: formatCost(jobResume.costCents, jobResume.currency, locale) })}
+          </span>
+        </Tip>
       )}
-      <span className="text-xs text-slate-600" title={jobResume.fileName ?? t('pastedText')}>
-        {t('saved', { date: f.date(jobResume.updatedAt) })}
-      </span>
-      <button
-        type="button"
-        aria-expanded={replacing}
-        aria-label={t('replace')}
-        title={t('replace')}
-        className={ICON}
-        onClick={() => {
-          setReplacing((open) => !open);
-        }}
-      >
-        <NamedIcon name="replace" />
-      </button>
-      <button
-        type="button"
-        aria-label={t('delete')}
-        title={t('delete')}
-        disabled={remove.isPending}
-        className={`${ICON} text-red-600 hover:text-red-700`}
-        onClick={() => {
-          remove.mutate(jobId);
-        }}
-      >
-        <NamedIcon name="trash" />
-      </button>
+      <Tip text={jobResume.fileName ?? t('pastedText')}>
+        <span className="text-xs text-slate-600">
+          {t('saved', { date: f.date(jobResume.updatedAt) })}
+        </span>
+      </Tip>
+      <Tip text={t('replace')}>
+        <button
+          type="button"
+          aria-expanded={replacing}
+          aria-label={t('replace')}
+          className={ICON}
+          onClick={() => {
+            setReplacing((open) => !open);
+          }}
+        >
+          <NamedIcon name="replace" />
+        </button>
+      </Tip>
+      <Tip text={t('delete')}>
+        <button
+          type="button"
+          aria-label={t('delete')}
+          disabled={remove.isPending}
+          className={`${ICON} text-red-600 hover:text-red-700`}
+          onClick={() => {
+            remove.mutate(jobId);
+          }}
+        >
+          <NamedIcon name="trash" />
+        </button>
+      </Tip>
     </>
   );
 
@@ -668,16 +675,14 @@ export function SavedReply({ insights }: { insights: JobInsights }) {
                 : 'border-slate-200 bg-slate-50'
             }`}
           >
-            <div
-              className="flex flex-col items-center"
-              aria-label={t('beforeAfter')}
-              title={t('beforeAfterHint')}
-            >
-              <ScoreRing score={jobResume.score} size={44} />
-              <span className="text-xs text-slate-600">
-                {t('was', { before: before === null ? '–' : `${String(before)}%` })}
-              </span>
-            </div>
+            <Tip text={t('beforeAfterHint')}>
+              <div className="flex flex-col items-center" aria-label={t('beforeAfter')}>
+                <ScoreRing score={jobResume.score} size={44} />
+                <span className="text-xs text-slate-600">
+                  {t('was', { before: before === null ? '–' : `${String(before)}%` })}
+                </span>
+              </div>
+            </Tip>
             <div className="min-w-0 flex-1 space-y-1">
               {jobResume.nowCovered.length > 0 && (
                 <>

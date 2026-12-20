@@ -16,6 +16,7 @@ import {
   LogOutIcon,
   ProfileIcon,
 } from './NavIcons';
+import { Tip } from './Tip';
 
 /** Everything you can reach in the open menu, top to bottom. */
 function menuItems(menu: HTMLElement | null): HTMLElement[] {
@@ -97,29 +98,30 @@ export function AccountMenu({
 
   return (
     <div ref={box} className="relative">
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-haspopup="menu"
-        aria-controls="account-menu"
-        aria-label={t('account', { initials: initialsOf(user.name), name: user.name })}
-        title={user.name}
-        onClick={() => {
-          setOpen((was) => !was);
-        }}
-        onKeyDown={(event) => {
-          if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
-          event.preventDefault();
-          if (open) moveFocus(event, menu.current);
-          else {
-            focusFirst.current = true;
-            setOpen(true);
-          }
-        }}
-        className="flex h-9 w-9 items-center justify-center rounded-full bg-indigo-600 text-sm font-semibold text-white ring-2 ring-neutral-700 hover:ring-brand-400 aria-expanded:ring-brand-400"
-      >
-        {initialsOf(user.name)}
-      </button>
+      <Tip text={user.name}>
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-haspopup="menu"
+          aria-controls="account-menu"
+          aria-label={t('account', { initials: initialsOf(user.name), name: user.name })}
+          onClick={() => {
+            setOpen((was) => !was);
+          }}
+          onKeyDown={(event) => {
+            if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+            event.preventDefault();
+            if (open) moveFocus(event, menu.current);
+            else {
+              focusFirst.current = true;
+              setOpen(true);
+            }
+          }}
+          className="flex h-9 w-9 items-center justify-center rounded-full bg-indigo-600 text-sm font-semibold text-white ring-2 ring-neutral-700 hover:ring-brand-400 aria-expanded:ring-brand-400"
+        >
+          {initialsOf(user.name)}
+        </button>
+      </Tip>
       {open && (
         <div
           ref={(element) => {

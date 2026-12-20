@@ -7,8 +7,9 @@ import { ActivityIndicator, Linking, Text, TextInput, View } from 'react-native'
 import { useFormatter, useTranslations } from 'use-intl';
 import { colors } from '../../lib/theme';
 import { IconText } from '../Icon';
+import { Tip } from '../ui/Tip';
+import { Box, peopleStyles as s, TipButton } from '../ui/TipButton';
 import { BackLink, PeopleError } from './PeopleError';
-import { Box, peopleStyles as s, TipButton } from './ui';
 
 /** What you edit: starts as the template and becomes the AI's draft after "Improve". */
 interface Draft {
@@ -192,9 +193,9 @@ export function DraftView({
           });
         }}
       />
-      <Text accessibilityHint={t('aiLeftTip')} style={s.small}>
-        {t('aiLeft', { left, limit: draft.aiDailyLimit })}
-      </Text>
+      <Tip text={t('aiLeftTip')}>
+        <Text style={s.small}>{t('aiLeft', { left, limit: draft.aiDailyLimit })}</Text>
+      </Tip>
 
       <View style={[s.card, s.row]}>
         {sent ? (

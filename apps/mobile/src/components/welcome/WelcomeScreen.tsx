@@ -17,11 +17,12 @@ import { useErrorText } from '../../lib/useErrorText';
 import { IconText } from '../Icon';
 import { Card, tabStyles as s } from '../job/parts';
 import { ErrorLine } from '../me/form';
-import { TipButton } from '../people/ui';
 import { ResumeUpload } from '../resume/ResumeUpload';
 import { AI_KINDS, KeyRows } from '../settings/KeysCard';
 import { SetupCard } from '../setup/SetupCard';
 import { GuideButton } from '../ui/Guide';
+import { Tip } from '../ui/Tip';
+import { TipButton } from '../ui/TipButton';
 
 export const WELCOME_STEPS = ['key', 'ai', 'resume', 'done'] as const;
 type Step = (typeof WELCOME_STEPS)[number];
@@ -88,17 +89,18 @@ export function WelcomeScreen() {
           </Text>
           <Text style={s.muted}>{t('intro')}</Text>
         </View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityHint={t('skipAllTip')}
-          disabled={finish.isPending}
-          onPress={() => {
-            done('/');
-          }}
-          style={{ minHeight: 44, justifyContent: 'center' }}
-        >
-          <Text style={[s.muted, { textDecorationLine: 'underline' }]}>{t('skipAll')}</Text>
-        </Pressable>
+        <Tip text={t('skipAllTip')}>
+          <Pressable
+            accessibilityRole="button"
+            disabled={finish.isPending}
+            onPress={() => {
+              done('/');
+            }}
+            style={{ minHeight: 44, justifyContent: 'center' }}
+          >
+            <Text style={[s.muted, { textDecorationLine: 'underline' }]}>{t('skipAll')}</Text>
+          </Pressable>
+        </Tip>
       </View>
       <Text style={s.label}>
         {t('stepOf', { step: index + 1, total: WELCOME_STEPS.length, name: t(`steps.${step}`) })}

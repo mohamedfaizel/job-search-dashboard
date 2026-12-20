@@ -6,7 +6,7 @@ import { useTranslations } from 'use-intl';
 import { useErrorText } from '../../lib/useErrorText';
 import { IconText } from '../Icon';
 import { ErrorGuide } from '../ui/Guide';
-import { Box, peopleStyles as s, TipButton } from './ui';
+import { Box, peopleStyles as s, TipButton } from '../ui/TipButton';
 
 /**
  * Shown when the server says People is off for you, or the person is not yours. The server

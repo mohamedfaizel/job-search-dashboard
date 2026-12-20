@@ -5,7 +5,7 @@ import { Linking, Text, TextInput, View } from 'react-native';
 import { useTranslations } from 'use-intl';
 import { useErrorText } from '../../lib/useErrorText';
 import { Card, tabStyles as s } from '../job/parts';
-import { TipButton } from '../people/ui';
+import { TipButton } from '../ui/TipButton';
 
 /**
  * After an X: "Skip titles with … from now on?" adds a word to Jobs I never want, so the next

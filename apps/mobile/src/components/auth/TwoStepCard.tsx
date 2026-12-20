@@ -12,8 +12,8 @@ import { useFormatter, useTranslations } from 'use-intl';
 import { colors } from '../../lib/theme';
 import { useErrorText } from '../../lib/useErrorText';
 import { Icon } from '../Icon';
-import { TipButton } from '../people/ui';
 import { GuideButton } from '../ui/Guide';
+import { TipButton } from '../ui/TipButton';
 import { CodeBoxes } from './CodeBoxes';
 
 /**

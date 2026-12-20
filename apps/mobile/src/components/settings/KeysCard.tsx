@@ -14,8 +14,8 @@ import { useTranslations } from 'use-intl';
 import { useErrorText } from '../../lib/useErrorText';
 import { Card, TabState, tabStyles as s } from '../job/parts';
 import { ErrorLine } from '../me/form';
-import { TipButton } from '../people/ui';
 import { GuideButton } from '../ui/Guide';
+import { TipButton } from '../ui/TipButton';
 
 /** The keys the phone can save, in the website's order: job sources, AI, then people. */
 export const KEY_KINDS: readonly ApiKeyKind[] = [

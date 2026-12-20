@@ -14,6 +14,7 @@ import { InfoTip } from '@/components/InfoTip';
 import { DownloadIcon } from '@/components/RowIcons';
 import { TipButton } from '@/components/TipButton';
 import { useErrorText } from '@/i18n/useErrorText';
+import { Tip } from '../../../components/Tip';
 import { JobCleanupCard } from './JobCleanupCard';
 import { PeopleDataCard } from './PeopleDataCard';
 import { TwoStepCard } from './TwoStepCard';
@@ -93,17 +94,18 @@ export function AccountSettings({
           <InfoTip label={t('delete.title')} text={t('delete.intro')} />
           <span className="flex-1" />
           {/* A red text button, not an icon: it must never be clicked by mistake. */}
-          <button
-            type="button"
-            disabled={lastAdmin}
-            title={lastAdmin ? t('delete.lastAdmin') : t('delete.tooltip')}
-            onClick={() => {
-              setAsking(true);
-            }}
-            className="rounded-md border border-red-300 bg-white px-2.5 py-1 text-xs font-semibold text-red-700 hover:bg-red-50 disabled:border-slate-200 disabled:text-slate-400 disabled:hover:bg-white"
-          >
-            {t('delete.button')}
-          </button>
+          <Tip text={lastAdmin ? t('delete.lastAdmin') : t('delete.tooltip')}>
+            <button
+              type="button"
+              disabled={lastAdmin}
+              onClick={() => {
+                setAsking(true);
+              }}
+              className="rounded-md border border-red-300 bg-white px-2.5 py-1 text-xs font-semibold text-red-700 hover:bg-red-50 disabled:border-slate-200 disabled:text-slate-400 disabled:hover:bg-white"
+            >
+              {t('delete.button')}
+            </button>
+          </Tip>
         </div>
         {lastAdmin && <p className="text-xs text-slate-600">{t('delete.lastAdmin')}</p>}
       </section>
@@ -209,14 +211,15 @@ function DeleteMeDialog({ onClose, onDeleted }: { onClose: () => void; onDeleted
           >
             {t('cancel')}
           </button>
-          <button
-            type="submit"
-            title={t('goTooltip')}
-            disabled={!ready || remove.isPending}
-            className="rounded-md bg-red-700 px-4 py-2 text-sm font-semibold text-white hover:bg-red-800 disabled:opacity-50"
-          >
-            {remove.isPending ? t('deleting') : t('go')}
-          </button>
+          <Tip text={t('goTooltip')}>
+            <button
+              type="submit"
+              disabled={!ready || remove.isPending}
+              className="rounded-md bg-red-700 px-4 py-2 text-sm font-semibold text-white hover:bg-red-800 disabled:opacity-50"
+            >
+              {remove.isPending ? t('deleting') : t('go')}
+            </button>
+          </Tip>
         </div>
       </form>
     </div>

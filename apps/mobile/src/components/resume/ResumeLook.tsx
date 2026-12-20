@@ -18,6 +18,7 @@ import { Icon } from '../Icon';
 import { Card, TabState, tabStyles as s } from '../job/parts';
 import { MenuPicker } from '../ui/MenuPicker';
 import { PdfPreview } from '../ui/PdfPreview';
+import { Tip } from '../ui/Tip';
 
 const FONTS = ['auto', 'sans', 'serif'] as const;
 /** Text size in points; null is the template's own. */
@@ -65,18 +66,20 @@ function LookEditor({ saved, language }: { saved: DocumentStyle; language: strin
           {RESUME_SWATCHES.map((swatch) => {
             const on = look.accentColor.toUpperCase() === swatch.hex;
             return (
-              <Pressable
-                key={swatch.hex}
-                accessibilityRole="radio"
-                accessibilityLabel={t(`colours.${swatch.name}`)}
-                accessibilityState={{ checked: on }}
-                onPress={() => {
-                  change({ accentColor: swatch.hex });
-                }}
-                style={[styles.swatch, { backgroundColor: `#${swatch.hex}` }, on && styles.on]}
-              >
-                {on && <Icon icon={Check} size="sm" color={colors.white} />}
-              </Pressable>
+              <Tip text={t(`colours.${swatch.name}`)}>
+                <Pressable
+                  key={swatch.hex}
+                  accessibilityRole="radio"
+                  accessibilityLabel={t(`colours.${swatch.name}`)}
+                  accessibilityState={{ checked: on }}
+                  onPress={() => {
+                    change({ accentColor: swatch.hex });
+                  }}
+                  style={[styles.swatch, { backgroundColor: `#${swatch.hex}` }, on && styles.on]}
+                >
+                  {on && <Icon icon={Check} size="sm" color={colors.white} />}
+                </Pressable>
+              </Tip>
             );
           })}
         </View>

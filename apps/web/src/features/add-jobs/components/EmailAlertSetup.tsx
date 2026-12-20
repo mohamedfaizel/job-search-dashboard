@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import { GuideTip } from '../../../components/GuideTip';
 import { Icon, OpensElsewhere } from '../../../components/Icon';
 import { InfoTip } from '../../../components/InfoTip';
+import { Tip } from '../../../components/Tip';
 
 /**
  * Saved search › "Get this search by email too": one row per board. A board whose alert for
@@ -45,16 +46,17 @@ export function EmailAlertSetup({ search }: { search: SavedSearch }) {
             ) : (
               <>
                 <span className="text-slate-600">{t('notSet')}</span>
-                <a
-                  href={board.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  title={t('openTip', { name: board.name })}
-                  className="rounded-md border border-slate-300 px-2 py-0.5 text-slate-800 hover:bg-slate-50"
-                >
-                  {t('open', { name: board.name })}
-                  <OpensElsewhere />
-                </a>
+                <Tip text={t('openTip', { name: board.name })}>
+                  <a
+                    href={board.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="rounded-md border border-slate-300 px-2 py-0.5 text-slate-800 hover:bg-slate-50"
+                  >
+                    {t('open', { name: board.name })}
+                    <OpensElsewhere />
+                  </a>
+                </Tip>
               </>
             )}
           </li>

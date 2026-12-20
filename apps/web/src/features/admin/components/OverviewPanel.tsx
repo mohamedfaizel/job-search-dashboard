@@ -7,6 +7,7 @@ import { useFormatter, useTranslations } from 'next-intl';
 import { InfoTip } from '@/components/InfoTip';
 import { useErrorText } from '@/i18n/useErrorText';
 import { Icon } from '../../../components/Icon';
+import { Tip } from '../../../components/Tip';
 import { StatStrip } from './StatStrip';
 
 const MARK = {
@@ -180,20 +181,18 @@ function Week({ week }: { week: AdminOverview['week'] }) {
       <div aria-hidden="true" className="mt-3">
         <div className="flex h-28 items-end gap-2 border-b border-slate-200 px-1">
           {week.map((d) => (
-            <div
-              key={d.day}
-              title={`${dayName(d.day)}: ${String(d.imports)}`}
-              className="flex h-full flex-1 flex-col items-center justify-end gap-1"
-            >
-              <span className="text-[11px] text-slate-700 tabular-nums">{d.imports}</span>
-              <div
-                className="w-full max-w-10 rounded-t bg-slate-900"
-                style={{
-                  height: `${String(Math.round((d.imports / top) * 100))}%`,
-                  minHeight: d.imports ? 2 : 0,
-                }}
-              />
-            </div>
+            <Tip text={`${dayName(d.day)}: ${String(d.imports)}`} key={d.day}>
+              <div className="flex h-full flex-1 flex-col items-center justify-end gap-1">
+                <span className="text-[11px] text-slate-700 tabular-nums">{d.imports}</span>
+                <div
+                  className="w-full max-w-10 rounded-t bg-slate-900"
+                  style={{
+                    height: `${String(Math.round((d.imports / top) * 100))}%`,
+                    minHeight: d.imports ? 2 : 0,
+                  }}
+                />
+              </div>
+            </Tip>
           ))}
         </div>
         <div className="flex gap-2 px-1 pt-1 text-[11px] text-slate-600">

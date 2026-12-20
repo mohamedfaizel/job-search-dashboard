@@ -29,9 +29,9 @@ import Svg, { Circle } from 'react-native-svg';
 import { useTranslations } from 'use-intl';
 import { colors } from '../../lib/theme';
 import { Icon } from '../Icon';
-import { TipButton } from '../people/ui';
 import { GuideButton } from '../ui/Guide';
 import { Sheet } from '../ui/Sheet';
+import { TipButton } from '../ui/TipButton';
 import { AchievementOffer } from './AchievementOffer';
 
 /** Where each step's "Do it" goes on the phone. Achievements opens the offer sheet instead. */

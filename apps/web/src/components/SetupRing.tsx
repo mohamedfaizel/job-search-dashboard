@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Icon } from './Icon';
 import { SetupChecklist } from './SetupChecklist';
+import { Tip } from './Tip';
 
 /**
  * The gold ring in the header: how much of your set-up is done. A click lists the steps with
@@ -40,24 +41,25 @@ export function SetupRing() {
 
   return (
     <div ref={rootRef} className="relative">
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-controls={panelId}
-        aria-label={label}
-        title={label}
-        onClick={() => {
-          setOpen((o) => !o);
-        }}
-        className="grid h-9 w-9 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-400"
-        style={{
-          background: `conic-gradient(var(--color-brand-400) 0 ${progress.percent}%, #525252 ${progress.percent}% 100%)`,
-        }}
-      >
-        <span className="grid h-7 w-7 place-items-center rounded-full bg-black text-[10px] font-bold text-white">
-          {progress.percent}%
-        </span>
-      </button>
+      <Tip text={label}>
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={panelId}
+          aria-label={label}
+          onClick={() => {
+            setOpen((o) => !o);
+          }}
+          className="grid h-9 w-9 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-400"
+          style={{
+            background: `conic-gradient(var(--color-brand-400) 0 ${progress.percent}%, #525252 ${progress.percent}% 100%)`,
+          }}
+        >
+          <span className="grid h-7 w-7 place-items-center rounded-full bg-black text-[10px] font-bold text-white">
+            {progress.percent}%
+          </span>
+        </button>
+      </Tip>
       <div
         id={panelId}
         hidden={!open}
@@ -114,22 +116,23 @@ export function SetupBar() {
       <div className="min-w-64 flex-1">
         <SetupChecklist steps={open.slice(0, 1)} />
       </div>
-      <button
-        type="button"
-        aria-label={t('hideBar')}
-        title={t('hideBar')}
-        onClick={() => {
-          setHidden(true);
-          try {
-            window.sessionStorage.setItem(BAR_KEY, '1');
-          } catch {
-            // Private windows can block storage; the bar just comes back next time.
-          }
-        }}
-        className="rounded p-1 text-slate-500 hover:bg-amber-100"
-      >
-        <Icon icon={X} />
-      </button>
+      <Tip text={t('hideBar')}>
+        <button
+          type="button"
+          aria-label={t('hideBar')}
+          onClick={() => {
+            setHidden(true);
+            try {
+              window.sessionStorage.setItem(BAR_KEY, '1');
+            } catch {
+              // Private windows can block storage; the bar just comes back next time.
+            }
+          }}
+          className="rounded p-1 text-slate-500 hover:bg-amber-100"
+        >
+          <Icon icon={X} />
+        </button>
+      </Tip>
     </div>
   );
 }

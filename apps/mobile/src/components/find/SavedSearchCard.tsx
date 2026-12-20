@@ -15,7 +15,8 @@ import { useErrorText } from '../../lib/useErrorText';
 import { ChoiceChips } from '../ChoiceChips';
 import { IconText } from '../Icon';
 import { Card, tabStyles as s } from '../job/parts';
-import { TipButton } from '../people/ui';
+import { Tip } from '../ui/Tip';
+import { TipButton } from '../ui/TipButton';
 
 /** The search's places, in the app's names: "Arbeitsagentur, JobsPipe". */
 export function useSourceNames() {
@@ -43,18 +44,19 @@ function AlertEmails({ searchId }: { searchId: number }) {
               ? t('alertsCount', { emails: board.emails, jobs: board.jobs })
               : t('alertsNotSet')}
           </Text>
-          <Pressable
-            accessibilityRole="link"
-            accessibilityHint={t('alertsSetUpTip', { board: board.name })}
-            onPress={() => {
-              void Linking.openURL(board.url);
-            }}
-            style={{ minHeight: 44, justifyContent: 'center' }}
-          >
-            <IconText icon={ExternalLink} after color={colors.black} style={s.label}>
-              {t('alertsSetUp')}
-            </IconText>
-          </Pressable>
+          <Tip text={t('alertsSetUpTip', { board: board.name })}>
+            <Pressable
+              accessibilityRole="link"
+              onPress={() => {
+                void Linking.openURL(board.url);
+              }}
+              style={{ minHeight: 44, justifyContent: 'center' }}
+            >
+              <IconText icon={ExternalLink} after color={colors.black} style={s.label}>
+                {t('alertsSetUp')}
+              </IconText>
+            </Pressable>
+          </Tip>
         </View>
       ))}
     </View>
@@ -148,19 +150,20 @@ export function SavedSearchCard({ search }: { search: SavedSearch }) {
         />
       </View>
 
-      <Pressable
-        accessibilityRole="button"
-        accessibilityState={{ expanded: alertsOpen }}
-        accessibilityHint={t('alertsTip')}
-        onPress={() => {
-          setAlertsOpen(!alertsOpen);
-        }}
-        style={{ minHeight: 44, justifyContent: 'center' }}
-      >
-        <IconText icon={alertsOpen ? ChevronDown : ChevronRight} style={s.label}>
-          {t('alerts')}
-        </IconText>
-      </Pressable>
+      <Tip text={t('alertsTip')}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ expanded: alertsOpen }}
+          onPress={() => {
+            setAlertsOpen(!alertsOpen);
+          }}
+          style={{ minHeight: 44, justifyContent: 'center' }}
+        >
+          <IconText icon={alertsOpen ? ChevronDown : ChevronRight} style={s.label}>
+            {t('alerts')}
+          </IconText>
+        </Pressable>
+      </Tip>
       {alertsOpen && <AlertEmails searchId={search.id} />}
 
       {error && (

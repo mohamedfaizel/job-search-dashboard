@@ -6,9 +6,10 @@ import { Linking, Pressable, Text, View } from 'react-native';
 import { useFormatter, useTranslations } from 'use-intl';
 import { colors } from '../../lib/theme';
 import { IconText } from '../Icon';
+import { Tip } from '../ui/Tip';
+import { Confirm, peopleStyles as s, TipButton } from '../ui/TipButton';
 import { ReasonText, RoleSheet } from './OutreachParts';
 import { BackLink, PeopleError } from './PeopleError';
-import { Confirm, peopleStyles as s, TipButton } from './ui';
 
 /**
  * One person in full: the three signs, the email state, every proof with its page and date, how
@@ -106,18 +107,19 @@ export function ContactView({
           >
             {proof.quoteMatched ? t('quoteOk') : t('quoteMissing')}
           </IconText>
-          <Pressable
-            accessibilityRole="link"
-            accessibilityHint={proof.url}
-            onPress={() => {
-              void Linking.openURL(proof.url);
-            }}
-            style={{ minHeight: 44, justifyContent: 'center' }}
-          >
-            <IconText icon={ExternalLink} after color={colors.black} style={s.link}>
-              {t('openPage')}
-            </IconText>
-          </Pressable>
+          <Tip text={proof.url}>
+            <Pressable
+              accessibilityRole="link"
+              onPress={() => {
+                void Linking.openURL(proof.url);
+              }}
+              style={{ minHeight: 44, justifyContent: 'center' }}
+            >
+              <IconText icon={ExternalLink} after color={colors.black} style={s.link}>
+                {t('openPage')}
+              </IconText>
+            </Pressable>
+          </Tip>
         </View>
       ))}
 

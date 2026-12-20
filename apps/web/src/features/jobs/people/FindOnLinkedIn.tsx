@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { ErrorGuide, GuideTip } from '../../../components/GuideTip';
 import { Hint } from '../../../components/Hint';
 import { Icon } from '../../../components/Icon';
+import { Tip } from '../../../components/Tip';
 import { TipButton } from '../../../components/TipButton';
 import { useErrorText } from '../../../i18n/useErrorText';
 
@@ -119,15 +120,16 @@ export function LinkedInResults({ jobId, find }: { jobId: string; find: Find }) 
                 )}
               </p>
               {person.title && <p className="text-xs text-slate-600">{person.title}</p>}
-              <a
-                href={person.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                title={t('openProfile')}
-                className="text-xs break-all text-blue-700 underline"
-              >
-                {person.url.replace(/^https:\/\/(www\.)?/, '')}
-              </a>
+              <Tip text={t('openProfile')}>
+                <a
+                  href={person.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-xs break-all text-blue-700 underline"
+                >
+                  {person.url.replace(/^https:\/\/(www\.)?/, '')}
+                </a>
+              </Tip>
             </div>
             <TipButton
               tip={t('addOne')}

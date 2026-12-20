@@ -9,6 +9,7 @@ import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import { GuideTip } from '../../../components/GuideTip';
 import { Icon } from '../../../components/Icon';
+import { Tip } from '../../../components/Tip';
 import { useErrorText } from '../../../i18n/useErrorText';
 import { useAiChat } from '../../../lib/ai-chat';
 import { useJobFormat } from '../useJobFormat';
@@ -112,17 +113,18 @@ export function InterviewPanel({ jobId, title }: { jobId: string; title?: string
               {gaps.map((term) => (
                 <li key={term}>
                   {prep ? (
-                    <button
-                      type="button"
-                      title={t('gapJumpHint')}
-                      onClick={() => {
-                        setFocus({ term, at: Date.now() });
-                        savedRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
-                      }}
-                      className="rounded-md bg-amber-50 px-2 py-0.5 text-xs text-amber-800 ring-1 ring-amber-200 ring-inset hover:bg-amber-100"
-                    >
-                      {term} ›
-                    </button>
+                    <Tip text={t('gapJumpHint')}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setFocus({ term, at: Date.now() });
+                          savedRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+                        }}
+                        className="rounded-md bg-amber-50 px-2 py-0.5 text-xs text-amber-800 ring-1 ring-amber-200 ring-inset hover:bg-amber-100"
+                      >
+                        {term} ›
+                      </button>
+                    </Tip>
                   ) : (
                     <span className="rounded-md bg-amber-50 px-2 py-0.5 text-xs text-amber-800 ring-1 ring-amber-200 ring-inset">
                       {term}
@@ -367,19 +369,20 @@ function InterviewDate({
               {t('inCalendar')}
             </span>
           ) : (
-            <a
-              className={LINK + ' text-xs'}
-              href={addToCalendarUrl(
-                at,
-                title,
-                `${window.location.origin}/jobs?job=${encodeURIComponent(jobId)}`,
-              )}
-              target="_blank"
-              rel="noreferrer"
-              title={t('addToCalendarHint')}
-            >
-              {t('addToCalendar')}
-            </a>
+            <Tip text={t('addToCalendarHint')}>
+              <a
+                className={LINK + ' text-xs'}
+                href={addToCalendarUrl(
+                  at,
+                  title,
+                  `${window.location.origin}/jobs?job=${encodeURIComponent(jobId)}`,
+                )}
+                target="_blank"
+                rel="noreferrer"
+              >
+                {t('addToCalendar')}
+              </a>
+            </Tip>
           )}
           {/* Connecting Google Calendar adds the event by itself: the guide goes there. */}
           {!inCalendar && <GuideTip id="calendar" />}

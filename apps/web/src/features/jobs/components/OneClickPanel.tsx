@@ -7,6 +7,7 @@ import { ClaudeChromePrompt } from '../../../components/ClaudeChromePrompt';
 import { Icon } from '../../../components/Icon';
 import { InfoTip } from '../../../components/InfoTip';
 import { JobHunterButton } from '../../../components/JobHunterButton';
+import { Tip } from '../../../components/Tip';
 import { TipButton } from '../../../components/TipButton';
 import { useErrorText } from '../../../i18n/useErrorText';
 import { rememberGetItNow } from '../../../lib/jobHunterButton';
@@ -50,19 +51,20 @@ export function OneClickPanel() {
                 <span className="font-medium text-slate-900">{job.title}</span>
                 <span className="text-slate-600"> · {job.company}</span>
               </span>
-              <a
-                href={job.url}
-                target="_blank"
-                rel="noreferrer"
-                title={t('getTip')}
-                onClick={() => {
-                  rememberGetItNow(job.jobId);
-                }}
-                className="rounded-md border border-slate-300 px-2.5 py-1 text-xs font-semibold text-slate-800 hover:bg-slate-50"
-              >
-                {t('get')}
-                <Icon icon={ExternalLink} size="xs" className="ml-1" />
-              </a>
+              <Tip text={t('getTip')}>
+                <a
+                  href={job.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  onClick={() => {
+                    rememberGetItNow(job.jobId);
+                  }}
+                  className="rounded-md border border-slate-300 px-2.5 py-1 text-xs font-semibold text-slate-800 hover:bg-slate-50"
+                >
+                  {t('get')}
+                  <Icon icon={ExternalLink} size="xs" className="ml-1" />
+                </a>
+              </Tip>
               <TipButton
                 tip={t('remove', { title: job.title })}
                 tone="no"
@@ -139,15 +141,16 @@ function SkipRuleOffer({ title, onClose }: { title: string; onClose: () => void 
             </Link>
           )}
         </p>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label={t('ruleClose')}
-          title={t('ruleClose')}
-          className="text-slate-500 hover:text-slate-900"
-        >
-          <Icon icon={X} />
-        </button>
+        <Tip text={t('ruleClose')}>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={t('ruleClose')}
+            className="text-slate-500 hover:text-slate-900"
+          >
+            <Icon icon={X} />
+          </button>
+        </Tip>
       </div>
       {!added && (
         <form
@@ -178,15 +181,16 @@ function SkipRuleOffer({ title, onClose }: { title: string; onClose: () => void 
             placeholder={t('rulePlaceholder')}
             className="h-7 min-w-0 flex-1 rounded border border-slate-300 bg-white px-2"
           />
-          <button
-            type="submit"
-            disabled={!clean || !rules.data || save.isPending}
-            aria-label={t('ruleAdd')}
-            title={t('ruleAddHint')}
-            className="flex h-7 w-7 items-center justify-center rounded-md border border-emerald-300 bg-white font-bold text-emerald-700 hover:bg-emerald-50 disabled:opacity-50"
-          >
-            <Icon icon={Check} />
-          </button>
+          <Tip text={t('ruleAddHint')}>
+            <button
+              type="submit"
+              disabled={!clean || !rules.data || save.isPending}
+              aria-label={t('ruleAdd')}
+              className="flex h-7 w-7 items-center justify-center rounded-md border border-emerald-300 bg-white font-bold text-emerald-700 hover:bg-emerald-50 disabled:opacity-50"
+            >
+              <Icon icon={Check} />
+            </button>
+          </Tip>
         </form>
       )}
       {save.isError && (

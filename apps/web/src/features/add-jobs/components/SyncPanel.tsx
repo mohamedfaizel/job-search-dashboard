@@ -24,6 +24,7 @@ import { ChipField } from '../../../components/ChipField';
 import { GuideTip } from '../../../components/GuideTip';
 import { Icon } from '../../../components/Icon';
 import { InfoTip } from '../../../components/InfoTip';
+import { Tip } from '../../../components/Tip';
 import { useErrorText } from '../../../i18n/useErrorText';
 import { useDismiss } from '../../../lib/use-dismiss';
 import { useJobFormat } from '../../jobs/useJobFormat';
@@ -637,21 +638,22 @@ export function SyncPanel({ loaded = null }: Props) {
         {sync.data?.hasMore && lastInput && (
           <div className="flex flex-wrap items-center gap-3 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
             <p>{t('sync.moreWaiting')}</p>
-            <button
-              type="button"
-              disabled={sync.isPending}
-              title={lastWasJSearch ? t('sync.continueJSearchTip') : undefined}
-              onClick={() => {
-                sync.mutate({ ...lastInput, resume: true });
-              }}
-              className="rounded-md bg-amber-600 px-3 py-1.5 font-medium text-white hover:bg-amber-700 disabled:opacity-50"
-            >
-              {lastWasJSearch
-                ? t('sync.continueJSearch')
-                : lastFree
-                  ? t('sync.continueFree')
-                  : t('sync.continueUpTo', { credits: t('credits', { count: continueCredits }) })}
-            </button>
+            <Tip text={lastWasJSearch ? t('sync.continueJSearchTip') : undefined}>
+              <button
+                type="button"
+                disabled={sync.isPending}
+                onClick={() => {
+                  sync.mutate({ ...lastInput, resume: true });
+                }}
+                className="rounded-md bg-amber-600 px-3 py-1.5 font-medium text-white hover:bg-amber-700 disabled:opacity-50"
+              >
+                {lastWasJSearch
+                  ? t('sync.continueJSearch')
+                  : lastFree
+                    ? t('sync.continueFree')
+                    : t('sync.continueUpTo', { credits: t('credits', { count: continueCredits }) })}
+              </button>
+            </Tip>
           </div>
         )}
       </div>
@@ -687,7 +689,7 @@ export function SyncPanel({ loaded = null }: Props) {
             type="button"
             disabled={save.isPending}
             aria-label={updating ? t('sync.update') : t('sync.save')}
-            title={updating ? t('sync.update') : t('sync.save')}
+            data-tip={updating ? t('sync.update') : t('sync.save')}
             onClick={() => {
               void onSave();
             }}

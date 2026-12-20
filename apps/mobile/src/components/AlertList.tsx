@@ -18,7 +18,7 @@ import { colors } from '../lib/theme';
 import { useErrorText } from '../lib/useErrorText';
 import { Icon } from './Icon';
 import { FitPill } from './JobRow';
-import { TipButton } from './people/ui';
+import { TipButton } from './ui/TipButton';
 
 /** Kinds whose jobs show no Fit %: they are about your tracker, not new matches. */
 const NO_FIT = new Set(['INTERVIEW_SOON', 'NO_REPLY_AUTO', 'FOLLOW_UP_DRAFTS', 'OFFER_NOTES']);

@@ -3,6 +3,7 @@ import { GMAIL_DRAFTS_CONNECT_URL, useStopGmailDrafts } from '@jobsearch/data';
 import { Check, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Icon } from '../../../components/Icon';
+import { Tip } from '../../../components/Tip';
 import { TipButton } from '../../../components/TipButton';
 import { useErrorText } from '../../../i18n/useErrorText';
 
@@ -61,15 +62,16 @@ export function GmailDraftControls({ account }: { account: GmailAccount }) {
           />
         </>
       ) : (
-        <a
-          href={GMAIL_DRAFTS_CONNECT_URL}
-          title={t('allowTip')}
-          aria-label={t('allowLabel', { email: account.email })}
-          className="inline-flex items-center gap-1.5 rounded-md border border-slate-900 bg-white px-2.5 py-1 text-xs font-semibold text-slate-900 hover:bg-slate-50"
-        >
-          <Icon icon={Check} size="xs" />
-          {t('allow')}
-        </a>
+        <Tip text={t('allowTip')}>
+          <a
+            href={GMAIL_DRAFTS_CONNECT_URL}
+            aria-label={t('allowLabel', { email: account.email })}
+            className="inline-flex items-center gap-1.5 rounded-md border border-slate-900 bg-white px-2.5 py-1 text-xs font-semibold text-slate-900 hover:bg-slate-50"
+          >
+            <Icon icon={Check} size="xs" />
+            {t('allow')}
+          </a>
+        </Tip>
       )}
       {stop.error && (
         <p role="alert" className="w-full text-xs text-red-700">

@@ -11,6 +11,7 @@ import { useErrorText } from '@/i18n/useErrorText';
 import { MAKER } from '@/lib/maker';
 import { closeMessageWindow, useMessageWindowOpen } from '@/lib/message-window';
 import { Icon } from '../../components/Icon';
+import { Tip } from '../../components/Tip';
 
 export const TOPICS: readonly MessageTopic[] = ['QUESTION', 'SUGGESTION', 'BROKEN'];
 const MAX_BODY = 2000;
@@ -88,14 +89,16 @@ function Window() {
       className="fixed inset-0 z-[60] flex flex-col bg-white text-slate-900 sm:inset-auto sm:right-6 sm:bottom-6 sm:h-[36rem] sm:max-h-[calc(100vh-3rem)] sm:w-[24rem] sm:overflow-hidden sm:rounded-xl sm:border sm:border-slate-200 sm:shadow-2xl"
     >
       <MakerHeader titleId={titleId} title={t('title', { name: MAKER.name })}>
-        <button
-          type="button"
-          onClick={closeMessageWindow}
-          aria-label={t('close')}
-          className="ml-auto flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-xl text-neutral-300 hover:bg-neutral-800 hover:text-white"
-        >
-          <Icon icon={X} />
-        </button>
+        <Tip text={t('close')}>
+          <button
+            type="button"
+            onClick={closeMessageWindow}
+            aria-label={t('close')}
+            className="ml-auto flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-xl text-neutral-300 hover:bg-neutral-800 hover:text-white"
+          >
+            <Icon icon={X} />
+          </button>
+        </Tip>
       </MakerHeader>
       <GuidesLink />
       <Conversation focusBox />

@@ -4,6 +4,7 @@ import { Check, Copy } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { Icon } from '../../../components/Icon';
+import { Tip } from '../../../components/Tip';
 import { useToast } from '../../../components/Toasts';
 import { bestSkillsLine, closeSpelling, placeFor, placesFor } from '../keywordPlace';
 import type { KeywordPlace } from '../keywordPlace';
@@ -268,23 +269,23 @@ function BestLines({
       <span role="group" aria-label={t('bestLines')} className="flex items-center gap-1">
         {t('bestLines')}
         {places.map((place, i) => (
-          <button
-            key={place.line}
-            type="button"
-            aria-pressed={place.line === current}
-            aria-label={t('bestLineN', { n: i + 1 })}
-            title={short(readLine(lines[place.line] ?? '').text)}
-            onClick={() => {
-              onPick(place.line);
-            }}
-            className={`h-6 w-6 rounded-full text-xs font-semibold ring-1 ring-amber-300 ${
-              place.line === current
-                ? 'bg-amber-500 text-white'
-                : 'bg-white text-amber-800 hover:bg-amber-50'
-            }`}
-          >
-            {i + 1}
-          </button>
+          <Tip text={short(readLine(lines[place.line] ?? '').text)} key={place.line}>
+            <button
+              type="button"
+              aria-pressed={place.line === current}
+              aria-label={t('bestLineN', { n: i + 1 })}
+              onClick={() => {
+                onPick(place.line);
+              }}
+              className={`h-6 w-6 rounded-full text-xs font-semibold ring-1 ring-amber-300 ${
+                place.line === current
+                  ? 'bg-amber-500 text-white'
+                  : 'bg-white text-amber-800 hover:bg-amber-50'
+              }`}
+            >
+              {i + 1}
+            </button>
+          </Tip>
         ))}
       </span>
       {shown && shown.words.length > 0 && (
@@ -300,24 +301,25 @@ function CopyTerm({ term }: { term: string }) {
   const tReply = useTranslations('Jobs.reply');
   const toast = useToast();
   return (
-    <button
-      type="button"
-      aria-label={t('copyTerm', { term })}
-      title={t('copyTerm', { term })}
-      onClick={() => {
-        navigator.clipboard.writeText(term).then(
-          () => {
-            toast(t('copied', { term }), { tone: 'info' });
-          },
-          () => {
-            toast(tReply('copyBlocked'));
-          },
-        );
-      }}
-      className="ml-1 inline-flex h-6 w-6 items-center justify-center rounded align-middle text-slate-400 hover:bg-slate-100 hover:text-slate-800"
-    >
-      <Icon icon={Copy} size="xs" />
-    </button>
+    <Tip text={t('copyTerm', { term })}>
+      <button
+        type="button"
+        aria-label={t('copyTerm', { term })}
+        onClick={() => {
+          navigator.clipboard.writeText(term).then(
+            () => {
+              toast(t('copied', { term }), { tone: 'info' });
+            },
+            () => {
+              toast(tReply('copyBlocked'));
+            },
+          );
+        }}
+        className="ml-1 inline-flex h-6 w-6 items-center justify-center rounded align-middle text-slate-400 hover:bg-slate-100 hover:text-slate-800"
+      >
+        <Icon icon={Copy} size="xs" />
+      </button>
+    </Tip>
   );
 }
 
@@ -430,30 +432,31 @@ export function MissingKeywords({
                   {isIn || isSkipped ? (
                     <b>{term}</b>
                   ) : (
-                    <button
-                      type="button"
-                      aria-pressed={focus === term}
-                      title={t('showLine')}
-                      draggable
-                      onDragStart={(e) => {
-                        // Drop it on a line of the resume preview to work it in there.
-                        e.dataTransfer.setData(KEYWORD_DRAG, term);
-                        e.dataTransfer.setData('text/plain', term);
-                        e.dataTransfer.effectAllowed = 'copy';
-                      }}
-                      onClick={() => {
-                        setFocus(focus === term ? null : term);
-                      }}
-                      className={`inline-flex cursor-grab items-center gap-1 rounded px-1 -mx-1 font-bold hover:bg-amber-50 active:cursor-grabbing ${
-                        focus === term ? 'bg-amber-100 text-amber-900 ring-1 ring-amber-300' : ''
-                      }`}
-                    >
-                      {/* The grip says it can be dragged onto a resume line. */}
-                      <span aria-hidden="true" className="text-xs font-normal text-slate-400">
-                        ⠿
-                      </span>
-                      {term}
-                    </button>
+                    <Tip text={t('showLine')}>
+                      <button
+                        type="button"
+                        aria-pressed={focus === term}
+                        draggable
+                        onDragStart={(e) => {
+                          // Drop it on a line of the resume preview to work it in there.
+                          e.dataTransfer.setData(KEYWORD_DRAG, term);
+                          e.dataTransfer.setData('text/plain', term);
+                          e.dataTransfer.effectAllowed = 'copy';
+                        }}
+                        onClick={() => {
+                          setFocus(focus === term ? null : term);
+                        }}
+                        className={`inline-flex cursor-grab items-center gap-1 rounded px-1 -mx-1 font-bold hover:bg-amber-50 active:cursor-grabbing ${
+                          focus === term ? 'bg-amber-100 text-amber-900 ring-1 ring-amber-300' : ''
+                        }`}
+                      >
+                        {/* The grip says it can be dragged onto a resume line. */}
+                        <span aria-hidden="true" className="text-xs font-normal text-slate-400">
+                          ⠿
+                        </span>
+                        {term}
+                      </button>
+                    </Tip>
                   )}
                   <CopyTerm term={term} />
                   {check?.relatedTo && !isIn && !isSkipped && (
@@ -516,26 +519,26 @@ export function MissingKeywords({
                     aria-label={t('ways', { term })}
                   >
                     {MODES.map((m) => (
-                      <button
-                        key={m}
-                        type="button"
-                        aria-pressed={mode === m}
-                        aria-label={t(`modes.${m}`)}
-                        title={t(`modes.${m}`)}
-                        onClick={() => {
-                          setOpen(mode === m ? null : { term, mode: m });
-                          setFocus(term);
-                          // A best line you picked for this keyword stays picked.
-                          if (picked?.term !== term) setPicked(null);
-                        }}
-                        className={`${CHOICE} ${
-                          mode === m
-                            ? 'border-slate-900 bg-slate-900 text-white'
-                            : 'border-slate-300 bg-white text-slate-800 hover:bg-slate-50'
-                        }`}
-                      >
-                        {t(`short.${m}`)}
-                      </button>
+                      <Tip text={t(`modes.${m}`)} key={m}>
+                        <button
+                          type="button"
+                          aria-pressed={mode === m}
+                          aria-label={t(`modes.${m}`)}
+                          onClick={() => {
+                            setOpen(mode === m ? null : { term, mode: m });
+                            setFocus(term);
+                            // A best line you picked for this keyword stays picked.
+                            if (picked?.term !== term) setPicked(null);
+                          }}
+                          className={`${CHOICE} ${
+                            mode === m
+                              ? 'border-slate-900 bg-slate-900 text-white'
+                              : 'border-slate-300 bg-white text-slate-800 hover:bg-slate-50'
+                          }`}
+                        >
+                          {t(`short.${m}`)}
+                        </button>
+                      </Tip>
                     ))}
                     <button
                       type="button"

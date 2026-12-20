@@ -3,6 +3,7 @@ import { useJobCleanup, useSetJobCleanup } from '@jobsearch/data';
 import { useFormatter, useTranslations } from 'next-intl';
 import { GuideTip } from '../../../components/GuideTip';
 import { InfoTip } from '../../../components/InfoTip';
+import { Tip } from '../../../components/Tip';
 import { useErrorText } from '../../../i18n/useErrorText';
 
 /** The choices, as the server accepts them. Null is Off (untouched) or Never (skipped). */
@@ -61,13 +62,11 @@ export function JobCleanupCard() {
       <div className="flex flex-wrap items-center gap-1.5 text-xs">
         <span className="text-slate-600">{t('kept')}</span>
         {KEPT.map((kind) => (
-          <span
-            key={kind}
-            title={t('keptTip')}
-            className="rounded-full bg-amber-100 px-2 py-0.5 text-amber-900"
-          >
-            {t(`keep.${kind}`)}
-          </span>
+          <Tip text={t('keptTip')} key={kind}>
+            <span className="rounded-full bg-amber-100 px-2 py-0.5 text-amber-900">
+              {t(`keep.${kind}`)}
+            </span>
+          </Tip>
         ))}
       </div>
       <p className="text-xs text-slate-700">{previewText(data, t)}</p>
@@ -128,19 +127,19 @@ function Choices({
     <div role="group" aria-label={label} className="flex flex-wrap items-center gap-1.5">
       <span className="min-w-44 text-xs text-slate-700">{label}</span>
       {values.map((value) => (
-        <button
-          key={String(value)}
-          type="button"
-          title={tip(value)}
-          aria-pressed={current === value}
-          disabled={disabled}
-          onClick={() => {
-            if (current !== value) onChoose(value);
-          }}
-          className="rounded-full border border-slate-300 bg-white px-3 py-0.5 text-xs text-slate-700 disabled:opacity-60 aria-pressed:border-slate-900 aria-pressed:bg-slate-900 aria-pressed:text-amber-300"
-        >
-          {name(value)}
-        </button>
+        <Tip text={tip(value)} key={String(value)}>
+          <button
+            type="button"
+            aria-pressed={current === value}
+            disabled={disabled}
+            onClick={() => {
+              if (current !== value) onChoose(value);
+            }}
+            className="rounded-full border border-slate-300 bg-white px-3 py-0.5 text-xs text-slate-700 disabled:opacity-60 aria-pressed:border-slate-900 aria-pressed:bg-slate-900 aria-pressed:text-amber-300"
+          >
+            {name(value)}
+          </button>
+        </Tip>
       ))}
     </div>
   );

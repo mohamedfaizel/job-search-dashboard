@@ -8,7 +8,7 @@ import { useErrorText } from '../../lib/useErrorText';
 import { Card, tabStyles as s } from '../job/parts';
 import { LoginForm } from '../LoginForm';
 import { ErrorLine } from '../me/form';
-import { TipButton } from '../people/ui';
+import { TipButton } from '../ui/TipButton';
 
 /** True when Google came back from Sign in with Google (not from Connect Google). */
 export function isLoginState(state: string | undefined): boolean {

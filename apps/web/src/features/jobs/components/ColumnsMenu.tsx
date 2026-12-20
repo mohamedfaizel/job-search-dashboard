@@ -2,6 +2,7 @@ import { Columns3 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Icon } from '../../../components/Icon';
+import { Tip } from '../../../components/Tip';
 
 export interface ColumnChoice {
   id: string;
@@ -45,28 +46,31 @@ export function ColumnsMenu({ columns, visibility, onToggle, onShowAll }: Props)
 
   return (
     <div ref={rootRef} className="relative">
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-controls={panelId}
-        onClick={() => {
-          setOpen((o) => !o);
-        }}
-        title={
+      <Tip
+        text={
           hiddenCount > 0 ? `${t('menu')} (${t('hiddenCount', { count: hiddenCount })})` : t('menu')
         }
-        className="flex h-8 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50"
       >
-        <Icon icon={Columns3} className="text-slate-600" />
-        {/* Named by its own words (no aria-label), so the "6" you see is part of the name. */}
-        <span className="sr-only">{t('menu')} </span>
-        {hiddenCount > 0 && (
-          <span className="rounded-full bg-brand-100 px-1.5 text-xs text-brand-700">
-            {hiddenCount}
-            <span className="sr-only"> {t('hiddenWord')}</span>
-          </span>
-        )}
-      </button>
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={panelId}
+          onClick={() => {
+            setOpen((o) => !o);
+          }}
+          className="flex h-8 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50"
+        >
+          <Icon icon={Columns3} className="text-slate-600" />
+          {/* Named by its own words (no aria-label), so the "6" you see is part of the name. */}
+          <span className="sr-only">{t('menu')} </span>
+          {hiddenCount > 0 && (
+            <span className="rounded-full bg-brand-100 px-1.5 text-xs text-brand-700">
+              {hiddenCount}
+              <span className="sr-only"> {t('hiddenWord')}</span>
+            </span>
+          )}
+        </button>
+      </Tip>
 
       {open && (
         <div

@@ -8,6 +8,7 @@ import { ExternalLink, Languages, LoaderCircle, Undo2 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Icon } from '../../../components/Icon';
+import { Tip } from '../../../components/Tip';
 import { useErrorText } from '../../../i18n/useErrorText';
 
 /** The part of Chrome's built-in Translator API (desktop Chrome 138+) that we use. */
@@ -137,48 +138,51 @@ export function AdTranslate({
         <span className="font-semibold text-slate-700">
           {shown.by === 'browser' ? t('byBrowser', { language }) : t('byAi', { language })}
         </span>
-        <button
-          type="button"
-          onClick={() => {
-            show(null);
-          }}
-          title={t('originalTip')}
-          className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2 py-1 font-semibold text-slate-700 hover:bg-slate-50"
-        >
-          <Icon icon={Undo2} />
-          {t('original')}
-        </button>
+        <Tip text={t('originalTip')}>
+          <button
+            type="button"
+            onClick={() => {
+              show(null);
+            }}
+            className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2 py-1 font-semibold text-slate-700 hover:bg-slate-50"
+          >
+            <Icon icon={Undo2} />
+            {t('original')}
+          </button>
+        </Tip>
       </span>
     );
   }
 
   return (
     <span className="flex flex-wrap items-center gap-2">
-      <button
-        type="button"
-        disabled={busy}
-        onClick={() => {
-          void start();
-        }}
-        title={t('translateTip', { language })}
-        className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2 py-1 font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
-      >
-        <Icon icon={busy ? LoaderCircle : Languages} className={busy ? 'animate-spin' : ''} />
-        {busy ? t('translating') : t('translate')}
-      </button>
+      <Tip text={t('translateTip', { language })}>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => {
+            void start();
+          }}
+          className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2 py-1 font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+        >
+          <Icon icon={busy ? LoaderCircle : Languages} className={busy ? 'animate-spin' : ''} />
+          {busy ? t('translating') : t('translate')}
+        </button>
+      </Tip>
       {translate.error !== null && !busy && (
         <span role="alert" className="flex flex-wrap items-center gap-2 text-red-700">
           {errorText(translate.error)}
-          <a
-            href={googleTranslateUrl(description, locale)}
-            target="_blank"
-            rel="noreferrer"
-            title={t('googleTip')}
-            className="inline-flex items-center gap-1 font-semibold text-slate-800 underline"
-          >
-            {t('google')}
-            <Icon icon={ExternalLink} />
-          </a>
+          <Tip text={t('googleTip')}>
+            <a
+              href={googleTranslateUrl(description, locale)}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 font-semibold text-slate-800 underline"
+            >
+              {t('google')}
+              <Icon icon={ExternalLink} />
+            </a>
+          </Tip>
         </span>
       )}
     </span>

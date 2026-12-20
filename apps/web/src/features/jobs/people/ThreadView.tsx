@@ -27,6 +27,7 @@ import { useFormatter, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Icon } from '../../../components/Icon';
 import { InfoTip } from '../../../components/InfoTip';
+import { Tip } from '../../../components/Tip';
 import { TipButton } from '../../../components/TipButton';
 import { useErrorText } from '../../../i18n/useErrorText';
 import { Badge } from '../components/Badge';
@@ -122,16 +123,17 @@ function Versions({
               </span>
             )}
             {i > 0 && onUse && (
-              <button
-                type="button"
-                className="ml-auto underline hover:text-slate-900"
-                title={t('useVersionTip')}
-                onClick={() => {
-                  onUse(message);
-                }}
-              >
-                {t('useVersion')}
-              </button>
+              <Tip text={t('useVersionTip')}>
+                <button
+                  type="button"
+                  className="ml-auto underline hover:text-slate-900"
+                  onClick={() => {
+                    onUse(message);
+                  }}
+                >
+                  {t('useVersion')}
+                </button>
+              </Tip>
             )}
           </li>
         ))}
@@ -171,17 +173,19 @@ function FollowUpDate({ thread }: { thread: OutreachThread }) {
   const changed = day !== dayOf(thread.followUpAt);
   return (
     <div className="flex flex-wrap items-center gap-2 text-xs text-slate-700">
-      <label className="flex items-center gap-2" title={t('dateTip')}>
-        <span className="font-medium">{t('nextFollowUp')}</span>
-        <input
-          type="date"
-          value={day}
-          onChange={(e) => {
-            setDay(e.target.value);
-          }}
-          className="h-8 rounded-md border border-slate-300 px-2 text-xs"
-        />
-      </label>
+      <Tip text={t('dateTip')}>
+        <label className="flex items-center gap-2">
+          <span className="font-medium">{t('nextFollowUp')}</span>
+          <input
+            type="date"
+            value={day}
+            onChange={(e) => {
+              setDay(e.target.value);
+            }}
+            className="h-8 rounded-md border border-slate-300 px-2 text-xs"
+          />
+        </label>
+      </Tip>
       {!thread.followUpAt && !changed && <span className="text-slate-500">{t('noReminder')}</span>}
       {changed && day && (
         <button
@@ -332,30 +336,32 @@ function StepEditor({
         )}
         {open && (
           <>
-            <button
-              type="button"
-              className={PRIMARY}
-              title={t('saveTip')}
-              disabled={!dirty || busy}
-              onClick={() => {
-                save.mutate({ step, subject: text.subject, body: text.body });
-              }}
-            >
-              {t('save')}
-            </button>
-            {thread.allowedActions.includes('REGENERATE') && (
+            <Tip text={t('saveTip')}>
               <button
                 type="button"
-                className={BUTTON}
-                title={t('regenerateTip')}
-                disabled={busy}
+                className={PRIMARY}
+                disabled={!dirty || busy}
                 onClick={() => {
-                  regenerate.mutate(step);
+                  save.mutate({ step, subject: text.subject, body: text.body });
                 }}
               >
-                <Icon icon={RefreshCw} size="xs" inline />
-                {t('regenerate')}
+                {t('save')}
               </button>
+            </Tip>
+            {thread.allowedActions.includes('REGENERATE') && (
+              <Tip text={t('regenerateTip')}>
+                <button
+                  type="button"
+                  className={BUTTON}
+                  disabled={busy}
+                  onClick={() => {
+                    regenerate.mutate(step);
+                  }}
+                >
+                  <Icon icon={RefreshCw} size="xs" inline />
+                  {t('regenerate')}
+                </button>
+              </Tip>
             )}
           </>
         )}
@@ -374,25 +380,25 @@ function StepEditor({
           {TONES.map((tone) => {
             const label = t(`tone.${tone ?? 'NONE'}`);
             return (
-              <button
-                key={tone ?? 'NONE'}
-                type="button"
-                className={BUTTON}
-                title={t('improveTip', { tone: label })}
-                disabled={busy || aiLeft === 0}
-                onClick={() => {
-                  improve.mutate(
-                    { step, tone },
-                    {
-                      onSuccess: (res) => {
-                        setAiLeft(res.aiLeftToday);
+              <Tip text={t('improveTip', { tone: label })} key={tone ?? 'NONE'}>
+                <button
+                  type="button"
+                  className={BUTTON}
+                  disabled={busy || aiLeft === 0}
+                  onClick={() => {
+                    improve.mutate(
+                      { step, tone },
+                      {
+                        onSuccess: (res) => {
+                          setAiLeft(res.aiLeftToday);
+                        },
                       },
-                    },
-                  );
-                }}
-              >
-                {tone ? label : `✦ ${label}`}
-              </button>
+                    );
+                  }}
+                >
+                  {tone ? label : `✦ ${label}`}
+                </button>
+              </Tip>
             );
           })}
           {aiLeft !== null && (
@@ -569,52 +575,54 @@ export function ThreadView({
         <div className="flex flex-wrap items-center gap-1.5">
           {thread.allowedActions.includes('START_FOLLOW_UP') &&
             !steps.some((s) => s.step === nextStep) && (
-              <button
-                type="button"
-                className={PRIMARY}
-                title={t('writeFollowUpTip')}
-                disabled={busy}
-                onClick={() => {
-                  followUp.mutate(undefined, {
-                    onSuccess: (message) => {
-                      setPicked(message.step);
-                    },
-                  });
-                }}
-              >
-                <Icon icon={Pencil} size="xs" inline />
-                {t('writeFollowUp', { n: nextStep })}
-              </button>
+              <Tip text={t('writeFollowUpTip')}>
+                <button
+                  type="button"
+                  className={PRIMARY}
+                  disabled={busy}
+                  onClick={() => {
+                    followUp.mutate(undefined, {
+                      onSuccess: (message) => {
+                        setPicked(message.step);
+                      },
+                    });
+                  }}
+                >
+                  <Icon icon={Pencil} size="xs" inline />
+                  {t('writeFollowUp', { n: nextStep })}
+                </button>
+              </Tip>
             )}
           {buttons.map((status) => (
-            <button
-              key={status}
-              type="button"
-              className={status === 'SENT' || status === 'FOLLOW_UP_SENT' ? PRIMARY : BUTTON}
-              title={statusTip(status)}
-              disabled={busy}
-              onClick={() => {
-                setStatus.mutate({ status });
-              }}
-            >
-              {(status === 'SENT' || status === 'FOLLOW_UP_SENT' || status === 'REPLIED') && (
-                <Icon icon={Check} size="xs" inline />
-              )}
-              {statusLabel(status)}
-            </button>
+            <Tip text={statusTip(status)} key={status}>
+              <button
+                type="button"
+                className={status === 'SENT' || status === 'FOLLOW_UP_SENT' ? PRIMARY : BUTTON}
+                disabled={busy}
+                onClick={() => {
+                  setStatus.mutate({ status });
+                }}
+              >
+                {(status === 'SENT' || status === 'FOLLOW_UP_SENT' || status === 'REPLIED') && (
+                  <Icon icon={Check} size="xs" inline />
+                )}
+                {statusLabel(status)}
+              </button>
+            </Tip>
           ))}
           {thread.allowedActions.includes('UNDO') && (
-            <button
-              type="button"
-              className={BUTTON}
-              title={t('undoTip')}
-              disabled={busy}
-              onClick={() => {
-                undo.mutate();
-              }}
-            >
-              ↶ {t('undo')}
-            </button>
+            <Tip text={t('undoTip')}>
+              <button
+                type="button"
+                className={BUTTON}
+                disabled={busy}
+                onClick={() => {
+                  undo.mutate();
+                }}
+              >
+                ↶ {t('undo')}
+              </button>
+            </Tip>
           )}
         </div>
         {thread.allowedActions.includes('SET_FOLLOW_UP') && (
@@ -655,16 +663,17 @@ export function ThreadView({
           </TipButton>
         </div>
       ) : (
-        <button
-          type="button"
-          className={`${BUTTON} text-red-700`}
-          title={t('deleteTip')}
-          onClick={() => {
-            setConfirmDelete(true);
-          }}
-        >
-          {t('delete')}
-        </button>
+        <Tip text={t('deleteTip')}>
+          <button
+            type="button"
+            className={`${BUTTON} text-red-700`}
+            onClick={() => {
+              setConfirmDelete(true);
+            }}
+          >
+            {t('delete')}
+          </button>
+        </Tip>
       )}
       <p className="text-xs text-slate-500">{t('neverSends')}</p>
     </div>

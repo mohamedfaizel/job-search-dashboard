@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { ChipField } from '../../../components/ChipField';
 import { Icon } from '../../../components/Icon';
+import { Tip } from '../../../components/Tip';
 
 interface Props {
   search: string;
@@ -71,17 +72,18 @@ export function SearchBox({
       }
       after={
         ideas.length > 0 && (
-          <button
-            type="button"
-            aria-label={t('addSimilar')}
-            title={t('addSimilarTip', { titles: ideas.join(', ') })}
-            onClick={() => {
-              setValue([...chips, ...ideas].join(', '));
-            }}
-            className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-amber-600 hover:bg-amber-50"
-          >
-            <Icon icon={Sparkles} size="xs" />
-          </button>
+          <Tip text={t('addSimilarTip', { titles: ideas.join(', ') })}>
+            <button
+              type="button"
+              aria-label={t('addSimilar')}
+              onClick={() => {
+                setValue([...chips, ...ideas].join(', '));
+              }}
+              className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-amber-600 hover:bg-amber-50"
+            >
+              <Icon icon={Sparkles} size="xs" />
+            </button>
+          </Tip>
         )
       }
     />

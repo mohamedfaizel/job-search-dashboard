@@ -4,6 +4,7 @@ import { Pressable, StyleSheet } from 'react-native';
 import { useTranslations } from 'use-intl';
 import { colors } from '../lib/theme';
 import { Icon } from './Icon';
+import { Tip } from './ui/Tip';
 
 /**
  * The ? in the black bar, next to the bell: opens Queries and suggestions, where you write to the
@@ -12,17 +13,19 @@ import { Icon } from './Icon';
 export function HelpButton() {
   const t = useTranslations('Maker');
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={t('help')}
-      hitSlop={8}
-      style={({ pressed }) => [styles.button, pressed && styles.pressed]}
-      onPress={() => {
-        router.push('/messages');
-      }}
-    >
-      <Icon icon={CircleHelp} size="md" color={colors.gold} />
-    </Pressable>
+    <Tip text={t('help')}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t('help')}
+        hitSlop={8}
+        style={({ pressed }) => [styles.button, pressed && styles.pressed]}
+        onPress={() => {
+          router.push('/messages');
+        }}
+      >
+        <Icon icon={CircleHelp} size="md" color={colors.gold} />
+      </Pressable>
+    </Tip>
   );
 }
 

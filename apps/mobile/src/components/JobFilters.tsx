@@ -25,10 +25,11 @@ import { colors } from '../lib/theme';
 import { ChoiceChips } from './ChoiceChips';
 import { chipStyles } from './find/chips';
 import { Icon } from './Icon';
-import { TipButton } from './people/ui';
 import { MenuPicker } from './ui/MenuPicker';
 import { Sheet } from './ui/Sheet';
 import { SquareButton } from './ui/SquareButton';
+import { Tip } from './ui/Tip';
+import { TipButton } from './ui/TipButton';
 
 const VIEW_ICONS: Record<JobView, LucideIcon> = {
   all: Layers,
@@ -187,18 +188,19 @@ export function JobFilters({
             </Pressable>
           ))}
           {ideas.length > 0 && (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t('addSimilar')}
-              accessibilityHint={t('addSimilarTip', { titles: ideas.join(', ') })}
-              onPress={() => {
-                onTitles([...titles, ...ideas]);
-              }}
-              style={[chipStyles.chip, styles.activeChip]}
-            >
-              <Icon icon={Sparkles} size="xs" color={colors.text} />
-              <Text style={chipStyles.chipText}>{t('addSimilar')}</Text>
-            </Pressable>
+            <Tip text={t('addSimilarTip', { titles: ideas.join(', ') })}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t('addSimilar')}
+                onPress={() => {
+                  onTitles([...titles, ...ideas]);
+                }}
+                style={[chipStyles.chip, styles.activeChip]}
+              >
+                <Icon icon={Sparkles} size="xs" color={colors.text} />
+                <Text style={chipStyles.chipText}>{t('addSimilar')}</Text>
+              </Pressable>
+            </Tip>
           )}
         </View>
       )}

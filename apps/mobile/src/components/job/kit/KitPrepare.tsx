@@ -4,8 +4,8 @@ import { ExternalLink, WandSparkles } from 'lucide-react-native';
 import { Linking, Text } from 'react-native';
 import { useTranslations } from 'use-intl';
 import { useErrorText } from '../../../lib/useErrorText';
-import { TipButton } from '../../people/ui';
 import { WRITE_ALL } from '../../today/ApplyQueueCard';
+import { TipButton } from '../../ui/TipButton';
 import { Card, CopyShare, tabStyles as s } from '../parts';
 import { KitTerms } from './KitTerms';
 

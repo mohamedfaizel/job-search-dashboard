@@ -17,6 +17,7 @@ import {
   useSyncExternalStore,
 } from 'react';
 import { Icon } from './Icon';
+import { Tip } from './Tip';
 
 export type ToastTone = 'success' | 'error' | 'info';
 
@@ -128,16 +129,18 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 {toast.action.label}
               </button>
             )}
-            <button
-              type="button"
-              aria-label={t('close')}
-              onClick={() => {
-                close(toast.id);
-              }}
-              className="-mr-1 px-1 opacity-60 hover:opacity-100"
-            >
-              <Icon icon={X} />
-            </button>
+            <Tip text={t('close')}>
+              <button
+                type="button"
+                aria-label={t('close')}
+                onClick={() => {
+                  close(toast.id);
+                }}
+                className="-mr-1 px-1 opacity-60 hover:opacity-100"
+              >
+                <Icon icon={X} />
+              </button>
+            </Tip>
           </div>
         ))}
       </div>

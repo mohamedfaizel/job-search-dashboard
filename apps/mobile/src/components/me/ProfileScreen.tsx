@@ -13,7 +13,7 @@ import { useTranslations } from 'use-intl';
 import { useErrorText } from '../../lib/useErrorText';
 import { chipStyles } from '../find/chips';
 import { Card, TabState, tabStyles as s } from '../job/parts';
-import { TipButton } from '../people/ui';
+import { TipButton } from '../ui/TipButton';
 import { ErrorLine, Field, splitList, SwitchRow } from './form';
 
 /** The fields the phone shows, as text: lists are "a, b, c". */

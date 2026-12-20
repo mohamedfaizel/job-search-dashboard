@@ -2,6 +2,7 @@ import type { Job, JobTrustLevel } from '@jobsearch/data';
 import { useJobTrust } from '@jobsearch/data';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
+import { Tip } from '../../../components/Tip';
 import { COMPACT_CHIP } from './StillOpen';
 
 const DOT: Record<JobTrustLevel, string> = {
@@ -73,22 +74,23 @@ export function JobTrust({
     return (
       <>
         {data.flags.length > 0 ? (
-          <button
-            type="button"
-            aria-expanded={showList}
-            aria-controls={listId}
-            onClick={() => {
-              setOpen(!showList);
-            }}
-            title={t('hint')}
-            className={COMPACT_CHIP}
-          >
-            {chip}
-          </button>
+          <Tip text={t('hint')}>
+            <button
+              type="button"
+              aria-expanded={showList}
+              aria-controls={listId}
+              onClick={() => {
+                setOpen(!showList);
+              }}
+              className={COMPACT_CHIP}
+            >
+              {chip}
+            </button>
+          </Tip>
         ) : (
-          <span title={t('hint')} className={COMPACT_CHIP}>
-            {chip}
-          </span>
+          <Tip text={t('hint')}>
+            <span className={COMPACT_CHIP}>{chip}</span>
+          </Tip>
         )}
         {list}
       </>
@@ -99,12 +101,13 @@ export function JobTrust({
     <div className="text-sm">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${DOT[data.level]}`} />
-        <span
-          title={t('hint')}
-          className={data.level === 'WARNING' ? 'font-medium text-red-700' : 'text-slate-600'}
-        >
-          {text}
-        </span>
+        <Tip text={t('hint')}>
+          <span
+            className={data.level === 'WARNING' ? 'font-medium text-red-700' : 'text-slate-600'}
+          >
+            {text}
+          </span>
+        </Tip>
         {data.flags.length > 0 && (
           <button
             type="button"

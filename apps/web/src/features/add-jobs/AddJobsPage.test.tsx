@@ -2,6 +2,7 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { act } from 'react';
 import { EDIT_SAVED_SEARCH, OPEN_QUICK_PANEL } from '../../components/quickPanelEvents';
+import { tipOf } from '../../test/tips';
 import { AddJobsPage as App } from './AddJobsPage';
 import { renderWithData } from './test/render';
 import { SAVED, session } from './test/server';
@@ -19,7 +20,7 @@ describe('App tabs', () => {
     // The list itself lives in the Quick panel; this button opens it there.
     expect(screen.queryByRole('heading', { name: /^Saved searches/ })).not.toBeInTheDocument();
     const saved = await screen.findByRole('button', { name: /^Saved searches\s*1$/ });
-    expect(saved).toHaveAttribute('title', expect.stringContaining('Quick panel'));
+    expect(tipOf(saved)).toContain('Quick panel');
     const opened: unknown[] = [];
     const listen = (event: Event) => opened.push((event as CustomEvent).detail);
     window.addEventListener(OPEN_QUICK_PANEL, listen);

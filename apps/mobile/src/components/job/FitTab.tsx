@@ -7,7 +7,7 @@ import { colors } from '../../lib/theme';
 import { useErrorText } from '../../lib/useErrorText';
 import { Icon } from '../Icon';
 import { FitPill } from '../JobRow';
-import { TipButton } from '../people/ui';
+import { TipButton } from '../ui/TipButton';
 import { Card, TabState, tabStyles as s } from './parts';
 
 /** "Skills 60%" or "Skills –" before there is a resume. */

@@ -55,7 +55,7 @@ export function AccessPanel() {
               <label
                 key={id}
                 htmlFor={`signup-mode-${id}`}
-                title={t(`modeHint.${id}`)}
+                data-tip={t(`modeHint.${id}`)}
                 className="cursor-pointer rounded-md px-3 py-1 text-sm whitespace-nowrap text-slate-700 has-checked:bg-slate-900 has-checked:font-semibold has-checked:text-brand-400 has-focus-visible:outline-2 has-focus-visible:outline-brand-500"
               >
                 <input

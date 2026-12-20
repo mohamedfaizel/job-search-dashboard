@@ -15,6 +15,7 @@ import { Check, RefreshCw, X } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
 import { Icon } from '../../../components/Icon';
+import { Tip } from '../../../components/Tip';
 import { useErrorText } from '../../../i18n/useErrorText';
 
 const BADGE: Record<GmailSendStatus, string> = {
@@ -50,12 +51,11 @@ function Cross() {
 export function TodayCount({ leftToday, dailyLimit }: { leftToday: number; dailyLimit: number }) {
   const t = useTranslations('Jobs.people.send');
   return (
-    <span
-      title={t('todayTip', { limit: dailyLimit })}
-      className="rounded-full bg-slate-900 px-2.5 py-0.5 text-xs font-semibold text-amber-300"
-    >
-      {t('today', { sent: dailyLimit - leftToday, limit: dailyLimit })}
-    </span>
+    <Tip text={t('todayTip', { limit: dailyLimit })}>
+      <span className="rounded-full bg-slate-900 px-2.5 py-0.5 text-xs font-semibold text-amber-300">
+        {t('today', { sent: dailyLimit - leftToday, limit: dailyLimit })}
+      </span>
+    </Tip>
   );
 }
 
@@ -160,30 +160,32 @@ function SendBox({
         </p>
       )}
       <div className="flex flex-wrap items-center justify-end gap-2">
-        <button
-          type="button"
-          title={t('cancelTip')}
-          onClick={onClose}
-          className="inline-flex h-8 items-center gap-1.5 rounded-md border border-slate-900 bg-white px-3 text-xs font-medium text-slate-900 hover:bg-slate-50"
-        >
-          <span className="text-red-700">
-            <Cross />
-          </span>
-          {t('cancel')}
-        </button>
-        {from !== null && (
+        <Tip text={t('cancelTip')}>
           <button
             type="button"
-            title={reason ?? t('sendTip')}
-            disabled={reason !== null || approve.isPending}
-            onClick={() => {
-              approve.mutate({ messageId: message.id, accountId: from }, { onSuccess: onClose });
-            }}
-            className="inline-flex h-8 items-center gap-1.5 rounded-md bg-slate-900 px-3 text-xs font-semibold text-amber-300 hover:bg-slate-800 disabled:opacity-50"
+            onClick={onClose}
+            className="inline-flex h-8 items-center gap-1.5 rounded-md border border-slate-900 bg-white px-3 text-xs font-medium text-slate-900 hover:bg-slate-50"
           >
-            <Tick />
-            {t('send')}
+            <span className="text-red-700">
+              <Cross />
+            </span>
+            {t('cancel')}
           </button>
+        </Tip>
+        {from !== null && (
+          <Tip text={reason ?? t('sendTip')}>
+            <button
+              type="button"
+              disabled={reason !== null || approve.isPending}
+              onClick={() => {
+                approve.mutate({ messageId: message.id, accountId: from }, { onSuccess: onClose });
+              }}
+              className="inline-flex h-8 items-center gap-1.5 rounded-md bg-slate-900 px-3 text-xs font-semibold text-amber-300 hover:bg-slate-800 disabled:opacity-50"
+            >
+              <Tick />
+              {t('send')}
+            </button>
+          </Tip>
         )}
       </div>
       {reason && from !== null && <p className="text-right text-xs text-slate-600">{reason}</p>}
@@ -232,18 +234,19 @@ export function GmailSendButton({
     );
   }
   return (
-    <button
-      type="button"
-      title={dirty ? t('saveFirst') : t('openTip')}
-      disabled={dirty}
-      onClick={() => {
-        setOpen(true);
-      }}
-      className="inline-flex h-8 items-center gap-1.5 rounded-md bg-slate-900 px-3 text-xs font-semibold text-amber-300 hover:bg-slate-800 disabled:opacity-50"
-    >
-      <Tick />
-      {t('open')}
-    </button>
+    <Tip text={dirty ? t('saveFirst') : t('openTip')}>
+      <button
+        type="button"
+        disabled={dirty}
+        onClick={() => {
+          setOpen(true);
+        }}
+        className="inline-flex h-8 items-center gap-1.5 rounded-md bg-slate-900 px-3 text-xs font-semibold text-amber-300 hover:bg-slate-800 disabled:opacity-50"
+      >
+        <Tick />
+        {t('open')}
+      </button>
+    </Tip>
   );
 }
 
@@ -286,30 +289,32 @@ function AttemptRow({ attempt }: { attempt: OutreachSendAttempt }) {
       </div>
       {unknown && (
         <div className="flex flex-wrap justify-end gap-2">
-          <button
-            type="button"
-            title={t('wasSentTip')}
-            disabled={resolve.isPending}
-            onClick={() => {
-              resolve.mutate({ attemptId: attempt.id, action: 'WAS_SENT' });
-            }}
-            className="inline-flex h-8 items-center gap-1.5 rounded-md bg-slate-900 px-3 text-xs font-semibold text-amber-300 hover:bg-slate-800 disabled:opacity-50"
-          >
-            <Tick />
-            {t('wasSent')}
-          </button>
-          <button
-            type="button"
-            title={t('sendAgainTip')}
-            disabled={resolve.isPending}
-            onClick={() => {
-              resolve.mutate({ attemptId: attempt.id, action: 'SEND_AGAIN' });
-            }}
-            className="inline-flex h-8 items-center gap-1.5 rounded-md border border-slate-900 bg-white px-3 text-xs font-medium text-slate-900 hover:bg-slate-50 disabled:opacity-50"
-          >
-            <Icon icon={RefreshCw} size="xs" inline />
-            {t('sendAgain')}
-          </button>
+          <Tip text={t('wasSentTip')}>
+            <button
+              type="button"
+              disabled={resolve.isPending}
+              onClick={() => {
+                resolve.mutate({ attemptId: attempt.id, action: 'WAS_SENT' });
+              }}
+              className="inline-flex h-8 items-center gap-1.5 rounded-md bg-slate-900 px-3 text-xs font-semibold text-amber-300 hover:bg-slate-800 disabled:opacity-50"
+            >
+              <Tick />
+              {t('wasSent')}
+            </button>
+          </Tip>
+          <Tip text={t('sendAgainTip')}>
+            <button
+              type="button"
+              disabled={resolve.isPending}
+              onClick={() => {
+                resolve.mutate({ attemptId: attempt.id, action: 'SEND_AGAIN' });
+              }}
+              className="inline-flex h-8 items-center gap-1.5 rounded-md border border-slate-900 bg-white px-3 text-xs font-medium text-slate-900 hover:bg-slate-50 disabled:opacity-50"
+            >
+              <Icon icon={RefreshCw} size="xs" inline />
+              {t('sendAgain')}
+            </button>
+          </Tip>
         </div>
       )}
       {resolve.error && (

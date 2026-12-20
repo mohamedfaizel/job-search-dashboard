@@ -11,6 +11,7 @@ import { TwoStepCard } from './auth/TwoStepCard';
 import { Icon } from './Icon';
 import { PeopleDataCard } from './people/PeopleDataCard';
 import { GuideButton } from './ui/Guide';
+import { Tip } from './ui/Tip';
 
 /** Where you land after deleting your account: the login screen, saying it worked. */
 export const AFTER_DELETE = '/login?deleted=1';
@@ -35,29 +36,30 @@ export function AccountPanel() {
           <GuideButton id="exportData" />
         </View>
         <Text style={styles.text}>{t('download.intro')}</Text>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityHint={t('download.hint')}
-          disabled={download.isPending}
-          onPress={() => {
-            setShareError(false);
-            download.mutate(undefined, {
-              onSuccess: (text) => {
-                shareMyData(text, t('download.title')).catch(() => {
-                  setShareError(true);
-                });
-              },
-            });
-          }}
-          style={({ pressed }) => [styles.dark, pressed && styles.pressed]}
-        >
-          <View style={styles.iconRow}>
-            {!download.isPending && <Icon icon={Download} size="sm" color={colors.gold} />}
-            <Text style={styles.darkText}>
-              {download.isPending ? t('download.working') : t('download.button')}
-            </Text>
-          </View>
-        </Pressable>
+        <Tip text={t('download.hint')}>
+          <Pressable
+            accessibilityRole="button"
+            disabled={download.isPending}
+            onPress={() => {
+              setShareError(false);
+              download.mutate(undefined, {
+                onSuccess: (text) => {
+                  shareMyData(text, t('download.title')).catch(() => {
+                    setShareError(true);
+                  });
+                },
+              });
+            }}
+            style={({ pressed }) => [styles.dark, pressed && styles.pressed]}
+          >
+            <View style={styles.iconRow}>
+              {!download.isPending && <Icon icon={Download} size="sm" color={colors.gold} />}
+              <Text style={styles.darkText}>
+                {download.isPending ? t('download.working') : t('download.button')}
+              </Text>
+            </View>
+          </Pressable>
+        </Tip>
         {(download.isError || shareError) && (
           <Text accessibilityRole="alert" style={styles.error}>
             {download.isError ? errorText(download.error) : t('download.shareFailed')}

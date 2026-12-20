@@ -17,8 +17,8 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useFormatter, useTranslations } from 'use-intl';
 import { colors } from '../../lib/theme';
 import { Icon } from '../Icon';
+import { peopleStyles as s, TipButton } from '../ui/TipButton';
 import { PeopleError } from './PeopleError';
-import { peopleStyles as s, TipButton } from './ui';
 
 const BADGE: Record<GmailSendStatus, { bg: string; fg: string }> = {
   QUEUED: { bg: '#F1F5F9', fg: colors.text },

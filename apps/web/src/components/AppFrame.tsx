@@ -30,6 +30,7 @@ import { NotificationBell } from './NotificationBell';
 import { QuickPanel } from './QuickPanel';
 import { ServerDown } from './ServerDown';
 import { SetupRing } from './SetupRing';
+import { Tip } from './Tip';
 
 interface NavItem {
   href: string;
@@ -170,15 +171,16 @@ function HeaderIcon({
   children: ReactNode;
 }) {
   return (
-    <Link
-      href={href}
-      aria-label={label}
-      title={label}
-      aria-current={current === href ? 'page' : undefined}
-      className={GEAR}
-    >
-      {children}
-    </Link>
+    <Tip text={label}>
+      <Link
+        href={href}
+        aria-label={label}
+        aria-current={current === href ? 'page' : undefined}
+        className={GEAR}
+      >
+        {children}
+      </Link>
+    </Tip>
   );
 }
 
@@ -225,7 +227,7 @@ function TopBar({ user, pathname, loggingOut, onLogOut, children }: TopBarProps)
                     href={href}
                     aria-current={current === href ? 'page' : undefined}
                     className={PILL}
-                    title={t(label)}
+                    data-tip={t(label)}
                   >
                     <ItemIcon />
                     {/* A tablet shows the icons only (the name is the tooltip). */}
@@ -239,7 +241,7 @@ function TopBar({ user, pathname, loggingOut, onLogOut, children }: TopBarProps)
             <Link
               href={ADD_JOBS.href}
               aria-current={current === ADD_JOBS.href ? 'page' : undefined}
-              title={t('addJobs')}
+              data-tip={t('addJobs')}
               className="hidden items-center gap-1 rounded-md bg-brand-400 px-3 py-1.5 text-sm font-semibold text-black hover:bg-brand-300 aria-[current=page]:ring-2 aria-[current=page]:ring-white md:flex"
             >
               <AddIcon />
@@ -250,24 +252,26 @@ function TopBar({ user, pathname, loggingOut, onLogOut, children }: TopBarProps)
               <QuickPanel />
             </AiNameIntl>
             <NotificationBell />
-            <Link
-              href="/settings"
-              aria-label={t('settings')}
-              title={t('settings')}
-              aria-current={current === '/settings' ? 'page' : undefined}
-              className={GEAR}
-            >
-              <SettingsIcon size="md" />
-            </Link>
-            <button
-              type="button"
-              onClick={openMessageWindow}
-              aria-label={t('help')}
-              title={t('help')}
-              className={GEAR}
-            >
-              <HelpIcon size="md" />
-            </button>
+            <Tip text={t('settings')}>
+              <Link
+                href="/settings"
+                aria-label={t('settings')}
+                aria-current={current === '/settings' ? 'page' : undefined}
+                className={GEAR}
+              >
+                <SettingsIcon size="md" />
+              </Link>
+            </Tip>
+            <Tip text={t('help')}>
+              <button
+                type="button"
+                onClick={openMessageWindow}
+                aria-label={t('help')}
+                className={GEAR}
+              >
+                <HelpIcon size="md" />
+              </button>
+            </Tip>
             <HeaderIcon href="/about" label={t('about')} current={current}>
               <InfoIcon size="md" />
             </HeaderIcon>

@@ -5,6 +5,7 @@ import { useTranslations } from 'use-intl';
 import { colors } from '../../lib/theme';
 import { GoogleG } from '../auth/GoogleButton';
 import { Icon } from '../Icon';
+import { Tip } from '../ui/Tip';
 
 const ROWS: { id: 'read' | 'compose' | 'calendar'; icon: LucideIcon }[] = [
   { id: 'read', icon: MailOpen },
@@ -45,17 +46,18 @@ export function GoogleExplainer({
         <Text style={[styles.use, { flex: 1 }]}>{t('safe')}</Text>
       </View>
       <View style={styles.buttons}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityHint={t('continueTip')}
-          accessibilityState={{ disabled: busy }}
-          disabled={busy}
-          onPress={onContinue}
-          style={({ pressed }) => [styles.google, (pressed || busy) && { opacity: 0.7 }]}
-        >
-          <GoogleG />
-          <Text style={styles.googleText}>{t('continue')}</Text>
-        </Pressable>
+        <Tip text={t('continueTip')}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ disabled: busy }}
+            disabled={busy}
+            onPress={onContinue}
+            style={({ pressed }) => [styles.google, (pressed || busy) && { opacity: 0.7 }]}
+          >
+            <GoogleG />
+            <Text style={styles.googleText}>{t('continue')}</Text>
+          </Pressable>
+        </Tip>
         {onCancel && (
           <Pressable accessibilityRole="button" onPress={onCancel} style={styles.cancel}>
             <Text style={styles.cancelText}>{t('notNow')}</Text>

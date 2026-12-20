@@ -5,6 +5,7 @@ import { useFormatter, useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import { Hint } from '../../../components/Hint';
 import { Icon } from '../../../components/Icon';
+import { Tip } from '../../../components/Tip';
 import { TipButton } from '../../../components/TipButton';
 import { useErrorText } from '../../../i18n/useErrorText';
 import type { BadgeTone } from '../components/Badge';
@@ -231,17 +232,18 @@ export function ContactCard({
             </TipButton>
           )}
           {contact.state === 'KEPT' && (
-            <button
-              type="button"
-              className={BUTTON}
-              title={outreachOn ? tm('writeTip') : t('draftTip')}
-              onClick={() => {
-                onDraft(contact, null);
-              }}
-            >
-              <Icon icon={Pencil} size="xs" inline />
-              {outreachOn ? tm('write') : t('draftButton')}
-            </button>
+            <Tip text={outreachOn ? tm('writeTip') : t('draftTip')}>
+              <button
+                type="button"
+                className={BUTTON}
+                onClick={() => {
+                  onDraft(contact, null);
+                }}
+              >
+                <Icon icon={Pencil} size="xs" inline />
+                {outreachOn ? tm('write') : t('draftButton')}
+              </button>
+            </Tip>
           )}
           {contact.roleKind !== 'LEGAL' && <RoleMenu contact={contact} jobId={jobId} />}
           {!isNew && (
@@ -270,21 +272,22 @@ export function ContactCard({
           <ul aria-label={tm('messagesTip')} className="flex flex-wrap gap-1.5">
             {contact.threads.map((thread) => (
               <li key={thread.id}>
-                <button
-                  type="button"
-                  title={tm('openTip')}
-                  onClick={() => {
-                    onDraft(contact, thread.id);
-                  }}
-                  className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs ring-1 ${
-                    thread.status === 'FOLLOW_UP_DUE'
-                      ? 'bg-amber-50 font-semibold text-amber-900 ring-amber-300'
-                      : 'bg-slate-50 text-slate-700 ring-slate-200 hover:bg-slate-100'
-                  }`}
-                >
-                  <Icon icon={Mail} size="xs" inline />
-                  {tm(`purpose.${thread.purpose}`)} · {tm(`status.${thread.status}`)}
-                </button>
+                <Tip text={tm('openTip')}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onDraft(contact, thread.id);
+                    }}
+                    className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs ring-1 ${
+                      thread.status === 'FOLLOW_UP_DUE'
+                        ? 'bg-amber-50 font-semibold text-amber-900 ring-amber-300'
+                        : 'bg-slate-50 text-slate-700 ring-slate-200 hover:bg-slate-100'
+                    }`}
+                  >
+                    <Icon icon={Mail} size="xs" inline />
+                    {tm(`purpose.${thread.purpose}`)} · {tm(`status.${thread.status}`)}
+                  </button>
+                </Tip>
               </li>
             ))}
           </ul>
@@ -312,16 +315,17 @@ export function ContactCard({
                 {t('merge')}
               </button>
             </Hint>
-            <button
-              type="button"
-              className={BUTTON}
-              title={t('keepSeparateTip')}
-              onClick={() => {
-                onKeepSeparate(contact);
-              }}
-            >
-              {t('keepSeparate')}
-            </button>
+            <Tip text={t('keepSeparateTip')}>
+              <button
+                type="button"
+                className={BUTTON}
+                onClick={() => {
+                  onKeepSeparate(contact);
+                }}
+              >
+                {t('keepSeparate')}
+              </button>
+            </Tip>
           </div>
         </div>
       )}
@@ -349,16 +353,17 @@ export function ContactCard({
           <Evidence evidence={contact.evidence} focus={focus} />
           {contact.otherJobs > 0 &&
             (onAllJobs ? (
-              <button
-                type="button"
-                title={t('person.allJobsTip')}
-                onClick={() => {
-                  onAllJobs(contact);
-                }}
-                className="text-xs font-medium text-slate-700 underline hover:text-slate-900"
-              >
-                {t('person.allJobs', { count: contact.otherJobs + 1 })}
-              </button>
+              <Tip text={t('person.allJobsTip')}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onAllJobs(contact);
+                  }}
+                  className="text-xs font-medium text-slate-700 underline hover:text-slate-900"
+                >
+                  {t('person.allJobs', { count: contact.otherJobs + 1 })}
+                </button>
+              </Tip>
             ) : (
               <p className="text-xs text-slate-600">
                 {t('otherJobs', { count: contact.otherJobs })}
@@ -408,16 +413,17 @@ export function ContactCard({
                   {t('block')}
                 </button>
               </Hint>
-              <button
-                type="button"
-                className={`${BUTTON} text-red-700`}
-                title={t('deleteTip')}
-                onClick={() => {
-                  setConfirm('delete');
-                }}
-              >
-                {t('delete')}
-              </button>
+              <Tip text={t('deleteTip')}>
+                <button
+                  type="button"
+                  className={`${BUTTON} text-red-700`}
+                  onClick={() => {
+                    setConfirm('delete');
+                  }}
+                >
+                  {t('delete')}
+                </button>
+              </Tip>
             </div>
           )}
         </div>

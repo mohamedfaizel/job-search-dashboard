@@ -4,7 +4,7 @@ import { Text, View } from 'react-native';
 import { useTranslations } from 'use-intl';
 import { useErrorText } from '../../lib/useErrorText';
 import { ErrorGuide, GuideButton } from '../ui/Guide';
-import { peopleStyles as s, TipButton } from './ui';
+import { peopleStyles as s, TipButton } from '../ui/TipButton';
 
 /**
  * "Find with Hunter", like the website: asks Hunter.io now with your own key. The full search

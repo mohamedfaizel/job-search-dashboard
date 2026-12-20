@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Text } from 'react-native';
 import { useTranslations } from 'use-intl';
 import { colors } from '../lib/theme';
 import { Icon } from './Icon';
+import { Tip } from './ui/Tip';
 
 /** How many things wait in the Quick panel: jobs that need one click, plus the Apply queue. */
 export function useQuickCount(): number {
@@ -21,19 +22,20 @@ export function QuickButton() {
   const t = useTranslations('Quick');
   const count = useQuickCount();
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={count > 0 ? t('buttonCount', { count }) : t('button')}
-      accessibilityHint={t('buttonTip')}
-      hitSlop={8}
-      style={styles.button}
-      onPress={() => {
-        router.push('/quick');
-      }}
-    >
-      <Icon icon={Zap} size="md" color={colors.gold} />
-      {count > 0 && <Text style={styles.count}>{count > 99 ? '99+' : count}</Text>}
-    </Pressable>
+    <Tip text={t('buttonTip')}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={count > 0 ? t('buttonCount', { count }) : t('button')}
+        hitSlop={8}
+        style={styles.button}
+        onPress={() => {
+          router.push('/quick');
+        }}
+      >
+        <Icon icon={Zap} size="md" color={colors.gold} />
+        {count > 0 && <Text style={styles.count}>{count > 99 ? '99+' : count}</Text>}
+      </Pressable>
+    </Tip>
   );
 }
 

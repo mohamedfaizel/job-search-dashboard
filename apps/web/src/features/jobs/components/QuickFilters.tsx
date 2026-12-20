@@ -1,5 +1,6 @@
 import type { JobFilterOptions, JobsTableState, ListFilterKey } from '@jobsearch/data';
 import { useTranslations } from 'next-intl';
+import { Tip } from '../../../components/Tip';
 import { capitalize } from '../format';
 import { useJobFormat } from '../useJobFormat';
 import { ColumnFilter } from './ColumnFilter';
@@ -130,21 +131,22 @@ export function PostedSelect({
 }) {
   const t = useTranslations('Jobs.quick');
   return (
-    <select
-      aria-label={t('posted')}
-      title={t('postedHint')}
-      value={postedWithinDays === null ? '' : String(postedWithinDays)}
-      onChange={(event) => {
-        onPostedWithin(event.target.value ? Number(event.target.value) : null);
-      }}
-      className="rounded-full border border-amber-600 bg-brand-50 py-1 pr-7 pl-3 text-[13px] font-semibold text-slate-900"
-    >
-      {POSTED_WITHIN.map((days) => (
-        <option key={days} value={days}>
-          {t(`within.d${String(days)}`)}
-        </option>
-      ))}
-      <option value="">{t('anyTime')}</option>
-    </select>
+    <Tip text={t('postedHint')}>
+      <select
+        aria-label={t('posted')}
+        value={postedWithinDays === null ? '' : String(postedWithinDays)}
+        onChange={(event) => {
+          onPostedWithin(event.target.value ? Number(event.target.value) : null);
+        }}
+        className="rounded-full border border-amber-600 bg-brand-50 py-1 pr-7 pl-3 text-[13px] font-semibold text-slate-900"
+      >
+        {POSTED_WITHIN.map((days) => (
+          <option key={days} value={days}>
+            {t(`within.d${String(days)}`)}
+          </option>
+        ))}
+        <option value="">{t('anyTime')}</option>
+      </select>
+    </Tip>
   );
 }

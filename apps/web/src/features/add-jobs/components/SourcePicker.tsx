@@ -188,7 +188,7 @@ function SourceCard({ source, status, checked, justAdded, onToggle, onAddKey }: 
           : t('noKeyTip');
   return (
     <div
-      title={why}
+      data-tip={why}
       className={`flex min-w-0 items-start gap-2 rounded-md border px-3 py-1.5 text-sm ${
         off
           ? 'border-dashed border-slate-300 bg-slate-50'

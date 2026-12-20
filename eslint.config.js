@@ -12,6 +12,11 @@ import tseslint from 'typescript-eslint';
 const ICON_SYMBOLS = '/[✓✔✕✗×↗↺↻▸▾▴▼▲▶⋯✎⚙ⓘ⧉⬇✉★☆⚠]|\\p{Extended_Pictographic}/u';
 const ICON_MESSAGE =
   'Use a Lucide icon through <Icon> (or TipButton icon=…) instead of an emoji or text symbol.';
+const ICON_RULES = [
+  { selector: `JSXText[value=${ICON_SYMBOLS}]`, message: ICON_MESSAGE },
+  { selector: `Literal[value=${ICON_SYMBOLS}]`, message: ICON_MESSAGE },
+  { selector: `TemplateElement[value.raw=${ICON_SYMBOLS}]`, message: ICON_MESSAGE },
+];
 
 export default tseslint.config(
   {
@@ -144,27 +149,45 @@ export default tseslint.config(
 
   // Icons come from Lucide through the shared <Icon> component, never from emoji or text
   // symbols, so they all look the same on every computer and phone.
+  // Tooltips go through one component on each side (<Tip>, <TipButton>, <GuideTip>), so they all
+  // look and work the same: no plain `title=` on the web (the browser's slow grey box), and no
+  // phone hint that only a screen reader hears (a long press shows nothing).
   {
-    files: [
-      'apps/web/src/**/*.tsx',
-      'apps/mobile/src/**/*.tsx',
-      'apps/storybook/stories/Icons.stories.tsx',
-    ],
-    ignores: ['apps/web/src/**/*.test.tsx', 'apps/mobile/src/**/*.test.tsx'],
+    files: ['apps/storybook/stories/Icons.stories.tsx'],
+    rules: { 'no-restricted-syntax': ['error', ...ICON_RULES] },
+  },
+  {
+    files: ['apps/web/src/**/*.tsx'],
+    ignores: ['apps/web/src/**/*.test.tsx'],
     rules: {
       'no-restricted-syntax': [
         'error',
+        ...ICON_RULES,
         {
-          selector: `JSXText[value=${ICON_SYMBOLS}]`,
-          message: ICON_MESSAGE,
+          selector:
+            "JSXOpeningElement[name.name=/^([a-z]+|Link)$/]:not([name.name='iframe']) > JSXAttribute[name.name='title']",
+          message:
+            'Use <Tip text="…"> from components/Tip for help text, or data-tip for the full text of a cut-off cell.',
         },
+      ],
+    },
+  },
+  {
+    files: ['apps/mobile/src/**/*.tsx'],
+    ignores: [
+      'apps/mobile/src/**/*.test.tsx',
+      'apps/mobile/src/components/ui/Tip.tsx',
+      'apps/mobile/src/components/ui/TipButton.tsx',
+    ],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        ...ICON_RULES,
         {
-          selector: `Literal[value=${ICON_SYMBOLS}]`,
-          message: ICON_MESSAGE,
-        },
-        {
-          selector: `TemplateElement[value.raw=${ICON_SYMBOLS}]`,
-          message: ICON_MESSAGE,
+          selector:
+            "JSXOpeningElement:not([name.name=/^(TextInput|Switch)$/]) > JSXAttribute[name.name='accessibilityHint']",
+          message:
+            'Wrap it in <Tip text="…"> from components/ui/Tip, so a long press shows the hint too.',
         },
       ],
     },

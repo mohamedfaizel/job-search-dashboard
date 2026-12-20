@@ -2,6 +2,7 @@ import { fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { HttpResponse } from 'msw';
 import { vi } from 'vitest';
+import { tipOf } from '../../../test/tips';
 import { renderWithData } from '../test/render';
 import { api, apiKeys, kitRun, requests, SAVED, server } from '../test/server';
 import { SavedSearches } from './SavedSearches';
@@ -455,7 +456,7 @@ describe('SavedSearches', () => {
     await renderCard();
     const toggle = screen.getByRole('button', { name: 'Settings for Frontend in Berlin' });
     expect(toggle).toHaveTextContent('Schedule and Autopilot');
-    expect(toggle).toHaveAttribute('title', expect.stringContaining('Autopilot'));
+    expect(tipOf(toggle)).toContain('Autopilot');
     await userEvent.click(toggle);
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
     expect(toggle).toHaveTextContent('Hide settings');

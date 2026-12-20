@@ -26,6 +26,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import { Hint } from '../../../components/Hint';
 import { Icon } from '../../../components/Icon';
+import { Tip } from '../../../components/Tip';
 import { TipButton } from '../../../components/TipButton';
 import { useErrorText } from '../../../i18n/useErrorText';
 import { useJobFormat } from '../../jobs/useJobFormat';
@@ -278,19 +279,18 @@ function SavedSearchRow({
           }}
         />
       </div>
-      <p className="truncate text-xs text-slate-600" title={what}>
+      <p className="truncate text-xs text-slate-600" data-tip={what}>
         {search.source === 'JSEARCH' ? (
           <>
             <span className="rounded bg-slate-900 px-1 font-medium text-brand-300">
               {t('saved.jsearchBadge')}
             </span>
             {paused && (
-              <span
-                title={t('saved.pausedNote', { date: day(paused) })}
-                className="ml-1 rounded bg-amber-100 px-1 font-medium text-amber-900"
-              >
-                {t('saved.paused')}
-              </span>
+              <Tip text={t('saved.pausedNote', { date: day(paused) })}>
+                <span className="ml-1 rounded bg-amber-100 px-1 font-medium text-amber-900">
+                  {t('saved.paused')}
+                </span>
+              </Tip>
             )}
             {' · '}
           </>
@@ -308,31 +308,34 @@ function SavedSearchRow({
       </p>
       <SearchChips search={search} />
       <p className="flex justify-between gap-2 text-[11px] text-slate-600">
-        <span className="min-w-0 truncate" title={t('saved.tipNext')}>
-          {search.schedule !== 'OFF' && search.nextRunAt
-            ? t('saved.nextShort', { date: dateTime(search.nextRunAt) })
-            : last
-              ? t('saved.lastRunShort', { date: dateTime(last.finishedAt) })
-              : t('saved.never')}
-        </span>
+        <Tip text={t('saved.tipNext')}>
+          <span className="min-w-0 truncate">
+            {search.schedule !== 'OFF' && search.nextRunAt
+              ? t('saved.nextShort', { date: dateTime(search.nextRunAt) })
+              : last
+                ? t('saved.lastRunShort', { date: dateTime(last.finishedAt) })
+                : t('saved.never')}
+          </span>
+        </Tip>
         {last && <span className="shrink-0">{t('saved.lastNew', { created: last.created })}</span>}
       </p>
       {/* A clear, full-width switch for the schedule and Autopilot (a tiny ▸ was easy to miss). */}
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-controls={settingsId}
-        aria-label={t('saved.settingsFor', { name: search.name })}
-        title={t('saved.settingsTip')}
-        onClick={onToggle}
-        className="flex w-full items-center justify-center gap-1 rounded-md border border-slate-200 bg-slate-50 py-1 text-xs font-medium text-slate-700 hover:border-brand-400 hover:bg-white"
-      >
-        <Icon icon={Settings} size="xs" inline />
-        {open ? t('saved.settingsHide') : t('saved.settingsShow')}
-        <span aria-hidden>
-          <Icon icon={open ? ChevronUp : ChevronDown} size="xs" />
-        </span>
-      </button>
+      <Tip text={t('saved.settingsTip')}>
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={settingsId}
+          aria-label={t('saved.settingsFor', { name: search.name })}
+          onClick={onToggle}
+          className="flex w-full items-center justify-center gap-1 rounded-md border border-slate-200 bg-slate-50 py-1 text-xs font-medium text-slate-700 hover:border-brand-400 hover:bg-white"
+        >
+          <Icon icon={Settings} size="xs" inline />
+          {open ? t('saved.settingsHide') : t('saved.settingsShow')}
+          <span aria-hidden>
+            <Icon icon={open ? ChevronUp : ChevronDown} size="xs" />
+          </span>
+        </button>
+      </Tip>
 
       {run.data && <RunResult result={run.data} free={free} />}
       {run.data?.hasMore && (

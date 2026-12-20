@@ -7,6 +7,7 @@ import { ExportMenu } from '@/components/ExportMenu';
 import { GuideTip } from '@/components/GuideTip';
 import { InfoTip } from '@/components/InfoTip';
 import { Icon } from '../../components/Icon';
+import { Tip } from '../../components/Tip';
 import { useErrorText } from '../../i18n/useErrorText';
 import { FunnelCard } from './components/FunnelCard';
 import { GmailCheck } from './components/GmailCheck';
@@ -75,18 +76,19 @@ export function TrackerPage() {
           >
             {onlyDue ? t('followUp.showAll') : t('followUp.onlyThese')}
           </button>
-          <button
-            type="button"
-            aria-label={t('followUp.dismiss')}
-            title={t('followUp.dismiss')}
-            onClick={() => {
-              setBannerHidden(true);
-              setOnlyDue(false);
-            }}
-            className="text-amber-700 hover:text-amber-900"
-          >
-            <Icon icon={X} />
-          </button>
+          <Tip text={t('followUp.dismiss')}>
+            <button
+              type="button"
+              aria-label={t('followUp.dismiss')}
+              onClick={() => {
+                setBannerHidden(true);
+                setOnlyDue(false);
+              }}
+              className="text-amber-700 hover:text-amber-900"
+            >
+              <Icon icon={X} />
+            </button>
+          </Tip>
         </div>
       )}
       {followedUp.isError && (

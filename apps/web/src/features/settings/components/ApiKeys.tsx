@@ -19,6 +19,7 @@ import { GuideTip } from '../../../components/GuideTip';
 import { Icon } from '../../../components/Icon';
 import { InfoTip } from '../../../components/InfoTip';
 import { BinIcon, OutIcon, PencilIcon, PlayIcon } from '../../../components/RowIcons';
+import { Tip } from '../../../components/Tip';
 import { TipButton, TipLink } from '../../../components/TipButton';
 import { useErrorText } from '../../../i18n/useErrorText';
 import { AI_CHATS } from '../../../lib/ai-chat';
@@ -182,7 +183,7 @@ function JSearchUsage({ saved }: { saved: ApiKey }) {
   return (
     <>
       <span
-        title={t('used')}
+        data-tip={t('used')}
         className="flex items-center gap-2 text-xs whitespace-nowrap text-slate-600"
       >
         <div
@@ -516,16 +517,17 @@ export function KeyCard({
         </>
       )}
       {/* The tick saves. A real submit button, so Enter in the box saves too. */}
-      <button
-        type={nested ? 'button' : 'submit'}
-        onClick={nested ? submit : undefined}
-        disabled={save.isPending || empty}
-        aria-label={save.isPending ? t('saving') : t('save')}
-        title={t('save')}
-        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-slate-300 bg-white text-base font-bold text-emerald-700 hover:border-emerald-300 hover:bg-emerald-50 disabled:opacity-50"
-      >
-        <Icon icon={Check} />
-      </button>
+      <Tip text={t('save')}>
+        <button
+          type={nested ? 'button' : 'submit'}
+          onClick={nested ? submit : undefined}
+          disabled={save.isPending || empty}
+          aria-label={save.isPending ? t('saving') : t('save')}
+          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-slate-300 bg-white text-base font-bold text-emerald-700 hover:border-emerald-300 hover:bg-emerald-50 disabled:opacity-50"
+        >
+          <Icon icon={Check} />
+        </button>
+      </Tip>
       {editing && (
         <TipButton
           tip={t('cancel')}

@@ -3,6 +3,7 @@ import { ChevronDown } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from '../../../components/Icon';
+import { Tip } from '../../../components/Tip';
 
 export type StatCardKey =
   | 'total'
@@ -124,40 +125,41 @@ export function StatCards({
         className="flex min-w-0 flex-wrap overflow-hidden rounded-lg border border-slate-300 bg-white sm:flex-nowrap sm:overflow-x-auto"
       >
         {shown.map((key, index) => (
-          <button
-            key={key}
-            type="button"
-            aria-pressed={pressed(key)}
-            title={t(`${key}Hint`)}
-            onClick={() => {
-              select(key);
-            }}
-            className={`flex shrink-0 items-center gap-1.5 px-2.5 py-1 text-[13px] whitespace-nowrap focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:outline-none focus-visible:ring-inset ${
-              index > 0 ? 'border-l border-slate-200' : ''
-            } ${
-              pressed(key)
-                ? 'bg-slate-900 font-medium text-brand-400'
-                : 'text-slate-700 hover:bg-slate-50 hover:text-slate-900'
-            }`}
-          >
-            {label(key)}
-          </button>
+          <Tip text={t(`${key}Hint`)} key={key}>
+            <button
+              type="button"
+              aria-pressed={pressed(key)}
+              onClick={() => {
+                select(key);
+              }}
+              className={`flex shrink-0 items-center gap-1.5 px-2.5 py-1 text-[13px] whitespace-nowrap focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:outline-none focus-visible:ring-inset ${
+                index > 0 ? 'border-l border-slate-200' : ''
+              } ${
+                pressed(key)
+                  ? 'bg-slate-900 font-medium text-brand-400'
+                  : 'text-slate-700 hover:bg-slate-50 hover:text-slate-900'
+              }`}
+            >
+              {label(key)}
+            </button>
+          </Tip>
         ))}
       </div>
       {more.length > 0 && (
         <div ref={moreRef} className="relative shrink-0">
-          <button
-            type="button"
-            aria-expanded={moreOpen}
-            aria-haspopup="menu"
-            title={t('moreHint')}
-            onClick={() => {
-              setMoreOpen((open) => !open);
-            }}
-            className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-[13px] whitespace-nowrap text-slate-700 hover:bg-slate-50"
-          >
-            {t('more')} <Icon icon={ChevronDown} size="xs" inline />
-          </button>
+          <Tip text={t('moreHint')}>
+            <button
+              type="button"
+              aria-expanded={moreOpen}
+              aria-haspopup="menu"
+              onClick={() => {
+                setMoreOpen((open) => !open);
+              }}
+              className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-[13px] whitespace-nowrap text-slate-700 hover:bg-slate-50"
+            >
+              {t('more')} <Icon icon={ChevronDown} size="xs" inline />
+            </button>
+          </Tip>
           {moreOpen && (
             <div
               role="menu"
@@ -165,18 +167,18 @@ export function StatCards({
               className="absolute right-0 z-30 mt-1 min-w-44 rounded-lg border border-slate-200 bg-white py-1 shadow-lg"
             >
               {more.map((key) => (
-                <button
-                  key={key}
-                  type="button"
-                  role="menuitem"
-                  title={t(`${key}Hint`)}
-                  onClick={() => {
-                    select(key);
-                  }}
-                  className="flex w-full items-center justify-between gap-4 px-3 py-1.5 text-left text-[13px] text-slate-700 hover:bg-slate-50"
-                >
-                  {label(key)}
-                </button>
+                <Tip text={t(`${key}Hint`)} key={key}>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      select(key);
+                    }}
+                    className="flex w-full items-center justify-between gap-4 px-3 py-1.5 text-left text-[13px] text-slate-700 hover:bg-slate-50"
+                  >
+                    {label(key)}
+                  </button>
+                </Tip>
               ))}
             </div>
           )}

@@ -26,9 +26,9 @@ import { chipStyles } from '../find/chips';
 import { SearchTipsCard } from '../find/SearchTipsCard';
 import { Icon } from '../Icon';
 import { Card, tabStyles as s } from '../job/parts';
-import { TipButton } from '../people/ui';
 import { ShareJob } from '../ShareJob';
 import { MenuPicker } from '../ui/MenuPicker';
+import { TipButton } from '../ui/TipButton';
 import { ChipInput } from './ChipInput';
 import { SourceList } from './SourceList';
 

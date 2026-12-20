@@ -4,6 +4,7 @@ import { Linking, Pressable, StyleSheet, Text } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { useTranslations } from 'use-intl';
 import { useErrorText } from '../../lib/useErrorText';
+import { Tip } from '../ui/Tip';
 
 /** Google's own coloured "G", as its sign-in rules ask. */
 export function GoogleG({ size = 18 }: { size?: number }) {
@@ -40,28 +41,29 @@ export function GoogleButton({ signUp = false }: { signUp?: boolean }) {
   const [error, setError] = useState<unknown>(null);
   return (
     <>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityHint={t('tip')}
-        accessibilityState={{ disabled: busy }}
-        disabled={busy}
-        onPress={() => {
-          setBusy(true);
-          setError(null);
-          googleLogInUrl(true)
-            .then((url) => {
-              if (url) void Linking.openURL(url);
-            })
-            .catch(setError)
-            .finally(() => {
-              setBusy(false);
-            });
-        }}
-        style={({ pressed }) => [styles.button, (pressed || busy) && styles.pressed]}
-      >
-        <GoogleG />
-        <Text style={styles.text}>{signUp ? t('signUp') : t('logIn')}</Text>
-      </Pressable>
+      <Tip text={t('tip')}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ disabled: busy }}
+          disabled={busy}
+          onPress={() => {
+            setBusy(true);
+            setError(null);
+            googleLogInUrl(true)
+              .then((url) => {
+                if (url) void Linking.openURL(url);
+              })
+              .catch(setError)
+              .finally(() => {
+                setBusy(false);
+              });
+          }}
+          style={({ pressed }) => [styles.button, (pressed || busy) && styles.pressed]}
+        >
+          <GoogleG />
+          <Text style={styles.text}>{signUp ? t('signUp') : t('logIn')}</Text>
+        </Pressable>
+      </Tip>
       {error !== null && (
         <Text accessibilityRole="alert" style={styles.error}>
           {errorText(error)}

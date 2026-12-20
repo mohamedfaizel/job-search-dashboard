@@ -7,6 +7,7 @@ import { useTranslations } from 'use-intl';
 import { colors } from '../../lib/theme';
 import { useErrorText } from '../../lib/useErrorText';
 import { Icon } from '../Icon';
+import { Tip } from '../ui/Tip';
 import { CodeBoxes } from './CodeBoxes';
 
 /** "0:45" */
@@ -112,18 +113,21 @@ export function CodeStep({
           <Text style={styles.ok}>{t('ok')}</Text>
         </View>
       ) : (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityHint={t('confirmTip')}
-          accessibilityState={{ disabled: confirm.isPending || code.length < 6 }}
-          disabled={confirm.isPending || code.length < 6}
-          onPress={() => {
-            send(code);
-          }}
-          style={[styles.button, (confirm.isPending || code.length < 6) && styles.off]}
-        >
-          <Text style={styles.buttonText}>{confirm.isPending ? t('checking') : t('confirm')}</Text>
-        </Pressable>
+        <Tip text={t('confirmTip')}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ disabled: confirm.isPending || code.length < 6 }}
+            disabled={confirm.isPending || code.length < 6}
+            onPress={() => {
+              send(code);
+            }}
+            style={[styles.button, (confirm.isPending || code.length < 6) && styles.off]}
+          >
+            <Text style={styles.buttonText}>
+              {confirm.isPending ? t('checking') : t('confirm')}
+            </Text>
+          </Pressable>
+        </Tip>
       )}
       <View style={styles.links}>
         {email ? (
@@ -131,23 +135,24 @@ export function CodeStep({
             {wait > 0 ? (
               <Text style={styles.muted}>{t('sendAgainIn', { time: clock(wait) })}</Text>
             ) : (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityHint={t('sendAgainTip')}
-                disabled={resend.isPending}
-                onPress={() => {
-                  if (!current.ticket) return;
-                  resend.mutate(current.ticket, {
-                    onSuccess: (next) => {
-                      setCurrent(next);
-                      setWait(next.resendIn ?? 45);
-                    },
-                  });
-                }}
-                style={styles.link}
-              >
-                <Text style={styles.linkText}>{t('sendAgain')}</Text>
-              </Pressable>
+              <Tip text={t('sendAgainTip')}>
+                <Pressable
+                  accessibilityRole="button"
+                  disabled={resend.isPending}
+                  onPress={() => {
+                    if (!current.ticket) return;
+                    resend.mutate(current.ticket, {
+                      onSuccess: (next) => {
+                        setCurrent(next);
+                        setWait(next.resendIn ?? 45);
+                      },
+                    });
+                  }}
+                  style={styles.link}
+                >
+                  <Text style={styles.linkText}>{t('sendAgain')}</Text>
+                </Pressable>
+              </Tip>
             )}
             <Pressable accessibilityRole="button" onPress={onBack} style={styles.link}>
               <Text style={styles.linkText}>
@@ -157,17 +162,18 @@ export function CodeStep({
           </>
         ) : (
           <>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityHint={t('backupTip')}
-              onPress={() => {
-                setBackup(!backup);
-                setCode('');
-              }}
-              style={styles.link}
-            >
-              <Text style={styles.linkText}>{backup ? t('useApp') : t('useBackup')}</Text>
-            </Pressable>
+            <Tip text={t('backupTip')}>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => {
+                  setBackup(!backup);
+                  setCode('');
+                }}
+                style={styles.link}
+              >
+                <Text style={styles.linkText}>{backup ? t('useApp') : t('useBackup')}</Text>
+              </Pressable>
+            </Tip>
             <Pressable accessibilityRole="button" onPress={onBack} style={styles.link}>
               <Text style={styles.linkText}>{t('back')}</Text>
             </Pressable>

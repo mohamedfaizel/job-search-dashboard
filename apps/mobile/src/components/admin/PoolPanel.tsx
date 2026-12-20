@@ -5,8 +5,8 @@ import { useTranslations } from 'use-intl';
 import { useErrorText } from '../../lib/useErrorText';
 import { Card, TabState, tabStyles as s } from '../job/parts';
 import { ErrorLine } from '../me/form';
-import { TipButton } from '../people/ui';
 import { OpenOnWeb } from '../ui/OpenOnWeb';
+import { TipButton } from '../ui/TipButton';
 import { Stat } from './parts';
 
 /** Admin › Key pool: the lent JobsPipe keys as counts, and the people asking for one. */

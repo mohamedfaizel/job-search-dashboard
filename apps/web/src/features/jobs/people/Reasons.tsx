@@ -4,6 +4,7 @@ import { Check, ChevronDown, TriangleAlert, Undo2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useCallback, useRef, useState } from 'react';
 import { Icon } from '../../../components/Icon';
+import { Tip } from '../../../components/Tip';
 import { useErrorText } from '../../../i18n/useErrorText';
 import { useDismiss } from '../../../lib/use-dismiss';
 import type { BadgeTone } from '../components/Badge';
@@ -97,19 +98,20 @@ export function RoleMenu({ contact, jobId }: { contact: JobContact; jobId: strin
   };
   return (
     <div ref={box} className="relative">
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-haspopup="menu"
-        title={t('tip')}
-        onClick={() => {
-          setOpen(!open);
-        }}
-        className="inline-flex h-7 items-center gap-1 rounded-md border border-slate-300 bg-white px-2 text-xs text-slate-700 hover:bg-slate-50"
-      >
-        {t('button')}
-        <Icon icon={ChevronDown} size="xs" className="ml-1" />
-      </button>
+      <Tip text={t('tip')}>
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-haspopup="menu"
+          onClick={() => {
+            setOpen(!open);
+          }}
+          className="inline-flex h-7 items-center gap-1 rounded-md border border-slate-300 bg-white px-2 text-xs text-slate-700 hover:bg-slate-50"
+        >
+          {t('button')}
+          <Icon icon={ChevronDown} size="xs" className="ml-1" />
+        </button>
+      </Tip>
       {open && (
         <div
           role="menu"

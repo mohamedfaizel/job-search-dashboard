@@ -2,6 +2,7 @@ import type { JobMatch } from '@jobsearch/data';
 import { useJobMatch, useMatchJob } from '@jobsearch/data';
 import { useTranslations } from 'next-intl';
 import { GuideTip } from '../../../components/GuideTip';
+import { Tip } from '../../../components/Tip';
 import { AiRunSection } from './AiRunSection';
 import { Badge } from './Badge';
 import type { BadgeTone } from './Badge';
@@ -90,24 +91,26 @@ function MatchResult({ match }: { match: JobMatch }) {
           const value = match[key];
           const label = t(`fit.parts.${name}`);
           return (
-            <div key={key} title={t(`match.hints.${name}`)}>
-              <dt className="flex justify-between text-xs text-slate-600">
-                <span>
-                  {label} <span className="text-slate-400">({weight})</span>
-                </span>
-                <span className="font-medium text-slate-900">
-                  {value === null ? t('fit.na') : `${String(Math.round(value))}%`}
-                </span>
-              </dt>
-              <dd className="mt-1 h-1.5 overflow-hidden rounded bg-slate-100">
-                {value !== null && (
-                  <div
-                    className={`h-full ${BAR[scoreTone(value)]}`}
-                    style={{ width: `${String(Math.min(100, Math.max(0, value)))}%` }}
-                  />
-                )}
-              </dd>
-            </div>
+            <Tip text={t(`match.hints.${name}`)} key={key}>
+              <div>
+                <dt className="flex justify-between text-xs text-slate-600">
+                  <span>
+                    {label} <span className="text-slate-400">({weight})</span>
+                  </span>
+                  <span className="font-medium text-slate-900">
+                    {value === null ? t('fit.na') : `${String(Math.round(value))}%`}
+                  </span>
+                </dt>
+                <dd className="mt-1 h-1.5 overflow-hidden rounded bg-slate-100">
+                  {value !== null && (
+                    <div
+                      className={`h-full ${BAR[scoreTone(value)]}`}
+                      style={{ width: `${String(Math.min(100, Math.max(0, value)))}%` }}
+                    />
+                  )}
+                </dd>
+              </div>
+            </Tip>
           );
         })}
       </dl>

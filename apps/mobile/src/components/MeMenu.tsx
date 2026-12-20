@@ -20,6 +20,7 @@ import { colors } from '../lib/theme';
 import { Icon } from './Icon';
 import { Dedication } from './me/Dedication';
 import { SetupCard } from './setup/SetupCard';
+import { Tip } from './ui/Tip';
 
 /** One row of the Me list: an icon, a name, a short line about it, and an arrow. */
 function MenuRow({
@@ -34,20 +35,21 @@ function MenuRow({
   onPress: () => void;
 }) {
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={title}
-      accessibilityHint={hint}
-      onPress={onPress}
-      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
-    >
-      <Icon icon={icon} size="md" color={colors.text} />
-      <View style={styles.grow}>
-        <Text style={styles.title}>{title}</Text>
-        <Text style={styles.hint}>{hint}</Text>
-      </View>
-      <Icon icon={ChevronRight} size="sm" color={colors.muted} />
-    </Pressable>
+    <Tip text={hint}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={title}
+        onPress={onPress}
+        style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+      >
+        <Icon icon={icon} size="md" color={colors.text} />
+        <View style={styles.grow}>
+          <Text style={styles.title}>{title}</Text>
+          <Text style={styles.hint}>{hint}</Text>
+        </View>
+        <Icon icon={ChevronRight} size="sm" color={colors.muted} />
+      </Pressable>
+    </Tip>
   );
 }
 

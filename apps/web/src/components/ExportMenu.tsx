@@ -8,6 +8,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useErrorText } from '@/i18n/useErrorText';
 import { Icon } from './Icon';
+import { Tip } from './Tip';
 
 interface Props {
   /** My Jobs, or the Tracker (only the jobs with a status). */
@@ -92,19 +93,20 @@ export function ExportMenu({ kind = 'MY_JOBS', filter, sort, columns }: Props) {
 
   return (
     <div ref={rootRef} className="relative">
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-controls={panelId}
-        aria-label={t('menu')}
-        title={t('menu')}
-        onClick={() => {
-          setOpen((o) => !o);
-        }}
-        className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-700 shadow-sm hover:bg-slate-50"
-      >
-        <Icon icon={Download} />
-      </button>
+      <Tip text={t('menu')}>
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={panelId}
+          aria-label={t('menu')}
+          onClick={() => {
+            setOpen((o) => !o);
+          }}
+          className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-700 shadow-sm hover:bg-slate-50"
+        >
+          <Icon icon={Download} />
+        </button>
+      </Tip>
       <div
         id={panelId}
         hidden={!open}
@@ -113,18 +115,19 @@ export function ExportMenu({ kind = 'MY_JOBS', filter, sort, columns }: Props) {
         <ul className="space-y-0.5">
           {CHOICES.map(({ format, icon, key }) => (
             <li key={format}>
-              <button
-                type="button"
-                disabled={exportJobs.isPending}
-                title={t(`${key}Tip`)}
-                onClick={() => {
-                  void run(format);
-                }}
-                className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-slate-800 hover:bg-slate-100 disabled:opacity-50"
-              >
-                <Icon icon={icon} className="text-slate-600" />
-                {t(key)}
-              </button>
+              <Tip text={t(`${key}Tip`)}>
+                <button
+                  type="button"
+                  disabled={exportJobs.isPending}
+                  onClick={() => {
+                    void run(format);
+                  }}
+                  className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-slate-800 hover:bg-slate-100 disabled:opacity-50"
+                >
+                  <Icon icon={icon} className="text-slate-600" />
+                  {t(key)}
+                </button>
+              </Tip>
             </li>
           ))}
         </ul>

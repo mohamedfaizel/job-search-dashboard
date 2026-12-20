@@ -11,8 +11,8 @@ import { Text, TextInput, View } from 'react-native';
 import { useTranslations } from 'use-intl';
 import { colors } from '../../lib/theme';
 import { IconText } from '../Icon';
+import { Confirm, peopleStyles as s, TipButton } from '../ui/TipButton';
 import { PeopleError } from './PeopleError';
-import { Confirm, peopleStyles as s, TipButton } from './ui';
 
 function Count({ value, label }: { value: number; label: string }) {
   return (

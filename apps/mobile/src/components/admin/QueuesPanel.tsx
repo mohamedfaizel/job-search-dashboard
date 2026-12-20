@@ -5,7 +5,7 @@ import { useFormatter, useTranslations } from 'use-intl';
 import { useErrorText } from '../../lib/useErrorText';
 import { Card, TabState, tabStyles as s } from '../job/parts';
 import { ErrorLine } from '../me/form';
-import { Box, TipButton } from '../people/ui';
+import { Box, TipButton } from '../ui/TipButton';
 import { Stat } from './parts';
 
 /** Admin › Queues: is background work moving? Counts only, plus the jobs that gave up. */

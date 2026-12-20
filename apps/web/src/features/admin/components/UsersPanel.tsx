@@ -8,6 +8,7 @@ import { useMemo, useState } from 'react';
 import { InfoTip } from '@/components/InfoTip';
 import { useErrorText } from '@/i18n/useErrorText';
 import { Icon } from '../../../components/Icon';
+import { Tip } from '../../../components/Tip';
 import { DeleteUserDialog } from './DeleteUserDialog';
 
 type Filter = 'all' | 'admins' | 'disabled' | 'noKey';
@@ -200,14 +201,15 @@ function RoleChip({ user }: { user: AdminUser }) {
 function KeyMark({ has }: { has: boolean }) {
   const t = useTranslations('Admin.users');
   return (
-    <span
-      role="img"
-      aria-label={t(has ? 'hasKey' : 'noKey')}
-      title={t(has ? 'hasKey' : 'noKey')}
-      className={`font-bold ${has ? 'text-emerald-700' : 'text-red-700'}`}
-    >
-      <Icon icon={has ? Check : X} size="xs" />
-    </span>
+    <Tip text={t(has ? 'hasKey' : 'noKey')}>
+      <span
+        role="img"
+        aria-label={t(has ? 'hasKey' : 'noKey')}
+        className={`font-bold ${has ? 'text-emerald-700' : 'text-red-700'}`}
+      >
+        <Icon icon={has ? Check : X} size="xs" />
+      </span>
+    </Tip>
   );
 }
 
@@ -255,17 +257,19 @@ function Actions({ user, actions, wide }: { user: AdminUser; actions: RowActions
   return (
     <div className={`flex flex-wrap items-center gap-1.5 ${wide ? 'justify-end' : ''}`}>
       {main}
-      <button
-        type="button"
-        aria-label={t('more', { name: user.name })}
-        aria-expanded={open}
-        onClick={() => {
-          setOpen((was) => !was);
-        }}
-        className={`${BUTTON} ${wide ? '' : 'h-11 w-11'} px-2`}
-      >
-        <Icon icon={Ellipsis} />
-      </button>
+      <Tip text={t('more', { name: user.name })}>
+        <button
+          type="button"
+          aria-label={t('more', { name: user.name })}
+          aria-expanded={open}
+          onClick={() => {
+            setOpen((was) => !was);
+          }}
+          className={`${BUTTON} ${wide ? '' : 'h-11 w-11'} px-2`}
+        >
+          <Icon icon={Ellipsis} />
+        </button>
+      </Tip>
       {open && (
         <span className="flex basis-full flex-wrap gap-1.5 sm:basis-auto">
           {!user.disabled && (

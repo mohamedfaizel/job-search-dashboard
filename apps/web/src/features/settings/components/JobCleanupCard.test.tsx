@@ -2,6 +2,7 @@ import type { JobCleanup } from '@jobsearch/data';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { HttpResponse } from 'msw';
+import { tipOf } from '../../../test/tips';
 import { renderWithData } from '../../profile/test/render';
 import { api, requests, server } from '../../profile/test/server';
 import { JobCleanupCard } from './JobCleanupCard';
@@ -49,8 +50,7 @@ describe('Settings › Account › Job clean-up', () => {
       'aria-pressed',
       'true',
     );
-    expect(within(untouched).getByRole('button', { name: 'Off' })).toHaveAttribute(
-      'title',
+    expect(tipOf(within(untouched).getByRole('button', { name: 'Off' }))).toBe(
       'Keep every job ad until you delete it',
     );
     const skipped = within(card).getByRole('group', { name: 'Delete skipped jobs after' });

@@ -11,6 +11,7 @@ import type { ReactNode } from 'react';
 import { useId } from 'react';
 import { FloatTip, useTip } from '../../../components/FloatTip';
 import { Icon } from '../../../components/Icon';
+import { Tip } from '../../../components/Tip';
 import { useErrorText } from '../../../i18n/useErrorText';
 import { useJobFormat } from '../useJobFormat';
 import { Badge } from './Badge';
@@ -223,17 +224,18 @@ function RemovedTerms({
             {everywhere ? (
               <span className="text-slate-400">{t('allJobsTag')}</span>
             ) : (
-              <button
-                type="button"
-                onClick={() => {
-                  onRemoveEverywhere(term);
-                }}
-                aria-label={t('removeEverywhere', { term })}
-                title={t('removeEverywhereHint')}
-                className={`${CHIP_BUTTON} text-slate-600 underline decoration-dotted`}
-              >
-                {t('allJobs')}
-              </button>
+              <Tip text={t('removeEverywhereHint')}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onRemoveEverywhere(term);
+                  }}
+                  aria-label={t('removeEverywhere', { term })}
+                  className={`${CHIP_BUTTON} text-slate-600 underline decoration-dotted`}
+                >
+                  {t('allJobs')}
+                </button>
+              </Tip>
             )}
             <button
               type="button"
@@ -293,12 +295,14 @@ function Summary({ insights }: { insights: JobInsights }) {
             {scoreParts(insights).map((part) => {
               const label = t(`parts.${part.key}`);
               return (
-                <li
+                <Tip
+                  text={'alwaysFull' in part ? t('alwaysFull', { label }) : undefined}
                   key={part.key}
-                  title={'alwaysFull' in part ? t('alwaysFull', { label }) : undefined}
                 >
-                  {label} {part.weight}: {part.value === null ? t('na') : `${part.value}%`}
-                </li>
+                  <li>
+                    {label} {part.weight}: {part.value === null ? t('na') : `${part.value}%`}
+                  </li>
+                </Tip>
               );
             })}
           </ul>
@@ -324,14 +328,18 @@ function Language({ insights }: { insights: JobInsights }) {
         {languageDetected && <span className="text-slate-400"> {t('detected')}</span>}
       </span>
       {germanRequired ? (
-        <span title={t('germanReason')}>
-          <span title={germanLevelEstimated ? f.estimatedLevelHint : undefined}>
-            <Badge tone="orange">
-              {level ? t('germanLevelRequired', { level }) : t('germanRequired')}
-            </Badge>
-          </span>{' '}
-          <span>{t('resumeGerman')}</span>
-        </span>
+        <Tip text={t('germanReason')}>
+          <span>
+            <Tip text={germanLevelEstimated ? f.estimatedLevelHint : undefined}>
+              <span>
+                <Badge tone="orange">
+                  {level ? t('germanLevelRequired', { level }) : t('germanRequired')}
+                </Badge>
+              </span>
+            </Tip>{' '}
+            <span>{t('resumeGerman')}</span>
+          </span>
+        </Tip>
       ) : (
         <span>{t('resumeEnglish')}</span>
       )}

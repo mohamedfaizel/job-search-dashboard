@@ -6,6 +6,7 @@ import type { Locale } from '@/i18n/config';
 import { Intl } from '../test/intl';
 import { location, router } from '../test/navigation';
 import { ADMIN, api, savedLocales, server, session } from '../test/server';
+import { tipOf } from '../test/tips';
 import { initialsOf } from './AccountMenu';
 import { AppFrame } from './AppFrame';
 
@@ -73,10 +74,10 @@ describe('AppFrame', () => {
 
     // The ? is no page of its own: it opens the small message window.
     const help = await screen.findByRole('button', { name: 'Queries and suggestions' });
-    expect(help).toHaveAttribute('title', 'Queries and suggestions');
+    expect(tipOf(help)).toBe('Queries and suggestions');
     const about = screen.getByRole('link', { name: 'About us' });
     expect(about).toHaveAttribute('href', '/about');
-    expect(about).toHaveAttribute('title', 'About us');
+    expect(tipOf(about)).toBe('About us');
     expect(screen.queryByRole('contentinfo')).toBeNull();
     expect(screen.queryByText('Made by Mohamed Faizel')).toBeNull();
 

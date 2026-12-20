@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { Text, TextInput } from 'react-native';
 import { useTranslations } from 'use-intl';
 import { useErrorText } from '../../../lib/useErrorText';
-import { TipButton } from '../../people/ui';
+import { TipButton } from '../../ui/TipButton';
 import { Card, tabStyles as s } from '../parts';
 import { KitTerms } from './KitTerms';
 

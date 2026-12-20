@@ -4,6 +4,7 @@ import { Check, Trophy, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Icon } from '../../../components/Icon';
+import { Tip } from '../../../components/Tip';
 import { useErrorText } from '../../../i18n/useErrorText';
 
 /**
@@ -62,29 +63,31 @@ export function AchievementOffer({ profile }: { profile: Profile }) {
         ))}
       </ul>
       <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
-          disabled={!chosen.length || save.isPending}
-          title={t('saveTip')}
-          onClick={() => {
-            save.mutate({ profile, lines: chosen });
-          }}
-          className="inline-flex items-center gap-1 rounded-md border border-amber-500 bg-brand-400 px-3 py-1 text-xs font-semibold text-slate-900 disabled:opacity-50"
-        >
-          <Icon icon={Check} size="xs" />
-          {t('save', { count: chosen.length })}
-        </button>
-        <button
-          type="button"
-          title={t('notNowTip')}
-          onClick={() => {
-            setClosed(true);
-          }}
-          className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-3 py-1 text-xs font-semibold text-slate-700"
-        >
-          <Icon icon={X} size="xs" />
-          {t('notNow')}
-        </button>
+        <Tip text={t('saveTip')}>
+          <button
+            type="button"
+            disabled={!chosen.length || save.isPending}
+            onClick={() => {
+              save.mutate({ profile, lines: chosen });
+            }}
+            className="inline-flex items-center gap-1 rounded-md border border-amber-500 bg-brand-400 px-3 py-1 text-xs font-semibold text-slate-900 disabled:opacity-50"
+          >
+            <Icon icon={Check} size="xs" />
+            {t('save', { count: chosen.length })}
+          </button>
+        </Tip>
+        <Tip text={t('notNowTip')}>
+          <button
+            type="button"
+            onClick={() => {
+              setClosed(true);
+            }}
+            className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-3 py-1 text-xs font-semibold text-slate-700"
+          >
+            <Icon icon={X} size="xs" />
+            {t('notNow')}
+          </button>
+        </Tip>
       </div>
       {save.isError && (
         <p role="alert" className="text-xs text-red-700">

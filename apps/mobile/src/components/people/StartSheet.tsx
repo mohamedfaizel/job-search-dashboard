@@ -13,9 +13,10 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useTranslations } from 'use-intl';
 import { colors } from '../../lib/theme';
+import { Tip } from '../ui/Tip';
+import { Box, peopleStyles as s, TipButton } from '../ui/TipButton';
 import { Sheet } from './OutreachParts';
 import { PeopleError } from './PeopleError';
-import { Box, peopleStyles as s, TipButton } from './ui';
 
 /** One choice in the sheet: a round mark, a label, and why it is greyed when it is. */
 function Choice({
@@ -32,21 +33,22 @@ function Choice({
   onPress: () => void;
 }) {
   return (
-    <Pressable
-      accessibilityRole="radio"
-      accessibilityLabel={label}
-      accessibilityHint={hint}
-      accessibilityState={{ checked, disabled }}
-      disabled={disabled}
-      onPress={onPress}
-      style={[styles.choice, checked && styles.picked, disabled && styles.off]}
-    >
-      <Text style={[s.text, s.bold]}>
-        {checked ? '◉ ' : '○ '}
-        {label}
-      </Text>
-      <Text style={s.small}>{hint}</Text>
-    </Pressable>
+    <Tip text={hint}>
+      <Pressable
+        accessibilityRole="radio"
+        accessibilityLabel={label}
+        accessibilityState={{ checked, disabled }}
+        disabled={disabled}
+        onPress={onPress}
+        style={[styles.choice, checked && styles.picked, disabled && styles.off]}
+      >
+        <Text style={[s.text, s.bold]}>
+          {checked ? '◉ ' : '○ '}
+          {label}
+        </Text>
+        <Text style={s.small}>{hint}</Text>
+      </Pressable>
+    </Tip>
   );
 }
 

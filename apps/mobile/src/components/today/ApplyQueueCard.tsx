@@ -19,7 +19,8 @@ import { colors } from '../../lib/theme';
 import { useErrorText } from '../../lib/useErrorText';
 import { IconText } from '../Icon';
 import { Card, CopyShare, tabStyles as s } from '../job/parts';
-import { TipButton } from '../people/ui';
+import { Tip } from '../ui/Tip';
+import { TipButton } from '../ui/TipButton';
 
 /** What "Write all with my key" writes: everything, and your master resume when it fits 90%+. */
 export const WRITE_ALL = { resume: true, cover: true, answers: true, masterMin: 90 } as const;
@@ -51,30 +52,31 @@ function QueueRow({
   const base = jobResumeUrl(item.jobId);
   return (
     <View style={[s.row, { flexWrap: 'wrap' }]}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityHint={t('openJobTip')}
-        onPress={() => {
-          router.push(`/job/${item.jobId}?tab=kit`);
-        }}
-        style={{ flex: 1, minHeight: 44, justifyContent: 'center' }}
-      >
-        <Text style={s.text}>
-          {item.number}. {item.title} · {item.company}
-        </Text>
-        {item.ready ? (
-          <IconText icon={Check} color={colors.green} style={[s.muted, { color: colors.green }]}>
-            {t('kitReady')}
-          </IconText>
-        ) : (
-          <Text style={s.muted}>{t('kitWaiting')}</Text>
-        )}
-        {saved && (
-          <Text accessibilityRole={saved === 'failed' ? 'alert' : 'text'} style={s.muted}>
-            {saved === 'yes' ? t('downloaded') : t('downloadFailed')}
+      <Tip text={t('openJobTip')}>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => {
+            router.push(`/job/${item.jobId}?tab=kit`);
+          }}
+          style={{ flex: 1, minHeight: 44, justifyContent: 'center' }}
+        >
+          <Text style={s.text}>
+            {item.number}. {item.title} · {item.company}
           </Text>
-        )}
-      </Pressable>
+          {item.ready ? (
+            <IconText icon={Check} color={colors.green} style={[s.muted, { color: colors.green }]}>
+              {t('kitReady')}
+            </IconText>
+          ) : (
+            <Text style={s.muted}>{t('kitWaiting')}</Text>
+          )}
+          {saved && (
+            <Text accessibilityRole={saved === 'failed' ? 'alert' : 'text'} style={s.muted}>
+              {saved === 'yes' ? t('downloaded') : t('downloadFailed')}
+            </Text>
+          )}
+        </Pressable>
+      </Tip>
       <TipButton
         label={t('download', { title: item.title })}
         tip={item.ready ? t('downloadTip') : t('downloadNoKit')}

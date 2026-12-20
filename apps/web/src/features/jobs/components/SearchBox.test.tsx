@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Intl } from '@/test/intl';
+import { tipOf } from '../../../test/tips';
 import { SearchBox } from './SearchBox';
 
 describe('SearchBox', () => {
@@ -21,7 +22,7 @@ describe('SearchBox', () => {
     expect(box).toHaveAttribute('placeholder', 'Add title…');
 
     const similar = screen.getByRole('button', { name: 'Add similar titles' });
-    expect(similar.getAttribute('title')).toContain('Datenanalyst');
+    expect(tipOf(similar)).toContain('Datenanalyst');
     await user.click(similar);
     await vi.waitFor(() => {
       expect(onSearch.mock.lastCall?.[0]).toMatch(/^Data Analyst, .*Datenanalyst/);

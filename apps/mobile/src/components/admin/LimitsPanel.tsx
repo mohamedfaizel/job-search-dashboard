@@ -7,7 +7,7 @@ import { useTranslations } from 'use-intl';
 import { useErrorText } from '../../lib/useErrorText';
 import { Card, TabState, tabStyles as s } from '../job/parts';
 import { ErrorLine } from '../me/form';
-import { TipButton } from '../people/ui';
+import { TipButton } from '../ui/TipButton';
 import { SwitchRow } from './parts';
 
 /** The number limits, with the web's names: label and hint keys in AdminPanels.limits. */
