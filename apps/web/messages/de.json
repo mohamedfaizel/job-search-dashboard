@@ -2950,7 +2950,7 @@
       "jobTypes": {
         "full-time": "Vollzeit",
         "part-time": "Teilzeit",
-        "contract": "Befristet / Freiberuflich",
+        "contract": "Befristet",
         "internship": "Praktikum"
       },
       "minSalary": "Mindestgehalt (€ pro Jahr)",
