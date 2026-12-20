@@ -70,7 +70,8 @@ describe('ResumeScreen', () => {
     expect(await screen.findByText('Your resume: cv.pdf')).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'Upload a new file' }));
     expect(await screen.findByText(/Uploaded\. Empty profile fields/)).toBeOnTheScreen();
-    expect(screen.getByText('Your resume: cv-new.pdf')).toBeOnTheScreen();
+    // The new file name comes from the profile refetch after the upload, which can land later.
+    expect(await screen.findByText('Your resume: cv-new.pdf')).toBeOnTheScreen();
     expect(uploads[0]?.url).toMatch(/\/profile\/resume$/);
     // Lines with numbers are offered as achievements right away.
     expect(screen.getByText('Save these to your achievements?')).toBeOnTheScreen();
