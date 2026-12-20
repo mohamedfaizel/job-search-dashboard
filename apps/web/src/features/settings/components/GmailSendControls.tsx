@@ -2,6 +2,7 @@ import type { GmailAccount } from '@jobsearch/data';
 import { GMAIL_SEND_CONNECT_URL, useGmailSending, useStopGmailSending } from '@jobsearch/data';
 import { Check, X } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
+import { Tip } from '@/components/Tip';
 import { GuideTip } from '../../../components/GuideTip';
 import { Icon } from '../../../components/Icon';
 import { InfoTip } from '../../../components/InfoTip';
@@ -93,15 +94,16 @@ export function GmailSendControls({ account }: { account: GmailAccount }) {
           <Cross />
         </TipButton>
       ) : (
-        <a
-          href={GMAIL_SEND_CONNECT_URL}
-          title={t('allowTip')}
-          aria-label={t('allowLabel', { email: account.email })}
-          className="inline-flex items-center gap-1.5 rounded-md bg-slate-900 px-2.5 py-1 text-xs font-semibold text-amber-300 hover:bg-slate-800"
-        >
-          <Tick />
-          {t('allow')}
-        </a>
+        <Tip text={t('allowTip')}>
+          <a
+            href={GMAIL_SEND_CONNECT_URL}
+            aria-label={t('allowLabel', { email: account.email })}
+            className="inline-flex items-center gap-1.5 rounded-md bg-slate-900 px-2.5 py-1 text-xs font-semibold text-amber-300 hover:bg-slate-800"
+          >
+            <Tick />
+            {t('allow')}
+          </a>
+        </Tip>
       )}
       {stop.error && (
         <p role="alert" className="w-full text-xs text-red-700">

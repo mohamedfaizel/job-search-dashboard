@@ -8,9 +8,10 @@ import { downloadPdfs, useAlsoDownload } from '../../../lib/downloads';
 import { colors } from '../../../lib/theme';
 import { useErrorText } from '../../../lib/useErrorText';
 import { Icon } from '../../Icon';
-import { TipButton } from '../../people/ui';
 import { MenuPicker } from '../../ui/MenuPicker';
 import { PdfPreview } from '../../ui/PdfPreview';
+import { Tip } from '../../ui/Tip';
+import { TipButton } from '../../ui/TipButton';
 import { Card, CopyShare, tabStyles as s } from '../parts';
 
 type Doc = 'resume' | 'cover';
@@ -69,21 +70,22 @@ export function KitSend({ job, kit }: { job: Job; kit: JobResume }) {
       <Card title={t('applyTitle')}>
         {url && (
           <>
-            <Pressable
-              accessibilityRole="checkbox"
-              accessibilityState={{ checked: also }}
-              accessibilityLabel={t('alsoDownload')}
-              accessibilityHint={t('alsoDownloadTip')}
-              onPress={() => {
-                setAlso(!also);
-              }}
-              style={styles.row}
-            >
-              <View style={[styles.box, also && styles.boxOn]}>
-                {also && <Icon icon={Check} size="xs" color={colors.gold} />}
-              </View>
-              <Text style={s.text}>{t('alsoDownload')}</Text>
-            </Pressable>
+            <Tip text={t('alsoDownloadTip')}>
+              <Pressable
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: also }}
+                accessibilityLabel={t('alsoDownload')}
+                onPress={() => {
+                  setAlso(!also);
+                }}
+                style={styles.row}
+              >
+                <View style={[styles.box, also && styles.boxOn]}>
+                  {also && <Icon icon={Check} size="xs" color={colors.gold} />}
+                </View>
+                <Text style={s.text}>{t('alsoDownload')}</Text>
+              </Pressable>
+            </Tip>
             <TipButton
               label={t('openAd')}
               tip={t('openAdTip')}

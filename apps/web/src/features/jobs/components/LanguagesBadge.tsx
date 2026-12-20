@@ -3,6 +3,7 @@ import { useSetJobLanguages } from '@jobsearch/data';
 import { Pencil } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { Tip } from '@/components/Tip';
 import { Icon } from '../../../components/Icon';
 import { useErrorText } from '../../../i18n/useErrorText';
 
@@ -51,17 +52,19 @@ export function LanguagesBadge({ insights }: { insights: JobInsights }) {
 
   return (
     <span className="inline-flex items-center gap-1">
-      <button
-        type="button"
-        onClick={() => {
-          setDraft(languages);
-        }}
-        title={languagesCustom ? t('customHint') : t('hint')}
-        className={`${BADGE} ${languagesCustom ? 'ring-slate-900' : ''} hover:bg-white`}
-      >
-        {t('badge', { languages: languages || t('none') })} <Icon icon={Pencil} size="xs" inline />
-        <span className="sr-only">{t('edit')}</span>
-      </button>
+      <Tip text={languagesCustom ? t('customHint') : t('hint')}>
+        <button
+          type="button"
+          onClick={() => {
+            setDraft(languages);
+          }}
+          className={`${BADGE} ${languagesCustom ? 'ring-slate-900' : ''} hover:bg-white`}
+        >
+          {t('badge', { languages: languages || t('none') })}{' '}
+          <Icon icon={Pencil} size="xs" inline />
+          <span className="sr-only">{t('edit')}</span>
+        </button>
+      </Tip>
       {languagesCustom && (
         <button
           type="button"

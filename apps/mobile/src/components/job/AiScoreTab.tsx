@@ -3,7 +3,7 @@ import { ActivityIndicator, Text } from 'react-native';
 import { useTranslations } from 'use-intl';
 import { colors } from '../../lib/theme';
 import { useErrorText } from '../../lib/useErrorText';
-import { TipButton } from '../people/ui';
+import { TipButton } from '../ui/TipButton';
 import { Card, TabState, tabStyles as s } from './parts';
 
 const PARTS = [

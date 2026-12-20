@@ -16,10 +16,10 @@ import { useState } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 import { useFormatter, useTranslations } from 'use-intl';
 import { colors } from '../../lib/theme';
+import { Box, Confirm, peopleStyles as s, TipButton } from '../ui/TipButton';
 import { GmailSendBox, GmailSendHistory } from './GmailSend';
 import { MessageEditor } from './MessageEditor';
 import { BackLink, PeopleError } from './PeopleError';
-import { Box, Confirm, peopleStyles as s, TipButton } from './ui';
 
 /** Preset reminder dates instead of a date picker (no new phone package). */
 const PRESETS = [3, 7, 14] as const;

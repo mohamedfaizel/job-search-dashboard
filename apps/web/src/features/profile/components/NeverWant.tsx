@@ -4,6 +4,7 @@ import { useSetSkipRules, useSkipRules } from '@jobsearch/data';
 import { Check, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { Tip } from '@/components/Tip';
 import { Icon } from '../../../components/Icon';
 import { TipButton } from '../../../components/TipButton';
 import { useErrorText } from '../../../i18n/useErrorText';
@@ -55,18 +56,19 @@ export function NeverWant() {
                 className="inline-flex items-center gap-1 rounded-full border border-slate-300 bg-white py-0.5 pr-0.5 pl-2.5 text-sm text-slate-800"
               >
                 {w}
-                <button
-                  type="button"
-                  aria-label={t('remove', { word: w })}
-                  title={t('remove', { word: w })}
-                  disabled={save.isPending}
-                  onClick={() => {
-                    save.mutate({ ...data, words: data.words.filter((x) => x !== w) });
-                  }}
-                  className="grid size-5 place-items-center rounded-full text-xs text-slate-500 hover:bg-red-50 hover:text-red-700"
-                >
-                  <Icon icon={X} />
-                </button>
+                <Tip text={t('remove', { word: w })}>
+                  <button
+                    type="button"
+                    aria-label={t('remove', { word: w })}
+                    disabled={save.isPending}
+                    onClick={() => {
+                      save.mutate({ ...data, words: data.words.filter((x) => x !== w) });
+                    }}
+                    className="grid size-5 place-items-center rounded-full text-xs text-slate-500 hover:bg-red-50 hover:text-red-700"
+                  >
+                    <Icon icon={X} />
+                  </button>
+                </Tip>
               </li>
             ))}
           </ul>

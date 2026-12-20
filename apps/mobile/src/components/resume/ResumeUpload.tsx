@@ -7,8 +7,8 @@ import { pickResumeFile } from '../../lib/pickFile';
 import { useErrorText } from '../../lib/useErrorText';
 import { tabStyles as s } from '../job/parts';
 import { ErrorLine } from '../me/form';
-import { TipButton } from '../people/ui';
 import { AchievementOffer } from '../setup/AchievementOffer';
+import { TipButton } from '../ui/TipButton';
 
 /**
  * Your master resume file: its name, and a button to pick a new PDF or Word file on the phone.

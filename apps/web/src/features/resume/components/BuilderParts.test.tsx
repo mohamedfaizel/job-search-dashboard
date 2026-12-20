@@ -1,5 +1,6 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { withTip } from '../../../test/tips';
 import { renderWithData } from '../../profile/test/render';
 import { requests, server } from '../../profile/test/server';
 import { ResumeBuilderPage } from '../ResumeBuilderPage';
@@ -35,7 +36,11 @@ describe('Resume builder parts', () => {
     await renderBuilder();
     const grips = document.querySelectorAll('[draggable="true"]');
     // The first draggable grip in a section card header is Summary's.
-    const summaryGrip = within(card('Summary')).getAllByTitle('Drag to move')[0] as HTMLElement;
+    const summaryGrip = withTip(
+      card('Summary'),
+      '[draggable="true"]',
+      'Drag to move',
+    )[0] as HTMLElement;
     expect(grips.length).toBeGreaterThan(0);
     fireEvent.dragStart(summaryGrip, { dataTransfer: dataTransfer() });
     fireEvent.dragOver(card('Languages'), { dataTransfer: dataTransfer() });
@@ -48,7 +53,7 @@ describe('Resume builder parts', () => {
   it('reorders bullets by dragging, and keeps drags inside their list', async () => {
     await renderBuilder();
     const experience = card('Experience');
-    const grips = within(experience).getAllByTitle('Drag to move');
+    const grips = withTip(experience, '[draggable="true"]', 'Drag to move');
     // [section grip, bullet 1, bullet 2]
     const bulletRows = within(experience).getAllByRole('listitem');
     fireEvent.dragStart(grips[2] as HTMLElement, { dataTransfer: dataTransfer() });

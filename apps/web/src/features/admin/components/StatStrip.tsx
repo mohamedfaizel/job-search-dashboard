@@ -27,7 +27,7 @@ export function StatStrip({ stats }: { stats: Stat[] }) {
             {stat.value}
           </dd>
           {stat.note && (
-            <dd className="order-3 w-full truncate text-xs text-slate-500" title={stat.note}>
+            <dd className="order-3 w-full truncate text-xs text-slate-500" data-tip={stat.note}>
               {stat.note}
             </dd>
           )}

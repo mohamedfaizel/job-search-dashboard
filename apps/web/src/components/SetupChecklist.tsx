@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
+import { Tip } from '@/components/Tip';
 import { GuideTip } from './GuideTip';
 import { Icon } from './Icon';
 
@@ -92,19 +93,19 @@ function AutopilotDoIt({ onDone }: { onDone?: (() => void) | undefined }) {
   return (
     <span className="ml-auto flex flex-wrap justify-end gap-1">
       {searches.slice(0, 3).map((search) => (
-        <button
-          key={search.id}
-          type="button"
-          disabled={setAutopilot.isPending}
-          title={t('autopilotOnTip', { name: search.name })}
-          onClick={() => {
-            setAutopilot.mutate(autopilotOn(search));
-          }}
-          className={DO_IT}
-        >
-          <Icon icon={Rocket} size="xs" />
-          {search.name}
-        </button>
+        <Tip text={t('autopilotOnTip', { name: search.name })} key={search.id}>
+          <button
+            type="button"
+            disabled={setAutopilot.isPending}
+            onClick={() => {
+              setAutopilot.mutate(autopilotOn(search));
+            }}
+            className={DO_IT}
+          >
+            <Icon icon={Rocket} size="xs" />
+            {search.name}
+          </button>
+        </Tip>
       ))}
     </span>
   );
@@ -127,12 +128,11 @@ export function SetupChecklist({
     <ul className="divide-y divide-dashed divide-slate-200">
       {steps.map((step) => (
         <li key={step.id} className="flex items-center gap-2 py-1.5 text-sm">
-          <span
-            className={step.done ? 'text-emerald-700' : 'text-red-600'}
-            title={step.done ? t('done') : t('notDone')}
-          >
-            <Icon icon={step.done ? Check : X} />
-          </span>
+          <Tip text={step.done ? t('done') : t('notDone')}>
+            <span className={step.done ? 'text-emerald-700' : 'text-red-600'}>
+              <Icon icon={step.done ? Check : X} />
+            </span>
+          </Tip>
           <Icon icon={STEP_ICONS[step.id]} className="text-slate-500" />
           <span className="min-w-0">
             <span className="font-medium text-slate-900">{t(`steps.${step.id}`)}</span>
@@ -163,15 +163,12 @@ export function SetupChecklist({
             (step.id === 'autopilot' ? (
               <AutopilotDoIt onDone={onNavigate} />
             ) : (
-              <Link
-                href={stepLink(step)}
-                onClick={() => onNavigate?.()}
-                title={t(`hints.${step.id}`)}
-                className={DO_IT}
-              >
-                <Icon icon={STEP_ICONS[step.id]} size="xs" />
-                {t('doIt')}
-              </Link>
+              <Tip text={t(`hints.${step.id}`)}>
+                <Link href={stepLink(step)} onClick={() => onNavigate?.()} className={DO_IT}>
+                  <Icon icon={STEP_ICONS[step.id]} size="xs" />
+                  {t('doIt')}
+                </Link>
+              </Tip>
             ))}
         </li>
       ))}

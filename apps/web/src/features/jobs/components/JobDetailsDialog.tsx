@@ -13,6 +13,7 @@ import { Check, ChevronUp, Ellipsis, Maximize2, Minimize2, Minus, X } from 'luci
 import { useTranslations } from 'next-intl';
 import type { CSSProperties, KeyboardEvent, ReactNode } from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { Tip } from '@/components/Tip';
 import { Icon, OpensElsewhere } from '../../../components/Icon';
 import { useAiState } from '../../../lib/ai-status';
 import { useDismiss } from '../../../lib/use-dismiss';
@@ -123,12 +124,11 @@ function MetaLine({ job, part = 'all' }: { job: Job; part?: 'all' | 'short' | 'r
     job.visa === 'OFFERS' && f.visa('OFFERS'),
     salary && (job.salaryEstimated ? t('estimated', { salary }) : salary),
     insights.data?.germanRequired && (
-      <span
-        className="font-medium text-amber-700"
-        title={insights.data.germanLevelEstimated ? f.estimatedLevelHint : undefined}
-      >
-        {level ? t('germanLevelRequired', { level }) : t('germanRequired')}
-      </span>
+      <Tip text={insights.data.germanLevelEstimated ? f.estimatedLevelHint : undefined}>
+        <span className="font-medium text-amber-700">
+          {level ? t('germanLevelRequired', { level }) : t('germanRequired')}
+        </span>
+      </Tip>
     ),
   ];
   const byPart: Record<typeof part, ReactNode[]> = {
@@ -246,20 +246,20 @@ function JobDetails({
                 {job.title}
               </h2>
               {job.fitScore !== null && job.fitEstimate && (
-                <span
-                  title={t('fitGuessHint')}
-                  className="inline-flex h-6 shrink-0 items-center rounded-full border border-dashed border-slate-400 px-2 text-xs font-medium whitespace-nowrap text-slate-600"
-                >
-                  {t('fitGuessPill', { score: job.fitScore })}
-                </span>
+                <Tip text={t('fitGuessHint')}>
+                  <span className="inline-flex h-6 shrink-0 items-center rounded-full border border-dashed border-slate-400 px-2 text-xs font-medium whitespace-nowrap text-slate-600">
+                    {t('fitGuessPill', { score: job.fitScore })}
+                  </span>
+                </Tip>
               )}
               {job.fitScore !== null && !job.fitEstimate && (
-                <span
-                  title={t('fitPillHint')}
-                  className={`inline-flex h-6 shrink-0 items-center rounded-full px-2 text-xs font-medium whitespace-nowrap ring-1 ring-inset ${FIT_PILL[scoreTone(job.fitScore) as keyof typeof FIT_PILL]}`}
-                >
-                  {t('fitPill', { score: job.fitScore })}
-                </span>
+                <Tip text={t('fitPillHint')}>
+                  <span
+                    className={`inline-flex h-6 shrink-0 items-center rounded-full px-2 text-xs font-medium whitespace-nowrap ring-1 ring-inset ${FIT_PILL[scoreTone(job.fitScore) as keyof typeof FIT_PILL]}`}
+                  >
+                    {t('fitPill', { score: job.fitScore })}
+                  </span>
+                </Tip>
               )}
             </div>
             <MetaLine job={job} part={isPhone ? 'short' : 'all'} />
@@ -278,76 +278,83 @@ function JobDetails({
             )}
           </div>
           <div className="flex shrink-0 items-center">
-            <button
-              type="button"
-              onClick={() => {
-                onStatusChange(saved ? 'NONE' : 'SAVED');
-              }}
-              disabled={sent}
-              aria-pressed={saved}
-              aria-label={t('saveLabel')}
-              title={sent ? t('onTracker') : saved ? t('removeFromTracker') : t('saveLabel')}
-              className={`${ICON_BUTTON} hidden disabled:opacity-60 sm:inline-flex ${saved ? 'text-brand-600' : ''}`}
-            >
-              <BookmarkIcon filled={saved} className="h-[18px] w-[18px]" />
-            </button>
-            {onToggleHidden && (
+            <Tip text={sent ? t('onTracker') : saved ? t('removeFromTracker') : t('saveLabel')}>
               <button
                 type="button"
                 onClick={() => {
-                  onToggleHidden(job);
+                  onStatusChange(saved ? 'NONE' : 'SAVED');
                 }}
-                aria-label={showingHidden ? t('bringBackLabel') : t('hideLabel')}
-                title={showingHidden ? t('bringBack') : t('hideHint')}
-                className={`${ICON_BUTTON} hidden sm:inline-flex`}
+                disabled={sent}
+                aria-pressed={saved}
+                aria-label={t('saveLabel')}
+                className={`${ICON_BUTTON} hidden disabled:opacity-60 sm:inline-flex ${saved ? 'text-brand-600' : ''}`}
               >
-                {showingHidden ? (
-                  <EyeIcon className="h-[18px] w-[18px]" />
-                ) : (
-                  <EyeSlashIcon className="h-[18px] w-[18px]" />
-                )}
+                <BookmarkIcon filled={saved} className="h-[18px] w-[18px]" />
               </button>
+            </Tip>
+            {onToggleHidden && (
+              <Tip text={showingHidden ? t('bringBack') : t('hideHint')}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onToggleHidden(job);
+                  }}
+                  aria-label={showingHidden ? t('bringBackLabel') : t('hideLabel')}
+                  className={`${ICON_BUTTON} hidden sm:inline-flex`}
+                >
+                  {showingHidden ? (
+                    <EyeIcon className="h-[18px] w-[18px]" />
+                  ) : (
+                    <EyeSlashIcon className="h-[18px] w-[18px]" />
+                  )}
+                </button>
+              </Tip>
             )}
             {onDelete && (
-              <button
-                type="button"
-                onClick={() => {
-                  onDelete(job);
-                }}
-                aria-label={t('deleteLabel')}
-                title={t('deleteHint')}
-                className={`${ICON_BUTTON} hidden hover:text-red-600 sm:inline-flex`}
-              >
-                <TrashIcon className="h-[18px] w-[18px]" />
-              </button>
+              <Tip text={t('deleteHint')}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onDelete(job);
+                  }}
+                  aria-label={t('deleteLabel')}
+                  className={`${ICON_BUTTON} hidden hover:text-red-600 sm:inline-flex`}
+                >
+                  <TrashIcon className="h-[18px] w-[18px]" />
+                </button>
+              </Tip>
             )}
             <span aria-hidden="true" className="mx-1 hidden h-5 w-px bg-slate-200 sm:block" />
-            <button
-              type="button"
-              onClick={onMinimize}
-              aria-label={t('minimize')}
-              title={t('minimizeHint')}
-              className={`${ICON_BUTTON} inline-flex`}
-            >
-              <Icon icon={Minus} />
-            </button>
-            <button
-              type="button"
-              onClick={onToggleMaximized}
-              aria-label={maximized ? t('restore') : t('maximize')}
-              title={maximized ? t('restore') : t('maximize')}
-              className={`${ICON_BUTTON} hidden sm:inline-flex`}
-            >
-              <Icon icon={maximized ? Minimize2 : Maximize2} />
-            </button>
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label={t('close')}
-              className={`${ICON_BUTTON} inline-flex`}
-            >
-              <Icon icon={X} />
-            </button>
+            <Tip text={t('minimizeHint')}>
+              <button
+                type="button"
+                onClick={onMinimize}
+                aria-label={t('minimize')}
+                className={`${ICON_BUTTON} inline-flex`}
+              >
+                <Icon icon={Minus} />
+              </button>
+            </Tip>
+            <Tip text={maximized ? t('restore') : t('maximize')}>
+              <button
+                type="button"
+                onClick={onToggleMaximized}
+                aria-label={maximized ? t('restore') : t('maximize')}
+                className={`${ICON_BUTTON} hidden sm:inline-flex`}
+              >
+                <Icon icon={maximized ? Minimize2 : Maximize2} />
+              </button>
+            </Tip>
+            <Tip text={t('close')}>
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label={t('close')}
+                className={`${ICON_BUTTON} inline-flex`}
+              >
+                <Icon icon={X} />
+              </button>
+            </Tip>
           </div>
         </div>
 
@@ -357,58 +364,58 @@ function JobDetails({
           className="-mx-4 flex gap-4 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:gap-6 sm:px-0"
         >
           {tabs.map((id) => (
-            <button
+            <Tip
+              text={id === 'fit' ? t('fitTabHint') : id === 'match' ? t('matchTabHint') : undefined}
               key={id}
-              ref={(el) => {
-                tabRefs.current[id] = el;
-              }}
-              type="button"
-              role="tab"
-              id={`job-tab-${id}`}
-              aria-selected={tab === id}
-              aria-controls={`job-panel-${id}`}
-              tabIndex={tab === id ? 0 : -1}
-              title={
-                id === 'fit' ? t('fitTabHint') : id === 'match' ? t('matchTabHint') : undefined
-              }
-              onKeyDown={onTabKey}
-              onClick={() => {
-                setTab(id);
-              }}
-              className={`-mb-px h-11 shrink-0 border-b-2 px-0.5 text-sm font-medium whitespace-nowrap ${
-                tab === id
-                  ? 'border-brand-600 text-brand-700'
-                  : 'border-transparent text-slate-600 hover:text-slate-900'
-              }`}
             >
-              {t(`tabs.${id}`)}
-              {id === 'apply' && (
-                <span className="ml-1 align-middle max-sm:hidden">
-                  <AiTag kind="chat" />
-                </span>
-              )}
-              {id === 'match' && (
-                <span className="ml-1 align-middle max-sm:hidden">
-                  <AiStateTag />
-                </span>
-              )}
-              {id === 'people' && peopleCount > 0 && (
-                <span
-                  title={t('peopleCount', { count: peopleCount })}
-                  className="ml-1 rounded-full bg-amber-300 px-1.5 text-[11px] font-bold text-slate-900"
-                >
-                  {peopleCount}
-                </span>
-              )}
-              {id === 'apply' && pdfProblem && (
-                <span
-                  title={t('pdfProblem')}
-                  className="ml-1 rounded-full bg-amber-100 px-1.5 text-[11px] font-bold text-amber-800"
-                >
-                  !<span className="sr-only"> {t('pdfProblem')}</span>
-                </span>
-              )}
-            </button>
+              <button
+                ref={(el) => {
+                  tabRefs.current[id] = el;
+                }}
+                type="button"
+                role="tab"
+                id={`job-tab-${id}`}
+                aria-selected={tab === id}
+                aria-controls={`job-panel-${id}`}
+                tabIndex={tab === id ? 0 : -1}
+                onKeyDown={onTabKey}
+                onClick={() => {
+                  setTab(id);
+                }}
+                className={`-mb-px h-11 shrink-0 border-b-2 px-0.5 text-sm font-medium whitespace-nowrap ${
+                  tab === id
+                    ? 'border-brand-600 text-brand-700'
+                    : 'border-transparent text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                {t(`tabs.${id}`)}
+                {id === 'apply' && (
+                  <span className="ml-1 align-middle max-sm:hidden">
+                    <AiTag kind="chat" />
+                  </span>
+                )}
+                {id === 'match' && (
+                  <span className="ml-1 align-middle max-sm:hidden">
+                    <AiStateTag />
+                  </span>
+                )}
+                {id === 'people' && peopleCount > 0 && (
+                  <Tip text={t('peopleCount', { count: peopleCount })}>
+                    <span className="ml-1 rounded-full bg-amber-300 px-1.5 text-[11px] font-bold text-slate-900">
+                      {peopleCount}
+                    </span>
+                  </Tip>
+                )}
+                {id === 'apply' && pdfProblem && (
+                  <span
+                    data-tip={t('pdfProblem')}
+                    className="ml-1 rounded-full bg-amber-100 px-1.5 text-[11px] font-bold text-amber-800"
+                  >
+                    !<span className="sr-only"> {t('pdfProblem')}</span>
+                  </span>
+                )}
+              </button>
+            </Tip>
           ))}
         </div>
       </header>
@@ -488,32 +495,34 @@ function JobDetails({
         )}
         <span className="hidden flex-1 sm:block" />
         {extras && tab === 'apply' && !sent && (
-          <button
-            type="button"
-            disabled={changeQueue.isPending}
-            aria-pressed={queued}
-            title={queued ? t('removeQueue') : t('addQueueHint')}
-            onClick={() => {
-              changeQueue.mutate({ jobIds: [job.id], remove: queued });
-            }}
-            className={`${BUTTON} disabled:opacity-50 ${queued ? 'border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100' : ''}`}
-          >
-            {queued && <Icon icon={Check} inline />}
-            {queued ? t('inQueue') : t('addQueue')}
-          </button>
+          <Tip text={queued ? t('removeQueue') : t('addQueueHint')}>
+            <button
+              type="button"
+              disabled={changeQueue.isPending}
+              aria-pressed={queued}
+              onClick={() => {
+                changeQueue.mutate({ jobIds: [job.id], remove: queued });
+              }}
+              className={`${BUTTON} disabled:opacity-50 ${queued ? 'border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100' : ''}`}
+            >
+              {queued && <Icon icon={Check} inline />}
+              {queued ? t('inQueue') : t('addQueue')}
+            </button>
+          </Tip>
         )}
         {isPhone && moreOpen && onDelete && (
-          <button
-            type="button"
-            onClick={() => {
-              onDelete(job);
-            }}
-            title={t('deleteHint')}
-            className={`${BUTTON} text-red-700`}
-          >
-            <TrashIcon className="h-4 w-4" />
-            {t('delete')}
-          </button>
+          <Tip text={t('deleteHint')}>
+            <button
+              type="button"
+              onClick={() => {
+                onDelete(job);
+              }}
+              className={`${BUTTON} text-red-700`}
+            >
+              <TrashIcon className="h-4 w-4" />
+              {t('delete')}
+            </button>
+          </Tip>
         )}
         {extras && job.url && (
           <a
@@ -533,44 +542,50 @@ function JobDetails({
         {isPhone && (
           <>
             {onToggleHidden && (
+              <Tip text={showingHidden ? t('bringBackLabel') : t('hideLabel')}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onToggleHidden(job);
+                  }}
+                  aria-label={showingHidden ? t('bringBackLabel') : t('hideLabel')}
+                  className={`${PHONE_ICON} inline-flex`}
+                >
+                  {showingHidden ? (
+                    <EyeIcon className="h-5 w-5" />
+                  ) : (
+                    <EyeSlashIcon className="h-5 w-5" />
+                  )}
+                </button>
+              </Tip>
+            )}
+            <Tip text={t('saveLabel')}>
               <button
                 type="button"
                 onClick={() => {
-                  onToggleHidden(job);
+                  onStatusChange(saved ? 'NONE' : 'SAVED');
                 }}
-                aria-label={showingHidden ? t('bringBackLabel') : t('hideLabel')}
+                disabled={sent}
+                aria-pressed={saved}
+                aria-label={t('saveLabel')}
+                className={`${PHONE_ICON} inline-flex disabled:opacity-60 ${saved ? 'text-brand-600' : ''}`}
+              >
+                <BookmarkIcon filled={saved} className="h-5 w-5" />
+              </button>
+            </Tip>
+            <Tip text={t('moreActions')}>
+              <button
+                type="button"
+                aria-expanded={moreOpen}
+                aria-label={t('moreActions')}
+                onClick={() => {
+                  setMoreOpen((was) => !was);
+                }}
                 className={`${PHONE_ICON} inline-flex`}
               >
-                {showingHidden ? (
-                  <EyeIcon className="h-5 w-5" />
-                ) : (
-                  <EyeSlashIcon className="h-5 w-5" />
-                )}
+                <Icon icon={Ellipsis} size="md" />
               </button>
-            )}
-            <button
-              type="button"
-              onClick={() => {
-                onStatusChange(saved ? 'NONE' : 'SAVED');
-              }}
-              disabled={sent}
-              aria-pressed={saved}
-              aria-label={t('saveLabel')}
-              className={`${PHONE_ICON} inline-flex disabled:opacity-60 ${saved ? 'text-brand-600' : ''}`}
-            >
-              <BookmarkIcon filled={saved} className="h-5 w-5" />
-            </button>
-            <button
-              type="button"
-              aria-expanded={moreOpen}
-              aria-label={t('moreActions')}
-              onClick={() => {
-                setMoreOpen((was) => !was);
-              }}
-              className={`${PHONE_ICON} inline-flex`}
-            >
-              <Icon icon={Ellipsis} size="md" />
-            </button>
+            </Tip>
           </>
         )}
         {tab !== 'apply' ? (
@@ -851,29 +866,28 @@ function JobDock({
     'inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-slate-600 hover:bg-slate-100 hover:text-slate-900';
   return (
     <div className="flex items-center gap-0.5 bg-white py-1 pr-1 pl-2.5">
-      <button
-        type="button"
-        onClick={onOpen}
-        title={`${job.title} · ${job.company.name}`}
-        className="flex min-w-0 flex-1 flex-col text-left leading-tight"
-      >
-        <span id={titleId} className="truncate text-sm font-medium text-slate-900">
-          {job.title}
-        </span>
-        <span className="truncate text-xs text-slate-600">{job.company.name}</span>
-      </button>
-      <button
-        type="button"
-        onClick={onOpen}
-        aria-label={t('openAgain')}
-        title={t('openAgain')}
-        className={ICON}
-      >
-        <Icon icon={ChevronUp} size="xs" />
-      </button>
-      <button type="button" onClick={onClose} aria-label={t('close')} className={ICON}>
-        <Icon icon={X} size="xs" />
-      </button>
+      <Tip text={`${job.title} · ${job.company.name}`}>
+        <button
+          type="button"
+          onClick={onOpen}
+          className="flex min-w-0 flex-1 flex-col text-left leading-tight"
+        >
+          <span id={titleId} className="truncate text-sm font-medium text-slate-900">
+            {job.title}
+          </span>
+          <span className="truncate text-xs text-slate-600">{job.company.name}</span>
+        </button>
+      </Tip>
+      <Tip text={t('openAgain')}>
+        <button type="button" onClick={onOpen} aria-label={t('openAgain')} className={ICON}>
+          <Icon icon={ChevronUp} size="xs" />
+        </button>
+      </Tip>
+      <Tip text={t('close')}>
+        <button type="button" onClick={onClose} aria-label={t('close')} className={ICON}>
+          <Icon icon={X} size="xs" />
+        </button>
+      </Tip>
     </div>
   );
 }

@@ -2,6 +2,7 @@ import { countriesIn, countryName } from '@jobsearch/data';
 import { Check, X } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState } from 'react';
+import { Tip } from '@/components/Tip';
 import { Icon } from '../../../components/Icon';
 import { splitList } from '../../../lib/split-list';
 import type { Region } from '../regions';
@@ -180,33 +181,37 @@ export function CountrySelect({ id, value, onChange, invalid, describedBy }: Pro
               className={`${chipClass} bg-brand-100 text-slate-900 ring-brand-400`}
             >
               {regionName(region)} · {region.codes.length}
-              <button
-                type="button"
-                aria-label={t('remove', { country: regionName(region) })}
-                className="rounded px-1 leading-none hover:bg-brand-200"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  toggleRegion(region);
-                }}
-              >
-                <Icon icon={X} />
-              </button>
+              <Tip text={t('remove', { country: regionName(region) })}>
+                <button
+                  type="button"
+                  aria-label={t('remove', { country: regionName(region) })}
+                  className="rounded px-1 leading-none hover:bg-brand-200"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    toggleRegion(region);
+                  }}
+                >
+                  <Icon icon={X} />
+                </button>
+              </Tip>
             </li>
           ))}
           {chips.countries.map((code) => (
             <li key={code} className={`${chipClass} bg-brand-50 text-brand-800 ring-brand-200`}>
               {name(code)} · {code}
-              <button
-                type="button"
-                aria-label={t('remove', { country: name(code) })}
-                className="rounded px-1 leading-none hover:bg-brand-100"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  set(picked.filter((c) => c !== code));
-                }}
-              >
-                <Icon icon={X} />
-              </button>
+              <Tip text={t('remove', { country: name(code) })}>
+                <button
+                  type="button"
+                  aria-label={t('remove', { country: name(code) })}
+                  className="rounded px-1 leading-none hover:bg-brand-100"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    set(picked.filter((c) => c !== code));
+                  }}
+                >
+                  <Icon icon={X} />
+                </button>
+              </Tip>
             </li>
           ))}
         </ul>

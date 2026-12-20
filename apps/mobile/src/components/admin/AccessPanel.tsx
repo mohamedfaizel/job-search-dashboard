@@ -14,7 +14,7 @@ import { useErrorText } from '../../lib/useErrorText';
 import { ChoiceChips } from '../ChoiceChips';
 import { Card, TabState, tabStyles as s } from '../job/parts';
 import { ErrorLine } from '../me/form';
-import { TipButton } from '../people/ui';
+import { TipButton } from '../ui/TipButton';
 
 const MODES: readonly SignupMode[] = ['OPEN', 'INVITE', 'CLOSED'];
 

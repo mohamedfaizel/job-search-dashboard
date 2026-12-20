@@ -8,6 +8,7 @@ import { useTranslations } from 'use-intl';
 import { colors } from '../lib/theme';
 import { useErrorText } from '../lib/useErrorText';
 import { Icon } from './Icon';
+import { Tip } from './ui/Tip';
 
 /**
  * "Delete job" at the bottom of a job. It first asks what goes with it (your status, kits,
@@ -32,17 +33,14 @@ export function DeleteJob({ jobId }: { jobId: string }) {
 
   if (!asking) {
     return (
-      <Pressable
-        accessibilityRole="button"
-        accessibilityHint={t('deleteHint')}
-        onPress={ask}
-        style={styles.bin}
-      >
-        <View style={styles.iconRow}>
-          <Icon icon={Trash2} size="sm" color={colors.redText} />
-          <Text style={styles.binText}>{t('deleteJob')}</Text>
-        </View>
-      </Pressable>
+      <Tip text={t('deleteHint')}>
+        <Pressable accessibilityRole="button" onPress={ask} style={styles.bin}>
+          <View style={styles.iconRow}>
+            <Icon icon={Trash2} size="sm" color={colors.redText} />
+            <Text style={styles.binText}>{t('deleteJob')}</Text>
+          </View>
+        </Pressable>
+      </Tip>
     );
   }
 
@@ -73,38 +71,40 @@ export function DeleteJob({ jobId }: { jobId: string }) {
         </Text>
       )}
       <View style={styles.row}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityHint={t('keepHint')}
-          onPress={() => {
-            setAsking(false);
-          }}
-          style={[styles.choice, styles.keep]}
-        >
-          <View style={styles.iconRow}>
-            <Icon icon={X} size="sm" color={colors.black} />
-            <Text style={styles.keepText}>{t('keep')}</Text>
-          </View>
-        </Pressable>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityHint={t('confirmHint')}
-          accessibilityState={{ disabled: !impact || deleteJobs.isPending }}
-          disabled={!impact || deleteJobs.isPending}
-          onPress={() => {
-            deleteJobs.mutate([jobId], {
-              onSuccess: () => {
-                router.back();
-              },
-            });
-          }}
-          style={[styles.choice, styles.yes, !impact && styles.off]}
-        >
-          <View style={styles.iconRow}>
-            <Icon icon={Check} size="sm" color={colors.white} />
-            <Text style={styles.yesText}>{t('confirmDelete')}</Text>
-          </View>
-        </Pressable>
+        <Tip text={t('keepHint')}>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => {
+              setAsking(false);
+            }}
+            style={[styles.choice, styles.keep]}
+          >
+            <View style={styles.iconRow}>
+              <Icon icon={X} size="sm" color={colors.black} />
+              <Text style={styles.keepText}>{t('keep')}</Text>
+            </View>
+          </Pressable>
+        </Tip>
+        <Tip text={t('confirmHint')}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ disabled: !impact || deleteJobs.isPending }}
+            disabled={!impact || deleteJobs.isPending}
+            onPress={() => {
+              deleteJobs.mutate([jobId], {
+                onSuccess: () => {
+                  router.back();
+                },
+              });
+            }}
+            style={[styles.choice, styles.yes, !impact && styles.off]}
+          >
+            <View style={styles.iconRow}>
+              <Icon icon={Check} size="sm" color={colors.white} />
+              <Text style={styles.yesText}>{t('confirmDelete')}</Text>
+            </View>
+          </Pressable>
+        </Tip>
       </View>
     </View>
   );

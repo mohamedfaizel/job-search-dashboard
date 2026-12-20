@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { Tip } from '@/components/Tip';
 import { GuideTip } from '../../../components/GuideTip';
 import { Icon, OpensElsewhere } from '../../../components/Icon';
 import { useErrorText } from '../../../i18n/useErrorText';
@@ -122,58 +123,62 @@ function WriteAll({ waiting, onSaved }: { waiting: number; onSaved: (note: strin
         <span className="min-w-0 flex-1 truncate text-xs text-slate-600">
           {waiting > count && count > 0 ? t('noKeyMore', { now: count }) : t('noKey')}
         </span>
-        <button
-          type="button"
-          aria-label={copyLabel}
-          title={t('copyHint')}
-          className={CHAT}
-          disabled={!data?.prompt}
-          onClick={() => {
-            void copyAndOpen();
-          }}
-        >
-          <CopyIcon />
-          {t('copyShort')}
-          <OpensElsewhere />
-        </button>
-        <button
-          type="button"
-          aria-label={save.isPending ? t('saving') : t('pasteButton')}
-          title={t('pasteHint')}
-          className={CHAT}
-          disabled={save.isPending || !data?.prompt}
-          onClick={() => {
-            void pasteFromClipboard();
-          }}
-        >
-          <PasteIcon />
-          {t('pasteShort')}
-        </button>
-        <button
-          type="button"
-          aria-label={t('pasteYourself')}
-          title={t('pasteYourself')}
-          className={`${ICON} border-slate-300 text-slate-700 hover:bg-slate-50`}
-          aria-expanded={pasting}
-          onClick={() => {
-            setPasting((open) => !open);
-          }}
-        >
-          <Icon icon={Pencil} />
-        </button>
-        {data?.prompt && (
+        <Tip text={t('copyHint')}>
           <button
             type="button"
-            aria-label={t('showPrompt')}
-            title={t('showPrompt')}
-            className={`${ICON} border-slate-300 text-slate-700 hover:bg-slate-50`}
-            aria-expanded={showing}
+            aria-label={copyLabel}
+            className={CHAT}
+            disabled={!data?.prompt}
             onClick={() => {
-              setShowing((open) => !open);
+              void copyAndOpen();
             }}
           >
-            <EyeIcon />
+            <CopyIcon />
+            {t('copyShort')}
+            <OpensElsewhere />
           </button>
+        </Tip>
+        <Tip text={t('pasteHint')}>
+          <button
+            type="button"
+            aria-label={save.isPending ? t('saving') : t('pasteButton')}
+            className={CHAT}
+            disabled={save.isPending || !data?.prompt}
+            onClick={() => {
+              void pasteFromClipboard();
+            }}
+          >
+            <PasteIcon />
+            {t('pasteShort')}
+          </button>
+        </Tip>
+        <Tip text={t('pasteYourself')}>
+          <button
+            type="button"
+            aria-label={t('pasteYourself')}
+            className={`${ICON} border-slate-300 text-slate-700 hover:bg-slate-50`}
+            aria-expanded={pasting}
+            onClick={() => {
+              setPasting((open) => !open);
+            }}
+          >
+            <Icon icon={Pencil} />
+          </button>
+        </Tip>
+        {data?.prompt && (
+          <Tip text={t('showPrompt')}>
+            <button
+              type="button"
+              aria-label={t('showPrompt')}
+              className={`${ICON} border-slate-300 text-slate-700 hover:bg-slate-50`}
+              aria-expanded={showing}
+              onClick={() => {
+                setShowing((open) => !open);
+              }}
+            >
+              <EyeIcon />
+            </button>
+          </Tip>
         )}
       </div>
       {note && (
@@ -303,17 +308,18 @@ export function ApplyQueuePanel({
           <OpensElsewhere />
         </a>
         {items.length > 0 && (
-          <button
-            type="button"
-            title={t('markAllHint')}
-            onClick={() => {
-              markApplied(items);
-            }}
-            className="ml-auto rounded-md border border-emerald-600 bg-white px-2.5 py-1 font-semibold text-emerald-700 hover:bg-emerald-50"
-          >
-            <Icon icon={Check} size="xs" inline />
-            {t('markAll')}
-          </button>
+          <Tip text={t('markAllHint')}>
+            <button
+              type="button"
+              onClick={() => {
+                markApplied(items);
+              }}
+              className="ml-auto rounded-md border border-emerald-600 bg-white px-2.5 py-1 font-semibold text-emerald-700 hover:bg-emerald-50"
+            >
+              <Icon icon={Check} size="xs" inline />
+              {t('markAll')}
+            </button>
+          </Tip>
         )}
       </div>
 
@@ -360,42 +366,45 @@ export function ApplyQueuePanel({
                   {item.number}
                 </span>
                 <span className="flex flex-col">
-                  <button
-                    type="button"
-                    disabled={index === 0 || move.isPending}
-                    onClick={() => {
-                      move.mutate({ jobId: item.jobId, direction: 'UP' });
-                    }}
-                    aria-label={t('moveUp', { title: item.title })}
-                    title={t('moveUpHint')}
-                    className="h-3.5 px-1 text-[10px] leading-none text-slate-600 hover:text-slate-900 disabled:opacity-25"
-                  >
-                    <Icon icon={ChevronUp} />
-                  </button>
-                  <button
-                    type="button"
-                    disabled={index === items.length - 1 || move.isPending}
-                    onClick={() => {
-                      move.mutate({ jobId: item.jobId, direction: 'DOWN' });
-                    }}
-                    aria-label={t('moveDown', { title: item.title })}
-                    title={t('moveDownHint')}
-                    className="h-3.5 px-1 text-[10px] leading-none text-slate-600 hover:text-slate-900 disabled:opacity-25"
-                  >
-                    <Icon icon={ChevronDown} />
-                  </button>
+                  <Tip text={t('moveUpHint')}>
+                    <button
+                      type="button"
+                      disabled={index === 0 || move.isPending}
+                      onClick={() => {
+                        move.mutate({ jobId: item.jobId, direction: 'UP' });
+                      }}
+                      aria-label={t('moveUp', { title: item.title })}
+                      className="h-3.5 px-1 text-[10px] leading-none text-slate-600 hover:text-slate-900 disabled:opacity-25"
+                    >
+                      <Icon icon={ChevronUp} />
+                    </button>
+                  </Tip>
+                  <Tip text={t('moveDownHint')}>
+                    <button
+                      type="button"
+                      disabled={index === items.length - 1 || move.isPending}
+                      onClick={() => {
+                        move.mutate({ jobId: item.jobId, direction: 'DOWN' });
+                      }}
+                      aria-label={t('moveDown', { title: item.title })}
+                      className="h-3.5 px-1 text-[10px] leading-none text-slate-600 hover:text-slate-900 disabled:opacity-25"
+                    >
+                      <Icon icon={ChevronDown} />
+                    </button>
+                  </Tip>
                 </span>
                 <span className="min-w-40 flex-1">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onOpenJob(item.jobId);
-                    }}
-                    title={t('openJob')}
-                    className="block max-w-full truncate text-left font-medium text-slate-900 hover:text-brand-700 hover:underline"
-                  >
-                    {item.title}
-                  </button>
+                  <Tip text={t('openJob')}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onOpenJob(item.jobId);
+                      }}
+                      className="block max-w-full truncate text-left font-medium text-slate-900 hover:text-brand-700 hover:underline"
+                    >
+                      {item.title}
+                    </button>
+                  </Tip>
                   <span className="text-xs text-slate-600">{item.company} · </span>
                   <span
                     className={`text-xs ${
@@ -413,53 +422,57 @@ export function ApplyQueuePanel({
                         : t('needsReply')}
                   </span>
                 </span>
-                <button
-                  type="button"
-                  disabled={!item.ready}
-                  onClick={() => {
-                    downloadKitPdfs([item.jobId]);
-                  }}
-                  title={item.ready ? tDownload('both') : tDownload('noKit')}
-                  className={`${ICON} border-slate-300 text-slate-800 hover:bg-slate-50 disabled:opacity-40`}
-                  aria-label={tDownload('bothLabel', { title: item.title })}
-                >
-                  <Icon icon={Download} />
-                </button>
-                {item.url && (
-                  <a
-                    href={item.url}
-                    target="_blank"
-                    rel="noreferrer"
-                    title={t('postingHint')}
-                    className="rounded-md border border-slate-300 px-2 py-1 text-xs text-slate-800 hover:bg-slate-50"
-                    aria-label={t('postingLabel', { title: item.title })}
+                <Tip text={item.ready ? tDownload('both') : tDownload('noKit')}>
+                  <button
+                    type="button"
+                    disabled={!item.ready}
+                    onClick={() => {
+                      downloadKitPdfs([item.jobId]);
+                    }}
+                    className={`${ICON} border-slate-300 text-slate-800 hover:bg-slate-50 disabled:opacity-40`}
+                    aria-label={tDownload('bothLabel', { title: item.title })}
                   >
-                    {t('posting')}
-                    <OpensElsewhere />
-                  </a>
+                    <Icon icon={Download} />
+                  </button>
+                </Tip>
+                {item.url && (
+                  <Tip text={t('postingHint')}>
+                    <a
+                      href={item.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="rounded-md border border-slate-300 px-2 py-1 text-xs text-slate-800 hover:bg-slate-50"
+                      aria-label={t('postingLabel', { title: item.title })}
+                    >
+                      {t('posting')}
+                      <OpensElsewhere />
+                    </a>
+                  </Tip>
                 )}
-                <button
-                  type="button"
-                  onClick={() => {
-                    markApplied([item]);
-                  }}
-                  title={t('appliedHint')}
-                  className={`${ICON} border-emerald-300 text-emerald-700 hover:bg-emerald-50`}
-                  aria-label={t('appliedLabel', { title: item.title })}
-                >
-                  <Icon icon={Check} />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    change.mutate({ jobIds: [item.jobId], remove: true });
-                  }}
-                  title={t('removeHint')}
-                  className={`${ICON} border-red-200 text-red-700 hover:bg-red-50`}
-                  aria-label={t('remove', { title: item.title })}
-                >
-                  <Icon icon={X} />
-                </button>
+                <Tip text={t('appliedHint')}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      markApplied([item]);
+                    }}
+                    className={`${ICON} border-emerald-300 text-emerald-700 hover:bg-emerald-50`}
+                    aria-label={t('appliedLabel', { title: item.title })}
+                  >
+                    <Icon icon={Check} />
+                  </button>
+                </Tip>
+                <Tip text={t('removeHint')}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      change.mutate({ jobIds: [item.jobId], remove: true });
+                    }}
+                    className={`${ICON} border-red-200 text-red-700 hover:bg-red-50`}
+                    aria-label={t('remove', { title: item.title })}
+                  >
+                    <Icon icon={X} />
+                  </button>
+                </Tip>
               </li>
             ))}
           </ol>

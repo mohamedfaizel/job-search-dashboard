@@ -5,6 +5,7 @@ import { useSetLocale } from '@jobsearch/data';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Tip } from '@/components/Tip';
 import { useInstallApp } from '@/lib/install-app';
 import { useDismiss } from '@/lib/use-dismiss';
 import { LanguageSwitch } from './LanguageSwitch';
@@ -97,29 +98,30 @@ export function AccountMenu({
 
   return (
     <div ref={box} className="relative">
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-haspopup="menu"
-        aria-controls="account-menu"
-        aria-label={t('account', { initials: initialsOf(user.name), name: user.name })}
-        title={user.name}
-        onClick={() => {
-          setOpen((was) => !was);
-        }}
-        onKeyDown={(event) => {
-          if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
-          event.preventDefault();
-          if (open) moveFocus(event, menu.current);
-          else {
-            focusFirst.current = true;
-            setOpen(true);
-          }
-        }}
-        className="flex h-9 w-9 items-center justify-center rounded-full bg-indigo-600 text-sm font-semibold text-white ring-2 ring-neutral-700 hover:ring-brand-400 aria-expanded:ring-brand-400"
-      >
-        {initialsOf(user.name)}
-      </button>
+      <Tip text={user.name}>
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-haspopup="menu"
+          aria-controls="account-menu"
+          aria-label={t('account', { initials: initialsOf(user.name), name: user.name })}
+          onClick={() => {
+            setOpen((was) => !was);
+          }}
+          onKeyDown={(event) => {
+            if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+            event.preventDefault();
+            if (open) moveFocus(event, menu.current);
+            else {
+              focusFirst.current = true;
+              setOpen(true);
+            }
+          }}
+          className="flex h-9 w-9 items-center justify-center rounded-full bg-indigo-600 text-sm font-semibold text-white ring-2 ring-neutral-700 hover:ring-brand-400 aria-expanded:ring-brand-400"
+        >
+          {initialsOf(user.name)}
+        </button>
+      </Tip>
       {open && (
         <div
           ref={(element) => {

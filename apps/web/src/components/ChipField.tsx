@@ -3,6 +3,7 @@ import { X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { useState } from 'react';
+import { Tip } from '@/components/Tip';
 import { Icon } from './Icon';
 
 interface Props {
@@ -83,20 +84,21 @@ export function ChipField({
           className="inline-flex max-w-full items-center gap-0.5 rounded-full bg-slate-900 py-0.5 pr-1 pl-2 text-xs font-medium text-white"
         >
           <span className="truncate">{chip}</span>
-          <button
-            type="button"
-            aria-label={t('remove', { chip })}
-            title={t('remove', { chip })}
-            onClick={() => {
-              update(
-                chips.filter((c) => c !== chip),
-                draft,
-              );
-            }}
-            className="rounded-full p-0.5 text-brand-400 hover:bg-slate-700"
-          >
-            <Icon icon={X} size="xs" />
-          </button>
+          <Tip text={t('remove', { chip })}>
+            <button
+              type="button"
+              aria-label={t('remove', { chip })}
+              onClick={() => {
+                update(
+                  chips.filter((c) => c !== chip),
+                  draft,
+                );
+              }}
+              className="rounded-full p-0.5 text-brand-400 hover:bg-slate-700"
+            >
+              <Icon icon={X} size="xs" />
+            </button>
+          </Tip>
         </span>
       ))}
       <input

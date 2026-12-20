@@ -2,6 +2,7 @@ import type { LucideIcon } from 'lucide-react-native';
 import { Pressable, StyleSheet, Text } from 'react-native';
 import { colors } from '../../lib/theme';
 import { Icon } from '../Icon';
+import { Tip } from './Tip';
 
 /** A small square icon button with an optional gold count, for Sort, Filters and Share. */
 export function SquareButton({
@@ -20,18 +21,19 @@ export function SquareButton({
   onPress: () => void;
 }) {
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityHint={tip}
-      accessibilityState={{ disabled }}
-      disabled={disabled}
-      onPress={onPress}
-      style={({ pressed }) => [styles.square, (pressed || disabled) && styles.pressed]}
-    >
-      <Icon icon={icon} size="md" color={colors.text} />
-      {count > 0 && <Text style={styles.badge}>{count}</Text>}
-    </Pressable>
+    <Tip text={tip}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        accessibilityState={{ disabled }}
+        disabled={disabled}
+        onPress={onPress}
+        style={({ pressed }) => [styles.square, (pressed || disabled) && styles.pressed]}
+      >
+        <Icon icon={icon} size="md" color={colors.text} />
+        {count > 0 && <Text style={styles.badge}>{count}</Text>}
+      </Pressable>
+    </Tip>
   );
 }
 

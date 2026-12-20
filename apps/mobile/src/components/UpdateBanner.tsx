@@ -7,7 +7,7 @@ import { useState } from 'react';
 import { Linking, Platform, StyleSheet, Text, View } from 'react-native';
 import { useTranslations } from 'use-intl';
 import { colors } from '../lib/theme';
-import { TipButton } from './people/ui';
+import { TipButton } from './ui/TipButton';
 
 /**
  * The version of the installed app itself. With runtimeVersion "appVersion", an update from

@@ -7,6 +7,7 @@ import { useTranslations } from 'use-intl';
 import { bookmarkState, useJobActions } from '../lib/jobActions';
 import { colors } from '../lib/theme';
 import { Icon } from './Icon';
+import { Tip } from './ui/Tip';
 
 function BarIcon({
   icon,
@@ -22,18 +23,19 @@ function BarIcon({
   onPress: () => void;
 }) {
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityHint={tip}
-      accessibilityState={{ disabled }}
-      disabled={disabled}
-      hitSlop={8}
-      onPress={onPress}
-      style={({ pressed }) => [styles.button, (pressed || disabled) && styles.dim]}
-    >
-      <Icon icon={icon} size="md" color={colors.gold} />
-    </Pressable>
+    <Tip text={tip}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        accessibilityState={{ disabled }}
+        disabled={disabled}
+        hitSlop={8}
+        onPress={onPress}
+        style={({ pressed }) => [styles.button, (pressed || disabled) && styles.dim]}
+      >
+        <Icon icon={icon} size="md" color={colors.gold} />
+      </Pressable>
+    </Tip>
   );
 }
 

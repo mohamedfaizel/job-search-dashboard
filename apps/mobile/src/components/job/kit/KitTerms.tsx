@@ -5,7 +5,7 @@ import { useTranslations } from 'use-intl';
 import { colors } from '../../../lib/theme';
 import { useErrorText } from '../../../lib/useErrorText';
 import { Icon } from '../../Icon';
-import { TipButton } from '../../people/ui';
+import { TipButton } from '../../ui/TipButton';
 import { tabStyles as s } from '../parts';
 
 /** One skill or keyword the job asks for. `keyword` tells the API which list it is on. */

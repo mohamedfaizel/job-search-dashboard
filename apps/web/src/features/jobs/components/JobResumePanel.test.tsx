@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import userEvent from '@testing-library/user-event';
 import { Intl } from '@/test/intl';
 import { markKeyFailed } from '../../../lib/ai-status';
+import { withTip } from '../../../test/tips';
 import { makeJob } from '../test/fixtures';
 import {
   downloads,
@@ -63,7 +64,7 @@ describe('JobResumePanel', () => {
     const scores = await within(section()).findByLabelText('Score before and after');
     expect(scores).toHaveTextContent('85%');
     expect(scores).toHaveTextContent('was 50%');
-    expect(within(section()).getByTitle('Pasted text')).toHaveTextContent(/^saved /);
+    expect(withTip(section(), '*', 'Pasted text')[0]).toHaveTextContent(/^saved /);
     expect(
       within(screen.getByRole('list', { name: 'Now covered' })).getByText('graphql'),
     ).toBeInTheDocument();
@@ -88,10 +89,12 @@ describe('JobResumePanel', () => {
     };
     renderPanel();
 
-    const preview = within(await screen.findByRole('region', { name: 'Preview and edit' }));
-    const gold = preview
-      .getAllByTitle('Not on My skills: keep it only if you really have it')
-      .map((mark) => mark.textContent);
+    const preview = await screen.findByRole('region', { name: 'Preview and edit' });
+    const gold = withTip(
+      preview,
+      'mark',
+      'Not on My skills: keep it only if you really have it',
+    ).map((mark) => mark.textContent);
     expect(gold).toEqual(['Storybook', 'Kubernetes']);
     expect(screen.queryByRole('region', { name: 'Added skills to check' })).toBeNull();
   });

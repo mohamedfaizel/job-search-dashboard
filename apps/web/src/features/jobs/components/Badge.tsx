@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Tip } from '@/components/Tip';
 
 export type BadgeTone = 'gray' | 'red' | 'orange' | 'purple' | 'blue' | 'green' | 'pink' | 'flag';
 
@@ -22,11 +23,12 @@ interface Props {
 
 export function Badge({ tone = 'gray', children, title }: Props) {
   return (
-    <span
-      title={title}
-      className={`inline-flex max-w-48 items-center rounded px-1.5 py-0.5 text-xs font-medium whitespace-nowrap ring-1 ring-inset ${TONES[tone]}`}
-    >
-      <span className="truncate">{children}</span>
-    </span>
+    <Tip text={title}>
+      <span
+        className={`inline-flex max-w-48 items-center rounded px-1.5 py-0.5 text-xs font-medium whitespace-nowrap ring-1 ring-inset ${TONES[tone]}`}
+      >
+        <span className="truncate">{children}</span>
+      </span>
+    </Tip>
   );
 }

@@ -11,6 +11,7 @@ import {
 import { Check, Lock, X } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { Tip } from '@/components/Tip';
 import { GuideTip } from '../../../components/GuideTip';
 import { Icon } from '../../../components/Icon';
 import { InfoTip } from '../../../components/InfoTip';
@@ -97,41 +98,41 @@ function RolloutRow({
       {STEPS.map((id) => {
         const isLocked = locked.includes(id);
         return (
-          <label
-            key={id}
-            htmlFor={`${name}-${id}`}
-            title={isLocked ? t('lockedTip') : t(`stepTip.${id}`)}
-            className={`flex flex-col items-center gap-0.5 py-1 ${isLocked ? 'cursor-not-allowed text-slate-400' : 'cursor-pointer'}`}
-          >
-            {isLocked ? (
-              <>
+          <Tip text={isLocked ? t('lockedTip') : t(`stepTip.${id}`)} key={id}>
+            <label
+              htmlFor={`${name}-${id}`}
+              className={`flex flex-col items-center gap-0.5 py-1 ${isLocked ? 'cursor-not-allowed text-slate-400' : 'cursor-pointer'}`}
+            >
+              {isLocked ? (
+                <>
+                  <input
+                    id={`${name}-${id}`}
+                    type="radio"
+                    name={name}
+                    checked={value === id}
+                    disabled
+                    onChange={() => undefined}
+                    className="sr-only"
+                  />
+                  <LockIcon />
+                  <span className="sr-only">{t('locked')}</span>
+                </>
+              ) : (
                 <input
                   id={`${name}-${id}`}
                   type="radio"
                   name={name}
                   checked={value === id}
-                  disabled
-                  onChange={() => undefined}
-                  className="sr-only"
+                  disabled={busy}
+                  onChange={() => {
+                    onChange(id);
+                  }}
+                  className={dot}
                 />
-                <LockIcon />
-                <span className="sr-only">{t('locked')}</span>
-              </>
-            ) : (
-              <input
-                id={`${name}-${id}`}
-                type="radio"
-                name={name}
-                checked={value === id}
-                disabled={busy}
-                onChange={() => {
-                  onChange(id);
-                }}
-                className={dot}
-              />
-            )}
-            <span className="text-[11px] text-slate-600 sm:sr-only">{t(`step.${id}`)}</span>
-          </label>
+              )}
+              <span className="text-[11px] text-slate-600 sm:sr-only">{t(`step.${id}`)}</span>
+            </label>
+          </Tip>
         );
       })}
     </div>
@@ -235,9 +236,9 @@ export function PeopleRolloutPanel({ meId }: { meId: number }) {
         >
           <span>{t('who')}</span>
           {STEPS.map((id) => (
-            <span key={id} className="text-center" title={t(`stepTip.${id}`)}>
-              {t(`stepShort.${id}`)}
-            </span>
+            <Tip text={t(`stepTip.${id}`)} key={id}>
+              <span className="text-center">{t(`stepShort.${id}`)}</span>
+            </Tip>
           ))}
         </div>
         <div className="divide-y divide-slate-100 border-t border-slate-100">

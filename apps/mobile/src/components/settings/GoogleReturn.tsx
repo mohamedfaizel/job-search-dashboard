@@ -7,7 +7,7 @@ import { colors } from '../../lib/theme';
 import { useErrorText } from '../../lib/useErrorText';
 import { Card, tabStyles as s } from '../job/parts';
 import { ErrorLine } from '../me/form';
-import { TipButton } from '../people/ui';
+import { TipButton } from '../ui/TipButton';
 
 /** How the sign-in ended, as a message key. */
 export function resultKey(result: string): 'connected' | 'denied' | 'notConnected' | 'error' {

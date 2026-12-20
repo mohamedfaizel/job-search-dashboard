@@ -5,8 +5,9 @@ import { useState } from 'react';
 import { Linking, Pressable, Text, View } from 'react-native';
 import { useTranslations } from 'use-intl';
 import { GuideButton } from '../ui/Guide';
+import { Tip } from '../ui/Tip';
+import { Box, peopleStyles as s, TipButton } from '../ui/TipButton';
 import { PeopleError } from './PeopleError';
-import { Box, peopleStyles as s, TipButton } from './ui';
 
 /** The list shows this many people at first; "Show all" opens the rest. */
 const FIRST = 5;
@@ -89,15 +90,16 @@ export function LinkedInResults({ jobId, find }: { jobId: string; find: Find }) 
               <Text style={[s.small, s.bold]}>{tr(person.roleKind)}</Text>
             )}
             {person.title && <Text style={s.small}>{person.title}</Text>}
-            <Pressable
-              accessibilityRole="link"
-              accessibilityHint={t('openProfile')}
-              onPress={() => {
-                void Linking.openURL(person.url);
-              }}
-            >
-              <Text style={s.link}>{person.url.replace(/^https:\/\/(www\.)?/, '')}</Text>
-            </Pressable>
+            <Tip text={t('openProfile')}>
+              <Pressable
+                accessibilityRole="link"
+                onPress={() => {
+                  void Linking.openURL(person.url);
+                }}
+              >
+                <Text style={s.link}>{person.url.replace(/^https:\/\/(www\.)?/, '')}</Text>
+              </Pressable>
+            </Tip>
           </View>
           <TipButton
             label={t('addOne')}

@@ -15,6 +15,7 @@ import { columnVisibilityFeature, createColumnHelper, tableFeatures } from '@tan
 import { Check, Mail, UserRound, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { createContext, useContext } from 'react';
+import { Tip } from '@/components/Tip';
 import { Icon } from '../../../components/Icon';
 import { InfoTip } from '../../../components/InfoTip';
 import { rememberGetItNow } from '../../../lib/jobHunterButton';
@@ -142,10 +143,12 @@ const ALERT_BOARD_NAMES: Record<string, string> = {
 function AlertTag({ board }: { board: string }) {
   const t = useTranslations('Jobs.row');
   return (
-    <span title={t('fromAlert', { board })}>
-      <Icon icon={Mail} size="xs" inline />
-      {board}
-    </span>
+    <Tip text={t('fromAlert', { board })}>
+      <span>
+        <Icon icon={Mail} size="xs" inline />
+        {board}
+      </span>
+    </Tip>
   );
 }
 
@@ -193,19 +196,20 @@ function ProviderCell({
   // page then knows which job it is (as with "Get it now").
   const main =
     label !== null && url && source !== 'ADZUNA' ? (
-      <a
-        href={url}
-        target="_blank"
-        rel="noreferrer"
-        title={t('openAd')}
-        className="underline decoration-dotted underline-offset-2 hover:decoration-solid"
-        onClick={(event) => {
-          event.stopPropagation();
-          if (source === 'EMAIL_ALERT' && hasAd === false) rememberGetItNow(jobId);
-        }}
-      >
-        {label}
-      </a>
+      <Tip text={t('openAd')}>
+        <a
+          href={url}
+          target="_blank"
+          rel="noreferrer"
+          className="underline decoration-dotted underline-offset-2 hover:decoration-solid"
+          onClick={(event) => {
+            event.stopPropagation();
+            if (source === 'EMAIL_ALERT' && hasAd === false) rememberGetItNow(jobId);
+          }}
+        >
+          {label}
+        </a>
+      </Tip>
     ) : (
       label
     );
@@ -215,13 +219,11 @@ function ProviderCell({
     <span className="whitespace-nowrap">
       {main ?? dash}
       {others.map((board) => (
-        <span
-          key={board}
-          title={t('alsoOn', { board: capitalize(board) })}
-          className="ml-1 rounded-full bg-slate-100 px-1.5 py-0.5 text-[11px] text-slate-700"
-        >
-          + {capitalize(board)}
-        </span>
+        <Tip text={t('alsoOn', { board: capitalize(board) })} key={board}>
+          <span className="ml-1 rounded-full bg-slate-100 px-1.5 py-0.5 text-[11px] text-slate-700">
+            + {capitalize(board)}
+          </span>
+        </Tip>
       ))}
     </span>
   );
@@ -278,7 +280,7 @@ export function JobCell({ job }: { job: Job }) {
               openJob(job);
             }}
             className="line-clamp-2 block max-w-[15rem] cursor-pointer rounded-sm text-left text-sm font-semibold text-slate-900 decoration-brand-400 decoration-2 underline-offset-4 transition-colors hover:text-brand-700 hover:underline focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:outline-none"
-            title={job.title}
+            data-tip={job.title}
           >
             {job.title}
           </button>
@@ -316,20 +318,21 @@ export function JobCell({ job }: { job: Job }) {
             </Badge>
           )}
           {people > 0 && openPeople && (
-            <button
-              type="button"
-              onClick={() => {
-                openPeople(job);
-              }}
-              title={t('peopleHint', { count: people })}
-              aria-label={t('peopleHint', { count: people })}
-              className="inline-flex shrink-0 items-center gap-0.5 rounded bg-amber-300 px-1.5 py-0.5 text-xs font-bold text-slate-900 ring-1 ring-amber-400 ring-inset hover:bg-amber-400"
-            >
-              <Icon icon={UserRound} size="xs" />
-              {people}
-            </button>
+            <Tip text={t('peopleHint', { count: people })}>
+              <button
+                type="button"
+                onClick={() => {
+                  openPeople(job);
+                }}
+                aria-label={t('peopleHint', { count: people })}
+                className="inline-flex shrink-0 items-center gap-0.5 rounded bg-amber-300 px-1.5 py-0.5 text-xs font-bold text-slate-900 ring-1 ring-amber-400 ring-inset hover:bg-amber-400"
+              >
+                <Icon icon={UserRound} size="xs" />
+                {people}
+              </button>
+            </Tip>
           )}
-          <span className="truncate" title={job.company.name}>
+          <span className="truncate" data-tip={job.company.name}>
             {job.company.name}
           </span>
         </span>
@@ -349,11 +352,11 @@ export function LocationCell({ job }: { job: Job }) {
   if (!top && !below) return dash;
   return (
     <div className="max-w-40 whitespace-nowrap">
-      <span className="block truncate text-slate-700" title={top ?? undefined}>
+      <span className="block truncate text-slate-700" data-tip={top ?? undefined}>
         {top ?? f.workplace('REMOTE')}
       </span>
       {below && top && (
-        <span className="block truncate text-xs text-slate-600" title={below}>
+        <span className="block truncate text-xs text-slate-600" data-tip={below}>
           {below}
         </span>
       )}
@@ -364,13 +367,11 @@ export function LocationCell({ job }: { job: Job }) {
 export function PostedCell({ job }: { job: Job }) {
   const f = useJobFormat();
   return (
-    <time
-      dateTime={job.postedAt}
-      title={f.date(job.postedAt)}
-      className="whitespace-nowrap text-slate-600"
-    >
-      {f.timeAgo(job.postedAt)}
-    </time>
+    <Tip text={f.date(job.postedAt)}>
+      <time dateTime={job.postedAt} className="whitespace-nowrap text-slate-600">
+        {f.timeAgo(job.postedAt)}
+      </time>
+    </Tip>
   );
 }
 
@@ -397,13 +398,12 @@ export function SalaryCell({ job }: { job: Job }) {
   const salary = f.salary(job.salaryMinUsd, job.salaryMaxUsd);
   if (!salary) return dash;
   return (
-    <span
-      className="whitespace-nowrap text-slate-700 tabular-nums"
-      title={job.salaryEstimated ? t('salaryEstimated') : t('salaryStated')}
-    >
-      {salary}
-      {job.salaryEstimated && <span className="text-slate-400"> {t('estimated')}</span>}
-    </span>
+    <Tip text={job.salaryEstimated ? t('salaryEstimated') : t('salaryStated')}>
+      <span className="whitespace-nowrap text-slate-700 tabular-nums">
+        {salary}
+        {job.salaryEstimated && <span className="text-slate-400"> {t('estimated')}</span>}
+      </span>
+    </Tip>
   );
 }
 
@@ -417,9 +417,9 @@ function SkillsCell({ skills }: { skills: string[] }) {
         <Badge key={skill}>{skill}</Badge>
       ))}
       {rest > 0 && (
-        <span className="text-xs text-slate-600" title={skills.slice(2).join(', ')}>
-          +{rest}
-        </span>
+        <Tip text={skills.slice(2).join(', ')}>
+          <span className="text-xs text-slate-600">+{rest}</span>
+        </Tip>
       )}
     </div>
   );
@@ -453,40 +453,46 @@ export function FitCell({ job, labelled = false }: { job: Job; labelled?: boolea
   const { openJob } = useRowActions();
   const t = useTranslations('Jobs.row');
   if (job.fitScore === null) {
-    return <span title={t('fitEmpty')}>{dash}</span>;
+    return (
+      <Tip text={t('fitEmpty')}>
+        <span>{dash}</span>
+      </Tip>
+    );
   }
   if (job.fitEstimate) {
     return (
+      <Tip text={t('fitGuessHint')}>
+        <button
+          type="button"
+          onClick={() => {
+            openJob(job);
+          }}
+          aria-label={t('fitGuessLabel', { title: job.title, score: job.fitScore })}
+          className="rounded"
+        >
+          <span className="inline-flex items-center rounded border border-dashed border-slate-400 px-1.5 py-0.5 text-xs font-medium whitespace-nowrap text-slate-600">
+            <ScoreLabel text={labelled ? t('fitShort') : undefined} />~{job.fitScore}%
+          </span>
+        </button>
+      </Tip>
+    );
+  }
+  return (
+    <Tip text={t('fitHint')}>
       <button
         type="button"
         onClick={() => {
           openJob(job);
         }}
-        aria-label={t('fitGuessLabel', { title: job.title, score: job.fitScore })}
-        title={t('fitGuessHint')}
+        aria-label={t('fitLabel', { title: job.title, score: job.fitScore })}
         className="rounded"
       >
-        <span className="inline-flex items-center rounded border border-dashed border-slate-400 px-1.5 py-0.5 text-xs font-medium whitespace-nowrap text-slate-600">
-          <ScoreLabel text={labelled ? t('fitShort') : undefined} />~{job.fitScore}%
-        </span>
+        <Badge tone={scoreTone(job.fitScore)}>
+          <ScoreLabel text={labelled ? t('fitShort') : undefined} />
+          {job.fitScore}%
+        </Badge>
       </button>
-    );
-  }
-  return (
-    <button
-      type="button"
-      onClick={() => {
-        openJob(job);
-      }}
-      aria-label={t('fitLabel', { title: job.title, score: job.fitScore })}
-      title={t('fitHint')}
-      className="rounded"
-    >
-      <Badge tone={scoreTone(job.fitScore)}>
-        <ScoreLabel text={labelled ? t('fitShort') : undefined} />
-        {job.fitScore}%
-      </Badge>
-    </button>
+    </Tip>
   );
 }
 
@@ -497,22 +503,28 @@ export function FitCell({ job, labelled = false }: { job: Job; labelled?: boolea
 export function ApplyKitCell({ job, labelled = false }: { job: Job; labelled?: boolean }) {
   const { openJob } = useRowActions();
   const t = useTranslations('Jobs.row');
-  if (job.applyScore === null) return <span title={t('applyEmpty')}>{dash}</span>;
+  if (job.applyScore === null)
+    return (
+      <Tip text={t('applyEmpty')}>
+        <span>{dash}</span>
+      </Tip>
+    );
   return (
-    <button
-      type="button"
-      onClick={() => {
-        openJob(job);
-      }}
-      aria-label={t('applyLabel', { title: job.title, score: job.applyScore })}
-      title={t('applyHint')}
-      className="rounded"
-    >
-      <Badge tone={scoreTone(job.applyScore)}>
-        <ScoreLabel text={labelled ? t('applyShort') : undefined} />
-        {job.applyScore}%
-      </Badge>
-    </button>
+    <Tip text={t('applyHint')}>
+      <button
+        type="button"
+        onClick={() => {
+          openJob(job);
+        }}
+        aria-label={t('applyLabel', { title: job.title, score: job.applyScore })}
+        className="rounded"
+      >
+        <Badge tone={scoreTone(job.applyScore)}>
+          <ScoreLabel text={labelled ? t('applyShort') : undefined} />
+          {job.applyScore}%
+        </Badge>
+      </button>
+    </Tip>
   );
 }
 
@@ -531,20 +543,21 @@ export function MatchCell({ job, labelled = false }: { job: Job; labelled?: bool
   const tone: BadgeTone =
     matchStatus === 'READY' && matchScore !== null ? scoreTone(matchScore) : 'gray';
   return (
-    <button
-      type="button"
-      onClick={() => {
-        openJob(job);
-      }}
-      aria-label={t('matchLabel', { title: job.title, label })}
-      title={t('matchHint')}
-      className="rounded"
-    >
-      <Badge tone={tone}>
-        <ScoreLabel text={labelled ? t('matchShort') : undefined} />
-        {label}
-      </Badge>
-    </button>
+    <Tip text={t('matchHint')}>
+      <button
+        type="button"
+        onClick={() => {
+          openJob(job);
+        }}
+        aria-label={t('matchLabel', { title: job.title, label })}
+        className="rounded"
+      >
+        <Badge tone={tone}>
+          <ScoreLabel text={labelled ? t('matchShort') : undefined} />
+          {label}
+        </Badge>
+      </button>
+    </Tip>
   );
 }
 
@@ -671,26 +684,28 @@ export function ActionsCell({ job, withText = false }: { job: Job; withText?: bo
     return (
       <div className="flex items-center justify-end gap-1">
         <span className="text-xs font-medium whitespace-nowrap text-red-700">{t('deleteAsk')}</span>
-        <button
-          type="button"
-          aria-label={t('deleteYes')}
-          title={t('deleteYes')}
-          onClick={() => {
-            rowDelete.confirm(job);
-          }}
-          className={`${ICON_BUTTON} bg-red-600 text-white hover:bg-red-700 hover:text-white`}
-        >
-          <Icon icon={Check} />
-        </button>
-        <button
-          type="button"
-          aria-label={t('deleteNo')}
-          title={t('deleteNo')}
-          onClick={rowDelete.cancel}
-          className={`${ICON_BUTTON} ring-1 ring-slate-200`}
-        >
-          <Icon icon={X} />
-        </button>
+        <Tip text={t('deleteYes')}>
+          <button
+            type="button"
+            aria-label={t('deleteYes')}
+            onClick={() => {
+              rowDelete.confirm(job);
+            }}
+            className={`${ICON_BUTTON} bg-red-600 text-white hover:bg-red-700 hover:text-white`}
+          >
+            <Icon icon={Check} />
+          </button>
+        </Tip>
+        <Tip text={t('deleteNo')}>
+          <button
+            type="button"
+            aria-label={t('deleteNo')}
+            onClick={rowDelete.cancel}
+            className={`${ICON_BUTTON} ring-1 ring-slate-200`}
+          >
+            <Icon icon={X} />
+          </button>
+        </Tip>
       </div>
     );
   }
@@ -698,58 +713,62 @@ export function ActionsCell({ job, withText = false }: { job: Job; withText?: bo
   return (
     // On a phone card the buttons wrap onto a second line instead of running off the card.
     <div className={`flex items-center justify-end gap-0.5 ${withText ? 'flex-wrap' : ''}`}>
-      <button
-        type="button"
-        aria-label={t(saved ? 'unsaveLabel' : 'saveLabel', { job: name })}
-        aria-pressed={saved || tracked}
-        title={saveTip}
-        disabled={tracked}
-        onClick={() => {
-          setStatus(job, saved ? 'NONE' : 'SAVED');
-        }}
-        className={`${ICON_BUTTON} ${wide} ${saved || tracked ? 'text-brand-600' : ''}`}
-      >
-        <BookmarkIcon filled={saved || tracked} />
-        {withText && t(saved ? 'saved' : 'save')}
-      </button>
-      <button
-        type="button"
-        aria-label={t(showingHidden ? 'unhideLabel' : 'hideLabel', { job: name })}
-        title={t(showingHidden ? 'unhideHint' : 'hideHint')}
-        onClick={() => {
-          toggleHidden(job);
-        }}
-        className={`${ICON_BUTTON} ${wide} hover:text-red-600`}
-      >
-        {showingHidden ? <EyeIcon /> : <EyeSlashIcon />}
-        {withText && t(showingHidden ? 'unhide' : 'hide')}
-      </button>
-      {rowDelete && (
+      <Tip text={saveTip}>
         <button
           type="button"
-          aria-label={t('deleteLabel', { job: name })}
-          title={t('deleteHint')}
+          aria-label={t(saved ? 'unsaveLabel' : 'saveLabel', { job: name })}
+          aria-pressed={saved || tracked}
+          disabled={tracked}
           onClick={() => {
-            rowDelete.ask(job);
+            setStatus(job, saved ? 'NONE' : 'SAVED');
+          }}
+          className={`${ICON_BUTTON} ${wide} ${saved || tracked ? 'text-brand-600' : ''}`}
+        >
+          <BookmarkIcon filled={saved || tracked} />
+          {withText && t(saved ? 'saved' : 'save')}
+        </button>
+      </Tip>
+      <Tip text={t(showingHidden ? 'unhideHint' : 'hideHint')}>
+        <button
+          type="button"
+          aria-label={t(showingHidden ? 'unhideLabel' : 'hideLabel', { job: name })}
+          onClick={() => {
+            toggleHidden(job);
           }}
           className={`${ICON_BUTTON} ${wide} hover:text-red-600`}
         >
-          <TrashIcon />
-          {withText && t('delete')}
+          {showingHidden ? <EyeIcon /> : <EyeSlashIcon />}
+          {withText && t(showingHidden ? 'unhide' : 'hide')}
         </button>
+      </Tip>
+      {rowDelete && (
+        <Tip text={t('deleteHint')}>
+          <button
+            type="button"
+            aria-label={t('deleteLabel', { job: name })}
+            onClick={() => {
+              rowDelete.ask(job);
+            }}
+            className={`${ICON_BUTTON} ${wide} hover:text-red-600`}
+          >
+            <TrashIcon />
+            {withText && t('delete')}
+          </button>
+        </Tip>
       )}
       {job.url ? (
-        <a
-          href={job.url}
-          target="_blank"
-          rel="noreferrer"
-          aria-label={t('postingLabel', { job: name })}
-          title={t('postingHint')}
-          className={`${ICON_BUTTON} ${wide}`}
-        >
-          <ExternalLinkIcon />
-          {withText && t('posting')}
-        </a>
+        <Tip text={t('postingHint')}>
+          <a
+            href={job.url}
+            target="_blank"
+            rel="noreferrer"
+            aria-label={t('postingLabel', { job: name })}
+            className={`${ICON_BUTTON} ${wide}`}
+          >
+            <ExternalLinkIcon />
+            {withText && t('posting')}
+          </a>
+        </Tip>
       ) : (
         // Keeps the icons lined up in rows without a link.
         !withText && <span aria-hidden="true" className="inline-block w-8" />

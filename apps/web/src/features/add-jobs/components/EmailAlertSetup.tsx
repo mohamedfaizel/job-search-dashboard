@@ -3,6 +3,7 @@ import { useAlertJobs, useAlertSetup } from '@jobsearch/data';
 import { Check, Mail } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
+import { Tip } from '@/components/Tip';
 import { GuideTip } from '../../../components/GuideTip';
 import { Icon, OpensElsewhere } from '../../../components/Icon';
 import { InfoTip } from '../../../components/InfoTip';
@@ -45,16 +46,17 @@ export function EmailAlertSetup({ search }: { search: SavedSearch }) {
             ) : (
               <>
                 <span className="text-slate-600">{t('notSet')}</span>
-                <a
-                  href={board.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  title={t('openTip', { name: board.name })}
-                  className="rounded-md border border-slate-300 px-2 py-0.5 text-slate-800 hover:bg-slate-50"
-                >
-                  {t('open', { name: board.name })}
-                  <OpensElsewhere />
-                </a>
+                <Tip text={t('openTip', { name: board.name })}>
+                  <a
+                    href={board.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="rounded-md border border-slate-300 px-2 py-0.5 text-slate-800 hover:bg-slate-50"
+                  >
+                    {t('open', { name: board.name })}
+                    <OpensElsewhere />
+                  </a>
+                </Tip>
               </>
             )}
           </li>

@@ -8,7 +8,8 @@ import { savePdf, sharePdf } from '../../lib/files';
 import { colors } from '../../lib/theme';
 import { useErrorText } from '../../lib/useErrorText';
 import { Icon, IconText } from '../Icon';
-import { TipButton } from '../people/ui';
+import { TipButton } from '../ui/TipButton';
+import { Tip } from './Tip';
 
 /**
  * A PDF from the API saved on the phone: its address once it is there, or the error. `version`
@@ -85,19 +86,20 @@ export function PdfPreview({
       </View>
       <View style={styles.row}>
         <Text style={styles.muted}>{pages > 0 ? t('pages', { count: pages }) : ' '}</Text>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('full')}
-          accessibilityHint={t('fullTip')}
-          hitSlop={8}
-          onPress={() => {
-            setFull(true);
-          }}
-        >
-          <IconText icon={Maximize2} style={styles.link}>
-            {t('full')}
-          </IconText>
-        </Pressable>
+        <Tip text={t('fullTip')}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('full')}
+            hitSlop={8}
+            onPress={() => {
+              setFull(true);
+            }}
+          >
+            <IconText icon={Maximize2} style={styles.link}>
+              {t('full')}
+            </IconText>
+          </Pressable>
+        </Tip>
       </View>
       {download ? (
         <>
@@ -142,16 +144,18 @@ export function PdfPreview({
       >
         <View style={styles.fullBar}>
           <Text style={styles.fullTitle}>{title}</Text>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('close')}
-            hitSlop={10}
-            onPress={() => {
-              setFull(false);
-            }}
-          >
-            <Icon icon={X} size="md" color={colors.gold} />
-          </Pressable>
+          <Tip text={t('close')}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('close')}
+              hitSlop={10}
+              onPress={() => {
+                setFull(false);
+              }}
+            >
+              <Icon icon={X} size="md" color={colors.gold} />
+            </Pressable>
+          </Tip>
         </View>
         <Pdf source={{ uri }} style={styles.fullPdf} maxScale={4} />
       </Modal>

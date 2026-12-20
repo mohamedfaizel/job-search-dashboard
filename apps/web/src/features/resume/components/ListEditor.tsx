@@ -1,6 +1,7 @@
 import { useTranslations } from 'next-intl';
 import type { DragEvent, KeyboardEvent } from 'react';
 import { useEffect, useRef } from 'react';
+import { Tip } from '@/components/Tip';
 import { insertAt, move, removeAt, replaceAt } from '../docOps';
 import { KEYWORD_TYPE, withKeyword } from '../keywordDrag';
 import { GripIcon, XIcon } from './icons';
@@ -101,18 +102,25 @@ export function ListEditor({
             {...keywordDrop(index)}
             className={`flex items-start gap-1 rounded-md ${drag.over === index ? DROP_LINE : ''}`}
           >
-            <span {...drag.grip(index)} className={GRIP} title={t('dragHint')} aria-hidden>
-              <GripIcon />
-            </span>
-            {lineBreak && item === lineBreak.item ? (
-              <span
-                title={lineBreak.hint}
-                className="flex min-h-8 flex-1 items-center gap-2 text-xs font-medium text-slate-600"
-              >
-                <span aria-hidden className="h-px flex-1 border-t border-dashed border-slate-300" />
-                ↵ {lineBreak.label}
-                <span aria-hidden className="h-px flex-1 border-t border-dashed border-slate-300" />
+            <Tip text={t('dragHint')}>
+              <span {...drag.grip(index)} className={GRIP} aria-hidden>
+                <GripIcon />
               </span>
+            </Tip>
+            {lineBreak && item === lineBreak.item ? (
+              <Tip text={lineBreak.hint}>
+                <span className="flex min-h-8 flex-1 items-center gap-2 text-xs font-medium text-slate-600">
+                  <span
+                    aria-hidden
+                    className="h-px flex-1 border-t border-dashed border-slate-300"
+                  />
+                  ↵ {lineBreak.label}
+                  <span
+                    aria-hidden
+                    className="h-px flex-1 border-t border-dashed border-slate-300"
+                  />
+                </span>
+              </Tip>
             ) : (
               <textarea
                 ref={(el) => {
@@ -135,22 +143,23 @@ export function ListEditor({
                 className={`${FIELD} resize-none`}
               />
             )}
-            <button
-              type="button"
-              className={ICON_BUTTON}
-              aria-label={t('removeItem', {
-                item:
-                  lineBreak && item === lineBreak.item
-                    ? lineBreak.label
-                    : `${itemLabel} ${String(index + 1)}`,
-              })}
-              title={t('remove')}
-              onClick={() => {
-                onChange(removeAt(items, index), null);
-              }}
-            >
-              <XIcon />
-            </button>
+            <Tip text={t('remove')}>
+              <button
+                type="button"
+                className={ICON_BUTTON}
+                aria-label={t('removeItem', {
+                  item:
+                    lineBreak && item === lineBreak.item
+                      ? lineBreak.label
+                      : `${itemLabel} ${String(index + 1)}`,
+                })}
+                onClick={() => {
+                  onChange(removeAt(items, index), null);
+                }}
+              >
+                <XIcon />
+              </button>
+            </Tip>
           </li>
         ))}
       </ul>
@@ -166,16 +175,17 @@ export function ListEditor({
           + {addLabel}
         </button>
         {lineBreak && (
-          <button
-            type="button"
-            className={ADD}
-            title={lineBreak.hint}
-            onClick={() => {
-              onChange([...items, lineBreak.item], null);
-            }}
-          >
-            ↵ {lineBreak.addLabel}
-          </button>
+          <Tip text={lineBreak.hint}>
+            <button
+              type="button"
+              className={ADD}
+              onClick={() => {
+                onChange([...items, lineBreak.item], null);
+              }}
+            >
+              ↵ {lineBreak.addLabel}
+            </button>
+          </Tip>
         )}
       </div>
     </div>

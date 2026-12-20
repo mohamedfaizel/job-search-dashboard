@@ -6,6 +6,7 @@ import { CircleCheck, KeyRound, MailCheck } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { SubmitEvent } from 'react';
 import { useEffect, useState } from 'react';
+import { Tip } from '@/components/Tip';
 import { useErrorText } from '../i18n/useErrorText';
 import { CodeBoxes } from './CodeBoxes';
 import { Icon } from './Icon';
@@ -129,14 +130,15 @@ export function CodeStep({
           {t('ok')}
         </p>
       ) : (
-        <button
-          type="submit"
-          disabled={confirm.isPending || code.length < 6}
-          title={t('confirmTip')}
-          className="w-full rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50"
-        >
-          {confirm.isPending ? t('checking') : t('confirm')}
-        </button>
+        <Tip text={t('confirmTip')}>
+          <button
+            type="submit"
+            disabled={confirm.isPending || code.length < 6}
+            className="w-full rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50"
+          >
+            {confirm.isPending ? t('checking') : t('confirm')}
+          </button>
+        </Tip>
       )}
       <p className="text-center text-xs text-slate-600">
         {email ? (
@@ -144,23 +146,24 @@ export function CodeStep({
             {wait > 0 ? (
               <span aria-live="polite">{t('sendAgainIn', { time: clock(wait) })}</span>
             ) : (
-              <button
-                type="button"
-                disabled={resend.isPending}
-                title={t('sendAgainTip')}
-                onClick={() => {
-                  if (!current.ticket) return;
-                  resend.mutate(current.ticket, {
-                    onSuccess: (next) => {
-                      setCurrent(next);
-                      setWait(next.resendIn ?? 45);
-                    },
-                  });
-                }}
-                className="font-medium text-brand-700 hover:underline"
-              >
-                {t('sendAgain')}
-              </button>
+              <Tip text={t('sendAgainTip')}>
+                <button
+                  type="button"
+                  disabled={resend.isPending}
+                  onClick={() => {
+                    if (!current.ticket) return;
+                    resend.mutate(current.ticket, {
+                      onSuccess: (next) => {
+                        setCurrent(next);
+                        setWait(next.resendIn ?? 45);
+                      },
+                    });
+                  }}
+                  className="font-medium text-brand-700 hover:underline"
+                >
+                  {t('sendAgain')}
+                </button>
+              </Tip>
             )}
             {' · '}
             {t('wrongEmail')}{' '}
@@ -174,17 +177,18 @@ export function CodeStep({
           </>
         ) : (
           <>
-            <button
-              type="button"
-              title={t('backupTip')}
-              onClick={() => {
-                setBackup(!backup);
-                setCode('');
-              }}
-              className="font-medium text-brand-700 hover:underline"
-            >
-              {backup ? t('useApp') : t('useBackup')}
-            </button>
+            <Tip text={t('backupTip')}>
+              <button
+                type="button"
+                onClick={() => {
+                  setBackup(!backup);
+                  setCode('');
+                }}
+                className="font-medium text-brand-700 hover:underline"
+              >
+                {backup ? t('useApp') : t('useBackup')}
+              </button>
+            </Tip>
             {' · '}
             <button
               type="button"

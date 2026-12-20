@@ -3,6 +3,7 @@ import { useAddFromSearch, useLinkedInSearchUsage, useMyApiKeys } from '@jobsear
 import { Check, X, Zap } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { Tip } from '@/components/Tip';
 import { ErrorGuide, GuideTip } from '../../../components/GuideTip';
 import { Hint } from '../../../components/Hint';
 import { Icon } from '../../../components/Icon';
@@ -119,15 +120,16 @@ export function LinkedInResults({ jobId, find }: { jobId: string; find: Find }) 
                 )}
               </p>
               {person.title && <p className="text-xs text-slate-600">{person.title}</p>}
-              <a
-                href={person.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                title={t('openProfile')}
-                className="text-xs break-all text-blue-700 underline"
-              >
-                {person.url.replace(/^https:\/\/(www\.)?/, '')}
-              </a>
+              <Tip text={t('openProfile')}>
+                <a
+                  href={person.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-xs break-all text-blue-700 underline"
+                >
+                  {person.url.replace(/^https:\/\/(www\.)?/, '')}
+                </a>
+              </Tip>
             </div>
             <TipButton
               tip={t('addOne')}

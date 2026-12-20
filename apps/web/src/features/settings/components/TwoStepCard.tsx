@@ -13,6 +13,7 @@ import { CodeBoxes } from '@/components/CodeBoxes';
 import { GuideTip } from '@/components/GuideTip';
 import { Icon } from '@/components/Icon';
 import { InfoTip } from '@/components/InfoTip';
+import { Tip } from '@/components/Tip';
 import { useErrorText } from '@/i18n/useErrorText';
 
 const BUTTON =
@@ -87,18 +88,19 @@ export function TwoStepCard() {
               : t('off')}
         </span>
         {!status.isPending && !setup && !stopping && !codes && (
-          <button
-            type="button"
-            title={on ? t('turnOffTip') : t('turnOnTip')}
-            disabled={start.isPending}
-            onClick={() => {
-              if (on) setStopping(true);
-              else start.mutate();
-            }}
-            className={on ? BUTTON : MAIN}
-          >
-            {on ? t('turnOff') : t('turnOn')}
-          </button>
+          <Tip text={on ? t('turnOffTip') : t('turnOnTip')}>
+            <button
+              type="button"
+              disabled={start.isPending}
+              onClick={() => {
+                if (on) setStopping(true);
+                else start.mutate();
+              }}
+              className={on ? BUTTON : MAIN}
+            >
+              {on ? t('turnOff') : t('turnOn')}
+            </button>
+          </Tip>
         )}
       </div>
 
@@ -121,17 +123,18 @@ export function TwoStepCard() {
             <code className="break-all rounded bg-white px-1.5 py-0.5 font-mono text-slate-900">
               {setup.secret}
             </code>
-            <button
-              type="button"
-              title={t('copyKey')}
-              onClick={() => {
-                copy(setup.secret, 'key');
-              }}
-              className={BUTTON}
-            >
-              <Icon icon={Copy} size="xs" />
-              {copied === 'key' ? t('copied') : t('copyKey')}
-            </button>
+            <Tip text={t('copyKey')}>
+              <button
+                type="button"
+                onClick={() => {
+                  copy(setup.secret, 'key');
+                }}
+                className={BUTTON}
+              >
+                <Icon icon={Copy} size="xs" />
+                {copied === 'key' ? t('copied') : t('copyKey')}
+              </button>
+            </Tip>
           </p>
           <p className="text-sm text-slate-800">{t('enterCode')}</p>
           <CodeBoxes
@@ -174,28 +177,30 @@ export function TwoStepCard() {
             ))}
           </ul>
           <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              title={t('copyCodes')}
-              onClick={() => {
-                copy(codes.join('\n'), 'codes');
-              }}
-              className={BUTTON}
-            >
-              <Icon icon={Copy} size="xs" />
-              {copied === 'codes' ? t('copied') : t('copyCodes')}
-            </button>
-            <button
-              type="button"
-              title={t('downloadTip')}
-              onClick={() => {
-                saveCodes(codes);
-              }}
-              className={BUTTON}
-            >
-              <Icon icon={Download} size="xs" />
-              {t('download')}
-            </button>
+            <Tip text={t('copyCodes')}>
+              <button
+                type="button"
+                onClick={() => {
+                  copy(codes.join('\n'), 'codes');
+                }}
+                className={BUTTON}
+              >
+                <Icon icon={Copy} size="xs" />
+                {copied === 'codes' ? t('copied') : t('copyCodes')}
+              </button>
+            </Tip>
+            <Tip text={t('downloadTip')}>
+              <button
+                type="button"
+                onClick={() => {
+                  saveCodes(codes);
+                }}
+                className={BUTTON}
+              >
+                <Icon icon={Download} size="xs" />
+                {t('download')}
+              </button>
+            </Tip>
             <button
               type="button"
               onClick={() => {

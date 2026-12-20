@@ -15,6 +15,7 @@ import { Bell, Check, ExternalLink, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { ReactNode, SubmitEvent } from 'react';
 import { useState } from 'react';
+import { Tip } from '@/components/Tip';
 import { GuideTip } from '../../../components/GuideTip';
 import { Hint } from '../../../components/Hint';
 import { Icon } from '../../../components/Icon';
@@ -228,9 +229,11 @@ function SearchYourself({
         <FindButton find={find} hasKey={hasKey} />
         {/* Gold goes to the main way: Find automatically once you have a Brave key. */}
         {link(links.google, t('google'), t('googleTip'), false)}
-        <button type="button" className={BUTTON} title={t('addTip')} onClick={onAdd}>
-          + {t('add')}
-        </button>
+        <Tip text={t('addTip')}>
+          <button type="button" className={BUTTON} onClick={onAdd}>
+            + {t('add')}
+          </button>
+        </Tip>
       </div>
       {!hasKey && <NoKeyNote />}
       {/* LinkedIn's own search box finds nothing for a long list: one short search per role. */}
@@ -437,16 +440,17 @@ export function PeoplePanel({
     </Hint>
   );
   const addButton = (
-    <button
-      type="button"
-      className={BUTTON}
-      title={t('addTip')}
-      onClick={() => {
-        setAdding(true);
-      }}
-    >
-      + {t('addPerson')}
-    </button>
+    <Tip text={t('addTip')}>
+      <button
+        type="button"
+        className={BUTTON}
+        onClick={() => {
+          setAdding(true);
+        }}
+      >
+        + {t('addPerson')}
+      </button>
+    </Tip>
   );
 
   return (
@@ -468,16 +472,17 @@ export function PeoplePanel({
             <Icon icon={Bell} size="xs" inline />
             {tm('dueBanner', { name: contact.name })}
           </span>
-          <button
-            type="button"
-            className={BUTTON}
-            title={tm('openTip')}
-            onClick={() => {
-              setDrafting({ contactId: contact.id, threadId: thread.id });
-            }}
-          >
-            {tm('open')}
-          </button>
+          <Tip text={tm('openTip')}>
+            <button
+              type="button"
+              className={BUTTON}
+              onClick={() => {
+                setDrafting({ contactId: contact.id, threadId: thread.id });
+              }}
+            >
+              {tm('open')}
+            </button>
+          </Tip>
         </div>
       ))}
       <WebsiteRow key={people.website ?? ''} people={people} />
@@ -529,14 +534,15 @@ export function PeoplePanel({
           </p>
           <p>{t('waitText')}</p>
           <div>
-            <button
-              type="button"
-              onClick={query.checkAgain}
-              title={t('checkAgainTip')}
-              className="rounded-md border border-slate-900 bg-white px-3 py-1.5 text-sm font-semibold text-slate-900 hover:bg-slate-100"
-            >
-              {t('checkAgain')}
-            </button>
+            <Tip text={t('checkAgainTip')}>
+              <button
+                type="button"
+                onClick={query.checkAgain}
+                className="rounded-md border border-slate-900 bg-white px-3 py-1.5 text-sm font-semibold text-slate-900 hover:bg-slate-100"
+              >
+                {t('checkAgain')}
+              </button>
+            </Tip>
           </div>
         </Box>
       )}

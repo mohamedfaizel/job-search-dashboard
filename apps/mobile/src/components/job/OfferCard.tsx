@@ -12,7 +12,7 @@ import { Text, TextInput, View } from 'react-native';
 import { useTranslations } from 'use-intl';
 import { useErrorText } from '../../lib/useErrorText';
 import { ErrorLine } from '../me/form';
-import { TipButton } from '../people/ui';
+import { TipButton } from '../ui/TipButton';
 import { Card, CopyShare, tabStyles as s } from './parts';
 
 /**

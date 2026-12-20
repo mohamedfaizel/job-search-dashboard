@@ -4,6 +4,7 @@ import type { Story, StoryInput } from '@jobsearch/data';
 import { useDeleteStory, useSaveStory, useStories } from '@jobsearch/data';
 import { useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
+import { Tip } from '@/components/Tip';
 import { useErrorText } from '../../../i18n/useErrorText';
 import { PencilIcon, TickIcon, TrashIcon, XIcon } from '../../resume/components/icons';
 import { ICON_BUTTON } from '../../resume/components/ui';
@@ -147,54 +148,58 @@ function StoryRow({ story }: { story: Story }) {
         {confirm ? (
           <span role="group" aria-label={t('deleteConfirm')} className="flex items-center gap-1">
             <span className="text-xs text-red-800">{t('deleteConfirm')}</span>
-            <button
-              type="button"
-              aria-label={t('deleteYes', { title: story.title })}
-              title={t('deleteYesShort')}
-              disabled={remove.isPending}
-              onClick={() => {
-                remove.mutate(story.id);
-              }}
-              className={`${ICON_BUTTON} text-red-700 hover:bg-red-50 hover:text-red-800`}
-            >
-              <TickIcon />
-            </button>
-            <button
-              type="button"
-              aria-label={t('cancel')}
-              title={t('cancel')}
-              onClick={() => {
-                setConfirm(false);
-              }}
-              className={ICON_BUTTON}
-            >
-              <XIcon />
-            </button>
+            <Tip text={t('deleteYesShort')}>
+              <button
+                type="button"
+                aria-label={t('deleteYes', { title: story.title })}
+                disabled={remove.isPending}
+                onClick={() => {
+                  remove.mutate(story.id);
+                }}
+                className={`${ICON_BUTTON} text-red-700 hover:bg-red-50 hover:text-red-800`}
+              >
+                <TickIcon />
+              </button>
+            </Tip>
+            <Tip text={t('cancel')}>
+              <button
+                type="button"
+                aria-label={t('cancel')}
+                onClick={() => {
+                  setConfirm(false);
+                }}
+                className={ICON_BUTTON}
+              >
+                <XIcon />
+              </button>
+            </Tip>
           </span>
         ) : (
           <span className="flex items-center gap-1">
-            <button
-              type="button"
-              aria-label={t('editFor', { title: story.title })}
-              title={t('edit')}
-              onClick={() => {
-                setEditing(true);
-              }}
-              className={ICON_BUTTON}
-            >
-              <PencilIcon />
-            </button>
-            <button
-              type="button"
-              aria-label={t('deleteFor', { title: story.title })}
-              title={t('delete')}
-              onClick={() => {
-                setConfirm(true);
-              }}
-              className={`${ICON_BUTTON} hover:bg-red-50 hover:text-red-700`}
-            >
-              <TrashIcon />
-            </button>
+            <Tip text={t('edit')}>
+              <button
+                type="button"
+                aria-label={t('editFor', { title: story.title })}
+                onClick={() => {
+                  setEditing(true);
+                }}
+                className={ICON_BUTTON}
+              >
+                <PencilIcon />
+              </button>
+            </Tip>
+            <Tip text={t('delete')}>
+              <button
+                type="button"
+                aria-label={t('deleteFor', { title: story.title })}
+                onClick={() => {
+                  setConfirm(true);
+                }}
+                className={`${ICON_BUTTON} hover:bg-red-50 hover:text-red-700`}
+              >
+                <TrashIcon />
+              </button>
+            </Tip>
           </span>
         )}
       </div>

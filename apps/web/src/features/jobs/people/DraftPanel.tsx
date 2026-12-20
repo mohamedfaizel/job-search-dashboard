@@ -3,6 +3,7 @@ import { useImproveOutreachDraft, useMarkOutreachSent, useOutreachDraft } from '
 import { Check, Undo2 } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { Tip } from '@/components/Tip';
 import { Icon } from '../../../components/Icon';
 import { InfoTip } from '../../../components/InfoTip';
 import { TipButton } from '../../../components/TipButton';
@@ -177,30 +178,35 @@ export function DraftPanel({
       <div className="flex flex-wrap items-center gap-2">
         <CopyButton text={`${text.subject}\n\n${fullText(text, draft.sourceLine)}`} />
         {mailto && (
-          <a href={mailto} className={BUTTON} title={t('openMailTip')}>
-            {t('openMail')}
-          </a>
+          <Tip text={t('openMailTip')}>
+            <a href={mailto} className={BUTTON}>
+              {t('openMail')}
+            </a>
+          </Tip>
         )}
-        <button
-          type="button"
-          className={BUTTON}
-          title={t('improveTip')}
-          disabled={improve.isPending || left === 0}
-          onClick={() => {
-            improve.mutate(input, {
-              onSuccess: (better) => {
-                setEdited({ ...edited, [lang]: { subject: better.subject, body: better.body } });
-                setRemoved(better.removed);
-                setAiLeft(better.aiLeftToday);
-              },
-            });
-          }}
-        >
-          {improve.isPending ? t('improving') : t('improve')}
-        </button>
-        <span className="text-xs text-slate-500" title={t('aiLeftTip')}>
-          {t('aiLeft', { left, limit: draft.aiDailyLimit })}
-        </span>
+        <Tip text={t('improveTip')}>
+          <button
+            type="button"
+            className={BUTTON}
+            disabled={improve.isPending || left === 0}
+            onClick={() => {
+              improve.mutate(input, {
+                onSuccess: (better) => {
+                  setEdited({ ...edited, [lang]: { subject: better.subject, body: better.body } });
+                  setRemoved(better.removed);
+                  setAiLeft(better.aiLeftToday);
+                },
+              });
+            }}
+          >
+            {improve.isPending ? t('improving') : t('improve')}
+          </button>
+        </Tip>
+        <Tip text={t('aiLeftTip')}>
+          <span className="text-xs text-slate-500">
+            {t('aiLeft', { left, limit: draft.aiDailyLimit })}
+          </span>
+        </Tip>
       </div>
 
       <div className="flex flex-wrap items-center gap-2 border-t border-slate-200 pt-3 text-sm">

@@ -16,6 +16,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Tip } from '@/components/Tip';
 import { useErrorText } from '../i18n/useErrorText';
 import { AI_CHATS } from '../lib/ai-chat';
 import { MAKER } from '../lib/maker';
@@ -545,14 +546,11 @@ function CleanupItem({ item, onOpen }: { item: AppNotification; onOpen: () => vo
         {headline(item)}
       </p>
       <p className="text-xs text-slate-600">
-        <Link
-          href={CLEANUP_SETTINGS}
-          onClick={onOpen}
-          title={t('cleanupSettingsTip')}
-          className="text-brand-700 hover:underline"
-        >
-          {t('cleanupSettings')}
-        </Link>{' '}
+        <Tip text={t('cleanupSettingsTip')}>
+          <Link href={CLEANUP_SETTINGS} onClick={onOpen} className="text-brand-700 hover:underline">
+            {t('cleanupSettings')}
+          </Link>
+        </Tip>{' '}
         · {timeAgo(item.createdAt, locale)}
       </p>
     </li>
@@ -693,19 +691,17 @@ function Item({ item, onOpen }: { item: AppNotification; onOpen: () => void }) {
       )}
       {kits && item.costCents !== null && item.currency && (
         <p className="flex flex-wrap gap-1.5">
-          <span
-            title={t('kitsCostHint')}
-            className="rounded-full bg-slate-900 px-2 py-0.5 text-xs font-semibold text-white tabular-nums"
-          >
-            {t('kitsCost', { cost: formatCost(item.costCents, item.currency, locale) })}
-          </span>
-          {item.savedPercent > 0 && (
-            <span
-              title={t('kitsSavedHint')}
-              className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-800 ring-1 ring-emerald-200 ring-inset"
-            >
-              {t('kitsSaved', { percent: item.savedPercent })}
+          <Tip text={t('kitsCostHint')}>
+            <span className="rounded-full bg-slate-900 px-2 py-0.5 text-xs font-semibold text-white tabular-nums">
+              {t('kitsCost', { cost: formatCost(item.costCents, item.currency, locale) })}
             </span>
+          </Tip>
+          {item.savedPercent > 0 && (
+            <Tip text={t('kitsSavedHint')}>
+              <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-800 ring-1 ring-emerald-200 ring-inset">
+                {t('kitsSaved', { percent: item.savedPercent })}
+              </span>
+            </Tip>
           )}
         </p>
       )}
@@ -725,16 +721,17 @@ function Item({ item, onOpen }: { item: AppNotification; onOpen: () => void }) {
         ))}
       </ul>
       {drafts && item.searchName && (
-        <a
-          href={draftsLink(item.searchName)}
-          target="_blank"
-          rel="noreferrer"
-          title={t('openDraftsTip')}
-          className="inline-flex items-center gap-1 rounded-md bg-slate-900 px-2 py-0.5 text-xs font-semibold text-amber-300 hover:bg-slate-800"
-        >
-          <Icon icon={Check} size="xs" />
-          {t('openDrafts')}
-        </a>
+        <Tip text={t('openDraftsTip')}>
+          <a
+            href={draftsLink(item.searchName)}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1 rounded-md bg-slate-900 px-2 py-0.5 text-xs font-semibold text-amber-300 hover:bg-slate-800"
+          >
+            <Icon icon={Check} size="xs" />
+            {t('openDrafts')}
+          </a>
+        </Tip>
       )}
       {item.alerts && <AlertSummaryLines alerts={item.alerts} onOpen={onOpen} />}
       {item.count > item.jobs.length && (

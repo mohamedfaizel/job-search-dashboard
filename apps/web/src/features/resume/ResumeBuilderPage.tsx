@@ -18,6 +18,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { Tip } from '@/components/Tip';
 import { Icon } from '../../components/Icon';
 import { SidePanel } from '../../components/SidePanel';
 import { useErrorText } from '../../i18n/useErrorText';
@@ -467,14 +468,15 @@ function Builder({
             ↷ {t('redo')}
           </button>
           {unsaved || save.isPending ? (
-            <span
-              aria-disabled
-              title={t('downloadWait')}
-              className="cursor-not-allowed rounded-md bg-brand-600 px-3 py-1.5 text-sm font-medium text-white opacity-50"
-            >
-              <Icon icon={Download} size="xs" inline />
-              {t('download')}
-            </span>
+            <Tip text={t('downloadWait')}>
+              <span
+                aria-disabled
+                className="cursor-not-allowed rounded-md bg-brand-600 px-3 py-1.5 text-sm font-medium text-white opacity-50"
+              >
+                <Icon icon={Download} size="xs" inline />
+                {t('download')}
+              </span>
+            </Tip>
           ) : (
             <a
               href={jobId ? jobResumeBuildPdfUrl(jobId, true) : resumeBuildPdfUrl(language, true)}

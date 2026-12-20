@@ -14,9 +14,9 @@ import { useLocale, useTranslations } from 'use-intl';
 import { shareBase64 } from '../lib/files';
 import { colors } from '../lib/theme';
 import { useErrorText } from '../lib/useErrorText';
-import { TipButton } from './people/ui';
 import { Sheet } from './ui/Sheet';
 import { SquareButton } from './ui/SquareButton';
+import { TipButton } from './ui/TipButton';
 
 /** The columns a phone table file holds: the ones the website shows by default. */
 export const PHONE_COLUMNS = ['scores', 'location', 'postedAt', 'workplace', 'status'];

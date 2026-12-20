@@ -8,6 +8,7 @@ import {
 import { X } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
+import { Tip } from '@/components/Tip';
 import { Icon } from '../../../components/Icon';
 import { TipButton } from '../../../components/TipButton';
 import { useErrorText } from '../../../i18n/useErrorText';
@@ -72,17 +73,18 @@ export function GmailAccounts() {
         guide="gmailRead"
       >
         {configured && accounts.length > 0 && !explain && (
-          <button
-            type="button"
-            title={t('connectTip')}
-            onClick={() => {
-              setExplain(true);
-            }}
-            className="rounded-md border border-slate-900 bg-white px-2.5 py-1 text-xs font-semibold text-slate-900 hover:bg-slate-50"
-          >
-            <span aria-hidden="true">+ </span>
-            {t('connectAnother')}
-          </button>
+          <Tip text={t('connectTip')}>
+            <button
+              type="button"
+              onClick={() => {
+                setExplain(true);
+              }}
+              className="rounded-md border border-slate-900 bg-white px-2.5 py-1 text-xs font-semibold text-slate-900 hover:bg-slate-50"
+            >
+              <span aria-hidden="true">+ </span>
+              {t('connectAnother')}
+            </button>
+          </Tip>
         )}
       </CardTitle>
 

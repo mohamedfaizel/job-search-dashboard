@@ -16,6 +16,7 @@ import { useTranslations } from 'use-intl';
 import { colors } from '../../lib/theme';
 import { Icon } from '../Icon';
 import { Sheet } from './Sheet';
+import { Tip } from './Tip';
 
 /** Each place in the app, as a phone screen. The web has its own list. */
 export const PLACE_SCREEN: Record<AppPlace, Href> = {
@@ -50,17 +51,18 @@ const STEPS = ['s1', 's2', 's3'] as const;
 function OutLink({ url, label }: { url: string; label: string }) {
   const t = useTranslations('Guide');
   return (
-    <Pressable
-      accessibilityRole="link"
-      accessibilityHint={t('newTab')}
-      onPress={() => {
-        void Linking.openURL(url);
-      }}
-      style={[styles.button, styles.get]}
-    >
-      <Text style={styles.getText}>{label}</Text>
-      <Icon icon={ExternalLink} size="xs" />
-    </Pressable>
+    <Tip text={t('newTab')}>
+      <Pressable
+        accessibilityRole="link"
+        onPress={() => {
+          void Linking.openURL(url);
+        }}
+        style={[styles.button, styles.get]}
+      >
+        <Text style={styles.getText}>{label}</Text>
+        <Icon icon={ExternalLink} size="xs" />
+      </Pressable>
+    </Tip>
   );
 }
 

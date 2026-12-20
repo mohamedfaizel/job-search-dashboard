@@ -8,6 +8,7 @@ import { Intl } from '@/test/intl';
 import { location, router } from '@/test/navigation';
 import { QuickPanel } from '../../components/QuickPanel';
 import { EDIT_SAVED_SEARCH, openQuickPanel } from '../../components/quickPanelEvents';
+import { tipOf } from '../../test/tips';
 import { SAVED } from '../add-jobs/test/server';
 import {
   api,
@@ -50,7 +51,7 @@ describe('QuickPanel', () => {
     const button = await screen.findByRole('button', {
       name: 'Open the Quick panel, nothing to do',
     });
-    expect(button).toHaveAttribute('title', expect.stringContaining('0 need one click'));
+    expect(tipOf(button)).toContain('0 need one click');
     await user.click(button);
 
     const panel = screen.getByRole('dialog', { name: 'Quick panel' });
@@ -77,8 +78,7 @@ describe('QuickPanel', () => {
     );
     const queue = within(panel).getByRole('tabpanel', { name: 'Apply queue' });
     expect(within(queue).getByText('Ready')).toBeInTheDocument();
-    expect(within(queue).getByRole('link', { name: /^Posting for/ })).toHaveAttribute(
-      'title',
+    expect(tipOf(within(queue).getByRole('link', { name: /^Posting for/ }))).toBe(
       'Open the job ad',
     );
     // Every job is ready: the writing step is gone, Claude in Chrome is next.
@@ -262,7 +262,8 @@ describe('QuickPanel', () => {
 
 /** The saved-search count arrives with the button's hint. */
 async function waitForSaved(button: HTMLElement) {
-  await waitFor(() => {
-    expect(button).toHaveAttribute('title', expect.stringContaining('1 saved search'));
+  // Polls (vi.waitFor): reading the tip changes the page, which would wake RTL's waitFor forever.
+  await vi.waitFor(() => {
+    expect(tipOf(button)).toContain('1 saved search');
   });
 }

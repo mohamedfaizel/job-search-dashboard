@@ -7,7 +7,7 @@ import { useTranslations } from 'use-intl';
 import { colors } from '../../lib/theme';
 import { useErrorText } from '../../lib/useErrorText';
 import { Icon } from '../Icon';
-import { TipButton } from '../people/ui';
+import { TipButton } from '../ui/TipButton';
 
 /**
  * "Save these to your achievements?" The resume lines with numbers (found without AI), all ticked

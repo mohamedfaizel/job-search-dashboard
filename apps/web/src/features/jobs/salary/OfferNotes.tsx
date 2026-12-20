@@ -9,6 +9,7 @@ import {
 import { Check, RefreshCw } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { Tip } from '@/components/Tip';
 import { Icon } from '../../../components/Icon';
 import { TipButton } from '../../../components/TipButton';
 import { useErrorText } from '../../../i18n/useErrorText';
@@ -95,15 +96,16 @@ export function OfferNotes({ job, currency }: { job: Job; currency: string }) {
             className="h-9 w-36 rounded-lg border border-slate-300 bg-white px-2.5 text-sm text-slate-900"
           />
         </label>
-        <button
-          type="submit"
-          title={t('saveTip')}
-          disabled={setAmount.isPending || (typed.trim() !== '' && amount === null)}
-          className="inline-flex h-9 items-center gap-1.5 rounded-md bg-slate-900 px-3 text-sm font-semibold text-amber-300 disabled:opacity-50"
-        >
-          <Icon icon={Check} size="xs" />
-          {t('save')}
-        </button>
+        <Tip text={t('saveTip')}>
+          <button
+            type="submit"
+            disabled={setAmount.isPending || (typed.trim() !== '' && amount === null)}
+            className="inline-flex h-9 items-center gap-1.5 rounded-md bg-slate-900 px-3 text-sm font-semibold text-amber-300 disabled:opacity-50"
+          >
+            <Icon icon={Check} size="xs" />
+            {t('save')}
+          </button>
+        </Tip>
         {data.place && data.offerAmount !== null && (
           <span
             className={`rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ring-inset ${PLACE_TONE[data.place]}`}

@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import type { HTMLAttributes } from 'react';
 import { useState } from 'react';
+import { Tip } from '@/components/Tip';
 import {
   bulletsToSkillRows,
   copyBlock,
@@ -94,9 +95,11 @@ export function SectionCard({
       } ${section.hidden ? 'opacity-60' : ''}`}
     >
       <div className="flex items-center gap-1">
-        <span {...gripProps} className={GRIP} title={t('dragHint')} aria-hidden>
-          <GripIcon />
-        </span>
+        <Tip text={t('dragHint')}>
+          <span {...gripProps} className={GRIP} aria-hidden>
+            <GripIcon />
+          </span>
+        </Tip>
         <input
           value={section.title}
           aria-label={t('sectionTitle')}
@@ -123,87 +126,94 @@ export function SectionCard({
           </span>
         )}
         {master?.changed && (
-          <button
-            type="button"
-            disabled={master.busy}
-            title={t('copyToMasterHint')}
-            aria-label={t('copyToMaster', { title })}
-            className="rounded-md bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-900 hover:bg-amber-200 disabled:opacity-50"
-            onClick={master.onCopy}
-          >
-            {t('changedForJob')} · {t('copyToMasterShort')}
-          </button>
+          <Tip text={t('copyToMasterHint')}>
+            <button
+              type="button"
+              disabled={master.busy}
+              aria-label={t('copyToMaster', { title })}
+              className="rounded-md bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-900 hover:bg-amber-200 disabled:opacity-50"
+              onClick={master.onCopy}
+            >
+              {t('changedForJob')} · {t('copyToMasterShort')}
+            </button>
+          </Tip>
         )}
         {improve && !locked && (
+          <Tip text={t('improve.openShort')}>
+            <button
+              type="button"
+              className={`${ICON_BUTTON} font-bold text-amber-600`}
+              aria-expanded={improving}
+              aria-label={t('improve.open', { title })}
+              onClick={() => {
+                setImproving((open) => !open);
+              }}
+            >
+              ✦
+            </button>
+          </Tip>
+        )}
+        <Tip text={section.hidden ? t('show') : t('hide')}>
           <button
             type="button"
-            className={`${ICON_BUTTON} font-bold text-amber-600`}
-            aria-expanded={improving}
-            aria-label={t('improve.open', { title })}
-            title={t('improve.openShort')}
+            className={ICON_BUTTON}
+            aria-pressed={section.hidden}
+            aria-label={section.hidden ? t('showSection', { title }) : t('hideSection', { title })}
             onClick={() => {
-              setImproving((open) => !open);
+              onChange({ ...section, hidden: !section.hidden }, null);
             }}
           >
-            ✦
+            {section.hidden ? <EyeOffIcon /> : <EyeIcon />}
           </button>
-        )}
-        <button
-          type="button"
-          className={ICON_BUTTON}
-          aria-pressed={section.hidden}
-          aria-label={section.hidden ? t('showSection', { title }) : t('hideSection', { title })}
-          title={section.hidden ? t('show') : t('hide')}
-          onClick={() => {
-            onChange({ ...section, hidden: !section.hidden }, null);
-          }}
-        >
-          {section.hidden ? <EyeOffIcon /> : <EyeIcon />}
-        </button>
-        <button
-          type="button"
-          className={ICON_BUTTON}
-          disabled={index === 0}
-          aria-label={t('moveUp', { title })}
-          title={t('up')}
-          onClick={() => {
-            onMove(index - 1);
-          }}
-        >
-          <UpIcon />
-        </button>
-        <button
-          type="button"
-          className={ICON_BUTTON}
-          disabled={index === count - 1}
-          aria-label={t('moveDown', { title })}
-          title={t('down')}
-          onClick={() => {
-            onMove(index + 1);
-          }}
-        >
-          <DownIcon />
-        </button>
-        <button
-          type="button"
-          className={ICON_BUTTON}
-          aria-label={t('duplicate', { title })}
-          title={t('duplicateShort')}
-          onClick={onDuplicate}
-        >
-          <CopyIcon />
-        </button>
-        <button
-          type="button"
-          className={`${ICON_BUTTON} hover:bg-red-50 hover:text-red-700`}
-          aria-label={t('deleteSection', { title })}
-          title={t('delete')}
-          onClick={() => {
-            setConfirmDelete(true);
-          }}
-        >
-          <TrashIcon />
-        </button>
+        </Tip>
+        <Tip text={t('up')}>
+          <button
+            type="button"
+            className={ICON_BUTTON}
+            disabled={index === 0}
+            aria-label={t('moveUp', { title })}
+            onClick={() => {
+              onMove(index - 1);
+            }}
+          >
+            <UpIcon />
+          </button>
+        </Tip>
+        <Tip text={t('down')}>
+          <button
+            type="button"
+            className={ICON_BUTTON}
+            disabled={index === count - 1}
+            aria-label={t('moveDown', { title })}
+            onClick={() => {
+              onMove(index + 1);
+            }}
+          >
+            <DownIcon />
+          </button>
+        </Tip>
+        <Tip text={t('duplicateShort')}>
+          <button
+            type="button"
+            className={ICON_BUTTON}
+            aria-label={t('duplicate', { title })}
+            onClick={onDuplicate}
+          >
+            <CopyIcon />
+          </button>
+        </Tip>
+        <Tip text={t('delete')}>
+          <button
+            type="button"
+            className={`${ICON_BUTTON} hover:bg-red-50 hover:text-red-700`}
+            aria-label={t('deleteSection', { title })}
+            onClick={() => {
+              setConfirmDelete(true);
+            }}
+          >
+            <TrashIcon />
+          </button>
+        </Tip>
       </div>
 
       {improve && improving && !locked && (
@@ -286,54 +296,61 @@ export function SectionCard({
               // Moving blocks is rare: these show on hover or focus to keep the card calm.
               const actions = (
                 <>
-                  <button
-                    type="button"
-                    className={ICON_BUTTON}
-                    disabled={blockIndex === 0}
-                    aria-label={t('blockUp', { n: blockIndex + 1, title })}
-                    title={t('up')}
-                    onClick={() => {
-                      setBlocks(move(section.blocks, blockIndex, blockIndex - 1), null);
-                    }}
-                  >
-                    <UpIcon />
-                  </button>
-                  <button
-                    type="button"
-                    className={ICON_BUTTON}
-                    disabled={blockIndex === section.blocks.length - 1}
-                    aria-label={t('blockDown', { n: blockIndex + 1, title })}
-                    title={t('down')}
-                    onClick={() => {
-                      setBlocks(move(section.blocks, blockIndex, blockIndex + 1), null);
-                    }}
-                  >
-                    <DownIcon />
-                  </button>
-                  {block.kind === 'entry' && (
+                  <Tip text={t('up')}>
                     <button
                       type="button"
                       className={ICON_BUTTON}
-                      aria-label={t('duplicateBlock', { n: blockIndex + 1, title })}
-                      title={t('duplicateBlockHint')}
+                      disabled={blockIndex === 0}
+                      aria-label={t('blockUp', { n: blockIndex + 1, title })}
                       onClick={() => {
-                        setBlocks(insertAt(section.blocks, blockIndex + 1, copyBlock(block)), null);
+                        setBlocks(move(section.blocks, blockIndex, blockIndex - 1), null);
                       }}
                     >
-                      <CopyIcon />
+                      <UpIcon />
                     </button>
+                  </Tip>
+                  <Tip text={t('down')}>
+                    <button
+                      type="button"
+                      className={ICON_BUTTON}
+                      disabled={blockIndex === section.blocks.length - 1}
+                      aria-label={t('blockDown', { n: blockIndex + 1, title })}
+                      onClick={() => {
+                        setBlocks(move(section.blocks, blockIndex, blockIndex + 1), null);
+                      }}
+                    >
+                      <DownIcon />
+                    </button>
+                  </Tip>
+                  {block.kind === 'entry' && (
+                    <Tip text={t('duplicateBlockHint')}>
+                      <button
+                        type="button"
+                        className={ICON_BUTTON}
+                        aria-label={t('duplicateBlock', { n: blockIndex + 1, title })}
+                        onClick={() => {
+                          setBlocks(
+                            insertAt(section.blocks, blockIndex + 1, copyBlock(block)),
+                            null,
+                          );
+                        }}
+                      >
+                        <CopyIcon />
+                      </button>
+                    </Tip>
                   )}
-                  <button
-                    type="button"
-                    className={`${ICON_BUTTON} hover:bg-red-50 hover:text-red-700`}
-                    aria-label={t('blockDelete', { n: blockIndex + 1, title })}
-                    title={t('delete')}
-                    onClick={() => {
-                      setBlocks(removeAt(section.blocks, blockIndex), null);
-                    }}
-                  >
-                    <TrashIcon />
-                  </button>
+                  <Tip text={t('delete')}>
+                    <button
+                      type="button"
+                      className={`${ICON_BUTTON} hover:bg-red-50 hover:text-red-700`}
+                      aria-label={t('blockDelete', { n: blockIndex + 1, title })}
+                      onClick={() => {
+                        setBlocks(removeAt(section.blocks, blockIndex), null);
+                      }}
+                    >
+                      <TrashIcon />
+                    </button>
+                  </Tip>
                 </>
               );
               const editor = (

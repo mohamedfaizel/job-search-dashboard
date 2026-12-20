@@ -5,6 +5,7 @@ import { X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useEffect, useId, useRef } from 'react';
 import { Icon } from './Icon';
+import { Tip } from './Tip';
 
 /**
  * A panel that slides in from the right over the page (full screen on a phone). Esc, the ✕ and
@@ -66,15 +67,17 @@ export function SidePanel({
             {title}
           </h2>
           {note && <span className="text-xs text-slate-600">{note}</span>}
-          <button
-            ref={close}
-            type="button"
-            aria-label={closeLabel}
-            onClick={onClose}
-            className="ml-auto rounded-md px-2 py-1 text-lg leading-none text-slate-600 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-brand-500"
-          >
-            <Icon icon={X} />
-          </button>
+          <Tip text={closeLabel}>
+            <button
+              ref={close}
+              type="button"
+              aria-label={closeLabel}
+              onClick={onClose}
+              className="ml-auto rounded-md px-2 py-1 text-lg leading-none text-slate-600 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-brand-500"
+            >
+              <Icon icon={X} />
+            </button>
+          </Tip>
         </div>
         <div className="flex-1 overflow-y-auto px-4 py-4">{children}</div>
       </div>

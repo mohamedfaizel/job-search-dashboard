@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import type { KeyboardEvent, PointerEvent, ReactNode } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from '../../../components/Icon';
+import { Tip } from '../../../components/Tip';
 import { useToast } from '../../../components/Toasts';
 import { useErrorText } from '../../../i18n/useErrorText';
 import type { ReplyLine } from '../replyEdit';
@@ -231,68 +232,66 @@ function PageView({
         if (line.kind === 'blank') return <div key={i} aria-hidden="true" className="h-2" />;
         const isPointed = pointed?.line === i;
         return (
-          <button
-            key={i}
-            ref={isPointed ? pointedRef : undefined}
-            type="button"
-            title={t('clickToEdit')}
-            onClick={() => {
-              setSeed(null);
-              setEditing(i);
-            }}
-            onDragOver={(e) => {
-              if (!e.dataTransfer.types.includes(KEYWORD_DRAG)) return;
-              e.preventDefault();
-              e.dataTransfer.dropEffect = 'copy';
-              setDropOn(i);
-            }}
-            onDragLeave={() => {
-              setDropOn((on) => (on === i ? null : on));
-            }}
-            onDrop={(e) => {
-              const term = e.dataTransfer.getData(KEYWORD_DRAG);
-              setDropOn(null);
-              if (!term) return;
-              e.preventDefault();
-              setSeed(withKeyword(line.text, term));
-              setEditing(i);
-            }}
-            className={`block w-full cursor-text rounded px-1 -mx-1 text-left hover:bg-amber-50 hover:ring-1 hover:ring-amber-200 ${LINE_STYLE[line.kind]} ${
-              dropOn === i
-                ? 'bg-emerald-50 ring-2 ring-emerald-400'
-                : isPointed
-                  ? 'bg-amber-50 ring-2 ring-amber-300'
-                  : ''
-            }`}
-          >
-            {line.kind === 'bullet' && (
-              <span aria-hidden="true" className="-ml-3 mr-1.5 inline-block w-1.5 text-slate-600">
-                •
-              </span>
-            )}
-            {markTerms(line.text, [...added, ...highlight]).map((part, k) =>
-              part.mark && isAdded(part.text, added) ? (
-                <mark
-                  key={k}
-                  title={t('addedMark')}
-                  className="rounded-sm border-b-2 border-flag-gold bg-amber-100 px-0.5 text-slate-900"
-                >
-                  {part.text}
-                </mark>
-              ) : part.mark ? (
-                <mark key={k} className="rounded bg-emerald-100 px-0.5 text-emerald-900">
-                  {part.text}
-                </mark>
-              ) : (
-                part.text
-              ),
-            )}
-            {isPointed && (
-              <span className="ml-2 text-xs font-semibold whitespace-nowrap text-amber-700">
-                ← {pointed.note}
-              </span>
-            )}
-          </button>
+          <Tip text={t('clickToEdit')} key={i}>
+            <button
+              ref={isPointed ? pointedRef : undefined}
+              type="button"
+              onClick={() => {
+                setSeed(null);
+                setEditing(i);
+              }}
+              onDragOver={(e) => {
+                if (!e.dataTransfer.types.includes(KEYWORD_DRAG)) return;
+                e.preventDefault();
+                e.dataTransfer.dropEffect = 'copy';
+                setDropOn(i);
+              }}
+              onDragLeave={() => {
+                setDropOn((on) => (on === i ? null : on));
+              }}
+              onDrop={(e) => {
+                const term = e.dataTransfer.getData(KEYWORD_DRAG);
+                setDropOn(null);
+                if (!term) return;
+                e.preventDefault();
+                setSeed(withKeyword(line.text, term));
+                setEditing(i);
+              }}
+              className={`block w-full cursor-text rounded px-1 -mx-1 text-left hover:bg-amber-50 hover:ring-1 hover:ring-amber-200 ${LINE_STYLE[line.kind]} ${
+                dropOn === i
+                  ? 'bg-emerald-50 ring-2 ring-emerald-400'
+                  : isPointed
+                    ? 'bg-amber-50 ring-2 ring-amber-300'
+                    : ''
+              }`}
+            >
+              {line.kind === 'bullet' && (
+                <span aria-hidden="true" className="-ml-3 mr-1.5 inline-block w-1.5 text-slate-600">
+                  •
+                </span>
+              )}
+              {markTerms(line.text, [...added, ...highlight]).map((part, k) =>
+                part.mark && isAdded(part.text, added) ? (
+                  <Tip text={t('addedMark')} key={k}>
+                    <mark className="rounded-sm border-b-2 border-flag-gold bg-amber-100 px-0.5 text-slate-900">
+                      {part.text}
+                    </mark>
+                  </Tip>
+                ) : part.mark ? (
+                  <mark key={k} className="rounded bg-emerald-100 px-0.5 text-emerald-900">
+                    {part.text}
+                  </mark>
+                ) : (
+                  part.text
+                ),
+              )}
+              {isPointed && (
+                <span className="ml-2 text-xs font-semibold whitespace-nowrap text-amber-700">
+                  ← {pointed.note}
+                </span>
+              )}
+            </button>
+          </Tip>
         );
       })}
       {text.trim() === '' && <p className="text-slate-600">{t('empty')}</p>}
@@ -364,26 +363,27 @@ function Divider({
   };
   // A focusable separator is a widget in ARIA (like a slider), which the lint rule doesn't know.
   return (
-    // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
-    <div
-      role="separator"
-      // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
-      tabIndex={0}
-      aria-orientation="vertical"
-      aria-label={t('resize')}
-      title={t('resize')}
-      aria-valuenow={pct}
-      aria-valuemin={SPLIT_MIN}
-      aria-valuemax={SPLIT_MAX}
-      onPointerDown={(e) => {
-        e.currentTarget.setPointerCapture(e.pointerId);
-      }}
-      onPointerMove={move}
-      onKeyDown={key}
-      className="group flex w-4 shrink-0 cursor-col-resize touch-none items-center justify-center self-stretch focus-visible:outline-2 focus-visible:outline-brand-600"
-    >
-      <span className="h-12 w-1.5 rounded-full bg-slate-300 group-hover:bg-brand-500" />
-    </div>
+    <Tip text={t('resize')}>
+      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions */}
+      <div
+        role="separator"
+        // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+        tabIndex={0}
+        aria-orientation="vertical"
+        aria-label={t('resize')}
+        aria-valuenow={pct}
+        aria-valuemin={SPLIT_MIN}
+        aria-valuemax={SPLIT_MAX}
+        onPointerDown={(e) => {
+          e.currentTarget.setPointerCapture(e.pointerId);
+        }}
+        onPointerMove={move}
+        onKeyDown={key}
+        className="group flex w-4 shrink-0 cursor-col-resize touch-none items-center justify-center self-stretch focus-visible:outline-2 focus-visible:outline-brand-600"
+      >
+        <span className="h-12 w-1.5 rounded-full bg-slate-300 group-hover:bg-brand-500" />
+      </div>
+    </Tip>
   );
 }
 
@@ -434,18 +434,19 @@ export function SavedReplyPreview({
   const canSplit = wide && hasMissing;
   const sideBySide = canSplit && split.on;
   const splitToggle = canSplit && (
-    <button
-      type="button"
-      aria-pressed={split.on}
-      aria-label={t('sideBySide')}
-      title={t('sideBySide')}
-      className={`${ICON} ${split.on ? 'bg-white text-slate-900 ring-1 ring-slate-200' : ''}`}
-      onClick={() => {
-        changeSplit({ ...split, on: !split.on });
-      }}
-    >
-      <Icon icon={Columns2} />
-    </button>
+    <Tip text={t('sideBySide')}>
+      <button
+        type="button"
+        aria-pressed={split.on}
+        aria-label={t('sideBySide')}
+        className={`${ICON} ${split.on ? 'bg-white text-slate-900 ring-1 ring-slate-200' : ''}`}
+        onClick={() => {
+          changeSplit({ ...split, on: !split.on });
+        }}
+      >
+        <Icon icon={Columns2} />
+      </button>
+    </Tip>
   );
   const preview = (
     <ReplyPreview
@@ -562,7 +563,7 @@ export function ReplyPreview({
             >
               {t(`parts.${p}`)}
               {flagged.includes(p) && (
-                <span className="ml-1 font-bold text-amber-600" title={t('flagged')}>
+                <span className="ml-1 font-bold text-amber-600" data-tip={t('flagged')}>
                   !<span className="sr-only"> {t('flagged')}</span>
                 </span>
               )}
@@ -579,18 +580,19 @@ export function ReplyPreview({
       </div>
       <div className="flex flex-wrap items-center gap-1.5 border-b border-slate-200 bg-slate-50 px-3 py-1.5">
         {tools ? tools(shown) : <span className="flex-1" />}
-        <button
-          type="button"
-          aria-pressed={asText}
-          aria-label={asText ? t('showPage') : t('editText')}
-          title={asText ? t('showPage') : t('editText')}
-          className={ICON}
-          onClick={() => {
-            setAsText((v) => !v);
-          }}
-        >
-          <Icon icon={asText ? Eye : Pencil} />
-        </button>
+        <Tip text={asText ? t('showPage') : t('editText')}>
+          <button
+            type="button"
+            aria-pressed={asText}
+            aria-label={asText ? t('showPage') : t('editText')}
+            className={ICON}
+            onClick={() => {
+              setAsText((v) => !v);
+            }}
+          >
+            <Icon icon={asText ? Eye : Pencil} />
+          </button>
+        </Tip>
       </div>
       {notice?.(shown)}
       <div className="space-y-3 p-3 sm:p-4">

@@ -3,6 +3,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { HttpResponse } from 'msw';
 import { Intl } from '@/test/intl';
+import { withTip } from '../../../test/tips';
 import { api, INSIGHTS, removedTerms, requests, server } from '../test/server';
 import { InsightsPanel } from './InsightsPanel';
 
@@ -154,9 +155,8 @@ describe('InsightsPanel', () => {
     renderPanel();
 
     const badge = await screen.findByText('German required (about C1)');
-    expect(badge.closest('[title]')).toHaveAttribute(
-      'title',
-      expect.stringContaining('fließend or verhandlungssicher ≈ C1'),
+    expect(withTip(document, '*', /fließend or verhandlungssicher ≈ C1/)[0]).toContainElement(
+      badge,
     );
   });
 

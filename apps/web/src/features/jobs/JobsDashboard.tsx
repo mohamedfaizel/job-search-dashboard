@@ -45,6 +45,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ExportMenu } from '@/components/ExportMenu';
 import { InfoTip } from '@/components/InfoTip';
 import { SetupBar } from '@/components/SetupRing';
+import { Tip } from '@/components/Tip';
 import { WhatsNewCard } from '@/features/welcome/WhatsNewCard';
 import { Icon } from '../../components/Icon';
 import { useErrorText } from '../../i18n/useErrorText';
@@ -357,22 +358,23 @@ export function JobsDashboard() {
   );
   // Fit % updates by itself; this is only a "just in case" button.
   const recalculateButton = (
-    <button
-      type="button"
-      onClick={() => {
-        recalculateFit.mutate();
-      }}
-      disabled={recalculateFit.isPending}
-      aria-label={recalculateFit.isPending ? t('recalculate.busy') : t('recalculate.button')}
-      title={t('recalculate.hint')}
-      className={`flex shrink-0 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-700 shadow-sm hover:bg-slate-50 disabled:opacity-60 ${
-        isPhone ? 'h-11 w-11 text-lg' : 'h-8 w-8 text-base'
-      }`}
-    >
-      <span aria-hidden="true" className={recalculateFit.isPending ? 'animate-spin' : undefined}>
-        <Icon icon={RefreshCw} />
-      </span>
-    </button>
+    <Tip text={t('recalculate.hint')}>
+      <button
+        type="button"
+        onClick={() => {
+          recalculateFit.mutate();
+        }}
+        disabled={recalculateFit.isPending}
+        aria-label={recalculateFit.isPending ? t('recalculate.busy') : t('recalculate.button')}
+        className={`flex shrink-0 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-700 shadow-sm hover:bg-slate-50 disabled:opacity-60 ${
+          isPhone ? 'h-11 w-11 text-lg' : 'h-8 w-8 text-base'
+        }`}
+      >
+        <span aria-hidden="true" className={recalculateFit.isPending ? 'animate-spin' : undefined}>
+          <Icon icon={RefreshCw} />
+        </span>
+      </button>
+    </Tip>
   );
 
   return (
@@ -480,16 +482,18 @@ export function JobsDashboard() {
           >
             {t('undo.undo')}
           </button>
-          <button
-            type="button"
-            aria-label={t('undo.dismiss')}
-            onClick={() => {
-              setLastChange(null);
-            }}
-            className="text-slate-400 hover:text-white"
-          >
-            <Icon icon={X} />
-          </button>
+          <Tip text={t('undo.dismiss')}>
+            <button
+              type="button"
+              aria-label={t('undo.dismiss')}
+              onClick={() => {
+                setLastChange(null);
+              }}
+              className="text-slate-400 hover:text-white"
+            >
+              <Icon icon={X} />
+            </button>
+          </Tip>
         </p>
       )}
 
@@ -601,17 +605,18 @@ export function JobsDashboard() {
           >
             {showingHidden ? t('selection.unhide') : t('selection.hide')}
           </button>
-          <button
-            type="button"
-            title={t('selection.deleteHint')}
-            onClick={() => {
-              jobDelete.ask(selectedJobs);
-              setChecked(new Set());
-            }}
-            className="rounded-md bg-white px-3 py-1 font-medium text-red-700 ring-1 ring-red-200 hover:bg-red-50"
-          >
-            {t('selection.delete')}
-          </button>
+          <Tip text={t('selection.deleteHint')}>
+            <button
+              type="button"
+              onClick={() => {
+                jobDelete.ask(selectedJobs);
+                setChecked(new Set());
+              }}
+              className="rounded-md bg-white px-3 py-1 font-medium text-red-700 ring-1 ring-red-200 hover:bg-red-50"
+            >
+              {t('selection.delete')}
+            </button>
+          </Tip>
           <button
             type="button"
             onClick={() => {

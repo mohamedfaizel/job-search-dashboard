@@ -3,6 +3,7 @@ import { useMyApiKeys } from '@jobsearch/data';
 import { Check } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
+import { Tip } from '@/components/Tip';
 import { GuideTip } from '../../../components/GuideTip';
 import { Icon } from '../../../components/Icon';
 import { useErrorText } from '../../../i18n/useErrorText';
@@ -102,27 +103,29 @@ export function ImproveFlow<T>({ title, hint, getPrompt, run, onKeep, onClose }:
       >
         <div className="flex items-center gap-2">
           <h3 className="mr-auto text-sm font-semibold text-slate-900">{t('changes')}</h3>
-          <button
-            type="button"
-            title={t('keep')}
-            aria-label={t('keep')}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-md bg-emerald-700 text-white hover:bg-emerald-800"
-            onClick={() => {
-              onKeep(suggestion.value);
-              onClose();
-            }}
-          >
-            <TickIcon />
-          </button>
-          <button
-            type="button"
-            title={t('discard')}
-            aria-label={t('discard')}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-md bg-red-700 text-white hover:bg-red-800"
-            onClick={onClose}
-          >
-            <XIcon />
-          </button>
+          <Tip text={t('keep')}>
+            <button
+              type="button"
+              aria-label={t('keep')}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-md bg-emerald-700 text-white hover:bg-emerald-800"
+              onClick={() => {
+                onKeep(suggestion.value);
+                onClose();
+              }}
+            >
+              <TickIcon />
+            </button>
+          </Tip>
+          <Tip text={t('discard')}>
+            <button
+              type="button"
+              aria-label={t('discard')}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-md bg-red-700 text-white hover:bg-red-800"
+              onClick={onClose}
+            >
+              <XIcon />
+            </button>
+          </Tip>
         </div>
         <ul aria-label={t('diff')} className="space-y-0.5 font-mono text-xs">
           {lineDiff(suggestion.before, suggestion.after).map((line, index) => (
@@ -170,15 +173,16 @@ export function ImproveFlow<T>({ title, hint, getPrompt, run, onKeep, onClose }:
     >
       <div className="flex items-center gap-2">
         <h3 className="mr-auto text-sm font-semibold text-slate-900">{title}</h3>
-        <button
-          type="button"
-          title={t('close')}
-          aria-label={t('close')}
-          className="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-600 hover:bg-slate-200"
-          onClick={onClose}
-        >
-          <XIcon />
-        </button>
+        <Tip text={t('close')}>
+          <button
+            type="button"
+            aria-label={t('close')}
+            className="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-600 hover:bg-slate-200"
+            onClick={onClose}
+          >
+            <XIcon />
+          </button>
+        </Tip>
       </div>
       <p className="text-xs text-slate-600">{hint}</p>
       <div className="space-y-1">
@@ -214,20 +218,21 @@ export function ImproveFlow<T>({ title, hint, getPrompt, run, onKeep, onClose }:
             {copied === 'yes' ? t('copied') : t('copyFailed')}
           </span>
         )}
-        <button
-          type="button"
-          className={SMALL_BUTTON}
-          disabled={!hasKey || pending !== null}
-          title={hasKey ? t('withKeyHint') : t('noKey')}
-          onClick={() => {
-            ask(null);
-          }}
-        >
-          <span className="font-bold text-purple-600" aria-hidden>
-            ✦{' '}
-          </span>
-          {pending === 'key' ? t('asking') : t('withKey')}
-        </button>
+        <Tip text={hasKey ? t('withKeyHint') : t('noKey')}>
+          <button
+            type="button"
+            className={SMALL_BUTTON}
+            disabled={!hasKey || pending !== null}
+            onClick={() => {
+              ask(null);
+            }}
+          >
+            <span className="font-bold text-purple-600" aria-hidden>
+              ✦{' '}
+            </span>
+            {pending === 'key' ? t('asking') : t('withKey')}
+          </button>
+        </Tip>
         {!hasKey && <GuideTip id="aiKey" label={t('addKey')} />}
       </div>
       <div className="space-y-1">

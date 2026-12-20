@@ -15,9 +15,10 @@ import { useErrorText } from '../../lib/useErrorText';
 import { ExportButton } from '../ExportButton';
 import { Icon } from '../Icon';
 import { Card, TabState, tabStyles as s } from '../job/parts';
-import { TipButton } from '../people/ui';
 import { StatusPicker } from '../StatusPicker';
 import { Sheet } from '../ui/Sheet';
+import { Tip } from '../ui/Tip';
+import { TipButton } from '../ui/TipButton';
 
 /** The board's columns, in the website's order. */
 export const TRACKER_COLUMNS: readonly ApplicationStatus[] = [
@@ -56,24 +57,25 @@ function TrackerCard({ app, onMove }: { app: Application; onMove: (app: Applicat
   const followed = useMarkFollowedUp();
   return (
     <View style={styles.card}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityHint={t('openTip')}
-        onPress={() => {
-          router.push(`/job/${app.job.id}`);
-        }}
-        style={({ pressed }) => [styles.grow, pressed && styles.pressed]}
-      >
-        <Text style={styles.title} numberOfLines={2}>
-          {app.job.title}
-        </Text>
-        <Text style={s.muted} numberOfLines={1}>
-          {app.job.company.name} ·{' '}
-          {t('moved', {
-            date: format.dateTime(new Date(app.updatedAt), { day: 'numeric', month: 'short' }),
-          })}
-        </Text>
-      </Pressable>
+      <Tip text={t('openTip')}>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => {
+            router.push(`/job/${app.job.id}`);
+          }}
+          style={({ pressed }) => [styles.grow, pressed && styles.pressed]}
+        >
+          <Text style={styles.title} numberOfLines={2}>
+            {app.job.title}
+          </Text>
+          <Text style={s.muted} numberOfLines={1}>
+            {app.job.company.name} ·{' '}
+            {t('moved', {
+              date: format.dateTime(new Date(app.updatedAt), { day: 'numeric', month: 'short' }),
+            })}
+          </Text>
+        </Pressable>
+      </Tip>
       {app.followUpDue && (
         <View style={styles.followRow}>
           <Icon icon={BellRing} size="sm" color={colors.orange} />

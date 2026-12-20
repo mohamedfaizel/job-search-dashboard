@@ -7,7 +7,8 @@ import { useTranslations } from 'use-intl';
 import { colors } from '../../lib/theme';
 import { Icon } from '../Icon';
 import { tabStyles as s } from '../job/parts';
-import { TipButton } from '../people/ui';
+import { Tip } from '../ui/Tip';
+import { TipButton } from '../ui/TipButton';
 
 /**
  * "Where to look": one tick box per job board, those that need no key first. A board that needs
@@ -31,24 +32,25 @@ export function SourceList({
         const on = value.includes(source) && !off;
         return (
           <View key={source} style={styles.row}>
-            <Pressable
-              accessibilityRole="checkbox"
-              accessibilityState={{ checked: on, disabled: off }}
-              accessibilityHint={t(`sourceHints.${state}`)}
-              disabled={off}
-              onPress={() => {
-                onChange(on ? value.filter((v) => v !== source) : [...value, source]);
-              }}
-              style={[styles.tick, styles.grow, off && styles.off]}
-            >
-              <View style={[styles.box, on && styles.boxOn]}>
-                {on && <Icon icon={Check} size="xs" color={colors.gold} />}
-              </View>
-              <View style={styles.grow}>
-                <Text style={s.text}>{names(source)}</Text>
-                <Text style={s.muted}>{t(`sourceHints.${state}`)}</Text>
-              </View>
-            </Pressable>
+            <Tip text={t(`sourceHints.${state}`)}>
+              <Pressable
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: on, disabled: off }}
+                disabled={off}
+                onPress={() => {
+                  onChange(on ? value.filter((v) => v !== source) : [...value, source]);
+                }}
+                style={[styles.tick, styles.grow, off && styles.off]}
+              >
+                <View style={[styles.box, on && styles.boxOn]}>
+                  {on && <Icon icon={Check} size="xs" color={colors.gold} />}
+                </View>
+                <View style={styles.grow}>
+                  <Text style={s.text}>{names(source)}</Text>
+                  <Text style={s.muted}>{t(`sourceHints.${state}`)}</Text>
+                </View>
+              </Pressable>
+            </Tip>
             {off && (
               <TipButton
                 label={t('addKey')}

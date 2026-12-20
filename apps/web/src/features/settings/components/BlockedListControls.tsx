@@ -3,6 +3,7 @@ import { Check, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { SubmitEvent } from 'react';
 import { useState } from 'react';
+import { Tip } from '@/components/Tip';
 import { Icon } from '../../../components/Icon';
 import { TipButton } from '../../../components/TipButton';
 import { useErrorText } from '../../../i18n/useErrorText';
@@ -46,14 +47,15 @@ export function BlockedListControls({ count }: { count: number }) {
             className="mt-1 w-64 max-w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm"
           />
         </label>
-        <button
-          type="submit"
-          className={BUTTON}
-          title={t('unblockTip')}
-          disabled={unblock.isPending || email.trim() === ''}
-        >
-          {t('unblock')}
-        </button>
+        <Tip text={t('unblockTip')}>
+          <button
+            type="submit"
+            className={BUTTON}
+            disabled={unblock.isPending || email.trim() === ''}
+          >
+            {t('unblock')}
+          </button>
+        </Tip>
       </form>
       {unblock.data !== undefined && (
         <p role="status" className="text-sm text-slate-700">
@@ -88,16 +90,17 @@ export function BlockedListControls({ count }: { count: number }) {
           </TipButton>
         </div>
       ) : (
-        <button
-          type="button"
-          className={BUTTON}
-          title={t('clearBlockedTip')}
-          onClick={() => {
-            setAsking(true);
-          }}
-        >
-          {t('clearBlocked')}
-        </button>
+        <Tip text={t('clearBlockedTip')}>
+          <button
+            type="button"
+            className={BUTTON}
+            onClick={() => {
+              setAsking(true);
+            }}
+          >
+            {t('clearBlocked')}
+          </button>
+        </Tip>
       )}
       {clear.isSuccess && !asking && (
         <p role="status" className="text-sm text-slate-700">

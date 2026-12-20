@@ -2,6 +2,7 @@ import type { JobPageDraft } from '@jobsearch/data';
 import { getErrorCode, useReadJobPage } from '@jobsearch/data';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { Tip } from '@/components/Tip';
 import { ClaudeChromePrompt } from '../../../components/ClaudeChromePrompt';
 import { InfoTip } from '../../../components/InfoTip';
 import { JobHunterButton } from '../../../components/JobHunterButton';
@@ -81,17 +82,18 @@ export function AutoAddBox({
           }}
           className={`${inputClass} min-w-0 flex-1 basis-56`}
         />
-        <button
-          type="button"
-          disabled={read.isPending || link.trim() === ''}
-          title={t('buttonTip')}
-          onClick={() => {
-            void go();
-          }}
-          className="h-10 rounded-lg bg-brand-400 px-4 text-sm font-semibold text-slate-900 hover:bg-brand-300 disabled:opacity-50"
-        >
-          {read.isPending ? t('reading') : t('button')}
-        </button>
+        <Tip text={t('buttonTip')}>
+          <button
+            type="button"
+            disabled={read.isPending || link.trim() === ''}
+            onClick={() => {
+              void go();
+            }}
+            className="h-10 rounded-lg bg-brand-400 px-4 text-sm font-semibold text-slate-900 hover:bg-brand-300 disabled:opacity-50"
+          >
+            {read.isPending ? t('reading') : t('button')}
+          </button>
+        </Tip>
       </div>
       <div className="flex items-center gap-2 text-sm text-slate-700">
         <input

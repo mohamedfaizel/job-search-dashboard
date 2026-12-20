@@ -2,6 +2,7 @@ import type { BuilderBlock, BuilderEntry, BuilderProject } from '@jobsearch/data
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { useId, useState } from 'react';
+import { Tip } from '@/components/Tip';
 import { insertAt, joinSkill, move, newProject, removeAt, replaceAt, splitSkill } from '../docOps';
 import { DownIcon, TrashIcon, UpIcon } from './icons';
 import { ListEditor } from './ListEditor';
@@ -129,20 +130,21 @@ function ProjectEditor({
   return (
     <div className="space-y-2 rounded-md border border-slate-200 bg-slate-50 p-2">
       <div className="flex items-center gap-1">
-        <button
-          type="button"
-          className={ICON_BUTTON}
-          aria-expanded={open}
-          aria-label={
-            open ? t('collapseProject', { name: label }) : t('expandProject', { name: label })
-          }
-          title={open ? t('collapse') : t('expand')}
-          onClick={() => {
-            setOpen((o) => !o);
-          }}
-        >
-          {open ? <DownIcon /> : <UpIcon />}
-        </button>
+        <Tip text={open ? t('collapse') : t('expand')}>
+          <button
+            type="button"
+            className={ICON_BUTTON}
+            aria-expanded={open}
+            aria-label={
+              open ? t('collapseProject', { name: label }) : t('expandProject', { name: label })
+            }
+            onClick={() => {
+              setOpen((o) => !o);
+            }}
+          >
+            {open ? <DownIcon /> : <UpIcon />}
+          </button>
+        </Tip>
         <span className="shrink-0 text-xs font-semibold text-slate-600">{t('project')}</span>
         {open ? (
           <input
@@ -162,39 +164,42 @@ function ProjectEditor({
             </span>
           </span>
         )}
-        <button
-          type="button"
-          className={ICON_BUTTON}
-          disabled={index === 0}
-          aria-label={t('projectUp', { name: label })}
-          title={t('up')}
-          onClick={() => {
-            onMove(index - 1);
-          }}
-        >
-          <UpIcon />
-        </button>
-        <button
-          type="button"
-          className={ICON_BUTTON}
-          disabled={index === count - 1}
-          aria-label={t('projectDown', { name: label })}
-          title={t('down')}
-          onClick={() => {
-            onMove(index + 1);
-          }}
-        >
-          <DownIcon />
-        </button>
-        <button
-          type="button"
-          className={`${ICON_BUTTON} hover:bg-red-50 hover:text-red-700`}
-          aria-label={t('projectDelete', { name: label })}
-          title={t('delete')}
-          onClick={onRemove}
-        >
-          <TrashIcon />
-        </button>
+        <Tip text={t('up')}>
+          <button
+            type="button"
+            className={ICON_BUTTON}
+            disabled={index === 0}
+            aria-label={t('projectUp', { name: label })}
+            onClick={() => {
+              onMove(index - 1);
+            }}
+          >
+            <UpIcon />
+          </button>
+        </Tip>
+        <Tip text={t('down')}>
+          <button
+            type="button"
+            className={ICON_BUTTON}
+            disabled={index === count - 1}
+            aria-label={t('projectDown', { name: label })}
+            onClick={() => {
+              onMove(index + 1);
+            }}
+          >
+            <DownIcon />
+          </button>
+        </Tip>
+        <Tip text={t('delete')}>
+          <button
+            type="button"
+            className={`${ICON_BUTTON} hover:bg-red-50 hover:text-red-700`}
+            aria-label={t('projectDelete', { name: label })}
+            onClick={onRemove}
+          >
+            <TrashIcon />
+          </button>
+        </Tip>
       </div>
       {open && (
         <>
@@ -274,24 +279,25 @@ function EntryEditor({
   const name = summary || t('untitled');
   const titleRow = (
     <div className="group flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50/60 pr-1">
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-label={open ? t('collapseEntry', { name }) : t('expandEntry', { name })}
-        title={open ? t('collapse') : t('expand')}
-        className="flex min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1 text-left text-sm hover:bg-slate-100"
-        onClick={() => {
-          setOpen((o) => !o);
-        }}
-      >
-        {open ? <DownIcon /> : <UpIcon />}
-        <span className="min-w-0 flex-1 truncate font-medium text-slate-800">{name}</span>
-        {!open && projects.length > 0 && (
-          <span className="shrink-0 text-xs text-slate-600">
-            {t('projectCount', { count: projects.length })}
-          </span>
-        )}
-      </button>
+      <Tip text={open ? t('collapse') : t('expand')}>
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-label={open ? t('collapseEntry', { name }) : t('expandEntry', { name })}
+          className="flex min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1 text-left text-sm hover:bg-slate-100"
+          onClick={() => {
+            setOpen((o) => !o);
+          }}
+        >
+          {open ? <DownIcon /> : <UpIcon />}
+          <span className="min-w-0 flex-1 truncate font-medium text-slate-800">{name}</span>
+          {!open && projects.length > 0 && (
+            <span className="shrink-0 text-xs text-slate-600">
+              {t('projectCount', { count: projects.length })}
+            </span>
+          )}
+        </button>
+      </Tip>
       <div className="flex shrink-0 opacity-40 group-focus-within:opacity-100 group-hover:opacity-100">
         {actions}
       </div>

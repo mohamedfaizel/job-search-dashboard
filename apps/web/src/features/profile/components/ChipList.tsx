@@ -4,6 +4,7 @@ import { X } from 'lucide-react';
 
 import { useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
+import { Tip } from '@/components/Tip';
 import { Icon } from '../../../components/Icon';
 import { Popover } from '../../../components/Popover';
 import { splitList } from '../../../lib/split-list';
@@ -129,16 +130,18 @@ export function ChipList({
               <li key={`${item}-${String(index)}`} className={`${CHIP} ${off ? MISSING : PLAIN}`}>
                 {item}
                 {off && <span className="sr-only">({t('missingTag')})</span>}
-                <button
-                  type="button"
-                  aria-label={t('remove', { item })}
-                  onClick={() => {
-                    remove(index);
-                  }}
-                  className="rounded-full px-1 text-xs text-slate-600 hover:bg-slate-200 hover:text-slate-900"
-                >
-                  <Icon icon={X} />
-                </button>
+                <Tip text={t('remove', { item })}>
+                  <button
+                    type="button"
+                    aria-label={t('remove', { item })}
+                    onClick={() => {
+                      remove(index);
+                    }}
+                    className="rounded-full px-1 text-xs text-slate-600 hover:bg-slate-200 hover:text-slate-900"
+                  >
+                    <Icon icon={X} />
+                  </button>
+                </Tip>
               </li>
             );
           })}

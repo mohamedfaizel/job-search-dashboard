@@ -2,6 +2,7 @@ import { GMAIL_CONNECT_URL } from '@jobsearch/data';
 import type { LucideIcon } from 'lucide-react';
 import { CalendarDays, MailOpen, PenLine, ShieldCheck } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { Tip } from '@/components/Tip';
 import { GoogleG } from '../../../components/GoogleButton';
 import { Icon } from '../../../components/Icon';
 
@@ -42,14 +43,15 @@ export function GoogleExplainer({ onCancel }: { onCancel?: (() => void) | undefi
         {t('safe')}
       </p>
       <div className="flex flex-wrap items-center gap-2">
-        <a
-          href={GMAIL_CONNECT_URL}
-          title={t('continueTip')}
-          className="inline-flex items-center gap-2 rounded-full border border-[#747775] bg-white px-3 py-1.5 text-sm font-medium text-[#1f1f1f] hover:bg-slate-50"
-        >
-          <GoogleG />
-          {t('continue')}
-        </a>
+        <Tip text={t('continueTip')}>
+          <a
+            href={GMAIL_CONNECT_URL}
+            className="inline-flex items-center gap-2 rounded-full border border-[#747775] bg-white px-3 py-1.5 text-sm font-medium text-[#1f1f1f] hover:bg-slate-50"
+          >
+            <GoogleG />
+            {t('continue')}
+          </a>
+        </Tip>
         {onCancel && (
           <button
             type="button"

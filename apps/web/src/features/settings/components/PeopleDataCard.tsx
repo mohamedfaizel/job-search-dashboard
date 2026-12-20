@@ -2,6 +2,7 @@ import { useDeleteAllContacts, usePeopleEnabled, usePeopleSummary } from '@jobse
 import { Check, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { Tip } from '@/components/Tip';
 import { GuideTip } from '../../../components/GuideTip';
 import { Icon } from '../../../components/Icon';
 import { InfoTip } from '../../../components/InfoTip';
@@ -85,17 +86,18 @@ export function PeopleDataCard() {
               </TipButton>
             </div>
           ) : (
-            <button
-              type="button"
-              title={t('deleteAllTip')}
-              disabled={contacts === 0}
-              onClick={() => {
-                setAsking(true);
-              }}
-              className="rounded-md border border-red-300 bg-white px-3 py-1.5 text-sm font-medium text-red-700 hover:bg-red-50 disabled:opacity-50"
-            >
-              {t('deleteAll')}
-            </button>
+            <Tip text={t('deleteAllTip')}>
+              <button
+                type="button"
+                disabled={contacts === 0}
+                onClick={() => {
+                  setAsking(true);
+                }}
+                className="rounded-md border border-red-300 bg-white px-3 py-1.5 text-sm font-medium text-red-700 hover:bg-red-50 disabled:opacity-50"
+              >
+                {t('deleteAll')}
+              </button>
+            </Tip>
           )}
           {(blocked > 0 || seenBlocked) && <BlockedListControls count={blocked} />}
         </div>

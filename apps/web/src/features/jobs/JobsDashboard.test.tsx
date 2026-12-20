@@ -5,6 +5,7 @@ import { HttpResponse } from 'msw';
 import { Intl } from '@/test/intl';
 import { location, router } from '@/test/navigation';
 import { QuickPanel } from '../../components/QuickPanel';
+import { tipOf } from '../../test/tips';
 import { JobsDashboard } from './JobsDashboard';
 import { JOBS, makeJob } from './test/fixtures';
 import {
@@ -340,9 +341,7 @@ describe('JobsDashboard', () => {
 
     const link = await screen.findByRole('link', { name: 'Jobs by Adzuna' });
     expect(link).toHaveAttribute('href', 'https://www.adzuna.de');
-    expect(screen.getByTitle('Also found on Arbeitnow. Saved once.')).toHaveTextContent(
-      '+ Arbeitnow',
-    );
+    expect(tipOf(screen.getByText('+ Arbeitnow'))).toBe('Also found on Arbeitnow. Saved once.');
   });
 
   it('tags jobs from job alert emails with the board that sent the alert', async () => {
@@ -365,9 +364,8 @@ describe('JobsDashboard', () => {
     localStorage.setItem('jobsearch.dashboard.columns', JSON.stringify({ provider: true }));
     renderDashboard();
 
-    expect(await screen.findByTitle('From your StepStone job alert email')).toHaveTextContent(
-      'StepStone',
-    );
+    const alert = (await screen.findByText('StepStone')).closest('span') as HTMLElement;
+    expect(tipOf(alert)).toBe('From your StepStone job alert email');
     expect(screen.getByText('+ Greenhouse')).toBeInTheDocument();
   });
 
@@ -994,7 +992,7 @@ describe('JobsDashboard', () => {
     renderDashboard();
     const skipped = await screen.findByRole('button', { name: /^Skipped/ });
     expect(skipped).toHaveTextContent('Skipped3');
-    expect(skipped).toHaveAttribute('title', expect.stringContaining('held back'));
+    expect(tipOf(skipped)).toContain('held back');
     await user.click(skipped);
 
     expect(screen.getByRole('heading', { name: 'Skipped by your rules' })).toBeInTheDocument();
@@ -1214,6 +1212,35 @@ describe('JobsDashboard', () => {
       expect(within(dialog).getByRole('link', { name: /open original posting/i })).toBeVisible();
       await user.keyboard('{Escape}');
       expect(more).toHaveAttribute('aria-expanded', 'false');
+    });
+
+    it('saves, deletes and hides from the phone popup footer, each with its tip', async () => {
+      const user = userEvent.setup();
+      renderDashboard();
+      await user.click(await screen.findByRole('button', { name: 'Senior Frontend Engineer' }));
+      const dialog = screen.getByRole('dialog', { name: 'Senior Frontend Engineer' });
+      const save = within(dialog).getAllByRole('button', { name: 'Save to tracker' })[1]!;
+      expect(tipOf(save)).toBe('Save to tracker');
+      await user.click(save);
+      const hide = within(dialog).getAllByRole('button', { name: 'Hide this job' })[1]!;
+      expect(tipOf(hide)).toBe('Hide this job');
+
+      await user.click(within(dialog).getByRole('button', { name: /^More: status/ }));
+      const remove = within(dialog)
+        .getAllByRole('button', { name: /^Delete/ })
+        .at(-1)!;
+      expect(tipOf(remove)).not.toBe('');
+      await user.click(remove);
+      expect(await screen.findByRole('alertdialog')).toBeInTheDocument();
+    });
+
+    it('hides a job from the phone popup footer', async () => {
+      const user = userEvent.setup();
+      renderDashboard();
+      await user.click(await screen.findByRole('button', { name: 'Senior Frontend Engineer' }));
+      const dialog = screen.getByRole('dialog', { name: 'Senior Frontend Engineer' });
+      await user.click(within(dialog).getAllByRole('button', { name: 'Hide this job' })[1]!);
+      expect(await screen.findByRole('status')).toBeInTheDocument();
     });
 
     it('gives every control in a job card a 44 px tap area', async () => {

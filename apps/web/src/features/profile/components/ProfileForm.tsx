@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl';
 import { useEffect, useMemo, useState } from 'react';
 import type { FieldErrors } from 'react-hook-form';
 import { Controller, useFieldArray, useForm, useWatch } from 'react-hook-form';
+import { Tip } from '@/components/Tip';
 import { AutoHide } from '../../../components/AutoHide';
 import { Icon } from '../../../components/Icon';
 import { InfoTip } from '../../../components/InfoTip';
@@ -523,17 +524,18 @@ export function ProfileForm({ profile, accountName = '', tab, onTab }: Props) {
                           </p>
                         )}
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          custom.remove(index);
-                        }}
-                        aria-label={t('custom.remove', { n: index + 1 })}
-                        title={t('custom.removeTitle')}
-                        className="rounded-md px-2 py-1.5 text-sm text-slate-600 hover:bg-red-50 hover:text-red-700"
-                      >
-                        <Icon icon={X} />
-                      </button>
+                      <Tip text={t('custom.removeTitle')}>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            custom.remove(index);
+                          }}
+                          aria-label={t('custom.remove', { n: index + 1 })}
+                          className="rounded-md px-2 py-1.5 text-sm text-slate-600 hover:bg-red-50 hover:text-red-700"
+                        >
+                          <Icon icon={X} />
+                        </button>
+                      </Tip>
                     </li>
                   );
                 })}

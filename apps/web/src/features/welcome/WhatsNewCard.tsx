@@ -4,6 +4,7 @@ import { X } from 'lucide-react';
 
 import { useTranslations } from 'next-intl';
 import { useSyncExternalStore } from 'react';
+import { Tip } from '@/components/Tip';
 import { Icon } from '../../components/Icon';
 import { markWhatsNewSeen, subscribeWhatsNew, whatsNewSeen } from './whats-new-seen';
 import { WhatsNext } from './WhatsNext';
@@ -27,17 +28,18 @@ export function WhatsNewCard() {
           </h2>
           <p className="text-sm text-slate-600">{t('intro')}</p>
         </div>
-        <button
-          type="button"
-          aria-label={t('close')}
-          title={t('close')}
-          onClick={() => {
-            markWhatsNewSeen();
-          }}
-          className="grid size-8 place-items-center rounded-md text-slate-600 hover:bg-slate-100"
-        >
-          <Icon icon={X} />
-        </button>
+        <Tip text={t('close')}>
+          <button
+            type="button"
+            aria-label={t('close')}
+            onClick={() => {
+              markWhatsNewSeen();
+            }}
+            className="grid size-8 place-items-center rounded-md text-slate-600 hover:bg-slate-100"
+          >
+            <Icon icon={X} />
+          </button>
+        </Tip>
       </div>
       <WhatsNext />
     </section>

@@ -28,6 +28,8 @@ import { useTranslations } from 'use-intl';
 import { colors } from '../../lib/theme';
 import { IconText } from '../Icon';
 import { GuideButton } from '../ui/Guide';
+import { Tip } from '../ui/Tip';
+import { Box, peopleStyles as s, TipButton } from '../ui/TipButton';
 import { ContactView } from './ContactView';
 import { DraftView } from './DraftView';
 import { FindButton, LinkedInResults } from './FindOnLinkedIn';
@@ -36,7 +38,6 @@ import { MessageView } from './MessageView';
 import { ReasonText, ThreadChips } from './OutreachParts';
 import { BackLink, PeopleBlocked, PeopleError } from './PeopleError';
 import { StartSheet } from './StartSheet';
-import { Box, peopleStyles as s, TipButton } from './ui';
 
 function isSearching(people: JobPeople): boolean {
   const status = people.search?.status;
@@ -108,39 +109,36 @@ function ContactRow({
   };
   return (
     <View style={s.card}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityHint={t('openTip')}
-        onPress={onOpen}
-        style={{ gap: 2 }}
-      >
-        <IconText
-          icon={contact.recommended ? Star : UserRound}
-          size="sm"
-          color={contact.recommended ? colors.orange : colors.muted}
-          style={s.name}
-        >
-          {contact.name}
-        </IconText>
-        {contact.recommended && (
-          <Text accessibilityHint={t('recommendedTip')} style={[s.small, s.bold]}>
-            {t('recommended')}
-          </Text>
-        )}
-        {contact.title && <Text style={s.text}>{contact.title}</Text>}
-        {outreachOn && <ReasonText contact={contact} />}
-        <Text style={s.small}>
-          {contact.email ?? t('noEmail')}
-          {contact.email && email ? ` · ${t(`emailShort.${email}`)}` : ''}
-          {' · '}
-          {t('evidenceCount', { count: contact.evidence.length })}
-        </Text>
-        {contact.sentAt && !(outreachOn && contact.threads.length) && (
-          <IconText icon={Check} color={colors.green} style={[s.small, { color: colors.green }]}>
-            {t('sent')}
+      <Tip text={t('openTip')}>
+        <Pressable accessibilityRole="button" onPress={onOpen} style={{ gap: 2 }}>
+          <IconText
+            icon={contact.recommended ? Star : UserRound}
+            size="sm"
+            color={contact.recommended ? colors.orange : colors.muted}
+            style={s.name}
+          >
+            {contact.name}
           </IconText>
-        )}
-      </Pressable>
+          {contact.recommended && (
+            <Tip text={t('recommendedTip')}>
+              <Text style={[s.small, s.bold]}>{t('recommended')}</Text>
+            </Tip>
+          )}
+          {contact.title && <Text style={s.text}>{contact.title}</Text>}
+          {outreachOn && <ReasonText contact={contact} />}
+          <Text style={s.small}>
+            {contact.email ?? t('noEmail')}
+            {contact.email && email ? ` · ${t(`emailShort.${email}`)}` : ''}
+            {' · '}
+            {t('evidenceCount', { count: contact.evidence.length })}
+          </Text>
+          {contact.sentAt && !(outreachOn && contact.threads.length) && (
+            <IconText icon={Check} color={colors.green} style={[s.small, { color: colors.green }]}>
+              {t('sent')}
+            </IconText>
+          )}
+        </Pressable>
+      </Tip>
       {outreachOn && <ThreadChips threads={contact.threads} onOpen={onThread} />}
       <View style={s.row}>
         {contact.state === 'NEW' ? (
@@ -216,20 +214,25 @@ function Group({
   return (
     <View style={{ gap: 8 }}>
       {folded ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityState={{ expanded: open }}
-          accessibilityHint={hint}
-          onPress={() => {
-            setOpen(!open);
-          }}
-          style={{ minHeight: 44, justifyContent: 'center' }}
-        >
-          <IconText icon={open ? ChevronDown : ChevronRight} color={colors.muted} style={s.section}>
-            {heading}
-          </IconText>
-          {hint && <Text style={s.small}>{hint}</Text>}
-        </Pressable>
+        <Tip text={hint}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ expanded: open }}
+            onPress={() => {
+              setOpen(!open);
+            }}
+            style={{ minHeight: 44, justifyContent: 'center' }}
+          >
+            <IconText
+              icon={open ? ChevronDown : ChevronRight}
+              color={colors.muted}
+              style={s.section}
+            >
+              {heading}
+            </IconText>
+            {hint && <Text style={s.small}>{hint}</Text>}
+          </Pressable>
+        </Tip>
       ) : (
         <Text accessibilityRole="header" style={s.section}>
           {heading}
@@ -398,19 +401,19 @@ export function PeopleTab({ jobId }: { jobId: string }) {
       <Text style={s.small}>{t('neverSends')}</Text>
       {find.isError && <PeopleError error={find.error} />}
       {due.map(({ contact, thread }) => (
-        <Pressable
-          key={thread.id}
-          accessibilityRole="button"
-          accessibilityHint={t('outreach.openTip')}
-          onPress={() => {
-            openThread(contact, thread.id);
-          }}
-          style={{ backgroundColor: colors.gold, borderRadius: 14, padding: 12, minHeight: 44 }}
-        >
-          <IconText icon={Bell} size="sm" color={colors.black} style={[s.text, s.bold]}>
-            {t('outreach.dueBanner', { name: contact.name })}
-          </IconText>
-        </Pressable>
+        <Tip text={t('outreach.openTip')} key={thread.id}>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => {
+              openThread(contact, thread.id);
+            }}
+            style={{ backgroundColor: colors.gold, borderRadius: 14, padding: 12, minHeight: 44 }}
+          >
+            <IconText icon={Bell} size="sm" color={colors.black} style={[s.text, s.bold]}>
+              {t('outreach.dueBanner', { name: contact.name })}
+            </IconText>
+          </Pressable>
+        </Tip>
       ))}
       {starting && (
         <StartSheet

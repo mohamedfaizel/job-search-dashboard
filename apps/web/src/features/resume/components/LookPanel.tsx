@@ -22,6 +22,7 @@ import {
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { useEffect, useId, useState } from 'react';
+import { Tip } from '@/components/Tip';
 import { OpensElsewhere } from '../../../components/Icon';
 import { Popover } from '../../../components/Popover';
 import { useErrorText } from '../../../i18n/useErrorText';
@@ -57,23 +58,24 @@ function TemplateChip({
   onChoose: () => void;
 }) {
   return (
-    <label
-      title={template.description}
-      className={`flex cursor-pointer items-center justify-center rounded-md border px-2 py-1.5 text-center text-sm font-medium has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-500 ${
-        checked
-          ? 'border-brand-600 bg-brand-600 text-white'
-          : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
-      }`}
-    >
-      <input
-        type="radio"
-        name="resume-template"
-        checked={checked}
-        onChange={onChoose}
-        className="sr-only"
-      />
-      {template.name}
-    </label>
+    <Tip text={template.description}>
+      <label
+        className={`flex cursor-pointer items-center justify-center rounded-md border px-2 py-1.5 text-center text-sm font-medium has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-500 ${
+          checked
+            ? 'border-brand-600 bg-brand-600 text-white'
+            : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
+        }`}
+      >
+        <input
+          type="radio"
+          name="resume-template"
+          checked={checked}
+          onChange={onChoose}
+          className="sr-only"
+        />
+        {template.name}
+      </label>
+    </Tip>
   );
 }
 
@@ -225,11 +227,12 @@ function MyDesignCard({ saved, onSaved }: { saved: DocumentStyle; onSaved: () =>
       <div className="space-y-3 rounded-lg border border-slate-200 p-4">
         <div className="flex flex-wrap items-center gap-2">
           <h3 className="text-sm font-semibold text-slate-900">{t('myDesignTitle')}</h3>
-          <span
-            className="h-4 w-4 rounded-full ring-1 ring-slate-300"
-            style={{ backgroundColor: `#${design.accent}` }}
-            title={`#${design.accent}`}
-          />
+          <Tip text={`#${design.accent}`}>
+            <span
+              className="h-4 w-4 rounded-full ring-1 ring-slate-300"
+              style={{ backgroundColor: `#${design.accent}` }}
+            />
+          </Tip>
         </div>
         <ul className="flex flex-wrap gap-1.5" aria-label={t('myDesignTook')}>
           {designChips(design, t).map((chip) => (
@@ -429,86 +432,87 @@ function Spacing({
   const own =
     draft.fontSize === null && draft.margin === null && draft.lineSpacing === 1 && !draft.compact;
   return (
-    <fieldset
-      className={
-        inline
-          ? 'flex w-full min-w-0 flex-wrap items-end gap-x-4 gap-y-2 sm:w-auto'
-          : 'space-y-3 rounded-lg border border-slate-200 p-4'
-      }
-      title={inline ? (word ? t('wordSpacing') : t('spacingHint')) : undefined}
-    >
-      <legend className={inline ? 'sr-only' : 'px-1 text-sm font-semibold text-slate-900'}>
-        {t('spacing')}
-      </legend>
-      {!inline && (
-        <p className="text-xs text-slate-600">{word ? t('wordSpacing') : t('spacingHint')}</p>
-      )}
-      <div
-        className={`grid gap-4 ${inline ? 'w-full sm:w-[34rem] sm:grid-cols-3' : 'sm:grid-cols-3'} ${word ? 'opacity-50' : ''}`}
+    <Tip text={inline ? (word ? t('wordSpacing') : t('spacingHint')) : undefined}>
+      <fieldset
+        className={
+          inline
+            ? 'flex w-full min-w-0 flex-wrap items-end gap-x-4 gap-y-2 sm:w-auto'
+            : 'space-y-3 rounded-lg border border-slate-200 p-4'
+        }
       >
-        <Slider
-          label={t('fontSize')}
-          value={draft.fontSize}
-          fallback={template?.fontSize ?? 11}
-          min={9}
-          max={12}
-          step={0.5}
-          format={(v) => `${String(v)} pt`}
-          onChange={(fontSize) => {
-            onChange({ fontSize });
-          }}
-        />
-        <Slider
-          label={t('margin')}
-          value={draft.margin}
-          fallback={template?.margin ?? 19}
-          min={10}
-          max={25}
-          step={1}
-          format={(v) => `${String(v)} mm`}
-          onChange={(margin) => {
-            onChange({ margin });
-          }}
-        />
-        <Slider
-          label={t('lineSpacing')}
-          value={draft.lineSpacing}
-          fallback={1}
-          min={1}
-          max={1.4}
-          step={0.05}
-          format={(v) => v.toFixed(2)}
-          onChange={(lineSpacing) => {
-            onChange({ lineSpacing });
-          }}
-        />
-      </div>
-      <div className={`flex flex-wrap items-center gap-3 ${inline ? 'pb-1' : 'justify-between'}`}>
-        <div className="flex items-center gap-2">
-          <input
-            id={compactId}
-            type="checkbox"
-            checked={draft.compact}
-            onChange={(e) => {
-              onChange({ compact: e.target.checked });
+        <legend className={inline ? 'sr-only' : 'px-1 text-sm font-semibold text-slate-900'}>
+          {t('spacing')}
+        </legend>
+        {!inline && (
+          <p className="text-xs text-slate-600">{word ? t('wordSpacing') : t('spacingHint')}</p>
+        )}
+        <div
+          className={`grid gap-4 ${inline ? 'w-full sm:w-[34rem] sm:grid-cols-3' : 'sm:grid-cols-3'} ${word ? 'opacity-50' : ''}`}
+        >
+          <Slider
+            label={t('fontSize')}
+            value={draft.fontSize}
+            fallback={template?.fontSize ?? 11}
+            min={9}
+            max={12}
+            step={0.5}
+            format={(v) => `${String(v)} pt`}
+            onChange={(fontSize) => {
+              onChange({ fontSize });
             }}
           />
-          <label htmlFor={compactId} className="text-sm text-slate-700">
-            {t('compact')}
-          </label>
+          <Slider
+            label={t('margin')}
+            value={draft.margin}
+            fallback={template?.margin ?? 19}
+            min={10}
+            max={25}
+            step={1}
+            format={(v) => `${String(v)} mm`}
+            onChange={(margin) => {
+              onChange({ margin });
+            }}
+          />
+          <Slider
+            label={t('lineSpacing')}
+            value={draft.lineSpacing}
+            fallback={1}
+            min={1}
+            max={1.4}
+            step={0.05}
+            format={(v) => v.toFixed(2)}
+            onChange={(lineSpacing) => {
+              onChange({ lineSpacing });
+            }}
+          />
         </div>
-        <button
-          type="button"
-          className="text-sm text-brand-700 hover:underline disabled:text-slate-400 disabled:no-underline"
-          disabled={own}
-          onClick={() => {
-            onChange({ fontSize: null, margin: null, lineSpacing: 1, compact: false });
-          }}
-        >
-          {t('reset')}
-        </button>
-      </div>
-    </fieldset>
+        <div className={`flex flex-wrap items-center gap-3 ${inline ? 'pb-1' : 'justify-between'}`}>
+          <div className="flex items-center gap-2">
+            <input
+              id={compactId}
+              type="checkbox"
+              checked={draft.compact}
+              onChange={(e) => {
+                onChange({ compact: e.target.checked });
+              }}
+            />
+            <label htmlFor={compactId} className="text-sm text-slate-700">
+              {t('compact')}
+            </label>
+          </div>
+          <button
+            type="button"
+            className="text-sm text-brand-700 hover:underline disabled:text-slate-400 disabled:no-underline"
+            disabled={own}
+            onClick={() => {
+              onChange({ fontSize: null, margin: null, lineSpacing: 1, compact: false });
+            }}
+          >
+            {t('reset')}
+          </button>
+        </div>
+      </fieldset>
+    </Tip>
   );
 }
 
@@ -533,26 +537,26 @@ function Choice({
         {label}
       </span>
       {options.map((o) => (
-        <label
-          key={o.value}
-          title={o.hint}
-          className={`cursor-pointer rounded-md border px-2.5 py-1 text-sm has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-500 ${
-            value === o.value
-              ? 'border-brand-600 bg-brand-600 text-white'
-              : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
-          }`}
-        >
-          <input
-            type="radio"
-            name={name}
-            checked={value === o.value}
-            onChange={() => {
-              onChange(o.value);
-            }}
-            className="sr-only"
-          />
-          {o.label}
-        </label>
+        <Tip text={o.hint} key={o.value}>
+          <label
+            className={`cursor-pointer rounded-md border px-2.5 py-1 text-sm has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-500 ${
+              value === o.value
+                ? 'border-brand-600 bg-brand-600 text-white'
+                : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
+            }`}
+          >
+            <input
+              type="radio"
+              name={name}
+              checked={value === o.value}
+              onChange={() => {
+                onChange(o.value);
+              }}
+              className="sr-only"
+            />
+            {o.label}
+          </label>
+        </Tip>
       ))}
     </fieldset>
   );
@@ -713,19 +717,19 @@ function DesignForm({
         </span>
         <div role="radiogroup" aria-labelledby={colourId} className="flex items-center gap-2">
           {SWATCHES.map((s) => (
-            <button
-              key={s.hex}
-              type="button"
-              role="radio"
-              aria-checked={colour.toUpperCase() === s.hex}
-              aria-label={t(`swatches.${s.name}`)}
-              title={t(`swatches.${s.name}`)}
-              onClick={() => {
-                setColour(s.hex);
-              }}
-              className="h-7 w-7 rounded-full ring-offset-2 aria-checked:ring-2 aria-checked:ring-slate-900"
-              style={{ backgroundColor: `#${s.hex}` }}
-            />
+            <Tip text={t(`swatches.${s.name}`)} key={s.hex}>
+              <button
+                type="button"
+                role="radio"
+                aria-checked={colour.toUpperCase() === s.hex}
+                aria-label={t(`swatches.${s.name}`)}
+                onClick={() => {
+                  setColour(s.hex);
+                }}
+                className="h-7 w-7 rounded-full ring-offset-2 aria-checked:ring-2 aria-checked:ring-slate-900"
+                style={{ backgroundColor: `#${s.hex}` }}
+              />
+            </Tip>
           ))}
           <input
             type="color"
@@ -845,37 +849,34 @@ function DesignForm({
           <span aria-hidden className={BAR_LABEL}>
             {t('bar.colour')}
           </span>
-          <div
-            role="radiogroup"
-            aria-label={t('colour')}
-            title={draft.resumeTemplate === 'mine' ? t('wordColours') : undefined}
-            className="flex items-center gap-1.5"
-          >
-            {SWATCHES.map((s) => (
-              <button
-                key={s.hex}
-                type="button"
-                role="radio"
-                aria-checked={colour.toUpperCase() === s.hex}
-                aria-label={t(`swatches.${s.name}`)}
-                title={t(`swatches.${s.name}`)}
-                onClick={() => {
-                  setColour(s.hex);
+          <Tip text={draft.resumeTemplate === 'mine' ? t('wordColours') : undefined}>
+            <div role="radiogroup" aria-label={t('colour')} className="flex items-center gap-1.5">
+              {SWATCHES.map((s) => (
+                <Tip text={t(`swatches.${s.name}`)} key={s.hex}>
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={colour.toUpperCase() === s.hex}
+                    aria-label={t(`swatches.${s.name}`)}
+                    onClick={() => {
+                      setColour(s.hex);
+                    }}
+                    className="h-5 w-5 rounded-full ring-offset-1 aria-checked:ring-2 aria-checked:ring-slate-900"
+                    style={{ backgroundColor: `#${s.hex}` }}
+                  />
+                </Tip>
+              ))}
+              <input
+                type="color"
+                aria-label={t('ownColour')}
+                value={`#${colour.replace(/^#/, '')}`}
+                onChange={(e) => {
+                  setColour(e.target.value.replace(/^#/, '').toUpperCase());
                 }}
-                className="h-5 w-5 rounded-full ring-offset-1 aria-checked:ring-2 aria-checked:ring-slate-900"
-                style={{ backgroundColor: `#${s.hex}` }}
+                className="h-6 w-7 cursor-pointer rounded border border-slate-300 bg-white"
               />
-            ))}
-            <input
-              type="color"
-              aria-label={t('ownColour')}
-              value={`#${colour.replace(/^#/, '')}`}
-              onChange={(e) => {
-                setColour(e.target.value.replace(/^#/, '').toUpperCase());
-              }}
-              className="h-6 w-7 cursor-pointer rounded border border-slate-300 bg-white"
-            />
-          </div>
+            </div>
+          </Tip>
           <label htmlFor={fontId} className={BAR_LABEL}>
             {t('type')}
           </label>

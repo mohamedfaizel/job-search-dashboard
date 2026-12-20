@@ -8,6 +8,7 @@ import type { ReactNode } from 'react';
 import { GuideTip } from '@/components/GuideTip';
 import { InfoTip } from '@/components/InfoTip';
 import { timeAgo } from '@/components/NotificationBell';
+import { Tip } from '@/components/Tip';
 import { TipButton } from '@/components/TipButton';
 import { useErrorText } from '@/i18n/useErrorText';
 import { Icon } from '../../../components/Icon';
@@ -231,9 +232,9 @@ function Failed({ jobs }: { jobs: FailedJob[] }) {
 /** A tooltip on a plain number (the red failed count). */
 function TipText({ tip, children }: { tip: string; children: ReactNode }) {
   return (
-    <span title={tip} className="cursor-help underline decoration-dotted underline-offset-4">
-      {children}
-    </span>
+    <Tip text={tip}>
+      <span className="cursor-help underline decoration-dotted underline-offset-4">{children}</span>
+    </Tip>
   );
 }
 

@@ -1,5 +1,6 @@
 import { GOOGLE_LOGIN_URL } from '@jobsearch/data';
 import { useTranslations } from 'next-intl';
+import { Tip } from '@/components/Tip';
 
 /** Google's own coloured "G", as its sign-in rules ask (no other colours, no changes). */
 export function GoogleG({ className = 'h-[18px] w-[18px]' }: { className?: string }) {
@@ -41,13 +42,14 @@ export function GoogleButton({
     ? `${GOOGLE_LOGIN_URL}?invite=${encodeURIComponent(invite)}`
     : GOOGLE_LOGIN_URL;
   return (
-    <a
-      href={href}
-      title={t('tip')}
-      className="flex w-full items-center justify-center gap-3 rounded-full border border-[#747775] bg-white px-4 py-2.5 text-sm font-medium text-[#1f1f1f] hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
-    >
-      <GoogleG />
-      {signUp ? t('signUp') : t('logIn')}
-    </a>
+    <Tip text={t('tip')}>
+      <a
+        href={href}
+        className="flex w-full items-center justify-center gap-3 rounded-full border border-[#747775] bg-white px-4 py-2.5 text-sm font-medium text-[#1f1f1f] hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+      >
+        <GoogleG />
+        {signUp ? t('signUp') : t('logIn')}
+      </a>
+    </Tip>
   );
 }

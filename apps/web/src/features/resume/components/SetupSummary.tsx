@@ -3,6 +3,7 @@
 import { useMyProfile } from '@jobsearch/data';
 import { Check, FileText } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { Tip } from '@/components/Tip';
 import { Icon } from '../../../components/Icon';
 
 import { useLanguageName } from '../../profile/components/useLanguageName';
@@ -19,10 +20,12 @@ export function SetupSummary() {
   if (!profile) return null;
   return (
     <>
-      <span title={t('file')}>
-        <Icon icon={FileText} size="xs" inline />
-        {profile.resumeFileName ?? t('noFile')}
-      </span>
+      <Tip text={t('file')}>
+        <span>
+          <Icon icon={FileText} size="xs" inline />
+          {profile.resumeFileName ?? t('noFile')}
+        </span>
+      </Tip>
       <span>{languageName(profile.resumeLanguage)}</span>
       <span>
         {t('allResumes', { pages: tProfile('pages', { count: profile.resumeMaxPages }) })}

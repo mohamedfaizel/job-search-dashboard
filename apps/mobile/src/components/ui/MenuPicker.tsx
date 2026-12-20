@@ -6,6 +6,7 @@ import { useTranslations } from 'use-intl';
 import { colors } from '../../lib/theme';
 import { Icon } from '../Icon';
 import { Sheet } from './Sheet';
+import { Tip } from './Tip';
 
 /** One choice in a menu: its name, an optional icon and an optional count or word after it. */
 export interface MenuOption<K extends string> {
@@ -45,27 +46,28 @@ export function MenuPicker<K extends string>({
   const current = options[index];
   return (
     <View>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={t('button', { title, current: current?.label ?? '' })}
-        accessibilityHint={tip}
-        onPress={() => {
-          setOpen(true);
-        }}
-        onLongPress={() => {
-          setShowTip(!showTip);
-        }}
-        style={({ pressed }) => [styles.button, pressed && styles.pressed]}
-      >
-        {current?.icon && <Icon icon={current.icon} size="sm" color={colors.text} />}
-        <Text style={styles.current} numberOfLines={1}>
-          {current?.label}
-        </Text>
-        {current?.count !== undefined && <Text style={styles.count}>{current.count}</Text>}
-        <View style={styles.grow} />
-        <Text style={styles.of}>{t('of', { n: index + 1, total: options.length })}</Text>
-        <Icon icon={ChevronDown} size="sm" color={colors.text} />
-      </Pressable>
+      <Tip text={tip}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('button', { title, current: current?.label ?? '' })}
+          onPress={() => {
+            setOpen(true);
+          }}
+          onLongPress={() => {
+            setShowTip(!showTip);
+          }}
+          style={({ pressed }) => [styles.button, pressed && styles.pressed]}
+        >
+          {current?.icon && <Icon icon={current.icon} size="sm" color={colors.text} />}
+          <Text style={styles.current} numberOfLines={1}>
+            {current?.label}
+          </Text>
+          {current?.count !== undefined && <Text style={styles.count}>{current.count}</Text>}
+          <View style={styles.grow} />
+          <Text style={styles.of}>{t('of', { n: index + 1, total: options.length })}</Text>
+          <Icon icon={ChevronDown} size="sm" color={colors.text} />
+        </Pressable>
+      </Tip>
       {showTip && <Text style={styles.tip}>{tip}</Text>}
       <Sheet
         open={open}

@@ -110,7 +110,7 @@ export const rowButtons = 'ml-auto flex items-center justify-end gap-1.5 @2xl:ml
 export function StatusMark({ ok, label }: { ok: boolean; label: string }) {
   return (
     <span
-      title={label}
+      data-tip={label}
       className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
         ok ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'
       }`}

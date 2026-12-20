@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { HttpResponse } from 'msw';
 import { Intl } from '@/test/intl';
 import { ADMIN, api, server, session } from '@/test/server';
+import { tipOf } from '../../test/tips';
 import { AdminPage } from './AdminPage';
 
 let settings: AppSettings;
@@ -280,9 +281,8 @@ describe('Admin › People locks', () => {
     const gmail = within(screen.getByRole('group', { name: 'Gmail sending' }));
     expect(gmail.getByRole('radio', { name: /Everyone/ })).toBeDisabled();
     expect(gmail.getByRole('radio', { name: /Admins and chosen accounts/ })).toBeEnabled();
-    expect(people.getByText(/Locked for now/).closest('label')).toHaveAttribute(
-      'title',
-      expect.stringContaining('PEOPLE_EVERYONE_UNLOCKED'),
+    expect(tipOf(people.getByText(/Locked for now/).closest('label') as HTMLElement)).toContain(
+      'PEOPLE_EVERYONE_UNLOCKED',
     );
 
     expect(await screen.findByText('10 of 10 chosen')).toBeVisible();

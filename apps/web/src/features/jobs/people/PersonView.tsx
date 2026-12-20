@@ -3,6 +3,7 @@ import { splitReasons, useContactDetail } from '@jobsearch/data';
 import Link from 'next/link';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { Tip } from '@/components/Tip';
 import { useErrorText } from '../../../i18n/useErrorText';
 import { Badge } from '../components/Badge';
 import { Evidence } from './ContactCard';
@@ -149,13 +150,14 @@ export function PersonView({
                     {job.jobId === jobId ? (
                       <span className="font-medium">{job.jobTitle}</span>
                     ) : (
-                      <Link
-                        href={`/jobs?job=${encodeURIComponent(job.jobId)}&tab=people`}
-                        title={t('openJobTip')}
-                        className="font-medium underline hover:text-amber-700"
-                      >
-                        {job.jobTitle}
-                      </Link>
+                      <Tip text={t('openJobTip')}>
+                        <Link
+                          href={`/jobs?job=${encodeURIComponent(job.jobId)}&tab=people`}
+                          className="font-medium underline hover:text-amber-700"
+                        >
+                          {job.jobTitle}
+                        </Link>
+                      </Tip>
                     )}
                     <span className="block text-slate-500">
                       {job.jobId === jobId

@@ -6,8 +6,9 @@ import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslations } from 'use-intl';
 import { colors } from '../../lib/theme';
 import { Icon, IconText } from '../Icon';
+import { Tip } from '../ui/Tip';
+import { peopleStyles as s, TipButton } from '../ui/TipButton';
 import { PeopleError } from './PeopleError';
-import { peopleStyles as s, TipButton } from './ui';
 
 /** The roles you can give someone for one job. LEGAL is only ever read from an Impressum. */
 const ROLES: ContactRoleKind[] = ['HIRING_LEAD', 'RECRUITER', 'HR', 'OTHER'];
@@ -50,19 +51,19 @@ export function ThreadChips({
       {threads.map((thread) => {
         const due = thread.status === 'FOLLOW_UP_DUE';
         return (
-          <Pressable
-            key={thread.id}
-            accessibilityRole="button"
-            accessibilityHint={t('openTip')}
-            onPress={() => {
-              onOpen(thread.id);
-            }}
-            style={[styles.chip, due && styles.due]}
-          >
-            <Text style={[styles.chipText, due && styles.dueText]}>
-              {t(`purpose.${thread.purpose}`)} · {t(`status.${thread.status}`)}
-            </Text>
-          </Pressable>
+          <Tip text={t('openTip')} key={thread.id}>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => {
+                onOpen(thread.id);
+              }}
+              style={[styles.chip, due && styles.due]}
+            >
+              <Text style={[styles.chipText, due && styles.dueText]}>
+                {t(`purpose.${thread.purpose}`)} · {t(`status.${thread.status}`)}
+              </Text>
+            </Pressable>
+          </Tip>
         );
       })}
     </View>

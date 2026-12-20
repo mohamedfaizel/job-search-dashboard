@@ -6,7 +6,7 @@ import { colors } from '../../lib/theme';
 import { chipStyles } from '../find/chips';
 import { Icon } from '../Icon';
 import { tabStyles as s } from '../job/parts';
-import { TipButton } from '../people/ui';
+import { TipButton } from '../ui/TipButton';
 
 /**
  * A list of words as chips that wrap (never a sideways scroll): type one and press + (or the

@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { HttpResponse } from 'msw';
 import { Intl } from '@/test/intl';
+import { tipOf, withTip } from '../../../test/tips';
 import { api, server } from '../test/server';
 import { BROWSER_WAIT_MS, translateInBrowser } from './AdTranslate';
 import { highlight, JobAdPanel } from './JobAdPanel';
@@ -22,8 +23,8 @@ describe('highlight', () => {
   it('marks whole words: green for what you have, red for what you miss', () => {
     render(<p>{highlight('React and Java, but not JavaScript.', terms, true, TITLES)}</p>);
 
-    const marks = screen.getAllByTitle(/resume/);
-    expect(marks.map((m) => [m.textContent, m.title])).toEqual([
+    const marks = withTip(document, 'mark', /resume/);
+    expect(marks.map((m) => [m.textContent, tipOf(m)])).toEqual([
       ['React', 'In your resume'],
       ['Java', 'Missing from your resume'],
     ]);
@@ -31,7 +32,7 @@ describe('highlight', () => {
 
   it('counts everything as missing without a resume', () => {
     render(<p>{highlight('React', terms, false, TITLES)}</p>);
-    expect(screen.getByTitle('Missing from your resume')).toHaveTextContent('React');
+    expect(withTip(document, 'mark', 'Missing from your resume')[0]).toHaveTextContent('React');
   });
 });
 

@@ -5,6 +5,7 @@ import { fetchJobDeleteImpact, useDeleteJobs } from '@jobsearch/data';
 import { Check, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Tip } from '@/components/Tip';
 import { Icon } from '../../components/Icon';
 import { useErrorText } from '../../i18n/useErrorText';
 
@@ -160,14 +161,16 @@ export function DeleteUndoBar({
       >
         {t('undo.undo')}
       </button>
-      <button
-        type="button"
-        aria-label={t('undo.dismiss')}
-        onClick={onDismiss}
-        className="text-slate-400 hover:text-white"
-      >
-        <Icon icon={X} />
-      </button>
+      <Tip text={t('undo.dismiss')}>
+        <button
+          type="button"
+          aria-label={t('undo.dismiss')}
+          onClick={onDismiss}
+          className="text-slate-400 hover:text-white"
+        >
+          <Icon icon={X} />
+        </button>
+      </Tip>
     </p>
   );
 }
@@ -240,28 +243,30 @@ export function DeleteJobsDialog({
           </div>
         )}
         <div className="flex justify-end gap-2 pt-1">
-          <button
-            type="button"
-            title={t('keepHint')}
-            ref={keep}
-            onClick={onCancel}
-            className="rounded-md px-3 py-2 text-sm font-medium text-slate-700 ring-1 ring-slate-300 hover:bg-slate-50"
-          >
-            <Icon icon={X} size="xs" inline />
-            {t('keep')}
-          </button>
-          <button
-            type="button"
-            title={t('confirmHint')}
-            disabled={!impact}
-            onClick={() => {
-              if (impact) onConfirm(jobs, worked === 0);
-            }}
-            className="rounded-md bg-red-600 px-3 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-50"
-          >
-            <Icon icon={Check} size="xs" inline />
-            {t('confirm')}
-          </button>
+          <Tip text={t('keepHint')}>
+            <button
+              type="button"
+              ref={keep}
+              onClick={onCancel}
+              className="rounded-md px-3 py-2 text-sm font-medium text-slate-700 ring-1 ring-slate-300 hover:bg-slate-50"
+            >
+              <Icon icon={X} size="xs" inline />
+              {t('keep')}
+            </button>
+          </Tip>
+          <Tip text={t('confirmHint')}>
+            <button
+              type="button"
+              disabled={!impact}
+              onClick={() => {
+                if (impact) onConfirm(jobs, worked === 0);
+              }}
+              className="rounded-md bg-red-600 px-3 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-50"
+            >
+              <Icon icon={Check} size="xs" inline />
+              {t('confirm')}
+            </button>
+          </Tip>
         </div>
       </div>
     </div>

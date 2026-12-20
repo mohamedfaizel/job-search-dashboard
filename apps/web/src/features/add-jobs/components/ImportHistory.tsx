@@ -3,6 +3,7 @@ import { useContinueImport, useSyncRuns } from '@jobsearch/data';
 import { ChevronDown } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
+import { Tip } from '@/components/Tip';
 import { Icon } from '../../../components/Icon';
 import { useErrorText } from '../../../i18n/useErrorText';
 import { useDateTime } from '../format';
@@ -149,7 +150,7 @@ function RunRow({ run }: { run: SyncRun }) {
           )}
           {run.summary && (
             <span
-              title={run.summary}
+              data-tip={run.summary}
               className="line-clamp-2 min-w-0 basis-full break-words sm:basis-auto"
             >
               {run.summary}
@@ -167,13 +168,11 @@ function RunRow({ run }: { run: SyncRun }) {
             className="mt-1.5 flex max-h-24 flex-wrap gap-1 overflow-y-auto rounded-md bg-slate-50 p-1.5"
           >
             {run.boards.map((board) => (
-              <li
-                key={board}
-                title={board}
-                className="rounded bg-white px-1.5 py-0.5 text-[11px] text-slate-700 ring-1 ring-slate-200"
-              >
-                {boardName(board)}
-              </li>
+              <Tip text={board} key={board}>
+                <li className="rounded bg-white px-1.5 py-0.5 text-[11px] text-slate-700 ring-1 ring-slate-200">
+                  {boardName(board)}
+                </li>
+              </Tip>
             ))}
           </ul>
         )}
@@ -206,37 +205,40 @@ function MoreLeft({ run }: { run: SyncRun }) {
 
   if (run.complete) {
     return (
-      <span title={t('allFetchedTip')} className={grey}>
-        {t('allFetched')}
-      </span>
+      <Tip text={t('allFetchedTip')}>
+        <span className={grey}>{t('allFetched')}</span>
+      </Tip>
     );
   }
   if (!run.canContinue) {
     return (
-      <span title={t('newerTip')} className={grey}>
-        {t('newer')}
-      </span>
+      <Tip text={t('newerTip')}>
+        <span className={grey}>{t('newer')}</span>
+      </Tip>
     );
   }
   return (
     <span className="inline-flex flex-col items-start gap-1">
-      <button
-        type="button"
-        disabled={continueImport.isPending}
-        title={
+      <Tip
+        text={
           run.source === 'JOBHUNTER'
             ? t('continueCredits')
             : run.source === 'JSEARCH'
               ? t('continueJSearch')
               : t('continueTip')
         }
-        onClick={() => {
-          continueImport.mutate(run.id);
-        }}
-        className="rounded-md bg-slate-900 px-3 py-1 text-xs font-semibold whitespace-nowrap text-white hover:bg-black disabled:opacity-60"
       >
-        {continueImport.isPending ? t('continuing') : t('continue')}
-      </button>
+        <button
+          type="button"
+          disabled={continueImport.isPending}
+          onClick={() => {
+            continueImport.mutate(run.id);
+          }}
+          className="rounded-md bg-slate-900 px-3 py-1 text-xs font-semibold whitespace-nowrap text-white hover:bg-black disabled:opacity-60"
+        >
+          {continueImport.isPending ? t('continuing') : t('continue')}
+        </button>
+      </Tip>
       {continueImport.isError && (
         <span role="alert" className="text-xs whitespace-normal text-red-700">
           {t('continueFailed', { error: errorText(continueImport.error) })}

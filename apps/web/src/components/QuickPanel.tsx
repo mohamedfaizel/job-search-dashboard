@@ -12,6 +12,7 @@ import type { SavedSearch } from '@jobsearch/data';
 import { usePathname, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
+import { Tip } from '@/components/Tip';
 import { SavedSearches } from '../features/add-jobs/components/SavedSearches';
 import { ApplyQueuePanel } from '../features/jobs/components/ApplyQueuePanel';
 import { OneClickPanel } from '../features/jobs/components/OneClickPanel';
@@ -74,22 +75,23 @@ export function QuickPanel() {
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => {
-          setOpen(true);
-        }}
-        aria-label={t('open', { count: total })}
-        title={t('openHint', { oneClick, queued, saved })}
-        className="flex h-9 items-center gap-1.5 rounded-md border border-brand-400 px-2 text-brand-400 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-brand-400"
-      >
-        <QuickPanelIcon size="md" />
-        {total > 0 && (
-          <span className="rounded-full bg-brand-400 px-1.5 text-xs font-bold text-black tabular-nums">
-            {total > 99 ? '99+' : total}
-          </span>
-        )}
-      </button>
+      <Tip text={t('openHint', { oneClick, queued, saved })}>
+        <button
+          type="button"
+          onClick={() => {
+            setOpen(true);
+          }}
+          aria-label={t('open', { count: total })}
+          className="flex h-9 items-center gap-1.5 rounded-md border border-brand-400 px-2 text-brand-400 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-brand-400"
+        >
+          <QuickPanelIcon size="md" />
+          {total > 0 && (
+            <span className="rounded-full bg-brand-400 px-1.5 text-xs font-bold text-black tabular-nums">
+              {total > 99 ? '99+' : total}
+            </span>
+          )}
+        </button>
+      </Tip>
       {open && (
         <SidePanel
           wide

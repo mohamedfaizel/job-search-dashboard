@@ -5,6 +5,7 @@ import { HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Intl } from '@/test/intl';
 import { ADMIN, api, queuesState, server, session } from '@/test/server';
+import { withTip } from '../../test/tips';
 import { AdminPage } from './AdminPage';
 import { failedReason } from './components/QueuesPanel';
 
@@ -72,9 +73,9 @@ describe('Admin › Queues', () => {
       expect(screen.getByText(text)).toBeInTheDocument();
     }
     // Only a count above 0 is red and has the tip; zeros stay plain.
-    expect(screen.getAllByTitle('Number of jobs that failed in the last 24 hours.')).toHaveLength(
-      1,
-    );
+    expect(
+      withTip(document, 'span', 'Number of jobs that failed in the last 24 hours.'),
+    ).toHaveLength(1);
   });
 
   it('shows workers, lag and counts per queue, with no user data', async () => {

@@ -12,6 +12,7 @@ import { Check, Plus, Search, SlidersHorizontal } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { useId, useState } from 'react';
+import { Tip } from '@/components/Tip';
 import { GuideTip } from '../../../components/GuideTip';
 import { Icon } from '../../../components/Icon';
 import { InfoTip } from '../../../components/InfoTip';
@@ -94,17 +95,18 @@ export function KeyList() {
         </h2>
         <InfoTip label={t('about', { name: t('heading') })} text={t('intro')} />
         <span className="flex-1" />
-        <button
-          type="button"
-          title={l('addTip')}
-          className={`${textButton} border-slate-900 bg-slate-900 text-brand-400 hover:bg-slate-800`}
-          onClick={() => {
-            setAdding(true);
-          }}
-        >
-          <Icon icon={Plus} />
-          {l('add')}
-        </button>
+        <Tip text={l('addTip')}>
+          <button
+            type="button"
+            className={`${textButton} border-slate-900 bg-slate-900 text-brand-400 hover:bg-slate-800`}
+            onClick={() => {
+              setAdding(true);
+            }}
+          >
+            <Icon icon={Plus} />
+            {l('add')}
+          </button>
+        </Tip>
       </div>
       <div className="flex flex-wrap items-center gap-2 pb-3">
         <label htmlFor={searchId} className="sr-only">
@@ -155,18 +157,19 @@ export function KeyList() {
                 {services.length === 0 && (
                   <p className="flex items-center gap-2 border-t border-slate-100 px-3 py-2.5 text-sm text-slate-600">
                     <span className="flex-1">{l('none')}</span>
-                    <button
-                      type="button"
-                      title={l('addTip')}
-                      className={addButton}
-                      onClick={() => {
-                        setGroup(name);
-                        setAdding(true);
-                      }}
-                    >
-                      <Icon icon={Plus} />
-                      {l('addKey')}
-                    </button>
+                    <Tip text={l('addTip')}>
+                      <button
+                        type="button"
+                        className={addButton}
+                        onClick={() => {
+                          setGroup(name);
+                          setAdding(true);
+                        }}
+                      >
+                        <Icon icon={Plus} />
+                        {l('addKey')}
+                      </button>
+                    </Tip>
                   </p>
                 )}
               </div>
@@ -436,29 +439,31 @@ function ServiceButton({
   const l = useTranslations('Settings.keys.list');
   if (!manage) {
     return (
-      <button
-        type="button"
-        title={l('addKeyTip', { name })}
-        aria-label={l('addKeyLabel', { name })}
-        className={addButton}
-        onClick={onClick}
-      >
-        <Icon icon={Plus} />
-        {l('addKey')}
-      </button>
+      <Tip text={l('addKeyTip', { name })}>
+        <button
+          type="button"
+          aria-label={l('addKeyLabel', { name })}
+          className={addButton}
+          onClick={onClick}
+        >
+          <Icon icon={Plus} />
+          {l('addKey')}
+        </button>
+      </Tip>
     );
   }
   return (
-    <button
-      type="button"
-      title={l('manageTip', { name })}
-      aria-label={l('manageLabel', { name })}
-      className={manageButton}
-      onClick={onClick}
-    >
-      <Icon icon={SlidersHorizontal} />
-      {short === 'phone' && <span className="hidden sm:inline">{l('manage')}</span>}
-    </button>
+    <Tip text={l('manageTip', { name })}>
+      <button
+        type="button"
+        aria-label={l('manageLabel', { name })}
+        className={manageButton}
+        onClick={onClick}
+      >
+        <Icon icon={SlidersHorizontal} />
+        {short === 'phone' && <span className="hidden sm:inline">{l('manage')}</span>}
+      </button>
+    </Tip>
   );
 }
 
@@ -477,19 +482,19 @@ function GroupChips({
   return (
     <div role="radiogroup" aria-label={l('filter')} className="flex flex-wrap gap-1.5">
       {options.map((option) => (
-        <button
-          key={option}
-          type="button"
-          role="radio"
-          aria-checked={value === option}
-          title={l('filterTip')}
-          onClick={() => {
-            onChange(option);
-          }}
-          className="rounded-full border border-slate-300 bg-white px-2.5 py-0.5 text-xs text-slate-700 hover:bg-slate-50 aria-checked:border-slate-900 aria-checked:bg-slate-900 aria-checked:font-bold aria-checked:text-brand-400"
-        >
-          {option === 'all' ? l('all') : l(`groups.${option}`)}
-        </button>
+        <Tip text={l('filterTip')} key={option}>
+          <button
+            type="button"
+            role="radio"
+            aria-checked={value === option}
+            onClick={() => {
+              onChange(option);
+            }}
+            className="rounded-full border border-slate-300 bg-white px-2.5 py-0.5 text-xs text-slate-700 hover:bg-slate-50 aria-checked:border-slate-900 aria-checked:bg-slate-900 aria-checked:font-bold aria-checked:text-brand-400"
+          >
+            {option === 'all' ? l('all') : l(`groups.${option}`)}
+          </button>
+        </Tip>
       ))}
     </div>
   );

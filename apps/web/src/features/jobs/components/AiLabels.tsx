@@ -1,5 +1,6 @@
 import { useMe, useTestAiConnection } from '@jobsearch/data';
 import { useTranslations } from 'next-intl';
+import { Tip } from '@/components/Tip';
 import { GuideActions } from '../../../components/GuideTip';
 import { OpensElsewhere } from '../../../components/Icon';
 import type { AiState } from '../../../lib/ai-status';
@@ -21,13 +22,11 @@ const TAG = {
 export function AiTag({ kind }: { kind: keyof typeof TAG }) {
   const t = useTranslations('Jobs.aiLabels');
   return (
-    <span
-      aria-hidden="true"
-      title={t(`${kind}Hint`)}
-      className={`inline-block text-sm leading-none ${TAG[kind]}`}
-    >
-      ✦
-    </span>
+    <Tip text={t(`${kind}Hint`)}>
+      <span aria-hidden="true" className={`inline-block text-sm leading-none ${TAG[kind]}`}>
+        ✦
+      </span>
+    </Tip>
   );
 }
 
@@ -60,22 +59,23 @@ export function AiOffNote({ state, compact = false }: { state: AiState; compact?
       </p>
       <div className="flex flex-wrap items-center gap-2">
         {state === 'keyFailed' && (
-          <button
-            type="button"
-            disabled={test.isPending}
-            title={t('testHint')}
-            onClick={() => {
-              test.mutate(undefined, {
-                onSuccess: (result) => {
-                  if (result.aiConfigured && result.aiHealthy) noteAiResult(true);
-                  else markKeyFailed(result.message);
-                },
-              });
-            }}
-            className="h-7 rounded-md border border-slate-300 bg-white px-2.5 text-xs font-medium text-slate-800 hover:bg-slate-100 disabled:opacity-60"
-          >
-            {test.isPending ? t('testing') : t('test')}
-          </button>
+          <Tip text={t('testHint')}>
+            <button
+              type="button"
+              disabled={test.isPending}
+              onClick={() => {
+                test.mutate(undefined, {
+                  onSuccess: (result) => {
+                    if (result.aiConfigured && result.aiHealthy) noteAiResult(true);
+                    else markKeyFailed(result.message);
+                  },
+                });
+              }}
+              className="h-7 rounded-md border border-slate-300 bg-white px-2.5 text-xs font-medium text-slate-800 hover:bg-slate-100 disabled:opacity-60"
+            >
+              {test.isPending ? t('testing') : t('test')}
+            </button>
+          </Tip>
         )}
         {/* Key problems: the guide's buttons (Settings › API keys, a free Gemini key). */}
         {state === 'noKey' || state === 'keyFailed' ? (

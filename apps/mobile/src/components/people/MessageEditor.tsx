@@ -15,8 +15,9 @@ import { Linking, Pressable, Text, TextInput, View } from 'react-native';
 import { useFormatter, useTranslations } from 'use-intl';
 import { colors } from '../../lib/theme';
 import { IconText } from '../Icon';
+import { Tip } from '../ui/Tip';
+import { Box, peopleStyles as s, TipButton } from '../ui/TipButton';
 import { PeopleError } from './PeopleError';
-import { Box, peopleStyles as s, TipButton } from './ui';
 
 const TONES: (OutreachTone | undefined)[] = [undefined, 'SHORTER', 'WARMER', 'FORMAL'];
 
@@ -147,12 +148,14 @@ export function MessageEditor({
           </>
         )}
         {latest.sourceLine !== '' && (
-          <View accessibilityHint={t('sourceLineTip')} style={{ gap: 2 }}>
-            <IconText icon={Lock} color={colors.muted} style={[s.small, s.bold]}>
-              {t('sourceLine')}
-            </IconText>
-            <Text style={s.small}>{latest.sourceLine}</Text>
-          </View>
+          <Tip text={t('sourceLineTip')}>
+            <Pressable accessible style={{ gap: 2 }}>
+              <IconText icon={Lock} color={colors.muted} style={[s.small, s.bold]}>
+                {t('sourceLine')}
+              </IconText>
+              <Text style={s.small}>{latest.sourceLine}</Text>
+            </Pressable>
+          </Tip>
         )}
       </View>
 

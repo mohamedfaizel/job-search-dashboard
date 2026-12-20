@@ -10,7 +10,7 @@ import { Linking, StyleSheet, Text, View } from 'react-native';
 import { useLocale, useTranslations } from 'use-intl';
 import { colors } from '../../lib/theme';
 import { useErrorText } from '../../lib/useErrorText';
-import { TipButton } from '../people/ui';
+import { TipButton } from '../ui/TipButton';
 
 /**
  * The job ad with "Translate": your AI translates it into the app's language once and the text

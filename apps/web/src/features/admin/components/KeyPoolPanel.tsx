@@ -16,6 +16,7 @@ import { useId, useState } from 'react';
 import { GuideTip } from '@/components/GuideTip';
 import { InfoTip } from '@/components/InfoTip';
 import { timeAgo } from '@/components/NotificationBell';
+import { Tip } from '@/components/Tip';
 import { SwapIcon, TipButton } from '@/components/TipButton';
 import { useErrorText } from '@/i18n/useErrorText';
 import { Icon } from '../../../components/Icon';
@@ -320,15 +321,16 @@ function AddKeys() {
         }}
         className="h-8 min-w-32 flex-[1_1_9rem] rounded-md border border-slate-300 bg-white px-2 text-sm"
       />
-      <button
-        type="submit"
-        aria-label={t('add')}
-        title={t('add')}
-        disabled={add.isPending || !keys.trim()}
-        className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-slate-300 bg-white font-bold text-emerald-700 hover:border-emerald-300 hover:bg-emerald-50 disabled:opacity-50"
-      >
-        <Icon icon={Check} />
-      </button>
+      <Tip text={t('add')}>
+        <button
+          type="submit"
+          aria-label={t('add')}
+          disabled={add.isPending || !keys.trim()}
+          className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-slate-300 bg-white font-bold text-emerald-700 hover:border-emerald-300 hover:bg-emerald-50 disabled:opacity-50"
+        >
+          <Icon icon={Check} />
+        </button>
+      </Tip>
       <InfoTip label={t('addHow')} text={t('addInfo')} />
       <span aria-live="polite" className="text-xs font-semibold whitespace-nowrap">
         {add.isError ? (

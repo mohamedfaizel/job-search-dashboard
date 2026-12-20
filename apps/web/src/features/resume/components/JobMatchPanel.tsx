@@ -3,6 +3,7 @@ import { useJobInsights, useMyProfile, useSetHaveTerm } from '@jobsearch/data';
 import { Check } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { DragEvent } from 'react';
+import { Tip } from '@/components/Tip';
 import { Icon } from '../../../components/Icon';
 import { useErrorText } from '../../../i18n/useErrorText';
 import { achievementLines, docText, mentions } from '../docOps';
@@ -107,23 +108,24 @@ export function JobMatchPanel({ jobId, doc, onAddSkill, onAddBullet }: Props) {
                 className="inline-flex items-center gap-1 rounded-full bg-amber-100 py-0.5 pl-2.5 pr-1 text-sm text-amber-950"
               >
                 {c.term}
-                <button
-                  type="button"
-                  disabled={setHave.isPending}
-                  title={t('iHave')}
-                  aria-label={t('iHaveTerm', { term: c.term })}
-                  className="inline-flex h-6 w-6 items-center justify-center rounded-full text-emerald-800 hover:bg-emerald-100 disabled:opacity-50"
-                  onClick={() => {
-                    setHave.mutate({
-                      jobId,
-                      term: c.term,
-                      have: true,
-                      keyword: keywordTerms.has(c.term),
-                    });
-                  }}
-                >
-                  <Icon icon={Check} />
-                </button>
+                <Tip text={t('iHave')}>
+                  <button
+                    type="button"
+                    disabled={setHave.isPending}
+                    aria-label={t('iHaveTerm', { term: c.term })}
+                    className="inline-flex h-6 w-6 items-center justify-center rounded-full text-emerald-800 hover:bg-emerald-100 disabled:opacity-50"
+                    onClick={() => {
+                      setHave.mutate({
+                        jobId,
+                        term: c.term,
+                        have: true,
+                        keyword: keywordTerms.has(c.term),
+                      });
+                    }}
+                  >
+                    <Icon icon={Check} />
+                  </button>
+                </Tip>
               </li>
             ))}
           </ul>
@@ -147,17 +149,18 @@ export function JobMatchPanel({ jobId, doc, onAddSkill, onAddBullet }: Props) {
                   <GripIcon />
                 </span>
                 {c.term}
-                <button
-                  type="button"
-                  title={t('addToSkills')}
-                  aria-label={t('addTermToSkills', { term: c.term })}
-                  className="inline-flex h-6 w-6 items-center justify-center rounded-full font-semibold text-sky-900 hover:bg-sky-200"
-                  onClick={() => {
-                    onAddSkill(c.term);
-                  }}
-                >
-                  +
-                </button>
+                <Tip text={t('addToSkills')}>
+                  <button
+                    type="button"
+                    aria-label={t('addTermToSkills', { term: c.term })}
+                    className="inline-flex h-6 w-6 items-center justify-center rounded-full font-semibold text-sky-900 hover:bg-sky-200"
+                    onClick={() => {
+                      onAddSkill(c.term);
+                    }}
+                  >
+                    +
+                  </button>
+                </Tip>
               </li>
             ))}
           </ul>

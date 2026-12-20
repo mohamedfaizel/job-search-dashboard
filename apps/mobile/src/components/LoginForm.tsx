@@ -10,6 +10,7 @@ import { colors } from '../lib/theme';
 import { isNetworkError, useErrorText } from '../lib/useErrorText';
 import { CodeStep } from './auth/CodeStep';
 import { GoogleButton } from './auth/GoogleButton';
+import { Tip } from './ui/Tip';
 
 /** Why sign-up can't make an account now, as a message key; null when it can. */
 function blockedNote(state: string | undefined) {
@@ -173,16 +174,17 @@ export function LoginForm({
               >
                 <Text style={styles.buttonText}>{buttonLabel()}</Text>
               </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityHint={signingUp ? t('toLogInTip') : t('toSignUpTip')}
-                onPress={() => {
-                  setSigningUp(!signingUp);
-                }}
-                style={styles.switch}
-              >
-                <Text style={styles.switchText}>{signingUp ? t('toLogIn') : t('toSignUp')}</Text>
-              </Pressable>
+              <Tip text={signingUp ? t('toLogInTip') : t('toSignUpTip')}>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => {
+                    setSigningUp(!signingUp);
+                  }}
+                  style={styles.switch}
+                >
+                  <Text style={styles.switchText}>{signingUp ? t('toLogIn') : t('toSignUp')}</Text>
+                </Pressable>
+              </Tip>
             </>
           )}
         </View>
