@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { Cron } from '@nestjs/schedule';
 import { apiError } from '../common/api-error';
 import { ApplicationStatus, PostingCheck } from '../generated/prisma/enums';
+import { NotificationsService } from '../notifications/notifications.service';
 import { CronLockService } from '../prisma/cron-lock.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SettingsService } from '../settings/settings.service';
@@ -17,6 +18,11 @@ const RECHECK_AFTER_MS = 10 * 60 * 1000;
 const NIGHTLY_SKIP_MS = 20 * 60 * 60 * 1000;
 /** How many links the nightly run opens at the same time. Small, to be polite to job sites. */
 const PARALLEL = 4;
+/** Before a kit is written, a job checked longer ago than this is checked again. */
+const BEFORE_KIT_MS = 6 * 60 * 60 * 1000;
+/** The bell note when a closed job leaves your Apply queue. */
+export const QUEUE_CLOSED = 'QUEUE_CLOSED';
+const GONE = ['expired', 'closed'];
 
 /** Statuses where you still might apply, so the check matters most. */
 const STILL_DECIDING: ApplicationStatus[] = [ApplicationStatus.SAVED];
@@ -40,6 +46,7 @@ export class LivenessService {
     private readonly fetcher: PageFetcher,
     private readonly config: ConfigService,
     private readonly settings: SettingsService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   private get timeoutMs(): number {
@@ -113,6 +120,63 @@ export class LivenessService {
         ...status,
       },
     });
+    if (verdict.result === 'CLOSED') await this.leaveQueues([jobId]);
+  }
+
+  /**
+   * Closed jobs leave every Apply queue they are in, and each owner gets a bell note. Safe to
+   * repeat: a job no longer in a queue does nothing, and the note has a dedupe key per job.
+   */
+  async leaveQueues(jobIds: string[]): Promise<void> {
+    if (jobIds.length === 0) return;
+    const items = await this.prisma.applyQueueItem.findMany({
+      where: { jobId: { in: jobIds } },
+      select: { userId: true, job: { select: { id: true, title: true, company: true } } },
+    });
+    for (const { userId, job } of items) {
+      await this.prisma.applyQueueItem.deleteMany({ where: { userId, jobId: job.id } });
+      await this.notifications.push(
+        userId,
+        QUEUE_CLOSED,
+        {
+          searchName: '',
+          count: 1,
+          fitMin: 0,
+          jobs: [{ id: job.id, title: job.title, company: job.company.name, fit: 0 }],
+        },
+        `queue-closed:${String(userId)}:${job.id}`,
+      );
+    }
+  }
+
+  /**
+   * Right before apply kits are written: which of these jobs are gone. Jobs not checked in the
+   * last 6 hours are checked now (when the admin has the check on), so no AI money goes into a
+   * letter for a closed ad. A site that blocks the check counts as open: most big boards do.
+   */
+  async closedAmong(jobIds: string[], now = new Date()): Promise<Set<string>> {
+    if (jobIds.length === 0) return new Set();
+    const jobs = await this.prisma.job.findMany({
+      where: { id: { in: jobIds } },
+      select: { id: true, url: true, checkedAt: true, postingStatus: true },
+    });
+    const closed = new Set(jobs.filter((job) => GONE.includes(job.postingStatus)).map((j) => j.id));
+    if (await this.settings.stillOpenOn()) {
+      const due = jobs
+        .filter((job) => !closed.has(job.id) && job.url)
+        .filter((job) => !job.checkedAt || now.getTime() - job.checkedAt.getTime() > BEFORE_KIT_MS)
+        .map((job) => job.id);
+      for (let i = 0; i < due.length; i += PARALLEL) {
+        const batch = due.slice(i, i + PARALLEL);
+        const verdicts = await Promise.all(batch.map((id) => this.check(id, now)));
+        verdicts.forEach((verdict, k) => {
+          const id = batch[k];
+          if (id && verdict.result === 'CLOSED') closed.add(id);
+        });
+      }
+    }
+    await this.leaveQueues([...closed]);
+    return closed;
   }
 
   // Every night at 03:00 server time, when nobody is waiting for it.
@@ -140,7 +204,7 @@ export class LivenessService {
   ): Promise<{ checked: number; closed: number; unknown: number }> {
     const base = {
       url: { not: null },
-      postingStatus: { notIn: ['expired', 'closed'] },
+      postingStatus: { notIn: GONE },
       OR: [{ checkedAt: null }, { checkedAt: { lt: new Date(now.getTime() - NIGHTLY_SKIP_MS) } }],
     };
     const wanted = await this.prisma.job.findMany({

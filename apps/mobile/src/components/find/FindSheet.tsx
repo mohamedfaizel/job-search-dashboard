@@ -274,13 +274,13 @@ export function FindSheet({ open, onClose }: { open: boolean; onClose: () => voi
   const [countryQuery, setCountryQuery] = useState('');
   const [name, setName] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
-  // Once each, while rendering: the profile fills an empty search, the first search looks back
-  // a week.
+  // Once each, while rendering: the profile's job titles fill an empty search (not its skills:
+  // those tune your resume), and the first search looks back a week.
   const [filled, setFilled] = useState(false);
   if (!filled && profile) {
     setFilled(true);
     if (!form.titles.length) {
-      setForm((f) => ({ ...f, titles: profile.targetRoles, skills: profile.skills }));
+      setForm((f) => ({ ...f, titles: profile.targetRoles }));
     }
   }
   const [daysChecked, setDaysChecked] = useState(false);

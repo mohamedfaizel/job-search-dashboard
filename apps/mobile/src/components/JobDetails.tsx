@@ -27,6 +27,7 @@ import { useFormatter, useTranslations } from 'use-intl';
 import { colors } from '../lib/theme';
 import { useErrorText } from '../lib/useErrorText';
 import { DeleteJob } from './DeleteJob';
+import { GoneMark } from './GoneMark';
 import { Icon } from './Icon';
 import { AdText } from './job/AdText';
 import { AiScoreTab } from './job/AiScoreTab';
@@ -129,9 +130,12 @@ export function JobDetails({ id, startTab = 'ad' }: { id: string; startTab?: Job
     <ScrollView contentContainerStyle={styles.page}>
       {tabs}
       <View style={styles.card}>
-        <Text accessibilityRole="header" style={styles.title}>
-          {data.title}
-        </Text>
+        <View style={styles.titleLine}>
+          <Text accessibilityRole="header" style={styles.title}>
+            {data.title}
+          </Text>
+          <GoneMark job={data} />
+        </View>
         <Text style={styles.company}>{data.company.name}</Text>
         {place !== '' && <Text style={styles.muted}>{place}</Text>}
         <View style={styles.facts}>
@@ -239,7 +243,8 @@ const styles = StyleSheet.create({
   pad: { padding: 16 },
   page: { padding: 12, gap: 12 },
   card: { backgroundColor: colors.white, borderRadius: 12, padding: 16, gap: 6 },
-  title: { fontSize: 20, fontWeight: '700', color: colors.text },
+  titleLine: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  title: { flexShrink: 1, fontSize: 20, fontWeight: '700', color: colors.text },
   company: { fontSize: 16, color: colors.text },
   muted: { fontSize: 14, color: colors.muted },
   facts: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 4 },

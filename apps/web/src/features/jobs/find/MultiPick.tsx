@@ -7,6 +7,8 @@ import { useDismiss } from '../../../lib/use-dismiss';
 export interface PickOption {
   value: string;
   label: string;
+  /** A small grey title above this line, starting a group ("Regions", "Countries"). */
+  heading?: string;
 }
 
 interface Props {
@@ -87,6 +89,11 @@ export function MultiPick({
           <ul className="max-h-60 overflow-y-auto">
             {options.map((option) => (
               <li key={option.value}>
+                {option.heading && (
+                  <p className="px-1.5 pt-1.5 pb-0.5 text-[11px] font-semibold text-slate-500">
+                    {option.heading}
+                  </p>
+                )}
                 <label className="flex cursor-pointer items-center gap-2 rounded px-1.5 py-1 text-sm text-slate-800 hover:bg-slate-50">
                   <input
                     type="checkbox"

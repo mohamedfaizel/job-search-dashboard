@@ -63,6 +63,8 @@ export function useHeadline() {
       // The nightly job clean-up: Settings on the website changes it.
       if (item.kind === 'JOB_CLEANUP_SOON') return t('cleanupSoon', { count: item.count });
       if (item.kind === 'JOB_CLEANUP_DONE') return t('cleanupDone', { count: item.count });
+      // A queued job's ad closed, so it left the Apply queue.
+      if (item.kind === 'QUEUE_CLOSED') return t('queueClosed', { count: item.count });
       const key = KEY_POOL_TEXT[item.kind];
       if (key) return t(key, { name: item.searchName, count: item.count });
       if (item.kind === 'KITS_READY') return t('kitsReady', { count: item.count });

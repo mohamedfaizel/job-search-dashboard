@@ -173,6 +173,11 @@ export function jobResumeUrl(jobId: string) {
   return `${apiRoot()}/job-resume/${encodeURIComponent(jobId)}`;
 }
 
+/** Every queued job's resume and cover letter in one ZIP file, a folder per job. */
+export function applyQueueZipUrl() {
+  return `${apiRoot()}/job-resume/queue.zip`;
+}
+
 /**
  * The Apply kit page for a job: plain text with your details, the form answers and the cover
  * letter, for Claude in Chrome to read before it fills in the application form.

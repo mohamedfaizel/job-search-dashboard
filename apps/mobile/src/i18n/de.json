@@ -67,7 +67,9 @@
     "loading": "Lädt…",
     "openHint": "Öffnet die Stelle",
     "emptyFilter": "Keine Stellen passen zu dieser Suche oder diesem Filter.",
-    "posted": "Vom {date}"
+    "posted": "Vom {date}",
+    "gone": "Anzeige weg",
+    "goneTip": "Diese Anzeige scheint geschlossen: Die Seite ist weg, sagt, dass sie geschlossen ist, oder leitet dich woanders hin."
   },
   "Job": {
     "title": "Stelle",
@@ -164,7 +166,9 @@
     "openDraftsTip": "Öffnet den Entwürfe-Ordner dieser Gmail-Adresse",
     "offerNotes": "Deine Angebotsnotizen für {company} sind fertig",
     "offerNotesHint": "Tipp auf den Job, dann auf den Gehalt-Tab.",
-    "weeklyTips": "Such-Tuner: {count, plural, one {# Tipp} other {# Tipps}} im Finden-Tab"
+    "weeklyTips": "Such-Tuner: {count, plural, one {# Tipp} other {# Tipps}} im Finden-Tab",
+    "queueClosed": "{count, plural, one {Ein Job hat} other {# Jobs haben}} deine Bewerbungsliste verlassen: Die Anzeige ist geschlossen",
+    "queueClosedHint": "Dafür wurde kein Bewerbungsset geschrieben, also kein KI-Geld ausgegeben"
   },
   "Maker": {
     "help": "Fragen und Vorschläge"
@@ -1517,7 +1521,7 @@
     "sheetTitle": "Jobs finden",
     "pill": "Jobs suchen…",
     "pillTip": "Öffnet Jobs finden: Jobtitel, Kenntnisse, Land und mehr",
-    "countryAll": "Überall",
+    "countryAll": "Weltweit",
     "countryCount": "{count, plural, one {# Land} other {# Länder}}",
     "countrySearch": "Tippen, um ein anderes Land zu finden",
     "city": "Stadt (nur bei einem Land)",

@@ -16,14 +16,8 @@ const DOT: Record<JobTrustLevel, string> = {
  * warning signs; amber with a list to open when something is worth a look; red, list open, when
  * the ad looks like a scam (asks for money, bank details, or chat-app-only contact).
  */
-export function JobTrust({
-  job,
-  compact = false,
-}: {
-  job: Pick<Job, 'id'>;
-  /** A small chip for the phone header; tap it to open the list under the chip row. */
-  compact?: boolean;
-}) {
+/** A small chip in the popup header; click it to open the list under the chip row. */
+export function JobTrust({ job }: { job: Pick<Job, 'id'> }) {
   const t = useTranslations('Jobs.trust');
   const format = useFormatter();
   const listId = useId();
@@ -37,10 +31,7 @@ export function JobTrust({
   else if (data.level === 'CAUTION') text = t('caution', { count: data.flags.length });
 
   const list = showList && (
-    <ul
-      id={listId}
-      className={`list-disc space-y-0.5 text-slate-700 ${compact ? 'ml-5 basis-full text-sm' : 'mt-1 ml-4'}`}
-    >
+    <ul id={listId} className="ml-5 basis-full list-disc space-y-0.5 text-sm text-slate-700">
       {data.flags.map((flag) => (
         <li key={flag}>
           {t(`flags.${flag}`, {
@@ -55,60 +46,25 @@ export function JobTrust({
     </ul>
   );
 
-  if (compact) {
-    const short = t(
-      `short.${data.level === 'OK' ? 'ok' : data.level === 'WARNING' ? 'warning' : 'caution'}`,
-      {
-        count: data.flags.length,
-      },
-    );
-    const chip = (
-      <>
-        <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${DOT[data.level]}`} />
-        <span className={data.level === 'WARNING' ? 'font-medium text-red-700' : undefined}>
-          {short}
-        </span>
-        <span className="sr-only">{`: ${text}`}</span>
-      </>
-    );
-    return (
-      <>
-        {data.flags.length > 0 ? (
-          <Tip text={t('hint')}>
-            <button
-              type="button"
-              aria-expanded={showList}
-              aria-controls={listId}
-              onClick={() => {
-                setOpen(!showList);
-              }}
-              className={COMPACT_CHIP}
-            >
-              {chip}
-            </button>
-          </Tip>
-        ) : (
-          <Tip text={t('hint')}>
-            <span className={COMPACT_CHIP}>{chip}</span>
-          </Tip>
-        )}
-        {list}
-      </>
-    );
-  }
-
+  const short = t(
+    `short.${data.level === 'OK' ? 'ok' : data.level === 'WARNING' ? 'warning' : 'caution'}`,
+    {
+      count: data.flags.length,
+    },
+  );
+  const chip = (
+    <>
+      <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${DOT[data.level]}`} />
+      <span className={data.level === 'WARNING' ? 'font-medium text-red-700' : undefined}>
+        {short}
+      </span>
+      <span className="sr-only">{`: ${text}`}</span>
+    </>
+  );
   return (
-    <div className="text-sm">
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${DOT[data.level]}`} />
+    <>
+      {data.flags.length > 0 ? (
         <Tip text={t('hint')}>
-          <span
-            className={data.level === 'WARNING' ? 'font-medium text-red-700' : 'text-slate-600'}
-          >
-            {text}
-          </span>
-        </Tip>
-        {data.flags.length > 0 && (
           <button
             type="button"
             aria-expanded={showList}
@@ -116,13 +72,17 @@ export function JobTrust({
             onClick={() => {
               setOpen(!showList);
             }}
-            className="font-medium text-brand-700 hover:underline"
+            className={COMPACT_CHIP}
           >
-            {showList ? t('hide') : t('show')}
+            {chip}
           </button>
-        )}
-      </div>
+        </Tip>
+      ) : (
+        <Tip text={t('hint')}>
+          <span className={COMPACT_CHIP}>{chip}</span>
+        </Tip>
+      )}
       {list}
-    </div>
+    </>
   );
 }

@@ -67,7 +67,9 @@
     "loading": "Loading…",
     "openHint": "Opens the job",
     "emptyFilter": "No jobs match this search or filter.",
-    "posted": "Posted {date}"
+    "posted": "Posted {date}",
+    "gone": "Ad gone",
+    "goneTip": "This ad looks closed: the page is gone, says it is closed, or sends you somewhere else."
   },
   "Job": {
     "title": "Job",
@@ -164,7 +166,9 @@
     "openDraftsTip": "Opens the Drafts folder of this Gmail address",
     "offerNotes": "Your offer notes for {company} are ready",
     "offerNotesHint": "Tap the job, then the Salary tab.",
-    "weeklyTips": "Search tuner: {count, plural, one {# tip} other {# tips}} on the Find tab"
+    "weeklyTips": "Search tuner: {count, plural, one {# tip} other {# tips}} on the Find tab",
+    "queueClosed": "{count, plural, one {A job} other {# jobs}} left your Apply queue: the ad is closed",
+    "queueClosedHint": "No apply kit was written for it, so no AI money was spent"
   },
   "Maker": {
     "help": "Queries and suggestions"
@@ -1517,7 +1521,7 @@
     "sheetTitle": "Find jobs",
     "pill": "Search jobs…",
     "pillTip": "Opens Find jobs: job title, skills, country and more",
-    "countryAll": "Anywhere",
+    "countryAll": "Worldwide",
     "countryCount": "{count, plural, one {# country} other {# countries}}",
     "countrySearch": "Type to find another country",
     "city": "City (one country only)",

@@ -190,6 +190,7 @@ function useHeadline() {
       if (item.kind === 'PEOPLE_ALLOWED') return t('peopleAllowed');
       if (item.kind === JOB_CLEANUP_SOON) return t('cleanupSoon', { count: item.count });
       if (item.kind === JOB_CLEANUP_DONE) return t('cleanupDone', { count: item.count });
+      if (item.kind === QUEUE_CLOSED) return t('queueClosed', { count: item.count });
       return item.kind === 'INTERVIEW_SOON' && item.at
         ? t('interviewSoon', {
             when: new Intl.DateTimeFormat(locale, {
@@ -526,6 +527,8 @@ function AlertSummaryLines({
 /** Bell notes of the nightly job clean-up. */
 const JOB_CLEANUP_SOON = 'JOB_CLEANUP_SOON';
 const JOB_CLEANUP_DONE = 'JOB_CLEANUP_DONE';
+/** A queued job's ad closed, so it left your Apply queue (no kit is written for it). */
+const QUEUE_CLOSED = 'QUEUE_CLOSED';
 /** Where you change the clean-up. */
 export const CLEANUP_SETTINGS = '/settings?tab=account';
 
@@ -567,6 +570,7 @@ function Item({ item, onOpen }: { item: AppNotification; onOpen: () => void }) {
   const drafts = item.kind === FOLLOW_UP_DRAFTS;
   const offer = item.kind === OFFER_NOTES;
   const alerts = [ALERT_JOBS, CHROME_DONE, CHROME_REMINDER].includes(item.kind);
+  const closed = item.kind === QUEUE_CLOSED;
   if (OUTREACH_KINDS.has(item.kind) && item.refId !== null) {
     return (
       <li className={`${OPEN_ROW} ${item.readAt ? '' : 'bg-brand-50'}`}>
@@ -642,30 +646,32 @@ function Item({ item, onOpen }: { item: AppNotification; onOpen: () => void }) {
         {headline(item)}
       </p>
       <p className="text-xs text-slate-600">
-        {drafts
-          ? t('followUpDraftsHint')
-          : offer
-            ? t('offerNotesHint')
-            : interview
-              ? t('interviewHint')
-              : kits
-                ? t('kitsHint')
-                : briefing
-                  ? t('briefingHint')
-                  : alerts
-                    ? t(
-                        item.kind === CHROME_DONE
-                          ? 'chromeDoneHint'
-                          : item.kind === CHROME_REMINDER
-                            ? 'chromeReminderHint'
-                            : 'alertJobsHint',
-                        {
-                          kept: item.kept,
-                          hidden: item.hidden,
-                          already: item.alerts?.already ?? 0,
-                        },
-                      )
-                    : t('fitAtLeast', { fit: item.fitMin })}{' '}
+        {closed
+          ? t('queueClosedHint')
+          : drafts
+            ? t('followUpDraftsHint')
+            : offer
+              ? t('offerNotesHint')
+              : interview
+                ? t('interviewHint')
+                : kits
+                  ? t('kitsHint')
+                  : briefing
+                    ? t('briefingHint')
+                    : alerts
+                      ? t(
+                          item.kind === CHROME_DONE
+                            ? 'chromeDoneHint'
+                            : item.kind === CHROME_REMINDER
+                              ? 'chromeReminderHint'
+                              : 'alertJobsHint',
+                          {
+                            kept: item.kept,
+                            hidden: item.hidden,
+                            already: item.alerts?.already ?? 0,
+                          },
+                        )
+                      : t('fitAtLeast', { fit: item.fitMin })}{' '}
         · {timeAgo(item.createdAt, locale)}
       </p>
       {kits && item.failed > 0 && (
@@ -716,7 +722,7 @@ function Item({ item, onOpen }: { item: AppNotification; onOpen: () => void }) {
             key={job.id}
             job={job}
             onOpen={onOpen}
-            showFit={!interview && !drafts && !offer}
+            showFit={!interview && !drafts && !offer && !closed}
           />
         ))}
       </ul>

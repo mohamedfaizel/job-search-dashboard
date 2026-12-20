@@ -37,8 +37,8 @@ export interface JobsTableState {
   restored: boolean;
 }
 
-/** The table opens with the jobs posted in the last 3 days. "Any time" is your own choice. */
-export const DEFAULT_POSTED_DAYS = 3;
+/** The table opens with jobs posted at any time. A number of days is your own choice. */
+export const DEFAULT_POSTED_DAYS: number | null = null;
 
 /** The table opens with the newest postings first. */
 export const DEFAULT_SORT: JobSortInput = { field: 'POSTED_AT', direction: 'DESC' };
@@ -231,8 +231,9 @@ const SORT_FIELDS = [
 
 /** The text saved for the next visit. */
 export function toSavedSettings(state: JobsTableState): string {
-  // "postedDays" replaced "postedWithinDays" when 3 days became the default: 0 means "any time",
-  // so a choice you made is kept, and old saves (which had null) get the new default.
+  // "posted" replaced "postedDays" when "any time" became the default (Dec 2026): older saves
+  // held the old 3-day or 7-day default, so everyone starts again at "any time" once.
+  // 0 means "any time".
   const { postedWithinDays, ...rest } = {
     filters: state.filters,
     sort: state.sort,
@@ -241,7 +242,7 @@ export function toSavedSettings(state: JobsTableState): string {
     pageSize: state.pageSize,
     columns: state.columns,
   } satisfies SavedTableSettings;
-  return JSON.stringify({ ...rest, postedDays: postedWithinDays ?? 0 });
+  return JSON.stringify({ ...rest, posted: postedWithinDays ?? 0 });
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -252,14 +253,9 @@ const numberIn = (value: unknown, min: number, max: number): number | null =>
     ? value
     : null;
 
-/** The saved "Posted" choice: 0 is "any time"; nothing saved yet is the 3-day default. */
+/** The saved "Posted" choice: 0 or nothing saved is "any time". */
 function parsePostedDays(raw: Record<string, unknown>): number | null {
-  if (raw['postedDays'] === 0) return null;
-  return (
-    numberIn(raw['postedDays'], 1, 3650) ??
-    numberIn(raw['postedWithinDays'], 1, 3650) ??
-    DEFAULT_POSTED_DAYS
-  );
+  return numberIn(raw['posted'], 1, 3650);
 }
 
 /**

@@ -851,6 +851,7 @@ export class InsightsService implements OnApplicationBootstrap {
             id: true,
             title: true,
             url: true,
+            postingStatus: true,
             company: { select: { name: true } },
             jobResumes: { where: { userId }, select: { coverLetter: true, formAnswers: true } },
           },
@@ -867,6 +868,7 @@ export class InsightsService implements OnApplicationBootstrap {
         url: job.url,
         ready: !!reply && (reply.coverLetter !== '' || reply.formAnswers !== ''),
         addedAt,
+        postingStatus: job.postingStatus,
       };
     });
   }

@@ -12,6 +12,7 @@ import {
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
+import JSZip from 'jszip';
 import type { SessionUser } from '../auth/auth.decorators';
 import { CurrentUser } from '../auth/auth.decorators';
 import { apiError } from '../common/api-error';
@@ -22,6 +23,9 @@ import type { UploadedResume } from '../profile/resume-text';
 import { extractResumeText, safeType, uploadType } from '../profile/resume-text';
 import type { JobInsightsModel } from './insights.model';
 import { InsightsService } from './insights.service';
+
+/** The most jobs one queue ZIP holds: the first ones in your queue order. */
+export const ZIP_MAX_JOBS = 25;
 
 /** Claude often answers in plain text or Markdown, so those are accepted next to PDF and Word. */
 const isText = (file: UploadedResume) => /\.(txt|md)$/i.test(file.originalname);
@@ -38,6 +42,44 @@ export class JobResumeController {
     private readonly insights: InsightsService,
     private readonly documents: DocumentsService,
   ) {}
+
+  /**
+   * Every queued job's resume and cover letter in one ZIP, a folder per job ("1 Acme - Developer").
+   * One download instead of many: browsers cancel quick link downloads that are still loading.
+   * Declared before ':jobId', which would match "queue.zip" too. A file that can't be made (no
+   * cover letter) is left out, so the others still arrive.
+   */
+  @Get('queue.zip')
+  async queueZip(
+    @CurrentUser() user: SessionUser,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<StreamableFile> {
+    // Capped so one click can't keep the PDF renderer busy for minutes.
+    const ready = (await this.insights.applyQueue(user.id))
+      .filter((item) => item.ready)
+      .slice(0, ZIP_MAX_JOBS);
+    if (ready.length === 0) {
+      throw apiError(BadRequestException, 'QUEUE_NO_KITS', 'No job in your Apply queue has a kit');
+    }
+    const zip = new JSZip();
+    for (const item of ready) {
+      const folder = zip.folder(folderName(item.number, item.company, item.title));
+      for (const kind of ['resume', 'cover-letter'] as const) {
+        try {
+          const file = await this.documents.jobPdf(user.id, item.jobId, kind);
+          folder?.file(file.name, file.bytes);
+        } catch {
+          // Left out: the other files are still useful.
+        }
+      }
+    }
+    const day = new Date().toISOString().slice(0, 10);
+    return send(res, {
+      name: `apply-queue-${day}.zip`,
+      type: 'application/zip',
+      bytes: await zip.generateAsync({ type: 'nodebuffer' }),
+    });
+  }
 
   @Post(':jobId')
   @UseInterceptors(FileInterceptor('file', { limits: { fileSize: MAX_RESUME_BYTES } }))
@@ -105,6 +147,15 @@ export class JobResumeController {
   ): Promise<StreamableFile> {
     return send(res, await this.insights.jobResumeFile(user.id, jobId));
   }
+}
+
+/** "1 Acme - Senior Developer": a folder name safe on Windows (no \\ / : * ? " < > |). */
+export function folderName(number: number, company: string, title: string): string {
+  const clean = `${company} - ${title}`
+    .replace(/[\\/:*?"<>|]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return `${String(number)} ${clean}`.slice(0, 80).trim();
 }
 
 /** Sends a file as a download, keeping its name. */

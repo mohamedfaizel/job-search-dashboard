@@ -2261,7 +2261,9 @@
         "TIMEOUT": "die Website hat zu lange gebraucht",
         "UNREACHABLE": "die Website war nicht erreichbar",
         "NO_LINK": "dieser Job hat keinen Link zum Prüfen"
-      }
+      },
+      "gone": "Anzeige weg",
+      "goneTip": "Diese Anzeige scheint geschlossen: Die Seite ist weg, sagt, dass sie geschlossen ist, oder leitet dich woanders hin. Öffne den Job und klicke auf den ersten Chip, um noch einmal zu prüfen."
     },
     "trust": {
       "short": {
@@ -2909,21 +2911,28 @@
     "download": {
       "also": "Auch Lebenslauf + Anschreiben herunterladen (PDF)",
       "alsoHint": "Angehakt: Beide PDFs werden beim Kopieren heruntergeladen, bereit zum Anhängen. Deine Wahl bleibt auf diesem Gerät gespeichert.",
-      "alsoQueueHint": "Angehakt: Lebenslauf- und Anschreiben-PDFs jedes Jobs mit Bewerbungsset werden beim Kopieren heruntergeladen. Chrome fragt einmal, ob mehrere Downloads erlaubt sind.",
+      "alsoQueueHint": "Angehakt: Prompt kopieren lädt auch eine ZIP-Datei mit Lebenslauf und Anschreiben jedes Jobs mit Bewerbungsset herunter, ein Ordner pro Job.",
       "queueNote": "{count, plural, =0 {Noch kein Job hat ein Bewerbungsset, daher wurde nichts heruntergeladen.} one {Die PDFs von # Job werden heruntergeladen.} other {Die PDFs von # Jobs werden heruntergeladen.}}{skipped, plural, =0 {} one { 1 Job ohne Bewerbungsset wurde übersprungen.} other { # Jobs ohne Bewerbungsset wurden übersprungen.}}",
-      "both": "Lebenslauf + Anschreiben herunterladen (PDF)",
-      "bothLabel": "Lebenslauf und Anschreiben für {title} herunterladen",
-      "noKit": "Noch kein Bewerbungsset: zuerst schreiben (Schritt 1)"
+      "noKit": "Noch kein Bewerbungsset: zuerst schreiben (Schritt 1)",
+      "resume": "Lebenslauf herunterladen (PDF)",
+      "cover": "Anschreiben herunterladen (PDF)",
+      "resumeLabel": "Lebenslauf für {title} herunterladen",
+      "coverLabel": "Anschreiben für {title} herunterladen",
+      "resumeShort": "CV",
+      "coverShort": "AS",
+      "alsoQueue": "Auch alle Dateien herunterladen (eine ZIP)",
+      "zipMaking": "Die ZIP mit den Dateien von {count, plural, one {# Job} other {# Jobs}} wird erstellt…",
+      "zipFailed": "Die ZIP konnte nicht erstellt werden. Versuche es noch einmal oder nutze die CV- und AS-Knöpfe jedes Jobs."
     },
     "find": {
       "label": "Jobs finden",
       "titles": "Jobtitel",
       "titlesPlaceholder": "z. B. Frontend-Entwickler",
       "skills": "Kenntnisse",
-      "skillsPlaceholder": "z. B. React, TypeScript",
+      "skillsPlaceholder": "Nur für die Jobsuche, z. B. React",
       "more": "+ hinzufügen",
       "country": "Land",
-      "countryAll": "Überall",
+      "countryAll": "Weltweit",
       "countryCount": "{count, plural, one {# Land} other {# Länder}}",
       "countrySearch": "Tippen, um ein anderes Land zu finden",
       "city": "Stadt",
@@ -2988,7 +2997,14 @@
       "noNew": "Diesmal keine neuen Jobs. Versuche mehr Tage unter Erweitert › Filter oder einen anderen Titel.",
       "found": "{fetched, plural, one {# Job gefunden} other {# Jobs gefunden}}, {created} neu in deiner Liste.",
       "mySearches": "Meine Suchen",
-      "loadTip": "Diese Suche in die Suchzeile übernehmen"
+      "regions": "Regionen",
+      "countries": "Länder",
+      "countryPlus": "+ {count, plural, one {# Land} other {# Länder}}",
+      "closeResult": "Diese Meldung schließen",
+      "savedTip": "Meine gespeicherten Suchen: Wähle eine, um sie in die Suchzeile zu holen",
+      "savedLabel": "Meine gespeicherten Suchen ({count})",
+      "savedPick": "Klicken, um sie in die Suchzeile zu laden",
+      "savedManage": "Gespeicherte Suchen verwalten"
     }
   },
   "Tracker": {
@@ -3713,7 +3729,8 @@
     "GOOGLE_UNVERIFIED": "Google hat diese E-Mail-Adresse nicht bestätigt, daher können wir sie nicht nutzen.",
     "NO_AD_TEXT": "Dieser Job hat keinen Anzeigentext zum Übersetzen.",
     "TRANSLATE_LIMIT": "Du hast heute {max} Anzeigen mit deiner KI übersetzt. Versuch es morgen wieder oder nutze Google Übersetzer.",
-    "LANGUAGE_INVALID": "Wähle Englisch oder Deutsch."
+    "LANGUAGE_INVALID": "Wähle Englisch oder Deutsch.",
+    "QUEUE_NO_KITS": "Noch kein Job in deiner Bewerbungsliste hat ein Bewerbungsset."
   },
   "Notifications": {
     "infoOnly": "Nur zur Info: nichts zu öffnen",
@@ -3816,7 +3833,9 @@
     "openDraftsTip": "Öffnet den Entwürfe-Ordner dieser Gmail-Adresse in einem neuen Tab",
     "offerNotes": "Deine Angebotsnotizen für {company} sind fertig",
     "offerNotesHint": "Gehaltsspanne, eine Zahl zum Fragen und was du sagen kannst. Öffne den Gehalt-Tab des Jobs",
-    "weeklyTips": "Such-Tuner: {count, plural, one {# Tipp} other {# Tipps}} aus den Jobs, die du ausgeblendet hast"
+    "weeklyTips": "Such-Tuner: {count, plural, one {# Tipp} other {# Tipps}} aus den Jobs, die du ausgeblendet hast",
+    "queueClosed": "{count, plural, one {Ein Job hat} other {# Jobs haben}} deine Bewerbungsliste verlassen: Die Anzeige ist geschlossen",
+    "queueClosedHint": "Dafür wurde kein Bewerbungsset geschrieben, also kein KI-Geld ausgegeben"
   },
   "Welcome": {
     "title": "Willkommen, {name}!",
@@ -4571,7 +4590,8 @@
   },
   "Common": {
     "chips": {
-      "remove": "{chip} entfernen"
+      "remove": "{chip} entfernen",
+      "moreTip": "{count, plural, one {# weiterer} other {# weitere}}: alle zeigen"
     },
     "export": {
       "menu": "Tabelle herunterladen oder teilen",

@@ -29,7 +29,11 @@ function jobLines(item: AppNotification): string {
   return item.jobs
     .slice(0, 3)
     .map((job) =>
-      [job.title, job.company, item.kind === 'INTERVIEW_SOON' ? null : `${job.fit}%`]
+      [
+        job.title,
+        job.company,
+        item.kind === 'INTERVIEW_SOON' || item.kind === 'QUEUE_CLOSED' ? null : `${job.fit}%`,
+      ]
         .filter(Boolean)
         .join(' · '),
     )

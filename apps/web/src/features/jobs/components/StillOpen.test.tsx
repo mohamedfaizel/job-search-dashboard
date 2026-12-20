@@ -6,17 +6,17 @@ import { HttpResponse } from 'msw';
 import { Intl } from '@/test/intl';
 import { JOBS } from '../test/fixtures';
 import { api, requests, server } from '../test/server';
-import { StillOpen } from './StillOpen';
+import { GoneMark, StillOpen } from './StillOpen';
 
 const JOB = { ...JOBS[0]!, url: 'https://jobs.example.com/1' };
 
-function renderLine(job: Job, autoCheck = false, compact = false) {
+function renderLine(job: Job, autoCheck = false) {
   const queryClient = createQueryClient();
   queryClient.setDefaultOptions({ queries: { retry: false } });
   return render(
     <Intl>
       <DataProvider store={makeStore()} queryClient={queryClient}>
-        <StillOpen job={job} autoCheck={autoCheck} compact={compact} />
+        <StillOpen job={job} autoCheck={autoCheck} />
       </DataProvider>
     </Intl>,
   );
@@ -25,17 +25,8 @@ function renderLine(job: Job, autoCheck = false, compact = false) {
 const checks = () => requests.filter((r) => r.operation === 'CheckJobStillOpen');
 
 describe('StillOpen', () => {
-  it('says when a job was never checked, and checks it on request', async () => {
+  it('is one small chip: short words, the full sentence for screen readers, click to check', async () => {
     renderLine(JOB);
-    expect(screen.getByText('Not checked yet if the ad is still open')).toBeInTheDocument();
-
-    await userEvent.click(screen.getByRole('button', { name: 'Check now' }));
-
-    expect(checks()).toEqual([{ operation: 'CheckJobStillOpen', variables: { id: JOB.id } }]);
-  });
-
-  it('is one small chip on a phone: short words, the full sentence for screen readers', async () => {
-    renderLine(JOB, false, true);
     const chip = screen.getByRole('button', {
       name: 'Still open? Check: Not checked yet if the ad is still open',
     });
@@ -46,24 +37,29 @@ describe('StillOpen', () => {
     expect(checks()).toEqual([{ operation: 'CheckJobStillOpen', variables: { id: JOB.id } }]);
   });
 
-  it('says Closed on the phone chip for an expired job', () => {
-    renderLine({ ...JOB, postingStatus: 'expired' }, false, true);
-    expect(screen.getByRole('button', { name: /^Closed: Expired/ })).toBeInTheDocument();
-  });
-
-  it('shows an expired job and why', () => {
+  it('says Closed on the chip for an expired job, and why', () => {
     renderLine({ ...JOB, postingStatus: 'expired', lastCheck: 'CLOSED', checkReason: 'NOT_FOUND' });
-    expect(screen.getByText('Expired: the page is gone')).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Closed: Expired: the page is gone' }),
+    ).toBeInTheDocument();
   });
 
-  it('says when the site blocked the check', () => {
+  it('adds when it was checked when the site blocked the check', () => {
     renderLine({
       ...JOB,
       lastCheck: 'UNKNOWN',
       checkReason: 'BLOCKED',
       checkedAt: new Date().toISOString(),
     });
-    expect(screen.getByText(/the site blocks automatic checks/)).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /the site blocks automatic checks.* · checked/ }),
+    ).toBeInTheDocument();
+  });
+
+  it('is a plain chip when the job has no link to check', () => {
+    renderLine({ ...JOB, url: null });
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    expect(screen.getByText('Still open? Check')).toBeInTheDocument();
   });
 
   it('checks by itself on the Apply tab when the last check is old', async () => {
@@ -76,7 +72,7 @@ describe('StillOpen', () => {
   it('does not check again by itself when it checked recently', () => {
     renderLine({ ...JOB, checkedAt: new Date().toISOString(), lastCheck: 'OPEN' }, true);
     expect(checks()).toHaveLength(0);
-    expect(screen.getByText(/Still open \(checked/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Open: Still open \(checked/ })).toBeInTheDocument();
   });
 
   it('shows why a check failed', async () => {
@@ -86,7 +82,22 @@ describe('StillOpen', () => {
       ),
     );
     renderLine(JOB);
-    await userEvent.click(screen.getByRole('button', { name: 'Check now' }));
+    await userEvent.click(screen.getByRole('button', { name: /^Still open\? Check/ }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Check failed: Job 1 not found');
+  });
+
+  it('marks a gone job with ⚠ after its title, and nothing for an open one', () => {
+    const { rerender } = render(
+      <Intl>
+        <GoneMark job={{ postingStatus: 'expired' }} />
+      </Intl>,
+    );
+    expect(screen.getByRole('img', { name: 'Ad gone' })).toBeInTheDocument();
+    rerender(
+      <Intl>
+        <GoneMark job={{ postingStatus: 'active' }} />
+      </Intl>,
+    );
+    expect(screen.queryByRole('img', { name: 'Ad gone' })).not.toBeInTheDocument();
   });
 });

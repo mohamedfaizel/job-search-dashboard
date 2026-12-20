@@ -1123,9 +1123,9 @@ describe('JobsDashboard', () => {
     );
     await user.click(screen.getByRole('checkbox', { name: 'Remote' }));
     await user.click(screen.getByRole('checkbox', { name: 'Germany' }));
-    // The table opens on the last 3 days; a week is your own choice, so it counts as a filter.
+    // The table opens on any time; a week is your own choice, so it counts as a filter.
     await user.click(screen.getByRole('button', { name: /^Filter Posted/ }));
-    expect(screen.getByRole('radio', { name: 'Last 3 days' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Any time' })).toBeChecked();
     await user.click(screen.getByRole('radio', { name: 'Last week' }));
     await user.click(screen.getByRole('button', { name: 'Filter Scores' }));
     await user.click(screen.getByRole('button', { name: '≥ 70%' }));
@@ -1148,15 +1148,16 @@ describe('JobsDashboard', () => {
     expect(screen.getByRole('button', { name: 'Filter Scores' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^Filter Posted/ })).toBeInTheDocument();
     const posted = screen.getByRole('combobox', { name: 'Posted' });
-    expect(posted).toHaveDisplayValue('Posted: last 3 days');
-    // "Any time" from the gold pill sends no Posted filter at all.
-    await user.selectOptions(posted, 'Posted: any time');
-    await waitFor(() => {
-      expect(lastJobsPageVariables()?.['filter']).not.toHaveProperty('postedAfter');
-    });
+    // Clear all goes back to "any time": no Posted filter at all.
+    expect(posted).toHaveDisplayValue('Posted: any time');
+    expect(lastJobsPageVariables()?.['filter']).not.toHaveProperty('postedAfter');
     await user.selectOptions(posted, 'Posted: last week');
     await waitFor(() => {
       expect(lastJobsPageVariables()?.['filter']).toHaveProperty('postedAfter');
+    });
+    await user.selectOptions(posted, 'Posted: any time');
+    await waitFor(() => {
+      expect(lastJobsPageVariables()?.['filter']).not.toHaveProperty('postedAfter');
     });
   });
 
@@ -1712,27 +1713,38 @@ describe('JobsDashboard', () => {
       'href',
       'http://localhost:3000/apply-queue',
     );
-    // Each ready job's row downloads both PDFs with one click (no pop-up).
+    // Each ready job's row has its own CV and cover letter buttons (no pop-up).
     const downloads = vi
       .spyOn(HTMLAnchorElement.prototype, 'click')
       .mockImplementation(() => undefined);
+    const realFetch = globalThis.fetch;
+    const files = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation((input, init) =>
+        (input instanceof Request ? input.url : input.toString()).includes('/job-resume/')
+          ? Promise.resolve(new Response('%PDF'))
+          : realFetch(input, init),
+      );
+    URL.createObjectURL = vi.fn(() => 'blob:x');
+    URL.revokeObjectURL = vi.fn();
     await user.click(
-      within(queue).getByRole('button', {
-        name: 'Download resume and cover letter for Backend Developer',
-      }),
+      within(queue).getByRole('button', { name: 'Download resume for Backend Developer' }),
     );
-    expect(downloads).toHaveBeenCalled();
+    await vi.waitFor(() => {
+      expect(downloads).toHaveBeenCalledTimes(1);
+    });
     downloads.mockClear();
     // The box above Copy prompt starts ticked: copying also downloads every kit's PDFs.
     const also = within(queue).getByRole('checkbox', {
-      name: 'Also download resume + cover letter (PDF)',
+      name: 'Also download all files (one ZIP)',
     });
     expect(also).toBeChecked();
     await user.click(
       within(queue).getByRole('button', { name: 'Copy prompt for Claude in Chrome' }),
     );
-    expect(downloads).toHaveBeenCalled();
-    expect(within(queue).getByText('Downloading the PDFs of 2 jobs.')).toBeInTheDocument();
+    await vi.waitFor(() => {
+      expect(downloads).toHaveBeenCalled();
+    });
     expect(
       within(queue).getByRole<HTMLTextAreaElement>('textbox', {
         name: 'Prompt for the Apply queue',
@@ -1745,10 +1757,10 @@ describe('JobsDashboard', () => {
       within(queue).getByRole('button', { name: 'Copy prompt for Claude in Chrome' }),
     );
     expect(downloads).not.toHaveBeenCalled();
-    expect(within(queue).queryByText('Downloading the PDFs of 2 jobs.')).toBeNull();
     expect(localStorage.getItem('jobsearch.alsoDownloadPdfs')).toBe('off');
     localStorage.removeItem('jobsearch.alsoDownloadPdfs');
     downloads.mockRestore();
+    files.mockRestore();
 
     await user.click(
       within(queue).getByRole('button', { name: 'Remove Backend Developer from the queue' }),
@@ -1788,6 +1800,7 @@ describe('JobsDashboard', () => {
         url: null,
         ready: false,
         addedAt: '2026-10-29T12:00:00.000Z',
+        postingStatus: 'active',
         number: 0,
       },
       {
@@ -1797,6 +1810,7 @@ describe('JobsDashboard', () => {
         url: null,
         ready: false,
         addedAt: '2026-10-29T12:00:00.000Z',
+        postingStatus: 'active',
         number: 0,
       },
     );

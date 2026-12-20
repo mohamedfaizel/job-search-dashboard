@@ -120,7 +120,7 @@ describe('jobsTable slice', () => {
       expect(back).toEqual({
         filters: { workplaces: ['REMOTE'] },
         sort: { field: 'SALARY', direction: 'ASC' },
-        postedWithinDays: 3,
+        postedWithinDays: null,
         minFit: 70,
         pageSize: 25,
         columns: { salary: false },
@@ -156,7 +156,7 @@ describe('jobsTable slice', () => {
       expect(back).toEqual({
         filters: { workplaces: ['REMOTE'] },
         sort: initialJobsTableState.sort,
-        postedWithinDays: 3,
+        postedWithinDays: null,
         minFit: null,
         pageSize: 25,
         columns: { salary: false },
@@ -227,26 +227,25 @@ describe('jobsTable slice', () => {
       expect(toJobsPageArgs(state).filter).toMatchObject({
         postedAfter: '2026-10-26T10:00:00.000Z',
       });
-      // 3 days is the default: not counted, and Clear all goes back to it.
-      expect(countActiveFilters(state)).toBe(0);
-      const week = reduce(state, setPostedWithinDays(7));
-      expect(countActiveFilters(week)).toBe(1);
-      expect(reduce(week, clearAll()).postedWithinDays).toBe(3);
-      expect(countActiveFilters(reduce(state, setPostedWithinDays(null)))).toBe(1);
+      // Any time is the default: a number of days counts, and Clear all goes back to any time.
+      expect(countActiveFilters(state)).toBe(1);
+      expect(reduce(state, clearAll()).postedWithinDays).toBeNull();
+      expect(countActiveFilters(reduce(state, setPostedWithinDays(null)))).toBe(0);
     } finally {
       vi.useRealTimers();
     }
   });
 
-  it('opens on the last 3 days, and remembers "any time" or another choice', () => {
+  it('opens on any time, and remembers "any time" or another choice', () => {
     expect(initialJobsTableState.postedWithinDays).toBe(DEFAULT_POSTED_DAYS);
     const any = reduce(initialJobsTableState, setPostedWithinDays(null));
     expect(parseSavedSettings(toSavedSettings(any))?.postedWithinDays).toBeNull();
     const week = reduce(initialJobsTableState, setPostedWithinDays(7));
     expect(parseSavedSettings(toSavedSettings(week))?.postedWithinDays).toBe(7);
-    // Saved before 3 days was the default: null there meant "nothing chosen", so 3 days now.
-    expect(parseSavedSettings('{"postedWithinDays":null}')?.postedWithinDays).toBe(3);
-    expect(parseSavedSettings('{"postedWithinDays":14}')?.postedWithinDays).toBe(14);
+    // Saves from before "any time" became the default are reset to it once.
+    expect(parseSavedSettings('{"postedWithinDays":3}')?.postedWithinDays).toBeNull();
+    expect(parseSavedSettings('{"posted":14}')?.postedWithinDays).toBe(14);
+    expect(parseSavedSettings('{"posted":0}')?.postedWithinDays).toBeNull();
   });
 
   it('shows only the skipped jobs, never together with Hidden, and of any age', () => {

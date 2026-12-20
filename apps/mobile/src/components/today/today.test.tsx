@@ -41,6 +41,7 @@ function item(over: Partial<ApplyQueueItem> & Pick<ApplyQueueItem, 'jobId' | 'ti
     ready: false,
     addedAt: '2026-12-10T08:00:00.000Z',
     number: 1,
+    postingStatus: 'active',
     ...over,
   } satisfies ApplyQueueItem;
 }

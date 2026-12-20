@@ -36,8 +36,13 @@ export function configureApp(app: INestApplication): void {
   // The web app runs on its own port. With cookies, CORS must name each allowed origin (a
   // wildcard is not allowed) and opt in to credentials.
   const origins = process.env['CORS_ORIGINS']?.split(',').map((o) => o.trim()) ?? DEV_ORIGINS;
-  // exposedHeaders: the Resume builder's preview reads the page count from its PDF response.
-  app.enableCors({ origin: origins, credentials: true, exposedHeaders: PDF_HEADERS });
+  // exposedHeaders: the Resume builder's preview reads the page count from its PDF response, and
+  // the web app's file downloads read the file's name.
+  app.enableCors({
+    origin: origins,
+    credentials: true,
+    exposedHeaders: [...PDF_HEADERS, 'Content-Disposition'],
+  });
   // Runs the class-validator rules on every GraphQL input.
   app.useGlobalPipes(createValidationPipe());
 }

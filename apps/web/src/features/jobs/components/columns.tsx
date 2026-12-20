@@ -27,7 +27,7 @@ import { Badge } from './Badge';
 import { BookmarkIcon, ExternalLinkIcon, EyeIcon, EyeSlashIcon, TrashIcon } from './icons';
 import { scoreTone } from './MatchPanel';
 import { StatusSelect } from './StatusSelect';
-import { isExpired } from './StillOpen';
+import { GoneMark } from './StillOpen';
 
 const dash = <span className="text-slate-400">–</span>;
 
@@ -284,6 +284,7 @@ export function JobCell({ job }: { job: Job }) {
           >
             {job.title}
           </button>
+          <GoneMark job={job} />
           {job.source === 'EMAIL_ALERT' && job.hasAd === false && (
             // The email had only the title and link: a gold mark by the title says the app is
             // still looking for the full ad, instead of a long chip in the Source column.
@@ -300,11 +301,6 @@ export function JobCell({ job }: { job: Job }) {
           {fresh && (
             <Badge tone="flag" title={t('newHint')}>
               {t('new')}
-            </Badge>
-          )}
-          {isExpired(job) && (
-            <Badge tone="red" title={t('expiredHint')}>
-              {t('expired')}
             </Badge>
           )}
           {job.skipReason && (

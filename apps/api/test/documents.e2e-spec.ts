@@ -4,6 +4,7 @@ import { setupServer } from 'msw/node';
 import { PDFDocument } from 'pdf-lib';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { folderName } from '../src/insights/job-resume.controller';
 import { makeDocx } from './docx-fixture';
 import type { TestApp } from './helpers';
 import { createTestApp, listAllJobsFor, resetDatabase, seedTestUsers } from './helpers';
@@ -476,6 +477,34 @@ describe('resume and cover letter templates', () => {
 
     const none = await t.gql(CHECK, { jobId });
     expect(none.errors?.[0]?.message).toContain('No resume saved');
+  });
+
+  it('packs the Apply queue into one ZIP, one folder per job', async () => {
+    const empty = await request(t.server)
+      .get('/job-resume/queue.zip')
+      .set('Cookie', t.cookieFor('USER'))
+      .expect(400);
+    expect(empty.body).toMatchObject({ code: 'QUEUE_NO_KITS' });
+
+    await t.prisma.applyQueueItem.create({ data: { userId: 2, jobId, position: 1 } });
+    const res = await pdf('/job-resume/queue.zip').expect(200);
+    expect(res.headers['content-disposition']).toMatch(/apply-queue-\d{4}-\d{2}-\d{2}\.zip/);
+    const zip = await JSZip.loadAsync(res.body as Buffer);
+    const files = Object.keys(zip.files).filter((name) => !zip.files[name]?.dir);
+    expect(files).toHaveLength(2);
+    expect(files.every((name) => name.startsWith('1 Acme GmbH - Frontend Entwickler/'))).toBe(true);
+    expect(files.some((name) => /resume/i.test(name) || /lebenslauf/i.test(name))).toBe(true);
+
+    // A file that can't be made is left out; the other one still arrives.
+    await t.prisma.jobResume.updateMany({ where: { jobId }, data: { coverLetter: '' } });
+    const partial = await pdf('/job-resume/queue.zip').expect(200);
+    const again = await JSZip.loadAsync(partial.body as Buffer);
+    expect(Object.values(again.files).filter((f) => !f.dir)).toHaveLength(1);
+  });
+
+  it('names each ZIP folder safely for Windows', () => {
+    expect(folderName(2, 'A/B: "C"', 'Dev <Lead>?')).toBe('2 A B C - Dev Lead');
+    expect(folderName(1, 'X', 'y'.repeat(200))).toHaveLength(80);
   });
 
   it('shows a sample in any template, to compare them', async () => {
