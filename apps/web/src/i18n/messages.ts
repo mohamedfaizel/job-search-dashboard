@@ -1,4 +1,5 @@
-import { GUIDE_TEXT } from '@jobsearch/data';
+// The plain text only: the package's main entry has React hooks, which a server file can't load.
+import { GUIDE_TEXT } from '@jobsearch/data/guide-text';
 import type { AbstractIntlMessages } from 'next-intl';
 import type { Locale } from './config';
 
