@@ -24,7 +24,7 @@ function renderFrame(locale: Locale = 'en') {
 }
 
 describe('AppFrame', () => {
-  it('shows the main pages, the gold Job Market and the phone tabs', async () => {
+  it('shows the main pages and the phone tabs, with no Job Market (it is on My Jobs now)', async () => {
     session.user = ADMIN;
     location.pathname = '/jobs/add';
     renderFrame();
@@ -35,20 +35,19 @@ describe('AppFrame', () => {
         .getAllByRole('link')
         .map((link) => link.textContent),
     ).toEqual(['My Jobs', 'Tracker', 'Resume']);
-    // /jobs/add is "Job Market", not "My Jobs".
-    expect(within(nav).getByRole('link', { name: 'My Jobs' })).not.toHaveAttribute('aria-current');
-    expect(screen.getByRole('link', { name: 'Job Market' })).toHaveAttribute(
+    // /jobs/add still opens for old links, and counts as part of My Jobs.
+    expect(within(nav).getByRole('link', { name: 'My Jobs' })).toHaveAttribute(
       'aria-current',
       'page',
     );
+    expect(screen.queryByRole('link', { name: 'Job Market' })).not.toBeInTheDocument();
 
     const tabs = screen.getByRole('navigation', { name: 'Tabs' });
     expect(
       within(tabs)
         .getAllByRole('link')
         .map((link) => link.getAttribute('href')),
-    ).toEqual(['/jobs', '/tracker', '/resume', '/jobs/add']);
-    expect(within(tabs).getByRole('link', { name: 'Add' })).toHaveAttribute('aria-current', 'page');
+    ).toEqual(['/jobs', '/tracker', '/resume']);
     expect(screen.getByText('Page content')).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'M, account menu for Mohamed' }));
@@ -261,8 +260,7 @@ describe('AppFrame', () => {
         .getAllByRole('link')
         .map((link) => link.textContent),
     ).toEqual(['Meine Jobs', 'Bewerbungen', 'Lebenslauf']);
-    expect(screen.getByRole('link', { name: 'Stellenmarkt' })).toBeInTheDocument();
-    expect(screen.getByRole('navigation', { name: 'Tabs' })).toHaveTextContent('Hinzufügen');
+    expect(screen.getByRole('navigation', { name: 'Tabs' })).toHaveTextContent('Meine Jobs');
     // Already in your language: nothing to switch.
     expect(router.refresh).not.toHaveBeenCalled();
   });

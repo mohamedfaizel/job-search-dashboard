@@ -10,7 +10,6 @@ import {
 } from '@jobsearch/data';
 import { Check, Plus, Search, SlidersHorizontal } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import type { ReactNode } from 'react';
 import { useId, useState } from 'react';
 import { GuideTip } from '../../../components/GuideTip';
 import { Icon } from '../../../components/Icon';
@@ -138,7 +137,7 @@ export function KeyList() {
         <div className="overflow-hidden rounded-lg border border-slate-200">
           {groups.map((name) => {
             const services = view.listed(name).filter(shown);
-            if (services.length === 0 && (needle !== '' || name === 'sources')) return null;
+            if (services.length === 0 && needle !== '') return null;
             return (
               <div key={name} className="border-t border-slate-200 first:border-t-0">
                 <GroupTitle name={name} />
@@ -232,7 +231,6 @@ function useServiceView(keys: ApiKey[]) {
   const waiting = pool?.state === 'PENDING';
 
   const status = (service: KeyService): Status => {
-    if (service.always) return { tone: 'ok', word: l('status.always') };
     if (service.matcher) {
       if (matcher.isPending) return { tone: 'wait', word: m('checking') };
       if (ready) return { tone: 'ok', word: m('running') };
@@ -254,10 +252,7 @@ function useServiceView(keys: ApiKey[]) {
     KEY_SERVICES.filter(
       (service) =>
         service.group === group &&
-        (service.always === true ||
-          service.matcher === true ||
-          service.ai === inUse ||
-          status(service).tone !== 'off'),
+        (service.matcher === true || service.ai === inUse || status(service).tone !== 'off'),
     );
 
   return {
@@ -330,7 +325,6 @@ function Usage({ service, view }: { service: KeyService; view: ServiceView }) {
   const l = useTranslations('Settings.keys.list');
   const t = useTranslations('Settings.keys');
   const key = view.saved(service);
-  if (service.always) return <span className="text-xs text-slate-600">{l('noKey')}</span>;
   if (service.matcher) {
     return view.resumeState ? (
       <span className="truncate text-xs text-slate-600">{view.resumeState}</span>
@@ -410,14 +404,12 @@ function ServiceRow({
         </span>
       </span>
       <span className="col-start-3 row-span-2 row-start-1 justify-self-end sm:col-start-5 sm:row-span-1">
-        {!service.always && (
-          <ServiceButton
-            name={name}
-            manage={on || service.matcher === true}
-            short="phone"
-            onClick={onOpen}
-          />
-        )}
+        <ServiceButton
+          name={name}
+          manage={on || service.matcher === true}
+          short="phone"
+          onClick={onOpen}
+        />
       </span>
     </li>
   );
@@ -569,24 +561,20 @@ function CatalogueCard({
   const status = view.status(service);
   const name = l(`names.${service.id}`);
   const on = status.tone !== 'off';
-  const action: ReactNode = service.always ? (
-    <StatusDot status={status} />
-  ) : (
-    <ServiceButton name={name} manage={on} short="always" onClick={onOpen} />
-  );
+
   return (
     <li className="flex items-center gap-2.5 rounded-lg border border-slate-200 bg-white px-2.5 py-2">
       <Logo service={service} on={on} />
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm font-semibold text-slate-900">{name}</span>
         <span className="block text-xs text-slate-600">{l(`desc.${service.id}`)}</span>
-        {on && !service.always && (
+        {on && (
           <span className="block pt-0.5">
             <StatusDot status={status} />
           </span>
         )}
       </span>
-      {action}
+      <ServiceButton name={name} manage={on} short="always" onClick={onOpen} />
     </li>
   );
 }

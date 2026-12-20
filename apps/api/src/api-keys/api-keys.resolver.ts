@@ -132,6 +132,17 @@ export class ApiKeysResolver {
     return this.keys.setMonthlyLimit(user.id, input.kind, input.limit ?? null);
   }
 
+  @Mutation(() => ApiKeyModel, {
+    description: 'Switches a job board key off ("Find jobs" skips it) or on again. The key stays.',
+  })
+  setApiKeyPaused(
+    @CurrentUser() user: SessionUser,
+    @Args('kind', { type: () => ApiKeyKind }) kind: ApiKeyKind,
+    @Args('paused') paused: boolean,
+  ): Promise<ApiKeyModel> {
+    return this.keys.setPaused(user.id, kind, paused);
+  }
+
   @Mutation(() => Boolean, { description: 'Deletes one of your keys.' })
   deleteApiKey(
     @CurrentUser() user: SessionUser,

@@ -22,7 +22,6 @@ import { SidePanel } from './SidePanel';
 import { Tip } from './Tip';
 
 const JOBS = '/jobs';
-const MARKET = '/jobs/add';
 const TABS: readonly Tab[] = ['oneClick', 'queue', 'saved'];
 
 /**
@@ -62,11 +61,11 @@ export function QuickPanel() {
     setOpen(false);
     router.push(`${JOBS}?job=${encodeURIComponent(jobId)}${tab ? `&tab=${tab}` : ''}`);
   };
-  // "Edit" puts the search into the Job Market's import form, opening that page when needed.
+  // "Edit" puts the search into the search line on My Jobs, opening that page when needed.
   const editSearch = (search: SavedSearch) => {
     setOpen(false);
-    if (pathname === MARKET) editSavedSearch(search);
-    else router.push(`${MARKET}?edit=${search.id}`);
+    if (pathname === JOBS) editSavedSearch(search);
+    else router.push(`${JOBS}?edit=${search.id}`);
   };
   const toggleQueueOnly = () => {
     dispatch(setQueueOnly(!queueOnly));

@@ -237,7 +237,7 @@ describe('set-up ring and bar', () => {
     expect(ring).toHaveAttribute('aria-expanded', 'false');
   });
 
-  it('sends you to Job Market for Autopilot when you have no saved search', async () => {
+  it('sends you to My Jobs for job boards, and to Autopilot set-up with no saved search', async () => {
     const user = userEvent.setup();
     fakeApi([], [], false);
     renderWithData(<SetupRing />);
@@ -246,7 +246,7 @@ describe('set-up ring and bar', () => {
     expect(links).toEqual([
       '/profile?tab=achievements',
       '/settings?tab=keys',
-      '/jobs/add',
+      '/jobs',
       '/jobs/add?setup=autopilot',
       '/settings?tab=gmail',
     ]);

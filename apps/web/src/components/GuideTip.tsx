@@ -44,8 +44,8 @@ export const PLACE_HREF: Record<AppPlace, string> = {
   achievements: '/profile?tab=achievements',
   never: '/profile?tab=never',
   resume: '/resume?tab=files',
-  jobMarket: '/jobs/add',
-  savedSearches: '/jobs/add',
+  jobMarket: '/jobs',
+  savedSearches: '/jobs',
   applyQueue: '/jobs',
   welcome: '/welcome',
 };

@@ -10,23 +10,24 @@ const SAVED = { model: null, credits: null, updatedAt: '2026-12-08T12:00:00.000Z
 
 /** The rows of your list, as their visible service names. */
 async function rows() {
-  await screen.findByRole('list', { name: 'Job sources' });
+  await screen.findByRole('list', { name: 'AI' });
   return ['Job sources', 'AI', 'People finder'].flatMap((group) => {
     const list = screen.queryByRole('list', { name: group });
     return list
       ? within(list)
-          .getAllByRole('listitem')
+          .queryAllByRole('listitem')
           .map((row) => row.textContent)
       : [];
   });
 }
 
 describe('Settings > API keys list', () => {
-  it('lists only what you use: keys you saved, no-key sources and the AI in use', async () => {
+  it('lists only what you use: keys you saved and the AI in use', async () => {
     apiKeys.push({ kind: 'GEMINI', last4: 'g000', ...SAVED, model: 'gemini-4-hydrogen' });
     renderWithData(<SettingsPage />);
     const names = await rows();
-    expect(names.some((row) => row.includes('ArbeitsagenturAlways on'))).toBe(true);
+    // Job boards that need no key always run, so the list does not show them.
+    expect(names.some((row) => row.includes('Arbeitsagentur'))).toBe(false);
     // Claude is in use (no key yet), Gemini has a key; OpenAI has neither, so it waits in "Add a service".
     expect(names.some((row) => row.includes('ClaudeIn useNot set'))).toBe(true);
     expect(names.some((row) => row.includes('GeminiConnectedgemini-4-hydrogen'))).toBe(true);
@@ -73,7 +74,7 @@ describe('Settings > API keys list', () => {
     const people = await screen.findByRole('list', { name: 'People finder' });
     expect(within(people).getByText('Hunter.io')).toBeVisible();
     expect(within(people).getByText('—')).toBeVisible();
-    expect(screen.queryByText('No keys here yet.')).toBeNull();
+    expect(within(people.parentElement as HTMLElement).queryByText('No keys here yet.')).toBeNull();
   });
 
   it("says Resume-Matcher is not running, in an admin's words", async () => {
@@ -104,12 +105,12 @@ describe('Settings > API keys list', () => {
   it('finds a service by name, and says when nothing matches', async () => {
     const user = userEvent.setup();
     renderWithData(<SettingsPage />);
-    await screen.findByRole('list', { name: 'Job sources' });
+    await screen.findByRole('list', { name: 'AI' });
     const search = screen.getByRole('searchbox', { name: 'Search your services' });
 
-    await user.type(search, 'arbeit');
-    expect(await rows()).toHaveLength(2);
-    expect(screen.queryByRole('list', { name: 'AI' })).toBeNull();
+    await user.type(search, 'clau');
+    expect(await rows()).toHaveLength(1);
+    expect(screen.queryByRole('list', { name: 'Job sources' })).toBeNull();
 
     await user.clear(search);
     await user.type(search, 'zzz');

@@ -27,6 +27,9 @@ export class ApiKeyModel {
   @Field(() => Int, { nullable: true, description: 'JobHunter credits left, as it last said.' })
   credits!: number | null;
 
+  @Field({ description: 'Switched off on My Jobs: "Find jobs" skips this job board for now.' })
+  paused!: boolean;
+
   @Field(() => GraphQLISODateTime)
   updatedAt!: Date;
 

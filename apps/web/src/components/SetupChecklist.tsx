@@ -33,7 +33,7 @@ export const STEP_LINKS: Record<SetupStepId, string> = {
   achievements: '/profile?tab=achievements',
   personal: '/profile?tab=personal',
   ai: '/settings?tab=keys',
-  sources: '/jobs/add',
+  sources: '/jobs',
   autopilot: '/jobs/add?setup=autopilot',
   people: '/settings?tab=keys',
   google: '/settings?tab=gmail',

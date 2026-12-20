@@ -8,7 +8,7 @@ import { Icon } from '../../components/Icon';
 
 /** The four things to know after setup: shown on the last Welcome step and in What's new. */
 const TILES = [
-  { id: 'autopilot', icon: Target, href: '/jobs/add' },
+  { id: 'autopilot', icon: Target, href: '/jobs' },
   { id: 'bell', icon: Bell, href: null },
   { id: 'mail', icon: Mail, href: '/settings?tab=gmail' },
   { id: 'help', icon: CircleHelp, href: null },

@@ -9,7 +9,6 @@ import {
   ListChecks,
   LogOut,
   PanelRightOpen,
-  Plus,
   Settings,
   ShieldCheck,
   Smartphone,
@@ -33,7 +32,6 @@ export const TrackerIcon = navIcon(ListChecks);
 /** A page with lines: Resume. */
 export const ResumeIcon = navIcon(FileText);
 /** +: Job Market. */
-export const PlusIcon = navIcon(Plus);
 export const ProfileIcon = navIcon(UserRound);
 export const SettingsIcon = navIcon(Settings);
 /** A shield: the Admin page. */

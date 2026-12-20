@@ -1,0 +1,345 @@
+import { createQueryClient, DataProvider, makeStore } from '@jobsearch/data';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { HttpResponse } from 'msw';
+import { Intl } from '@/test/intl';
+import { editSavedSearch } from '../../../components/quickPanelEvents';
+import { SAVED } from '../../add-jobs/test/server';
+import {
+  api,
+  boardKeys,
+  PROFILE,
+  requests,
+  savedSearches,
+  server,
+  syncRunCount,
+} from '../test/server';
+import { FindJobsBar } from './FindJobsBar';
+
+function renderBar(locale: 'en' | 'de' = 'en') {
+  const queryClient = createQueryClient();
+  queryClient.setDefaultOptions({ queries: { retry: false } });
+  render(
+    <Intl locale={locale}>
+      <DataProvider store={makeStore()} queryClient={queryClient}>
+        <FindJobsBar />
+      </DataProvider>
+    </Intl>,
+  );
+}
+
+/** The input the last Find jobs sent to the API. */
+function lastSearch(): Record<string, unknown> {
+  const sync = requests.filter((r) => r.operation === 'SyncJobs').at(-1);
+  return (sync?.variables['input'] ?? {}) as Record<string, unknown>;
+}
+
+async function typeTitle(user: ReturnType<typeof userEvent.setup>, title: string) {
+  const box = await screen.findByRole('textbox', { name: 'Job title' });
+  await user.type(box, `${title}{Enter}`);
+}
+
+afterEach(() => {
+  boardKeys.length = 0;
+  savedSearches.length = 0;
+  syncRunCount.current = 1;
+  window.history.replaceState(null, '', '/');
+});
+
+describe('Find jobs on My Jobs', () => {
+  it('searches every board that needs no key, and says what it found', async () => {
+    const user = userEvent.setup();
+    renderBar();
+    await typeTitle(user, 'Frontend developer');
+    await user.type(screen.getByRole('textbox', { name: 'Skills' }), 'React{Enter}');
+    await user.click(screen.getByRole('button', { name: 'Find jobs' }));
+
+    expect(await screen.findByText('12 jobs found, 9 new in your list.')).toBeVisible();
+    expect(lastSearch()).toMatchObject({
+      source: 'ARBEITSAGENTUR',
+      extraSources: ['ARBEITNOW'],
+      titles: ['Frontend developer'],
+      maxAgeDays: 3,
+      pageSize: 25,
+      maxPages: 4,
+      onlyNew: true,
+    });
+    // The free boards look in Germany by themselves, so no country or skills are sent.
+    expect(lastSearch()).not.toHaveProperty('countryCodes');
+    expect(screen.getByText(/Stripe/)).toBeVisible();
+  });
+
+  it('asks for a job title first, and looks back a week on your very first search', async () => {
+    syncRunCount.current = 0;
+    const user = userEvent.setup();
+    renderBar();
+    await screen.findByRole('textbox', { name: 'Job title' });
+    await user.click(screen.getByRole('button', { name: 'Find jobs' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Type at least one job title.');
+    expect(requests.some((r) => r.operation === 'SyncJobs')).toBe(false);
+
+    await typeTitle(user, 'Designer');
+    await user.click(screen.getByRole('button', { name: 'Find jobs' }));
+    await waitFor(() => {
+      expect(lastSearch()).toMatchObject({ maxAgeDays: 7 });
+    });
+  });
+
+  it('fills the line from My profile and shows the failure of a search', async () => {
+    server.use(
+      api.query('MyProfile', () =>
+        HttpResponse.json({
+          data: { myProfile: { ...PROFILE, targetRoles: ['QA engineer'], skills: ['Cypress'] } },
+        }),
+      ),
+      api.mutation('SyncJobs', () =>
+        HttpResponse.json({ errors: [{ message: 'The job boards are down' }] }),
+      ),
+    );
+    const user = userEvent.setup();
+    renderBar();
+    expect(await screen.findByText('QA engineer')).toBeVisible();
+    expect(screen.getByText('Cypress')).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Find jobs' }));
+    expect(await screen.findByText(/The search failed/)).toBeVisible();
+  });
+
+  it('takes a city only when one country is ticked', async () => {
+    const user = userEvent.setup();
+    renderBar();
+    await typeTitle(user, 'Developer');
+    const country = screen.getByRole('button', { name: 'Country: Germany' });
+    await user.click(country);
+    const list = screen.getByRole('group', { name: 'Country' });
+    const city = within(list).getByRole('textbox', { name: /City/ });
+    await user.type(city, 'Berlin');
+    expect(screen.getByRole('button', { name: 'Country: Germany · Berlin' })).toBeVisible();
+
+    await user.click(within(list).getByRole('checkbox', { name: 'Austria' }));
+    expect(screen.getByRole('button', { name: 'Country: 2 countries' })).toBeVisible();
+    expect(city).toBeDisabled();
+    expect(city).toHaveAttribute('placeholder', 'Pick one country first');
+
+    // Typing finds the countries that are not on the short list.
+    await user.type(within(list).getByRole('searchbox'), 'fra');
+    await user.click(within(list).getByRole('checkbox', { name: 'France' }));
+    await user.click(within(list).getByRole('checkbox', { name: 'Austria' }));
+    await user.click(within(list).getByRole('checkbox', { name: 'Germany' }));
+    expect(screen.getByRole('button', { name: 'Country: France · Berlin' })).toBeVisible();
+    await user.click(within(list).getByRole('checkbox', { name: 'France' }));
+    expect(screen.getByRole('button', { name: 'Country: Anywhere' })).toBeVisible();
+
+    await user.click(within(list).getByRole('checkbox', { name: 'Germany' }));
+    await user.click(screen.getByRole('button', { name: 'Find jobs' }));
+    await waitFor(() => {
+      expect(lastSearch()).toMatchObject({ locations: ['Berlin'] });
+    });
+  });
+
+  it('sends the filters, resets them, and saves the search under a name', async () => {
+    const user = userEvent.setup();
+    renderBar();
+    await typeTitle(user, 'Data analyst');
+    await user.click(screen.getByRole('button', { name: 'Advanced' }));
+    expect(screen.getByRole('tab', { name: 'Filters' })).toHaveAttribute('aria-selected', 'true');
+
+    await user.click(screen.getByRole('button', { name: 'Job type: Any' }));
+    const types = screen.getByRole('group', { name: 'Job type' });
+    await user.click(within(types).getByRole('checkbox', { name: 'Remote' }));
+    expect(screen.getByRole('button', { name: 'Job type: Remote' })).toBeVisible();
+    await user.click(within(types).getByRole('checkbox', { name: 'Full time' }));
+    expect(screen.getByRole('button', { name: 'Job type: 2 types' })).toBeVisible();
+    await user.click(within(types).getByRole('checkbox', { name: 'Remote' }));
+    await user.click(within(types).getByRole('checkbox', { name: 'Remote' }));
+    await user.type(screen.getByRole('spinbutton', { name: /Min. salary/ }), '50000');
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Posted' }), '14');
+    await user.type(
+      screen.getByRole('textbox', { name: 'Leave out titles with' }),
+      'senior{Enter}',
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Find jobs' }));
+    await waitFor(() => {
+      expect(lastSearch()).toMatchObject({
+        remoteOnly: true,
+        employmentTypes: ['full-time'],
+        excludeTitles: ['senior'],
+        maxAgeDays: 14,
+      });
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Save as my search' }));
+    await user.click(screen.getByRole('button', { name: 'Save the search' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Give the search a name.');
+    await user.type(screen.getByRole('textbox', { name: 'Name of the search' }), 'Data remote');
+    await user.click(screen.getByRole('button', { name: 'Save the search' }));
+    expect(await screen.findByText('Saved in My searches.')).toBeVisible();
+    const create = requests.find((r) => r.operation === 'CreateSavedSearch');
+    expect(create?.variables['input']).toMatchObject({ name: 'Data remote', remoteOnly: true });
+
+    await user.click(screen.getByRole('button', { name: 'Save as my search' }));
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    await user.click(screen.getByRole('button', { name: 'Reset the filters' }));
+    expect(screen.getByRole('button', { name: 'Job type: Any' })).toBeVisible();
+    expect(screen.getByRole('spinbutton', { name: /Min. salary/ })).toHaveValue(null);
+    await user.clear(screen.getByRole('spinbutton', { name: /Min. salary/ }));
+  });
+
+  it('needs a title before a search can be saved', async () => {
+    const user = userEvent.setup();
+    renderBar();
+    await screen.findByRole('textbox', { name: 'Job title' });
+    await user.click(screen.getByRole('button', { name: 'Advanced' }));
+    await user.click(screen.getByRole('button', { name: 'Save as my search' }));
+    await user.click(screen.getByRole('button', { name: 'Save the search' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Type at least one job title.');
+  });
+
+  it('searches the career pages of the companies you tick', async () => {
+    const user = userEvent.setup();
+    renderBar();
+    await typeTitle(user, 'Backend');
+    await user.click(screen.getByRole('button', { name: 'Advanced' }));
+    await user.click(screen.getByRole('tab', { name: 'By company' }));
+    expect(screen.getByRole('button', { name: 'Search companies' })).toBeVisible();
+    await user.click(screen.getAllByRole('checkbox')[0] as HTMLElement);
+    await user.click(screen.getByRole('button', { name: 'Search 1 company' }));
+    await waitFor(() => {
+      expect(lastSearch()).toMatchObject({
+        extraSources: ['COMPANY_BOARDS', 'ARBEITNOW'],
+      });
+    });
+    expect((lastSearch()['boards'] as string[]).length).toBe(1);
+  });
+
+  it('adds one job from a link, or by typing it in', async () => {
+    const user = userEvent.setup();
+    renderBar();
+    await user.click(await screen.findByRole('button', { name: 'Advanced' }));
+    await user.click(screen.getByRole('tab', { name: 'Add manually' }));
+    expect(screen.queryByRole('textbox', { name: /Company/ })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'No link? Type it in' }));
+    expect(screen.getByRole('textbox', { name: /Company/ })).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Clear' }));
+  });
+
+  it('adds a key for more job boards right here', async () => {
+    const user = userEvent.setup();
+    renderBar();
+    await user.click(await screen.findByRole('button', { name: 'Advanced' }));
+    await user.click(screen.getByRole('tab', { name: 'Extend job search' }));
+    expect(screen.getByText(/Your search already works without keys/)).toBeVisible();
+    expect(screen.getByText('JobsPipe')).toBeVisible();
+    expect(screen.getByText('JSearch')).toBeVisible();
+    expect(screen.getByText('Adzuna')).toBeVisible();
+    // The boards that need no key always run, so they are not listed.
+    expect(screen.queryByText('Arbeitsagentur')).not.toBeInTheDocument();
+
+    const add = screen.getAllByRole('button', { name: 'Add key' });
+    await user.click(add[1] as HTMLElement);
+    expect(await screen.findByText(/Paste your JSearch/i)).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Close' }));
+    await user.click(add[2] as HTMLElement);
+    expect((await screen.findAllByText(/App ID/))[0]).toBeVisible();
+    await user.click(add[0] as HTMLElement);
+    await user.click(add[0] as HTMLElement);
+  });
+
+  it('uses a saved key by itself, and its switch pauses it without deleting it', async () => {
+    boardKeys.push({
+      kind: 'JSEARCH',
+      last4: 'js00',
+      model: null,
+      credits: null,
+      updatedAt: '2026-12-01T00:00:00.000Z',
+      paused: false,
+    });
+    const user = userEvent.setup();
+    renderBar();
+    await typeTitle(user, 'Engineer');
+    await user.click(screen.getByRole('button', { name: 'Advanced' }));
+    await user.click(screen.getByRole('tab', { name: 'Extend job search' }));
+    const on = await screen.findByRole('switch', { name: 'Use JSearch in Find jobs' });
+    expect(on).toHaveAttribute('aria-checked', 'true');
+
+    await user.click(screen.getByRole('button', { name: 'Find jobs' }));
+    await waitFor(() => {
+      expect(lastSearch()).toMatchObject({
+        source: 'JSEARCH',
+        extraSources: ['ARBEITSAGENTUR', 'ARBEITNOW'],
+        countryCodes: ['DE'],
+      });
+    });
+
+    await user.click(on);
+    await waitFor(() => {
+      expect(on).toHaveAttribute('aria-checked', 'false');
+    });
+    expect(requests).toContainEqual({
+      operation: 'SetApiKeyPaused',
+      variables: { kind: 'JSEARCH', paused: true },
+    });
+    await user.click(screen.getByRole('button', { name: 'Find jobs' }));
+    await waitFor(() => {
+      expect(lastSearch()).toMatchObject({ source: 'ARBEITSAGENTUR' });
+    });
+  });
+
+  it('shows a lent JobsPipe key without a switch', async () => {
+    server.use(
+      api.query('MyPoolKey', () =>
+        HttpResponse.json({
+          data: {
+            myPoolKey: {
+              state: 'APPROVED',
+              limit: 500,
+              requestedAt: '2026-12-01T00:00:00.000Z',
+              decidedAt: '2026-12-01T00:00:00.000Z',
+              note: null,
+              askAgainAt: null,
+              credits: 480,
+            },
+          },
+        }),
+      ),
+    );
+    const user = userEvent.setup();
+    renderBar();
+    await user.click(await screen.findByRole('button', { name: 'Advanced' }));
+    await user.click(screen.getByRole('tab', { name: 'Extend job search' }));
+    expect(await screen.findByText('Lent key')).toBeVisible();
+  });
+
+  it('loads one of My searches into the line, also from the Quick panel and a link', async () => {
+    savedSearches.push(SAVED);
+    window.history.replaceState(null, '', '/jobs?edit=1');
+    const user = userEvent.setup();
+    renderBar();
+    expect(await screen.findByRole('button', { name: 'Country: Germany · Berlin' })).toBeVisible();
+    expect(screen.getByText('frontend')).toBeVisible();
+    const chip = screen.getByRole('button', { name: 'Frontend in Berlin' });
+    expect(chip).toHaveAttribute('aria-pressed', 'true');
+    await user.click(chip);
+
+    act(() => {
+      editSavedSearch({ ...SAVED, name: 'Other', locations: [] });
+    });
+    expect(screen.getByRole('tab', { name: 'Filters' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Country: Germany' })).toBeVisible();
+
+    // Saving under the same name updates that search.
+    await user.click(screen.getByRole('button', { name: 'Save as my search' }));
+    expect(screen.getByRole('textbox', { name: 'Name of the search' })).toHaveValue('Other');
+    await user.click(screen.getByRole('button', { name: 'Save the search' }));
+    await waitFor(() => {
+      expect(requests.some((r) => r.operation === 'UpdateSavedSearch')).toBe(true);
+    });
+  });
+
+  it('shows in German', async () => {
+    renderBar('de');
+    expect(await screen.findByRole('button', { name: 'Jobs finden' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Land: Deutschland' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Erweitert' })).toBeVisible();
+  });
+});

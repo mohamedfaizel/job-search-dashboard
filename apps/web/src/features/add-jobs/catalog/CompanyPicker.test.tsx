@@ -1,8 +1,8 @@
+import { CATALOG_GROUPS, COMPANY_CATALOG } from '@jobsearch/data';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { Intl } from '@/test/intl';
-import { CATALOG_GROUPS, COMPANY_CATALOG } from './companies';
 import { CompanyPicker } from './CompanyPicker';
 
 function Harness({ start = '' }: { start?: string }) {

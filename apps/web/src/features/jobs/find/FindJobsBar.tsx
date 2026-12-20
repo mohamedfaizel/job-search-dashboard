@@ -1,0 +1,555 @@
+import type { EmploymentType, FindForm, SavedSearch, SyncJobsResult } from '@jobsearch/data';
+import {
+  chipsOf,
+  countriesIn,
+  countryName,
+  EMPLOYMENT_TYPES,
+  emptyFind,
+  FIND_DAY_STEPS,
+  FIND_FIRST_DAYS,
+  FIND_TOP_COUNTRIES,
+  findInput,
+  findProblem,
+  findSavedInput,
+  findSources,
+  keyedBoards,
+  savedSearchToFind,
+  searchOf,
+  useMyProfile,
+  useSavedSearches,
+  useSaveSearch,
+  useSourceStatus,
+  useSyncJobs,
+  useSyncRuns,
+} from '@jobsearch/data';
+import { Check, RotateCcw, Search, Settings, SlidersHorizontal, X } from 'lucide-react';
+import { useLocale, useTranslations } from 'next-intl';
+import { useEffect, useId, useState } from 'react';
+import { ChipField } from '../../../components/ChipField';
+import { Icon } from '../../../components/Icon';
+import { EDIT_SAVED_SEARCH } from '../../../components/quickPanelEvents';
+import { Tip } from '../../../components/Tip';
+import { useErrorText } from '../../../i18n/useErrorText';
+import { CompanyPicker } from '../../add-jobs/catalog/CompanyPicker';
+import { AddJobForm } from '../../add-jobs/components/AddJobForm';
+import { SourceCounts } from '../../add-jobs/components/SourceCounts';
+import { splitBoards } from '../../add-jobs/schema';
+import { useWarningText } from '../../add-jobs/useWarningText';
+import { ExtendBoards } from './ExtendBoards';
+import type { PickOption } from './MultiPick';
+import { MultiPick } from './MultiPick';
+
+type FindTab = 'filters' | 'company' | 'manual' | 'extend';
+const TABS: readonly FindTab[] = ['filters', 'company', 'manual', 'extend'];
+/** "Remote" sits in the Job type list, though the API keeps it as its own switch. */
+const REMOTE = 'remote';
+
+const BOX =
+  'h-9 rounded-lg border border-slate-300 bg-white px-2.5 text-sm text-slate-900 shadow-sm focus:border-brand-400 focus:ring-2 focus:ring-brand-100 focus:outline-none';
+const GOLD =
+  'inline-flex h-9 items-center gap-1.5 rounded-lg bg-brand-400 px-3.5 text-sm font-semibold whitespace-nowrap text-black hover:bg-brand-300 disabled:opacity-50';
+const SMALL_LABEL = 'block pb-0.5 text-xs font-medium text-slate-600';
+
+/** "?edit=<id>" from a link (the Quick panel's Edit on another page). */
+function editParam(): number | null {
+  if (typeof window === 'undefined') return null;
+  const edit = Number(new URLSearchParams(window.location.search).get('edit'));
+  return Number.isInteger(edit) && edit > 0 ? edit : null;
+}
+
+function toggle<T>(list: readonly T[], value: T): T[] {
+  return list.includes(value) ? list.filter((v) => v !== value) : [...list, value];
+}
+
+/**
+ * The search line on top of My Jobs: job title, skills and country, then Find jobs. "Advanced"
+ * opens four tabs: Filters, By company, Add manually and Extend job search. This replaces the
+ * old Job Market page: every board you can use runs by itself, so there is nothing to tick.
+ */
+export function FindJobsBar() {
+  const t = useTranslations('Jobs.find');
+  const locale = useLocale();
+  const errorText = useErrorText();
+  const status = useSourceStatus();
+  const boards = keyedBoards(status.status, status.keys);
+  const runs = useSyncRuns(1);
+  const firstSearch = runs.isSuccess && runs.data.length === 0;
+  const profile = useMyProfile().data;
+  const searches = useSavedSearches().data ?? [];
+  const sync = useSyncJobs();
+  const save = useSaveSearch();
+  const formId = useId();
+
+  const [form, setForm] = useState<FindForm>(() => emptyFind(false));
+  const [companies, setCompanies] = useState('');
+  const [loaded, setLoaded] = useState<SavedSearch | null>(null);
+  const [advanced, setAdvanced] = useState(false);
+  const [tab, setTab] = useState<FindTab>('filters');
+  const [countryQuery, setCountryQuery] = useState('');
+  const [naming, setNaming] = useState(false);
+  const [name, setName] = useState('');
+  const [problem, setProblem] = useState<string | null>(null);
+  // Adjusting state while rendering, once each: the profile's roles and skills fill an empty
+  // line, and the very first search looks back a week.
+  const [filledFromProfile, setFilledFromProfile] = useState(false);
+  if (!filledFromProfile && profile) {
+    setFilledFromProfile(true);
+    if (!form.titles.length) {
+      setForm((f) => ({ ...f, titles: profile.targetRoles, skills: profile.skills }));
+    }
+  }
+  const [daysChecked, setDaysChecked] = useState(false);
+  if (!daysChecked && runs.isSuccess) {
+    setDaysChecked(true);
+    if (firstSearch) setForm((f) => ({ ...f, maxAgeDays: FIND_FIRST_DAYS }));
+  }
+  const [waitingFor, setWaitingFor] = useState(editParam);
+  const load = (search: SavedSearch) => {
+    const found = savedSearchToFind(search);
+    setForm(found.form);
+    setCompanies(found.boards.join(', '));
+    setLoaded(search);
+    setName(search.name);
+    setProblem(null);
+  };
+  if (waitingFor !== null && searches.length) {
+    setWaitingFor(null);
+    const search = searches.find((s) => s.id === waitingFor);
+    if (search) load(search);
+  }
+  // "Edit" in the Quick panel while My Jobs is open.
+  useEffect(() => {
+    const onEdit = (event: Event) => {
+      const found = savedSearchToFind((event as CustomEvent<SavedSearch>).detail);
+      setForm(found.form);
+      setCompanies(found.boards.join(', '));
+      setLoaded((event as CustomEvent<SavedSearch>).detail);
+      setName((event as CustomEvent<SavedSearch>).detail.name);
+      setAdvanced(true);
+      setTab('filters');
+    };
+    window.addEventListener(EDIT_SAVED_SEARCH, onEdit);
+    return () => {
+      window.removeEventListener(EDIT_SAVED_SEARCH, onEdit);
+    };
+  }, []);
+
+  const set = <K extends keyof FindForm>(key: K, value: FindForm[K]) => {
+    setForm((f) => ({ ...f, [key]: value }));
+  };
+  const companyBoards = tab === 'company' && advanced ? splitBoards(companies) : [];
+  const input = () => findInput(form, findSources(boards), companyBoards);
+
+  const find = () => {
+    if (findProblem(form)) {
+      setProblem(t('titlesMissing'));
+      return;
+    }
+    setProblem(null);
+    sync.mutate(input());
+  };
+  const saveSearch = () => {
+    if (findProblem(form)) {
+      setProblem(t('titlesMissing'));
+      return;
+    }
+    if (!name.trim()) {
+      setProblem(t('nameMissing'));
+      return;
+    }
+    setProblem(null);
+    const updating = loaded !== null && loaded.name === name.trim();
+    save.mutate(
+      {
+        ...(updating ? { id: loaded.id } : {}),
+        input: findSavedInput(name, form, findSources(boards), splitBoards(companies)),
+      },
+      {
+        onSuccess: (saved) => {
+          setLoaded(saved);
+          setNaming(false);
+        },
+      },
+    );
+  };
+
+  // Country: the four near ones first, then every other country once you type.
+  const q = countryQuery.trim().toLowerCase();
+  const countryOptions: PickOption[] = [
+    ...FIND_TOP_COUNTRIES.map((code) => ({ value: code, label: countryName(code, locale) })),
+    ...countriesIn(locale)
+      .filter(([code, label]) => {
+        if ((FIND_TOP_COUNTRIES as readonly string[]).includes(code)) return false;
+        if (form.countries.includes(code)) return true;
+        return q !== '' && (label.toLowerCase().includes(q) || code.toLowerCase() === q);
+      })
+      .map(([code, label]) => ({ value: code, label })),
+  ];
+  const oneCountry = form.countries.length === 1;
+  const countrySummary =
+    form.countries.length === 0
+      ? t('countryAll')
+      : oneCountry
+        ? [countryName(form.countries[0] ?? '', locale), form.city.trim()]
+            .filter(Boolean)
+            .join(' · ')
+        : t('countryCount', { count: form.countries.length });
+
+  const typeOptions: PickOption[] = [
+    ...EMPLOYMENT_TYPES.map((type) => ({ value: type, label: t(`jobTypes.${type}`) })),
+    { value: REMOTE, label: t('remote') },
+  ];
+  const typesPicked = [...form.jobTypes, ...(form.remote ? [REMOTE] : [])];
+  const typeSummary =
+    typesPicked.length === 0
+      ? t('jobTypeAny')
+      : typesPicked.length === 1
+        ? (typeOptions.find((o) => o.value === typesPicked[0])?.label ?? '')
+        : t('jobTypeCount', { count: typesPicked.length });
+  const toggleType = (value: string) => {
+    if (value === REMOTE) set('remote', !form.remote);
+    else set('jobTypes', toggle(form.jobTypes, value as EmploymentType));
+  };
+
+  const companyCount = splitBoards(companies).length;
+  const findLabel =
+    advanced && tab === 'company' ? t('searchCompanies', { count: companyCount }) : t('find');
+
+  return (
+    <section aria-label={t('label')} className="space-y-2">
+      <form
+        id={formId}
+        onSubmit={(event) => {
+          event.preventDefault();
+          find();
+        }}
+        className="flex flex-wrap items-end gap-2 rounded-lg border border-slate-200 bg-white p-2.5"
+      >
+        <label className="min-w-48 flex-[2]">
+          <span className={SMALL_LABEL}>{t('titles')}</span>
+          <ChipField
+            label={t('titles')}
+            value={searchOf(form.titles)}
+            onChange={(value) => {
+              set('titles', chipsOf(value));
+            }}
+            placeholder={t('titlesPlaceholder')}
+            morePlaceholder={t('more')}
+            invalid={problem === t('titlesMissing')}
+          />
+        </label>
+        <label className="min-w-40 flex-[2]">
+          <span className={SMALL_LABEL}>{t('skills')}</span>
+          <ChipField
+            label={t('skills')}
+            value={searchOf(form.skills)}
+            onChange={(value) => {
+              set('skills', chipsOf(value));
+            }}
+            placeholder={t('skillsPlaceholder')}
+            morePlaceholder={t('more')}
+          />
+        </label>
+        <div className="min-w-40 flex-1">
+          <span className={SMALL_LABEL}>{t('country')}</span>
+          <MultiPick
+            label={t('country')}
+            summary={countrySummary}
+            options={countryOptions}
+            picked={form.countries}
+            onToggle={(code) => {
+              set('countries', toggle(form.countries, code));
+            }}
+            search={{
+              placeholder: t('countrySearch'),
+              value: countryQuery,
+              onChange: setCountryQuery,
+            }}
+            footer={
+              <label className="block">
+                <span className={SMALL_LABEL}>
+                  {t('city')} <span className="font-normal text-slate-500">{t('cityHint')}</span>
+                </span>
+                <input
+                  value={oneCountry ? form.city : ''}
+                  disabled={!oneCountry}
+                  placeholder={oneCountry ? t('cityPlaceholder') : t('cityOff')}
+                  onChange={(event) => {
+                    set('city', event.target.value);
+                  }}
+                  className={`${BOX} w-full disabled:bg-slate-100`}
+                />
+              </label>
+            }
+          />
+        </div>
+        <Tip text={t('findTip')}>
+          <button type="submit" disabled={sync.isPending} className={GOLD}>
+            <Icon icon={Search} />
+            {sync.isPending ? t('finding') : findLabel}
+          </button>
+        </Tip>
+        <Tip text={t('advancedTip')}>
+          <button
+            type="button"
+            aria-expanded={advanced}
+            onClick={() => {
+              setAdvanced(!advanced);
+            }}
+            className={`inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-sm font-medium ${
+              advanced
+                ? 'border-slate-900 bg-slate-900 text-brand-400'
+                : 'border-slate-300 bg-white text-slate-800 hover:border-brand-400'
+            }`}
+          >
+            <Icon icon={SlidersHorizontal} />
+            {t('advanced')}
+          </button>
+        </Tip>
+      </form>
+
+      {advanced && (
+        <div className="rounded-lg border border-slate-200 bg-white p-2.5">
+          <div role="tablist" aria-label={t('tabsLabel')} className="flex flex-wrap gap-1.5 pb-2.5">
+            {TABS.map((id) => (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                aria-selected={tab === id}
+                onClick={() => {
+                  setTab(id);
+                }}
+                className={`inline-flex h-8 items-center gap-1 rounded-full border px-3 text-sm font-medium ${
+                  id === 'extend'
+                    ? tab === id
+                      ? 'border-brand-500 bg-brand-400 text-black'
+                      : 'border-brand-400 bg-brand-50 text-black hover:bg-brand-100'
+                    : tab === id
+                      ? 'border-slate-900 bg-slate-900 text-white'
+                      : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
+                }`}
+              >
+                {id === 'extend' && <Icon icon={Settings} size="xs" />}
+                {t(`tabs.${id}`)}
+              </button>
+            ))}
+          </div>
+
+          <div role="tabpanel" aria-label={t(`tabs.${tab}`)}>
+            {tab === 'filters' && (
+              <div className="flex flex-wrap items-end gap-2">
+                <div className="w-40">
+                  <span className={SMALL_LABEL}>{t('jobType')}</span>
+                  <MultiPick
+                    label={t('jobType')}
+                    summary={typeSummary}
+                    options={typeOptions}
+                    picked={typesPicked}
+                    onToggle={toggleType}
+                  />
+                </div>
+                <label className="w-36">
+                  <span className={SMALL_LABEL}>{t('minSalary')}</span>
+                  <input
+                    type="number"
+                    min={0}
+                    step={1000}
+                    value={form.minSalaryEur ?? ''}
+                    onChange={(event) => {
+                      const value = Number(event.target.value);
+                      set('minSalaryEur', event.target.value && value > 0 ? value : null);
+                    }}
+                    className={`${BOX} w-full`}
+                  />
+                </label>
+                <label className="w-36">
+                  <span className={SMALL_LABEL}>{t('posted')}</span>
+                  <select
+                    value={form.maxAgeDays}
+                    onChange={(event) => {
+                      set('maxAgeDays', Number(event.target.value));
+                    }}
+                    className={`${BOX} w-full`}
+                  >
+                    {FIND_DAY_STEPS.map((days) => (
+                      <option key={days} value={days}>
+                        {t('postedDays', { days })}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="min-w-48 flex-1">
+                  <span className={SMALL_LABEL}>{t('leaveOut')}</span>
+                  <ChipField
+                    label={t('leaveOut')}
+                    value={searchOf(form.excludeTitles)}
+                    onChange={(value) => {
+                      set('excludeTitles', chipsOf(value));
+                    }}
+                    placeholder={t('leaveOutPlaceholder')}
+                    morePlaceholder={t('more')}
+                  />
+                </label>
+                <Tip text={t('reset')}>
+                  <button
+                    type="button"
+                    aria-label={t('reset')}
+                    onClick={() => {
+                      setForm((f) => ({
+                        ...emptyFind(firstSearch),
+                        titles: f.titles,
+                        skills: f.skills,
+                        countries: f.countries,
+                        city: f.city,
+                      }));
+                    }}
+                    className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+                  >
+                    <Icon icon={RotateCcw} />
+                  </button>
+                </Tip>
+                {naming ? (
+                  <span className="flex items-end gap-1">
+                    <label>
+                      <span className={SMALL_LABEL}>{t('nameLabel')}</span>
+                      <input
+                        value={name}
+                        placeholder={t('namePlaceholder')}
+                        onChange={(event) => {
+                          setName(event.target.value);
+                        }}
+                        className={`${BOX} w-44`}
+                      />
+                    </label>
+                    <Tip text={t('saveConfirm')}>
+                      <button
+                        type="button"
+                        aria-label={t('saveConfirm')}
+                        disabled={save.isPending}
+                        onClick={saveSearch}
+                        className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-slate-900 text-brand-400 hover:bg-slate-800 disabled:opacity-50"
+                      >
+                        <Icon icon={Check} />
+                      </button>
+                    </Tip>
+                    <Tip text={t('saveCancel')}>
+                      <button
+                        type="button"
+                        aria-label={t('saveCancel')}
+                        onClick={() => {
+                          setNaming(false);
+                        }}
+                        className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+                      >
+                        <Icon icon={X} />
+                      </button>
+                    </Tip>
+                  </span>
+                ) : (
+                  <Tip text={t('saveTip')}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setNaming(true);
+                      }}
+                      className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-900 bg-white px-3 text-sm font-medium text-slate-900 hover:bg-slate-50"
+                    >
+                      <Icon icon={Check} />
+                      {t('save')}
+                    </button>
+                  </Tip>
+                )}
+              </div>
+            )}
+            {tab === 'company' && (
+              <div className="space-y-2">
+                <p className="text-sm text-slate-700">{t('companyIntro')}</p>
+                <CompanyPicker inline value={companies} onChange={setCompanies} />
+                <label className="block">
+                  <span className={SMALL_LABEL}>{t('companyMore')}</span>
+                  <ChipField
+                    label={t('companyMore')}
+                    value={companies}
+                    onChange={setCompanies}
+                    placeholder={t('companyMorePlaceholder')}
+                  />
+                </label>
+              </div>
+            )}
+            {tab === 'manual' && <AddJobForm folded />}
+            {tab === 'extend' && <ExtendBoards boards={boards} />}
+          </div>
+        </div>
+      )}
+
+      {problem && (
+        <p role="alert" className="text-sm text-red-700">
+          {problem}
+        </p>
+      )}
+      {save.isSuccess && !naming && (
+        <p role="status" className="text-sm text-emerald-800">
+          {t('saved')}
+        </p>
+      )}
+      {save.isError && (
+        <p role="alert" className="text-sm text-red-700">
+          {errorText(save.error)}
+        </p>
+      )}
+      {sync.isError && (
+        <p role="alert" className="rounded-md bg-red-50 p-2.5 text-sm text-red-800">
+          {t('failed', { error: errorText(sync.error) })}
+        </p>
+      )}
+      {sync.data && <FindResult result={sync.data} />}
+
+      {searches.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5 text-sm">
+          <span className="text-xs font-medium text-slate-600">{t('mySearches')}</span>
+          {searches.map((search) => (
+            <Tip key={search.id} text={t('loadTip')}>
+              <button
+                type="button"
+                aria-pressed={loaded?.id === search.id}
+                onClick={() => {
+                  load(search);
+                }}
+                className="rounded-full border border-slate-300 bg-white px-2.5 py-0.5 text-xs text-slate-800 hover:border-brand-400 aria-pressed:border-slate-900 aria-pressed:bg-slate-900 aria-pressed:text-brand-400"
+              >
+                {search.name}
+              </button>
+            </Tip>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+/** After a search: how many jobs came in, from where, and anything that went wrong. */
+function FindResult({ result }: { result: SyncJobsResult }) {
+  const t = useTranslations('Jobs.find');
+  const warningText = useWarningText();
+  return (
+    <div
+      role="status"
+      className="space-y-1 rounded-md bg-emerald-50 p-2.5 text-sm text-emerald-800"
+    >
+      <p>
+        {result.fetched === 0
+          ? t('noNew')
+          : t('found', { fetched: result.fetched, created: result.created })}
+      </p>
+      {result.bySource && result.bySource.length > 0 && <SourceCounts counts={result.bySource} />}
+      {result.warnings.length > 0 && (
+        <ul className="list-disc pl-5 text-amber-900">
+          {result.warnings.map((warning) => (
+            <li key={warning}>{warningText(warning)}</li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}

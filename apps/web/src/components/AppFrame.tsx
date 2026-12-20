@@ -17,15 +17,7 @@ import { AccountMenu } from './AccountMenu';
 import { FlagStripe } from './FlagStripe';
 import type { IconSize } from './Icon';
 import { Logo } from './Logo';
-import {
-  HelpIcon,
-  InfoIcon,
-  JobsIcon,
-  PlusIcon,
-  ResumeIcon,
-  SettingsIcon,
-  TrackerIcon,
-} from './NavIcons';
+import { HelpIcon, InfoIcon, JobsIcon, ResumeIcon, SettingsIcon, TrackerIcon } from './NavIcons';
 import { NotificationBell } from './NotificationBell';
 import { QuickPanel } from './QuickPanel';
 import { ServerDown } from './ServerDown';
@@ -35,7 +27,7 @@ import { Tip } from './Tip';
 interface NavItem {
   href: string;
   /** The key of its text in messages/<locale>.json, under "Nav". */
-  label: 'jobs' | 'tracker' | 'resume' | 'addJobs';
+  label: 'jobs' | 'tracker' | 'resume';
   icon: (props: { size?: IconSize; className?: string }) => ReactNode;
 }
 
@@ -47,13 +39,9 @@ const NAV_ITEMS: NavItem[] = [
   { href: '/resume', label: 'resume', icon: ResumeIcon },
 ];
 
-// Everyone can add jobs: JobHunter imports use your own token (Settings > API keys).
-const ADD_JOBS: NavItem = { href: '/jobs/add', label: 'addJobs', icon: PlusIcon };
-
 /** Every link the header knows, so "the page you are on" also works for the account pages. */
 const ALL_HREFS = [
   ...NAV_ITEMS.map((item) => item.href),
-  ADD_JOBS.href,
   '/profile',
   '/settings',
   '/admin',
@@ -63,7 +51,7 @@ const ALL_HREFS = [
 /** The first-login steps' page. */
 const WELCOME = '/welcome';
 
-/** The link for the page you are on: the longest one that matches (/jobs/add, not /jobs). */
+/** The link for the page you are on: the longest one that matches (/jobs/1, still /jobs). */
 function currentHref(pathname: string): string | undefined {
   return ALL_HREFS.filter((href) => pathname === href || pathname.startsWith(`${href}/`)).sort(
     (a, b) => b.length - a.length,
@@ -198,7 +186,6 @@ const PILL =
 function TopBar({ user, pathname, loggingOut, onLogOut, children }: TopBarProps) {
   const t = useTranslations('Nav');
   const current = currentHref(pathname);
-  const AddIcon = ADD_JOBS.icon;
 
   return (
     <div className="min-h-screen">
@@ -238,15 +225,6 @@ function TopBar({ user, pathname, loggingOut, onLogOut, children }: TopBarProps)
             </ul>
           </nav>
           <div className="ml-auto flex items-center gap-1 sm:gap-2">
-            <Link
-              href={ADD_JOBS.href}
-              aria-current={current === ADD_JOBS.href ? 'page' : undefined}
-              data-tip={t('addJobs')}
-              className="hidden items-center gap-1 rounded-md bg-brand-400 px-3 py-1.5 text-sm font-semibold text-black hover:bg-brand-300 aria-[current=page]:ring-2 aria-[current=page]:ring-white md:flex"
-            >
-              <AddIcon />
-              <span className="sr-only lg:not-sr-only">{t('addJobs')}</span>
-            </Link>
             {/* The panel's texts name your AI chat too ({ai}), like the pages below. */}
             <AiNameIntl>
               <QuickPanel />
@@ -303,8 +281,8 @@ function PhoneTabs({ current }: { current: string | undefined }) {
       aria-label={t('tabs')}
       className="fixed inset-x-0 bottom-0 z-40 border-t-2 border-brand-400 bg-flag-black pb-[env(safe-area-inset-bottom)] md:hidden"
     >
-      <ul className="grid h-16 grid-cols-4">
-        {[...NAV_ITEMS, ADD_JOBS].map(({ href, label, icon: TabIcon }) => (
+      <ul className="grid h-16 grid-cols-3">
+        {NAV_ITEMS.map(({ href, label, icon: TabIcon }) => (
           <li key={href}>
             <Link
               href={href}
@@ -312,7 +290,7 @@ function PhoneTabs({ current }: { current: string | undefined }) {
               className="flex h-full flex-col items-center justify-center gap-1 text-[11px] text-neutral-400 hover:text-white aria-[current=page]:font-semibold aria-[current=page]:text-brand-400"
             >
               <TabIcon size="lg" />
-              {t(href === ADD_JOBS.href ? 'add' : label)}
+              {t(label)}
             </Link>
           </li>
         ))}

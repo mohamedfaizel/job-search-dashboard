@@ -277,6 +277,7 @@ export {
   useSetAiProvider,
   useSetApiKeyLimit,
   useSetApiKeyModel,
+  useSetApiKeyPaused,
   useTestApiKey,
   useUpdateNotificationSettings,
   useSetBriefing,
@@ -435,6 +436,24 @@ export { CONNECT_LIMIT, listWords, messagesPrompt, recruiterDrafts } from './tex
 export { MAX_TITLES, similarTitles, splitTitles } from './text/titleIdeas';
 export type { SourceStatus } from './api/sourceStatus';
 export { KEY_SOURCES, NO_KEY_SOURCES, sourceStatusOf, useSourceStatus } from './api/sourceStatus';
+export type { FindForm, KeyedBoard } from './api/findJobs';
+export {
+  emptyFind,
+  FIND_DAY_STEPS,
+  FIND_DAYS,
+  FIND_FIRST_DAYS,
+  FIND_PAGE_SIZE,
+  FIND_PAGES,
+  FIND_TOP_COUNTRIES,
+  findInput,
+  findProblem,
+  findSavedInput,
+  findSources,
+  keyedBoards,
+  savedSearchToFind,
+} from './api/findJobs';
+export type { CatalogCompany, CatalogGroup } from './catalog/companies';
+export { CATALOG_GROUPS, COMPANY_CATALOG } from './catalog/companies';
 export type { ScriptId, ScriptInput } from './text/salaryScripts';
 export { bonusFor, money, parseAmount, salaryScripts, spokenTitle } from './text/salaryScripts';
 export { addChips, chipsOf, removeChip, searchOf } from './text/searchChips';

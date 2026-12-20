@@ -133,6 +133,9 @@ model ApiKey {
   blockedMonth String?
   /// JSearch: the month the "almost used up" bell note went out, so it goes out once.
   warnedMonth  String?
+  /// Switched off on My Jobs: "Find jobs" skips this job board until it is switched on again.
+  /// The key stays saved. Saved searches keep their own list of boards.
+  paused       Boolean    @default(false)
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt
 

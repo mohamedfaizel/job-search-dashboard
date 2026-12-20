@@ -143,8 +143,9 @@ describe('QuickPanel', () => {
     expect(button).toHaveTextContent('2');
   });
 
-  it('lists your saved searches on any page, and Edit opens them in the Job Market form', async () => {
+  it('lists your saved searches on any page, and Edit opens them in the search line on My Jobs', async () => {
     savedSearches.push(SAVED);
+    location.pathname = '/tracker';
     const user = userEvent.setup();
     renderPanel();
     const button = await screen.findByRole('button', { name: /^Open the Quick panel/ });
@@ -157,13 +158,13 @@ describe('QuickPanel', () => {
     expect(within(tab).queryByRole('button', { name: 'Hide' })).not.toBeInTheDocument();
 
     await user.click(await within(tab).findByRole('button', { name: 'Edit Frontend in Berlin' }));
-    expect(router.push).toHaveBeenCalledWith('/jobs/add?edit=1');
+    expect(router.push).toHaveBeenCalledWith('/jobs?edit=1');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    location.pathname = '/jobs';
   });
 
-  it('hands the search straight to the form when the Job Market is open', async () => {
+  it('hands the search straight to the search line when My Jobs is open', async () => {
     savedSearches.push(SAVED);
-    location.pathname = '/jobs/add';
     const heard: unknown[] = [];
     const listen = (event: Event) => heard.push((event as CustomEvent).detail);
     window.addEventListener(EDIT_SAVED_SEARCH, listen);
@@ -171,7 +172,6 @@ describe('QuickPanel', () => {
       const user = userEvent.setup();
       renderPanel();
       await screen.findByRole('button', { name: /^Open the Quick panel/ });
-      // The Job Market's own "Saved searches" button opens the panel at that tab.
       act(() => {
         openQuickPanel('saved');
       });

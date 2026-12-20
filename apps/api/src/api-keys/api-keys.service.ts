@@ -20,6 +20,7 @@ const SELECT = {
   used: true,
   usedMonth: true,
   blockedMonth: true,
+  paused: true,
 } as const;
 
 /** JSearch's starter plan: 200 requests a month. Used until the user types their own limit. */
@@ -40,6 +41,7 @@ type KeyRow = {
   used: number;
   usedMonth: string | null;
   blockedMonth: string | null;
+  paused: boolean;
 };
 
 /** JSearch's count for this month, the limit, and whether new requests must wait. */
@@ -65,6 +67,7 @@ function toModel(row: KeyRow, now = new Date()): ApiKeyModel {
     last4: row.last4,
     model: row.model,
     credits: row.credits,
+    paused: row.paused,
     updatedAt: row.updatedAt,
   };
   if (row.kind !== 'JSEARCH') {
@@ -277,6 +280,18 @@ export class ApiKeysService {
     const updated = await this.prisma.apiKey.update({
       where: { userId_kind: { userId, kind } },
       data: { model: model?.trim() || null },
+      select: SELECT,
+    });
+    return toModel(updated);
+  }
+
+  /** Switches a job board's key off on My Jobs ("Find jobs" skips it) or on again. */
+  async setPaused(userId: number, kind: ApiKeyKind, paused: boolean): Promise<ApiKeyModel> {
+    const row = await this.prisma.apiKey.findUnique({ where: { userId_kind: { userId, kind } } });
+    if (!row) throw apiError(NotFoundException, 'API_KEY_NOT_FOUND', 'Save the key first.');
+    const updated = await this.prisma.apiKey.update({
+      where: { userId_kind: { userId, kind } },
+      data: { paused },
       select: SELECT,
     });
     return toModel(updated);
