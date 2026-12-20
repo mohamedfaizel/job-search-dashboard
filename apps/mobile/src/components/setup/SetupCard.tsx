@@ -39,8 +39,8 @@ export const STEP_ROUTES: Record<Exclude<SetupStepId, 'achievements'>, Href> = {
   resume: '/resume',
   personal: '/profile',
   ai: '/settings',
-  sources: '/find',
-  autopilot: '/find',
+  sources: '/',
+  autopilot: '/quick?panel=searches',
   people: '/settings',
   // Its own screen: Settings only links to it, so "Do it" would stop one step short.
   google: '/google',

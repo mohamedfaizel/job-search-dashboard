@@ -2,16 +2,11 @@ import { useMe } from '@jobsearch/data';
 import { Redirect } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
 import type { LucideIcon } from 'lucide-react-native';
-import {
-  BriefcaseBusiness,
-  CircleUserRound,
-  FileText,
-  Search,
-  SquareKanban,
-} from 'lucide-react-native';
+import { BriefcaseBusiness, CircleUserRound, FileText, SquareKanban } from 'lucide-react-native';
 import { ActivityIndicator, View } from 'react-native';
 import { useTranslations } from 'use-intl';
 import { BellButton } from '../../components/BellButton';
+import { FindPill } from '../../components/find/FindPill';
 import { HelpButton } from '../../components/HelpButton';
 import { Icon } from '../../components/Icon';
 import { QuickButton } from '../../components/QuickButton';
@@ -37,8 +32,8 @@ function BarButtons() {
 }
 
 /**
- * The five tabs at the bottom, like the website's menu: My Jobs, Tracker, Job Market, Resume and
- * Me. The website's Quick panel is the gold button in the bar. Only for people who are logged in (everyone
+ * The four tabs at the bottom, like the website's menu: My Jobs (with Find jobs in its bar),
+ * Tracker, Resume and Me. The website's Quick panel is the gold button in the bar. Only for people who are logged in (everyone
  * else goes to the login) and have done or skipped the Welcome steps.
  */
 export default function TabsLayout() {
@@ -71,6 +66,8 @@ export default function TabsLayout() {
         name="index"
         options={{
           title: t('jobs'),
+          // The search line: Find jobs opens from here, as the Job Market tab is gone.
+          headerTitle: () => <FindPill />,
           tabBarAccessibilityLabel: t('jobsTip'),
           tabBarIcon: ({ focused }) => <TabIcon icon={BriefcaseBusiness} focused={focused} />,
         }}
@@ -81,14 +78,6 @@ export default function TabsLayout() {
           title: t('tracker'),
           tabBarAccessibilityLabel: t('trackerTip'),
           tabBarIcon: ({ focused }) => <TabIcon icon={SquareKanban} focused={focused} />,
-        }}
-      />
-      <Tabs.Screen
-        name="find"
-        options={{
-          title: t('find'),
-          tabBarAccessibilityLabel: t('findTip'),
-          tabBarIcon: ({ focused }) => <TabIcon icon={Search} focused={focused} />,
         }}
       />
       <Tabs.Screen

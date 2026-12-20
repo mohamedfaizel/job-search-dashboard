@@ -28,8 +28,8 @@ export const PLACE_SCREEN: Record<AppPlace, Href> = {
   achievements: '/profile',
   never: '/profile',
   resume: '/resume',
-  jobMarket: '/find',
-  savedSearches: '/find',
+  jobMarket: '/',
+  savedSearches: '/quick?panel=searches',
   applyQueue: '/',
   welcome: '/welcome',
 };

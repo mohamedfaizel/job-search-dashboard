@@ -1,0 +1,200 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, renderHook, waitFor } from '@testing-library/react';
+import type { ReactNode } from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { graphqlClient } from './client';
+import type { KeyedBoard } from './findJobs';
+import {
+  emptyFind,
+  FIND_DAYS,
+  FIND_FIRST_DAYS,
+  findInput,
+  findProblem,
+  findSavedInput,
+  findSources,
+  keyedBoards,
+  savedSearchToFind,
+} from './findJobs';
+import { apiKeysKey, useSetApiKeyPaused } from './settings';
+import type { ApiKey, SavedSearch } from './types';
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+const board = (source: KeyedBoard['source'], over: Partial<KeyedBoard> = {}): KeyedBoard => ({
+  source,
+  status: 'mine',
+  paused: false,
+  ...over,
+});
+
+describe('Find jobs', () => {
+  it('starts in Germany, a week back on the first search and 3 days after', () => {
+    expect(emptyFind(true)).toMatchObject({ countries: ['DE'], maxAgeDays: FIND_FIRST_DAYS });
+    expect(emptyFind(false).maxAgeDays).toBe(FIND_DAYS);
+    expect(findProblem(emptyFind(false))).toBe('titles');
+    expect(findProblem({ ...emptyFind(false), titles: [' ', 'Dev'] })).toBeNull();
+  });
+
+  it('knows which keyed boards can run and which you switched off', () => {
+    const boards = keyedBoards(
+      (source) => (source === 'ADZUNA' ? 'off' : source === 'JOBHUNTER' ? 'shared' : 'mine'),
+      [{ kind: 'JSEARCH', paused: true }],
+    );
+    expect(boards).toEqual([
+      { source: 'JOBHUNTER', status: 'shared', paused: false },
+      { source: 'JSEARCH', status: 'mine', paused: true },
+      { source: 'ADZUNA', status: 'off', paused: false },
+    ]);
+    // Paused and keyless boards stay out; the no-key boards always run.
+    expect(findSources(boards)).toEqual(['JOBHUNTER', 'ARBEITSAGENTUR', 'ARBEITNOW']);
+  });
+
+  it('sends JobsPipe everything, with up to 100 jobs', () => {
+    const form = {
+      ...emptyFind(false),
+      titles: ['Dev'],
+      skills: ['React'],
+      countries: ['DE'],
+      city: ' Berlin ',
+      jobTypes: ['full-time' as const],
+      remote: true,
+      minSalaryEur: 60000,
+      excludeTitles: ['senior', ' '],
+    };
+    expect(findInput(form, findSources([board('JOBHUNTER')]))).toEqual({
+      extraSources: ['ARBEITSAGENTUR', 'ARBEITNOW'],
+      titles: ['Dev'],
+      skills: ['React'],
+      countryCodes: ['DE'],
+      locations: ['Berlin'],
+      remoteOnly: true,
+      excludeTitles: ['senior'],
+      employmentTypes: ['full-time'],
+      minSalaryEur: 60000,
+      maxAgeDays: 3,
+      pageSize: 25,
+      maxPages: 4,
+      onlyNew: true,
+    });
+  });
+
+  it('keeps the free boards to what they read, and JSearch and Adzuna to one country', () => {
+    const form = {
+      ...emptyFind(false),
+      titles: ['Dev'],
+      skills: ['React'],
+      countries: ['AT', 'CH'],
+      city: 'Wien',
+      minSalaryEur: 60000,
+    };
+    const input = findInput(form, findSources([board('JSEARCH')]), ['lever:n26']);
+    expect(input).toEqual({
+      source: 'JSEARCH',
+      extraSources: ['ARBEITSAGENTUR', 'COMPANY_BOARDS', 'ARBEITNOW'],
+      boards: ['lever:n26'],
+      titles: ['Dev'],
+      countryCodes: ['AT'],
+      maxAgeDays: 3,
+      pageSize: 25,
+      maxPages: 4,
+      onlyNew: true,
+    });
+    // No country at all: JSearch looks in Germany.
+    expect(findInput({ ...form, countries: [] }, ['JSEARCH'])).toMatchObject({
+      source: 'JSEARCH',
+      countryCodes: ['DE'],
+      pageSize: 10,
+      maxPages: 1,
+    });
+    // Nothing picked: the Arbeitsagentur.
+    expect(findInput(form, [])).toMatchObject({ source: 'ARBEITSAGENTUR' });
+  });
+
+  it('saves a search by name and loads it back', () => {
+    const form = { ...emptyFind(false), titles: ['Dev'] };
+    expect(findSavedInput(' Mine ', form, ['ARBEITSAGENTUR'])).toMatchObject({
+      name: 'Mine',
+      source: 'ARBEITSAGENTUR',
+    });
+    const saved = {
+      titles: ['Dev'],
+      skills: [],
+      countryCodes: ['DE'],
+      locations: [],
+      employmentTypes: ['part-time'],
+      remoteOnly: false,
+      minSalaryEur: null,
+      maxAgeDays: 7,
+      excludeTitles: ['intern'],
+      boards: ['lever:n26'],
+    } as unknown as SavedSearch;
+    expect(savedSearchToFind(saved)).toEqual({
+      form: {
+        titles: ['Dev'],
+        skills: [],
+        countries: ['DE'],
+        city: '',
+        jobTypes: ['part-time'],
+        remote: false,
+        minSalaryEur: null,
+        maxAgeDays: 7,
+        excludeTitles: ['intern'],
+      },
+      boards: ['lever:n26'],
+    });
+    expect(savedSearchToFind({ ...saved, locations: ['Köln'] }).form.city).toBe('Köln');
+  });
+});
+
+describe('useSetApiKeyPaused', () => {
+  function setup(keys: ApiKey[]) {
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    queryClient.setQueryData(apiKeysKey, keys);
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    );
+    return { queryClient, wrapper };
+  }
+  const KEY = { kind: 'JSEARCH', last4: 'a1b2', paused: false } as ApiKey;
+
+  it('switches a board off at once, and keeps it off when the API agrees', async () => {
+    let answer: (v: unknown) => void = () => undefined;
+    vi.spyOn(graphqlClient, 'request').mockImplementation((doc: unknown) =>
+      JSON.stringify(doc).includes('setApiKeyPaused')
+        ? new Promise((resolve) => {
+            answer = resolve;
+          })
+        : Promise.resolve({ myApiKeys: [{ ...KEY, paused: true }] }),
+    );
+    const { queryClient, wrapper } = setup([KEY, { ...KEY, kind: 'ADZUNA' }]);
+    const { result } = renderHook(() => useSetApiKeyPaused(), { wrapper });
+    act(() => {
+      result.current.mutate({ kind: 'JSEARCH', paused: true });
+    });
+    await waitFor(() => {
+      expect(queryClient.getQueryData<ApiKey[]>(apiKeysKey)?.[0]?.paused).toBe(true);
+    });
+    expect(queryClient.getQueryData<ApiKey[]>(apiKeysKey)?.[1]?.paused).toBe(false);
+    act(() => {
+      answer({ setApiKeyPaused: { kind: 'JSEARCH', paused: true } });
+    });
+    await waitFor(() => {
+      expect(result.current.isSuccess).toBe(true);
+    });
+  });
+
+  it('puts the switch back when saving fails', async () => {
+    vi.spyOn(graphqlClient, 'request').mockRejectedValue(new Error('offline'));
+    const { queryClient, wrapper } = setup([KEY]);
+    const { result } = renderHook(() => useSetApiKeyPaused(), { wrapper });
+    act(() => {
+      result.current.mutate({ kind: 'JSEARCH', paused: true });
+    });
+    await waitFor(() => {
+      expect(result.current.isError).toBe(true);
+    });
+    expect(queryClient.getQueryData<ApiKey[]>(apiKeysKey)?.[0]?.paused).toBe(false);
+  });
+});
