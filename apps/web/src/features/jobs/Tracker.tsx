@@ -4,6 +4,7 @@ import { X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { ExportMenu } from '@/components/ExportMenu';
+import { GuideTip } from '@/components/GuideTip';
 import { InfoTip } from '@/components/InfoTip';
 import { Icon } from '../../components/Icon';
 import { useErrorText } from '../../i18n/useErrorText';
@@ -40,6 +41,7 @@ export function TrackerPage() {
           {t('title')}
         </h1>
         <InfoTip label={t('infoLabel')} text={t('intro')} />
+        <GuideTip id="gmailRead" />
         {/* On a phone the funnel gets its own line under the title. */}
         <div className="order-last w-full md:order-none md:w-auto">
           <FunnelCard />

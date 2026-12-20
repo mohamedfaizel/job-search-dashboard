@@ -1,5 +1,6 @@
 import type { AiProvider, ApiKey, ApiKeyKind } from '@jobsearch/data';
 import {
+  KEY_GUIDE,
   KEY_SIGNUP,
   useDeleteApiKey,
   useMe,
@@ -14,6 +15,7 @@ import { Check, ExternalLink, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { KeyboardEvent, ReactNode } from 'react';
 import { useId, useState } from 'react';
+import { GuideTip } from '../../../components/GuideTip';
 import { Icon } from '../../../components/Icon';
 import { InfoTip } from '../../../components/InfoTip';
 import { BinIcon, OutIcon, PencilIcon, PlayIcon } from '../../../components/RowIcons';
@@ -333,6 +335,7 @@ export function BackupSwitch({
     <SwitchRow
       label={t('backup', names)}
       tip={t('backupHint', names)}
+      guide="backupAi"
       checked={me?.aiBackup === backup}
       disabled={setBackup.isPending}
       onChange={(on) => {
@@ -562,6 +565,7 @@ export function KeyCard({
         <span className={rowName}>
           <h3 className="text-sm font-semibold text-slate-900">{name}</h3>
           <InfoTip label={t('about', { name })} text={tips} />
+          <GuideTip id={KEY_GUIDE[kind]} prefer="below" />
           <StatusMark ok={saved !== null} label={saved ? t('saved') : t('notSet')} />
         </span>
         <div className={rowMiddle}>

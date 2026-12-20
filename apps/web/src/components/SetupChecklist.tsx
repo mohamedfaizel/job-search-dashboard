@@ -4,6 +4,7 @@ import type { PersonalField, SetupStep, SetupStepId } from '@jobsearch/data';
 import {
   ACHIEVEMENTS_NEEDED,
   autopilotOn,
+  STEP_GUIDE,
   useSavedSearches,
   useSetAutopilot,
 } from '@jobsearch/data';
@@ -22,6 +23,7 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
+import { GuideTip } from './GuideTip';
 import { Icon } from './Icon';
 
 /** Where each step's "Do it" goes. */
@@ -156,6 +158,7 @@ export function SetupChecklist({
               </span>
             )}
           </span>
+          {!step.done && <GuideTip id={STEP_GUIDE[step.id]} />}
           {!step.done &&
             (step.id === 'autopilot' ? (
               <AutopilotDoIt onDone={onNavigate} />

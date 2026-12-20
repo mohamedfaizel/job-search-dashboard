@@ -1,5 +1,6 @@
 import type { ApiKey, ApiKeyKind } from '@jobsearch/data';
 import {
+  KEY_GUIDE,
   KEY_SIGNUP,
   useDeleteApiKey,
   useMyApiKeys,
@@ -14,6 +15,7 @@ import { useErrorText } from '../../lib/useErrorText';
 import { Card, TabState, tabStyles as s } from '../job/parts';
 import { ErrorLine } from '../me/form';
 import { TipButton } from '../people/ui';
+import { GuideButton } from '../ui/Guide';
 
 /** The keys the phone can save, in the website's order: job sources, AI, then people. */
 export const KEY_KINDS: readonly ApiKeyKind[] = [
@@ -49,7 +51,10 @@ export function KeyRow({ kind, saved }: { kind: ApiKeyKind; saved: ApiKey | null
     <View style={{ gap: 6, paddingVertical: 6 }}>
       <View style={s.row}>
         <View style={{ flex: 1 }}>
-          <Text style={s.label}>{name}</Text>
+          <View style={s.row}>
+            <Text style={s.label}>{name}</Text>
+            <GuideButton id={KEY_GUIDE[kind]} />
+          </View>
           <Text style={s.muted}>{t(`desc.${kind}`)}</Text>
           <Text style={s.muted}>{saved ? t('saved', { last4: saved.last4 }) : t('notSaved')}</Text>
         </View>

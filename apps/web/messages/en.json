@@ -574,7 +574,8 @@
           "BRAVE": "Finds LinkedIn profiles for \"Find automatically\".",
           "NOVA": "Amazon's AI. A good backup when another AI is busy."
         },
-        "allIn": "All: {group}"
+        "allIn": "All: {group}",
+        "guide": "How to get and use {name}"
       }
     },
     "notify": {
@@ -4561,109 +4562,18 @@
       }
     }
   },
-  "Guide": {
-    "more": "How to do it",
-    "newTab": "(opens in a new tab)",
-    "go": {
-      "keys": "Open Settings › API keys",
-      "google": "Open Settings › Google",
-      "account": "Open Settings › Account",
-      "personal": "Open My profile › Personal",
-      "applications": "Open My profile › Applications",
-      "achievements": "Open My profile › Achievements",
-      "never": "Open My profile › Jobs I never want",
-      "resume": "Open Resume › Files",
-      "jobMarket": "Open Job Market"
-    },
-    "get": {
-      "JOBHUNTER": "Get a JobsPipe key",
-      "JSEARCH": "Get a JSearch key",
-      "ADZUNA": "Get an Adzuna key",
-      "ANTHROPIC": "Get a Claude key",
-      "OPENAI": "Get an OpenAI key",
-      "GEMINI": "Get a free Gemini key",
-      "NOVA": "Get an Amazon Nova key",
-      "HUNTER": "Get a Hunter key",
-      "BRAVE": "Get a Brave key"
-    },
-    "aiKey": {
-      "title": "Add your AI key",
-      "text": "This uses your own AI. Gemini has a free plan, no card needed.",
-      "s1": "Get a key (Gemini is free)",
-      "s2": "Paste it in Settings › API keys and pick it as Your AI",
-      "s3": "Come back and try again"
-    },
-    "braveKey": {
-      "title": "Find people automatically",
-      "text": "Brave searches LinkedIn for recruiters and team leads at this company, with your own Brave key.",
-      "s1": "Get a Brave key (plan “Search”)",
-      "s2": "Paste it in Settings › API keys",
-      "s3": "Come back and press Find automatically"
-    },
-    "hunterKey": {
-      "title": "Find people with Hunter",
-      "text": "Hunter.io lists people at this company with their work email, with your own Hunter key (free plan included).",
-      "s1": "Get a Hunter key",
-      "s2": "Paste it in Settings › API keys",
-      "s3": "Come back and press Find with Hunter"
-    },
-    "jsearchKey": {
-      "title": "Add your JSearch key",
-      "text": "JSearch brings jobs from Google for Jobs with your own key.",
-      "s1": "Get a JSearch key",
-      "s2": "Paste it in Settings › API keys"
-    },
-    "adzunaKey": {
-      "title": "Add your Adzuna key",
-      "text": "Adzuna needs your own App ID and key.",
-      "s1": "Get an Adzuna App ID and key",
-      "s2": "Paste both in Settings › API keys"
-    },
-    "jobsPipeKey": {
-      "title": "Add your JobsPipe key",
-      "text": "JobsPipe brings jobs from 60+ sources with your own key, or one you ask the admin for.",
-      "s1": "Get a JobsPipe key",
-      "s2": "Paste it in Settings › API keys"
-    },
-    "savedKeys": {
-      "title": "Your saved keys",
-      "text": "A key you save once works here, in Saved searches and in Settings."
-    },
-    "google": {
-      "title": "Connect Google",
-      "text": "Gmail and Google Calendar are connected in Settings.",
-      "s1": "Open Settings › Google",
-      "s2": "Connect Google and allow what you need"
-    },
-    "account": {
-      "title": "Settings › Account",
-      "text": "Your “do not contact” list, clean-up days and your data are in Settings › Account."
-    },
-    "personal": {
-      "title": "Your personal details",
-      "text": "Forms and drafts use what you fill in on My profile › Personal.",
-      "s1": "Open My profile › Personal",
-      "s2": "Fill in the empty fields and save"
-    },
-    "applications": {
-      "title": "Your saved answers",
-      "text": "Answers you give on forms are kept in My profile › Applications and filled in on the next jobs."
-    },
-    "achievements": {
-      "title": "Your achievements",
-      "text": "True facts with numbers make resumes and letters stronger.",
-      "s1": "Open My profile › Achievements",
-      "s2": "Add at least 3 facts with numbers"
-    },
-    "never": {
-      "title": "Jobs I never want",
-      "text": "Words here skip alert jobs with that word in the title, for every saved search."
-    },
-    "resume": {
-      "title": "Your resume",
-      "text": "Upload your resume as a PDF or Word file.",
-      "s1": "Open Resume › Files",
-      "s2": "Upload your resume"
-    }
+  "GuidePlace": {
+    "keys": "Settings › API keys",
+    "google": "Settings › Google",
+    "account": "Settings › Account",
+    "personal": "My profile › Personal",
+    "applications": "My profile › Applications",
+    "achievements": "My profile › Achievements",
+    "never": "My profile › Jobs I never want",
+    "resume": "Resume › Files",
+    "jobMarket": "Job Market",
+    "savedSearches": "Quick panel › Saved searches",
+    "applyQueue": "Quick panel › Apply queue",
+    "welcome": "Set-up"
   }
 }

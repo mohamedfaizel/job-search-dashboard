@@ -65,7 +65,12 @@ export function GmailAccounts() {
       className="space-y-2 rounded-lg border border-slate-200 bg-white px-4 py-3"
     >
       {/* Title, ⓘ and the connect button share one line; the long text sits in the ⓘ. */}
-      <CardTitle id="mail-title" title={t('title')} tip={`${t('intro')} ${t('privacy')}`}>
+      <CardTitle
+        id="mail-title"
+        title={t('title')}
+        tip={`${t('intro')} ${t('privacy')}`}
+        guide="gmailRead"
+      >
         {configured && accounts.length > 0 && !explain && (
           <button
             type="button"

@@ -13,6 +13,7 @@ import {
 import { Check, X } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
+import { GuideTip } from '@/components/GuideTip';
 import { InfoTip } from '@/components/InfoTip';
 import { timeAgo } from '@/components/NotificationBell';
 import { SwapIcon, TipButton } from '@/components/TipButton';
@@ -372,6 +373,7 @@ function Keys({ pool }: { pool: KeyPool }) {
       <h2 id="pool-keys" className="mb-2 flex items-center gap-2 font-semibold text-slate-900">
         {t('keys', { count: pool.keys.length })}
         <InfoTip label={t('keys', { count: pool.keys.length })} text={t('keysHint')} />
+        <GuideTip id="adminKeyPool" />
       </h2>
       <AddKeys />
       <div className="mb-2 flex flex-wrap gap-1.5">

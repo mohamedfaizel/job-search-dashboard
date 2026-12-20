@@ -55,7 +55,7 @@ export function PoolPanel() {
         ))}
         <ErrorLine text={error && errorText(error)} />
       </Card>
-      <Card title={t('pool.title')}>
+      <Card title={t('pool.title')} guide="adminKeyPool">
         <Stat label={t('pool.free')} value={data.free} />
         <Stat label={t('pool.assigned')} value={data.assigned} />
         <Stat label={t('pool.empty')} value={data.empty} />

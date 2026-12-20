@@ -38,6 +38,7 @@ export function AlertJobsSettings() {
       <SwitchRow
         label={t('alerts')}
         tip={`${t('alertsHint')} ${t('alertsReadOnly')}`}
+        guide="emailAlerts"
         checked={on}
         disabled={setOn.isPending}
         onChange={(next) => {
@@ -108,6 +109,7 @@ export function AlertJobsSettings() {
         <SwitchRow
           label={t('chromeReminder')}
           tip={t('chromeReminderHint')}
+          guide="claudeChrome"
           checked={reminder}
           disabled={setReminder.isPending}
           onChange={(next) => {

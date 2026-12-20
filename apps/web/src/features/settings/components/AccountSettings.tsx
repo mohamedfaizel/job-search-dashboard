@@ -9,6 +9,7 @@ import {
 } from '@jobsearch/data';
 import { useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState } from 'react';
+import { GuideTip } from '@/components/GuideTip';
 import { InfoTip } from '@/components/InfoTip';
 import { DownloadIcon } from '@/components/RowIcons';
 import { TipButton } from '@/components/TipButton';
@@ -54,6 +55,7 @@ export function AccountSettings({
             label={t('download.title')}
             text={`${t('download.intro')} ${t('download.inside')} ${t('download.notInside')}`}
           />
+          <GuideTip id="exportData" />
           <span className="flex-1" />
           <TipButton
             tip={download.isPending ? t('download.working') : t('download.button')}

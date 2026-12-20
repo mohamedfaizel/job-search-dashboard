@@ -8,7 +8,14 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useInstallApp } from '@/lib/install-app';
 import { useDismiss } from '@/lib/use-dismiss';
 import { LanguageSwitch } from './LanguageSwitch';
-import { AdminIcon, InstallIcon, LanguageIcon, LogOutIcon, ProfileIcon } from './NavIcons';
+import {
+  AdminIcon,
+  GuidesIcon,
+  InstallIcon,
+  LanguageIcon,
+  LogOutIcon,
+  ProfileIcon,
+} from './NavIcons';
 
 /** Everything you can reach in the open menu, top to bottom. */
 function menuItems(menu: HTMLElement | null): HTMLElement[] {
@@ -64,6 +71,7 @@ export function AccountMenu({
   onLogOut: () => void;
 }) {
   const t = useTranslations('Nav');
+  const tg = useTranslations('Guide');
   const setLocale = useSetLocale();
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -146,6 +154,10 @@ export function AccountMenu({
                 {t('adminPage')}
               </Link>
             )}
+            <Link href="/guides" onClick={close} className={ITEM}>
+              <GuidesIcon className="text-slate-600" />
+              {tg('all.open')}
+            </Link>
             {app.state === 'prompt' && (
               <button
                 type="button"

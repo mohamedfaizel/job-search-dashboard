@@ -46,6 +46,13 @@ describe('MeMenu', () => {
     ).toBeOnTheScreen();
   });
 
+  it('opens All guides', async () => {
+    api();
+    await renderApp(<MeMenu />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'All guides' }));
+    expect(router.push).toHaveBeenCalledWith('/guides');
+  });
+
   it('shows Admin to an admin', async () => {
     fakeApi({ Me: () => ({ data: { me: { ...user, role: 'ADMIN' } } }) });
     await renderApp(<MeMenu />);

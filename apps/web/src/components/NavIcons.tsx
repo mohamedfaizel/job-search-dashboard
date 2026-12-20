@@ -1,5 +1,6 @@
 import type { LucideIcon } from 'lucide-react';
 import {
+  BookOpen,
   Briefcase,
   CircleHelp,
   FileText,
@@ -37,6 +38,8 @@ export const ProfileIcon = navIcon(UserRound);
 export const SettingsIcon = navIcon(Settings);
 /** A shield: the Admin page. */
 export const AdminIcon = navIcon(ShieldCheck);
+/** An open book: All guides. */
+export const GuidesIcon = navIcon(BookOpen);
 export const LanguageIcon = navIcon(Globe);
 export const LogOutIcon = navIcon(LogOut);
 /** A phone: Install app. */

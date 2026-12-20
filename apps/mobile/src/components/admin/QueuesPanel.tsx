@@ -35,7 +35,7 @@ export function QueuesPanel() {
         <Stat label={t('lag')} value={t('seconds', { count: data.lagSeconds })} />
         <Stat label={t('workers')} value={data.workers} />
       </Card>
-      <Card title={t('tableHeading')}>
+      <Card title={t('tableHeading')} guide="adminQueues">
         {data.queues.map((queue) => (
           <Stat
             key={queue.queue}

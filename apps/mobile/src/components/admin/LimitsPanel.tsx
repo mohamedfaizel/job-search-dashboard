@@ -75,7 +75,7 @@ function LimitsForm({ settings }: { settings: AppSettings }) {
   };
   return (
     <>
-      <Card>
+      <Card title={t('limitsHeading')} guide="adminLimits">
         {NUMBERS.map(([key, name]) => (
           <NumberRow
             key={key}

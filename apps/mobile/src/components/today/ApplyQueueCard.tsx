@@ -185,7 +185,7 @@ export function ApplyQueueCard() {
   const reason = write.data?.reason ?? (run && !run.running ? run.reason : null);
   const error = queue.error ?? change.error ?? move.error ?? write.error;
   return (
-    <Card title={t('queueTitle', { count: items.length })}>
+    <Card title={t('queueTitle', { count: items.length })} guide="applyQueue">
       {queue.isPending && <Text style={s.muted}>{t('loading')}</Text>}
       {queue.data && items.length === 0 && <Text style={s.muted}>{t('queueEmpty')}</Text>}
       {items.map((item, i) => (

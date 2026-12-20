@@ -27,6 +27,7 @@ import { ActivityIndicator, Linking, Pressable, Text, View } from 'react-native'
 import { useTranslations } from 'use-intl';
 import { colors } from '../../lib/theme';
 import { IconText } from '../Icon';
+import { GuideButton } from '../ui/Guide';
 import { ContactView } from './ContactView';
 import { DraftView } from './DraftView';
 import { FindButton, LinkedInResults } from './FindOnLinkedIn';
@@ -383,6 +384,7 @@ export function PeopleTab({ jobId }: { jobId: string }) {
         <Text accessibilityRole="header" style={[s.title, s.grow]}>
           {t('heading')}
         </Text>
+        <GuideButton id="peopleWays" />
         <TipButton
           label={people.search ? t('findAgain') : t('find')}
           tip={t('findTip')}

@@ -49,7 +49,12 @@ export function GoogleCalendarCard() {
       className="space-y-2 rounded-lg border border-slate-200 bg-white px-4 py-3"
     >
       {/* One line: title and ⓘ, then who is connected and ✕, or the Connect button. */}
-      <CardTitle id="calendar-title" title={t('title')} tip={`${t('intro')} ${t('privacy')}`}>
+      <CardTitle
+        id="calendar-title"
+        title={t('title')}
+        tip={`${t('intro')} ${t('privacy')}`}
+        guide="calendar"
+      >
         {status.isPending ? (
           <span className="text-sm text-slate-600">{t('loading')}</span>
         ) : status.isError ? null : status.data.email ? (

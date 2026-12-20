@@ -1,6 +1,7 @@
 import type { JobMatch } from '@jobsearch/data';
 import { useJobMatch, useMatchJob } from '@jobsearch/data';
 import { useTranslations } from 'next-intl';
+import { GuideTip } from '../../../components/GuideTip';
 import { AiRunSection } from './AiRunSection';
 import { Badge } from './Badge';
 import type { BadgeTone } from './Badge';
@@ -80,7 +81,8 @@ function MatchResult({ match }: { match: JobMatch }) {
       <p className="text-xs text-slate-600">
         {match.keywordMatchBefore === null
           ? t('match.scored', { file })
-          : t('match.scoredBefore', { file, percent: Math.round(match.keywordMatchBefore) })}
+          : t('match.scoredBefore', { file, percent: Math.round(match.keywordMatchBefore) })}{' '}
+        <GuideTip id="resumeMatch" />
       </p>
 
       <dl className="grid gap-2 sm:grid-cols-2">

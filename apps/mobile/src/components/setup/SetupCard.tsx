@@ -2,6 +2,7 @@ import type { SetupStep, SetupStepId } from '@jobsearch/data';
 import {
   ACHIEVEMENTS_NEEDED,
   autopilotOn,
+  STEP_GUIDE,
   useMyProfile,
   useSavedSearches,
   useSetAutopilot,
@@ -29,6 +30,7 @@ import { useTranslations } from 'use-intl';
 import { colors } from '../../lib/theme';
 import { Icon } from '../Icon';
 import { TipButton } from '../people/ui';
+import { GuideButton } from '../ui/Guide';
 import { Sheet } from '../ui/Sheet';
 import { AchievementOffer } from './AchievementOffer';
 
@@ -150,6 +152,7 @@ function StepRow({ step, onAchievements }: { step: SetupStep; onAchievements: ()
             </Text>
           )}
         </Text>
+        {!done && <GuideButton id={STEP_GUIDE[id]} />}
       </View>
       {!done && (
         <>

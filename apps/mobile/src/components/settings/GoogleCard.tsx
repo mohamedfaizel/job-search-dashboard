@@ -48,21 +48,21 @@ export function GoogleCard() {
   const [explain, setExplain] = useState(false);
   if (!gmail.data || !calendar.data) {
     return (
-      <Card title={t('title')}>
+      <Card title={t('title')} guide="google">
         <TabState error={gmail.error ?? calendar.error} loadingLabel={t('loading')} />
       </Card>
     );
   }
   if (!gmail.data.configured) {
     return (
-      <Card title={t('title')}>
+      <Card title={t('title')} guide="google">
         <Text style={s.muted}>{t('notConfigured')}</Text>
       </Card>
     );
   }
   const error = connect.error ?? disconnect.error ?? disconnectCalendar.error ?? stopDrafts.error;
   return (
-    <Card title={t('title')}>
+    <Card title={t('title')} guide="google">
       <Text style={s.label}>{t('gmail')}</Text>
       <Text style={s.muted}>{t('gmailIntro')}</Text>
       {gmail.data.accounts.map((account) => (

@@ -11,6 +11,7 @@ import {
 import { Check, Lock, X } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { GuideTip } from '../../../components/GuideTip';
 import { Icon } from '../../../components/Icon';
 import { InfoTip } from '../../../components/InfoTip';
 import { TipButton } from '../../../components/TipButton';
@@ -45,6 +46,7 @@ function GmailSendCounts() {
         </div>
       ))}
       <InfoTip label={t('gmailHeading')} text={t('gmailPrivacy')} />
+      <GuideTip id="adminGmailSend" />
     </dl>
   );
 }
@@ -88,6 +90,7 @@ function RolloutRow({
             {heading}
           </span>
           <InfoTip label={heading} text={intro} />
+          <GuideTip id="adminPeople" />
         </div>
         <p className="text-xs text-slate-600">{sub}</p>
       </div>

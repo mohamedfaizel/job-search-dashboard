@@ -10,6 +10,7 @@ import { useErrorText } from '../lib/useErrorText';
 import { TwoStepCard } from './auth/TwoStepCard';
 import { Icon } from './Icon';
 import { PeopleDataCard } from './people/PeopleDataCard';
+import { GuideButton } from './ui/Guide';
 
 /** Where you land after deleting your account: the login screen, saying it worked. */
 export const AFTER_DELETE = '/login?deleted=1';
@@ -31,6 +32,7 @@ export function AccountPanel() {
           <Text accessibilityRole="header" style={styles.title}>
             {t('download.title')}
           </Text>
+          <GuideButton id="exportData" />
         </View>
         <Text style={styles.text}>{t('download.intro')}</Text>
         <Pressable

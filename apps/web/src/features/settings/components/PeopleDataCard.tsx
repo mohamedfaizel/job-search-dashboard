@@ -2,6 +2,7 @@ import { useDeleteAllContacts, usePeopleEnabled, usePeopleSummary } from '@jobse
 import { Check, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { GuideTip } from '../../../components/GuideTip';
 import { Icon } from '../../../components/Icon';
 import { InfoTip } from '../../../components/InfoTip';
 import { MoreIcon } from '../../../components/RowIcons';
@@ -41,6 +42,7 @@ export function PeopleDataCard() {
           label={t('title')}
           text={`${t('retention')} ${t('blocked', { count: blocked })}`}
         />
+        <GuideTip id="account" />
         <span className="flex-1" />
         <TipButton
           tip={t('more')}

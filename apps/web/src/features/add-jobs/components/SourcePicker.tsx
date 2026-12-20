@@ -1,8 +1,9 @@
-import type { ApiKeyKind, ImportSource, SourceStatus } from '@jobsearch/data';
+import type { ApiKeyKind, GuideId, ImportSource, SourceStatus } from '@jobsearch/data';
 import { KEY_SOURCES, NO_KEY_SOURCES, useSourceStatus } from '@jobsearch/data';
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { useEffect, useId, useRef, useState } from 'react';
+import { GuideTip } from '../../../components/GuideTip';
 import { InfoTip } from '../../../components/InfoTip';
 import { AdzunaKey, JobHunterKeys, JSearchKey } from '../../settings/components/ApiKeys';
 import { GROUP_LABEL } from './Field';
@@ -44,6 +45,7 @@ export function SourcePicker({ value, onChange, error }: Props) {
       <SourceGroup
         name={t(`groups.${name}.name`)}
         tip={t(`groups.${name}.tip`)}
+        guide={name === 'noKey' ? 'freeSources' : undefined}
         sources={sources}
         value={value}
         status={status}
@@ -95,6 +97,8 @@ export function SourcePicker({ value, onChange, error }: Props) {
 interface GroupProps {
   name: string;
   tip: string;
+  /** A gold ⓘ with steps and links for this group. */
+  guide?: GuideId | undefined;
   sources: readonly ImportSource[];
   value: ImportSource[];
   status: (source: ImportSource) => SourceStatus;
@@ -116,6 +120,7 @@ function SourceGroup({
   onToggle,
   onAddKey,
   children,
+  guide,
 }: GroupProps) {
   const t = useTranslations('AddJobs.sync');
   const labelId = useId();
@@ -126,6 +131,7 @@ function SourceGroup({
           {name}
         </span>
         <InfoTip label={t('moreAboutGroup', { group: name })} text={tip} />
+        {guide && <GuideTip id={guide} />}
       </div>
       <div
         role="group"

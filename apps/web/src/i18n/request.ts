@@ -1,6 +1,8 @@
 import { cookies, headers } from 'next/headers';
+import type { AbstractIntlMessages } from 'next-intl';
 import { getRequestConfig } from 'next-intl/server';
 import { isLocale, LOCALE_COOKIE, localeFromHeader, TIME_ZONE } from './config';
+import { withGuides } from './messages';
 
 /**
  * next-intl calls this on the server for every request: which language, and its texts.
@@ -12,7 +14,7 @@ export default getRequestConfig(async () => {
     ? saved
     : localeFromHeader((await headers()).get('accept-language'));
   const messages = (await import(`../../messages/${locale}.json`)) as {
-    default: Record<string, unknown>;
+    default: AbstractIntlMessages;
   };
-  return { locale, messages: messages.default, timeZone: TIME_ZONE };
+  return { locale, messages: withGuides(messages.default, locale), timeZone: TIME_ZONE };
 });

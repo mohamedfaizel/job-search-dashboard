@@ -574,7 +574,8 @@
           "BRAVE": "Findet LinkedIn-Profile für „Automatisch finden“.",
           "NOVA": "Die KI von Amazon. Ein gutes Backup, wenn eine andere KI ausgelastet ist."
         },
-        "allIn": "Alle: {group}"
+        "allIn": "Alle: {group}",
+        "guide": "So nutzt du {name}"
       }
     },
     "notify": {
@@ -4561,109 +4562,18 @@
       }
     }
   },
-  "Guide": {
-    "more": "So geht’s",
-    "newTab": "(öffnet in einem neuen Tab)",
-    "go": {
-      "keys": "Einstellungen › API-Schlüssel öffnen",
-      "google": "Einstellungen › Google öffnen",
-      "account": "Einstellungen › Konto öffnen",
-      "personal": "Mein Profil › Persönlich öffnen",
-      "applications": "Mein Profil › Bewerbungsangaben öffnen",
-      "achievements": "Mein Profil › Erfolge öffnen",
-      "never": "Mein Profil › Jobs, die ich nie will öffnen",
-      "resume": "Lebenslauf › Dateien öffnen",
-      "jobMarket": "Jobmarkt öffnen"
-    },
-    "get": {
-      "JOBHUNTER": "JobsPipe-Schlüssel holen",
-      "JSEARCH": "JSearch-Schlüssel holen",
-      "ADZUNA": "Adzuna-Schlüssel holen",
-      "ANTHROPIC": "Claude-Schlüssel holen",
-      "OPENAI": "OpenAI-Schlüssel holen",
-      "GEMINI": "Kostenlosen Gemini-Schlüssel holen",
-      "NOVA": "Amazon-Nova-Schlüssel holen",
-      "HUNTER": "Hunter-Schlüssel holen",
-      "BRAVE": "Brave-Schlüssel holen"
-    },
-    "aiKey": {
-      "title": "Eigenen KI-Schlüssel hinzufügen",
-      "text": "Das nutzt deine eigene KI. Gemini hat einen kostenlosen Plan, ohne Karte.",
-      "s1": "Schlüssel holen (Gemini ist kostenlos)",
-      "s2": "In Einstellungen › API-Schlüssel einfügen und als Deine KI wählen",
-      "s3": "Zurückkommen und erneut versuchen"
-    },
-    "braveKey": {
-      "title": "Personen automatisch finden",
-      "text": "Brave sucht auf LinkedIn nach Recruitern und Teamleitern dieser Firma, mit deinem eigenen Brave-Schlüssel.",
-      "s1": "Brave-Schlüssel holen (Plan „Search“)",
-      "s2": "In Einstellungen › API-Schlüssel einfügen",
-      "s3": "Zurückkommen und Automatisch finden drücken"
-    },
-    "hunterKey": {
-      "title": "Personen mit Hunter finden",
-      "text": "Hunter.io listet Personen dieser Firma mit Arbeits-E-Mail, mit deinem eigenen Hunter-Schlüssel (auch im kostenlosen Plan).",
-      "s1": "Hunter-Schlüssel holen",
-      "s2": "In Einstellungen › API-Schlüssel einfügen",
-      "s3": "Zurückkommen und Mit Hunter finden drücken"
-    },
-    "jsearchKey": {
-      "title": "JSearch-Schlüssel hinzufügen",
-      "text": "JSearch bringt Jobs aus Google for Jobs mit deinem eigenen Schlüssel.",
-      "s1": "JSearch-Schlüssel holen",
-      "s2": "In Einstellungen › API-Schlüssel einfügen"
-    },
-    "adzunaKey": {
-      "title": "Adzuna-Schlüssel hinzufügen",
-      "text": "Adzuna braucht deine eigene App-ID und deinen Schlüssel.",
-      "s1": "Adzuna App-ID und Schlüssel holen",
-      "s2": "Beides in Einstellungen › API-Schlüssel einfügen"
-    },
-    "jobsPipeKey": {
-      "title": "JobsPipe-Schlüssel hinzufügen",
-      "text": "JobsPipe bringt Jobs aus über 60 Quellen, mit deinem eigenen Schlüssel oder einem vom Admin.",
-      "s1": "JobsPipe-Schlüssel holen",
-      "s2": "In Einstellungen › API-Schlüssel einfügen"
-    },
-    "savedKeys": {
-      "title": "Deine gespeicherten Schlüssel",
-      "text": "Ein einmal gespeicherter Schlüssel gilt hier, bei Gespeicherten Suchen und in den Einstellungen."
-    },
-    "google": {
-      "title": "Google verbinden",
-      "text": "Gmail und Google Kalender verbindest du in den Einstellungen.",
-      "s1": "Einstellungen › Google öffnen",
-      "s2": "Google verbinden und erlauben, was du brauchst"
-    },
-    "account": {
-      "title": "Einstellungen › Konto",
-      "text": "Deine „Nicht kontaktieren“-Liste, Aufräum-Tage und deine Daten findest du unter Einstellungen › Konto."
-    },
-    "personal": {
-      "title": "Deine persönlichen Angaben",
-      "text": "Formulare und Entwürfe nutzen, was du unter Mein Profil › Persönlich einträgst.",
-      "s1": "Mein Profil › Persönlich öffnen",
-      "s2": "Leere Felder ausfüllen und speichern"
-    },
-    "applications": {
-      "title": "Deine gespeicherten Antworten",
-      "text": "Antworten aus Formularen bleiben unter Mein Profil › Bewerbungsangaben und werden bei den nächsten Jobs eingefüllt."
-    },
-    "achievements": {
-      "title": "Deine Erfolge",
-      "text": "Echte Fakten mit Zahlen machen Lebensläufe und Anschreiben stärker.",
-      "s1": "Mein Profil › Erfolge öffnen",
-      "s2": "Mindestens 3 Fakten mit Zahlen hinzufügen"
-    },
-    "never": {
-      "title": "Jobs, die ich nie will",
-      "text": "Wörter hier überspringen Alert-Jobs mit diesem Wort im Titel, für jede gespeicherte Suche."
-    },
-    "resume": {
-      "title": "Dein Lebenslauf",
-      "text": "Lade deinen Lebenslauf als PDF oder Word-Datei hoch.",
-      "s1": "Lebenslauf › Dateien öffnen",
-      "s2": "Lebenslauf hochladen"
-    }
+  "GuidePlace": {
+    "keys": "Einstellungen › API-Schlüssel",
+    "google": "Einstellungen › Google",
+    "account": "Einstellungen › Konto",
+    "personal": "Mein Profil › Persönlich",
+    "applications": "Mein Profil › Bewerbungsangaben",
+    "achievements": "Mein Profil › Erfolge",
+    "never": "Mein Profil › Jobs, die ich nie will",
+    "resume": "Lebenslauf › Dateien",
+    "jobMarket": "Stellenmarkt",
+    "savedSearches": "Schnellleiste › Gespeicherte Suchen",
+    "applyQueue": "Schnellleiste › Warteschlange",
+    "welcome": "Einrichtung"
   }
 }

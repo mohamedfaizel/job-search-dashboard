@@ -77,7 +77,7 @@ export function SavedSearchCard({ search }: { search: SavedSearch }) {
   const last = search.lastRun;
   const error = run.error ?? schedule.error ?? autopilot.error;
   return (
-    <Card title={search.name}>
+    <Card title={search.name} guide="autopilot">
       <Text style={s.muted}>{sources(search)}</Text>
       <Text style={s.muted}>
         {last

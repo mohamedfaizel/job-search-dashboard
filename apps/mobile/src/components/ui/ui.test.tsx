@@ -2,10 +2,10 @@ import { fireEvent, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { Linking, Text, View } from 'react-native';
 import { renderApp } from '../../test/render';
-import { placePhoneTip, TipButton, tipOffset } from '../people/ui';
 import { MenuPicker } from './MenuPicker';
 import { PdfPreview } from './PdfPreview';
 import { Sheet } from './Sheet';
+import { placePhoneTip, TipButton, tipOffset } from './TipButton';
 
 type MeasureCb = (x: number, y: number, width: number, height: number) => void;
 
@@ -108,13 +108,13 @@ describe('TipButton tooltip', () => {
       <TipButton label="Find" tip="Find people" guide="braveKey" onPress={jest.fn()} />,
     );
     await fireEvent(screen.getByRole('button', { name: 'Find' }), 'longPress');
-    expect(await screen.findByText('Open API keys')).toBeOnTheScreen();
+    expect(await screen.findByText('Open Me › Settings › API keys')).toBeOnTheScreen();
     const openUrl = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
     await fireEvent.press(screen.getAllByRole('link', { hidden: true })[1]!);
     expect(openUrl).toHaveBeenCalledWith(expect.stringMatching(/^https:\/\//));
-    await fireEvent.press(screen.getByText('Open API keys'));
+    await fireEvent.press(screen.getByText('Open Me › Settings › API keys'));
     expect(router.push).toHaveBeenCalledWith('/settings');
-    expect(screen.queryByText('Open API keys')).toBeNull();
+    expect(screen.queryByText('Open Me › Settings › API keys')).toBeNull();
   });
 
   it('keeps the tip inside the screen', () => {

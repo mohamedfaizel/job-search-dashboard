@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef } from 'react';
 import { bookmarkletFor } from '../lib/jobHunterButton';
+import { GuideTip } from './GuideTip';
 
 /**
  * The "+ Job Hunter" bookmark to drag to your bookmark bar, with the two steps. React won't
@@ -32,6 +33,7 @@ export function JobHunterButton() {
           {t('name')}
         </a>
         <span className="text-xs text-slate-600">{t('drag')}</span>
+        <GuideTip id="jobHunterButton" />
       </div>
       <ol className="list-decimal space-y-0.5 pl-5 text-xs text-slate-600">
         <li>{t('step1')}</li>

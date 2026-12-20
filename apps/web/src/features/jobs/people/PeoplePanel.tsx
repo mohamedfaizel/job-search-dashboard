@@ -15,6 +15,7 @@ import { Bell, Check, ExternalLink, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { ReactNode, SubmitEvent } from 'react';
 import { useState } from 'react';
+import { GuideTip } from '../../../components/GuideTip';
 import { Hint } from '../../../components/Hint';
 import { Icon } from '../../../components/Icon';
 import { TipButton } from '../../../components/TipButton';
@@ -235,6 +236,7 @@ function SearchYourself({
       {/* LinkedIn's own search box finds nothing for a long list: one short search per role. */}
       <div className="flex flex-wrap items-center gap-1.5">
         <span className="text-xs font-medium text-slate-700">{t('linkedinFor')}</span>
+        <GuideTip id="linkedinSearch" />
         {LINKEDIN_ROLES.map((role) =>
           link(
             links.linkedinByRole[role],
@@ -451,6 +453,7 @@ export function PeoplePanel({
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
         <h3 className="text-base font-semibold text-slate-900">{t('heading')}</h3>
+        <GuideTip id="peopleWays" prefer="below" />
         <span className="flex-1" />
         {people.search && findButton}
         {!adding && addButton}

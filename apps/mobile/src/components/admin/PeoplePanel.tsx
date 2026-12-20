@@ -73,7 +73,7 @@ function Rollouts({ settings }: { settings: AppSettings }) {
       {ROWS.map(([row, key, heading, sub]) => {
         const locked = settings.peopleLocked ? LOCKED[row] : [];
         return (
-          <Card key={row} title={t(heading)}>
+          <Card key={row} title={t(heading)} guide="adminPeople">
             <Text style={s.muted}>{t(sub)}</Text>
             <ChoiceChips
               options={STEPS.filter((step) => !locked.includes(step))}
@@ -91,7 +91,7 @@ function Rollouts({ settings }: { settings: AppSettings }) {
       })}
       <ErrorLine text={update.isError && errorText(update.error)} />
       {gmail.data && (
-        <Card title={t('gmailHeading')}>
+        <Card title={t('gmailHeading')} guide="adminGmailSend">
           <Stat label={t('gmailAllowed')} value={gmail.data.usersAllowed} />
           <Stat label={t('gmailSentToday')} value={gmail.data.sentToday} />
           <Stat label={t('gmailUnknown')} value={gmail.data.unknown} />

@@ -382,7 +382,7 @@ function InterviewDate({
             </a>
           )}
           {/* Connecting Google Calendar adds the event by itself: the guide goes there. */}
-          {!inCalendar && <GuideTip id="google" />}
+          {!inCalendar && <GuideTip id="calendar" />}
           <button
             type="button"
             className={LINK + ' text-xs'}

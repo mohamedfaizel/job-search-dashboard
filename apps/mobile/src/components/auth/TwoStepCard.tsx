@@ -13,6 +13,7 @@ import { colors } from '../../lib/theme';
 import { useErrorText } from '../../lib/useErrorText';
 import { Icon } from '../Icon';
 import { TipButton } from '../people/ui';
+import { GuideButton } from '../ui/Guide';
 import { CodeBoxes } from './CodeBoxes';
 
 /**
@@ -65,6 +66,7 @@ export function TwoStepCard() {
         <Text accessibilityRole="header" style={styles.title}>
           {t('title')}
         </Text>
+        <GuideButton id="twoStep" />
       </View>
       <Text style={styles.small}>{t('tip')}</Text>
       <Text style={styles.text}>{summary()}</Text>
