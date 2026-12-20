@@ -1,4 +1,5 @@
-import type { AiProvider, ApiKeyKind } from '@jobsearch/data';
+import type { AiProvider, ApiKeyKind, GuideId } from '@jobsearch/data';
+import { KEY_GUIDE } from '@jobsearch/data';
 
 /** The three groups the API keys page shows its services in. */
 export type ServiceGroup = 'sources' | 'ai' | 'people';
@@ -48,4 +49,10 @@ export function serviceById(id: string): KeyService {
   const found = KEY_SERVICES.find((service) => service.id === id);
   if (!found) throw new Error(`Unknown key service ${id}`);
   return found;
+}
+
+/** The guide for a service: how to get its key, or for a free one, how to use it. */
+export function serviceGuide(service: KeyService): GuideId {
+  if (service.kind) return KEY_GUIDE[service.kind];
+  return service.matcher ? 'resumeMatch' : 'freeSources';
 }

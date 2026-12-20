@@ -1,6 +1,8 @@
+import type { GuideId } from '@jobsearch/data';
 import { Check } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useId } from 'react';
+import { GuideTip } from '../../../components/GuideTip';
 import { Icon } from '../../../components/Icon';
 import { InfoTip } from '../../../components/InfoTip';
 
@@ -22,9 +24,12 @@ export function SwitchRow({
   disabled,
   onChange,
   extra,
+  guide,
 }: {
   label: string;
   tip?: string;
+  /** A gold ⓘ with the steps and links that make this switch work. */
+  guide?: GuideId;
   checked: boolean;
   disabled?: boolean;
   onChange: (on: boolean) => void;
@@ -36,6 +41,7 @@ export function SwitchRow({
       <span className="flex min-w-0 flex-1 items-center gap-1.5">
         <label htmlFor={id}>{label}</label>
         {tip && <InfoTip label={label} text={tip} />}
+        {guide && <GuideTip id={guide} />}
       </span>
       {extra}
       <input
@@ -57,11 +63,14 @@ export function CardTitle({
   id,
   title,
   tip,
+  guide,
   children,
 }: {
   id: string;
   title: string;
   tip?: string;
+  /** A gold ⓘ with the steps and links that make this card work. */
+  guide?: GuideId;
   children?: ReactNode;
 }) {
   return (
@@ -70,6 +79,7 @@ export function CardTitle({
         {title}
       </h2>
       {tip && <InfoTip label={title} text={tip} />}
+      {guide && <GuideTip id={guide} prefer="below" />}
       <span className="flex-1" />
       {children}
     </div>

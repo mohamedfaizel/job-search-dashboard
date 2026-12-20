@@ -1,3 +1,4 @@
+import type { GuideId } from '@jobsearch/data';
 import * as Clipboard from 'expo-clipboard';
 import type { ReactNode } from 'react';
 import { useState } from 'react';
@@ -5,16 +6,31 @@ import { ActivityIndicator, Share, StyleSheet, Text, View } from 'react-native';
 import { useTranslations } from 'use-intl';
 import { colors } from '../../lib/theme';
 import { useErrorText } from '../../lib/useErrorText';
-import { TipButton } from '../people/ui';
+import { GuideButton } from '../ui/Guide';
+import { TipButton } from '../ui/TipButton';
 
-/** A white card with an optional heading, like the other job tabs. */
-export function Card({ title, children }: { title?: string; children: ReactNode }) {
+/**
+ * A white card with an optional heading, like the other job tabs. `guide` puts a gold ⓘ after
+ * the heading that opens the guide's steps and links.
+ */
+export function Card({
+  title,
+  guide,
+  children,
+}: {
+  title?: string;
+  guide?: GuideId | undefined;
+  children: ReactNode;
+}) {
   return (
     <View style={tabStyles.card}>
       {title && (
-        <Text accessibilityRole="header" style={tabStyles.heading}>
-          {title}
-        </Text>
+        <View style={tabStyles.headingRow}>
+          <Text accessibilityRole="header" style={[tabStyles.heading, tabStyles.grow]}>
+            {title}
+          </Text>
+          {guide && <GuideButton id={guide} />}
+        </View>
       )}
       {children}
     </View>
@@ -67,6 +83,8 @@ export function CopyShare({ text, title }: { text: string; title: string }) {
 export const tabStyles = StyleSheet.create({
   card: { backgroundColor: colors.white, borderRadius: 12, padding: 16, gap: 8 },
   heading: { fontSize: 16, fontWeight: '700', color: colors.text },
+  headingRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  grow: { flex: 1 },
   text: { fontSize: 15, lineHeight: 22, color: colors.text },
   muted: { fontSize: 13, lineHeight: 18, color: colors.muted },
   big: { fontSize: 28, fontWeight: '700', color: colors.text },

@@ -1,9 +1,10 @@
 'use client';
 
-import type { AppSettings, AppSettingsChange } from '@jobsearch/data';
+import type { AppSettings, AppSettingsChange, GuideId } from '@jobsearch/data';
 import { useAppSettings, useUpdateAppSettings } from '@jobsearch/data';
 import { useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
+import { GuideTip } from '@/components/GuideTip';
 import { InfoTip } from '@/components/InfoTip';
 import { useErrorText } from '@/i18n/useErrorText';
 
@@ -38,6 +39,7 @@ export function LimitsPanel() {
         <NumberRow
           label={t('cap')}
           hint={t('capHint')}
+          guide="adminLimits"
           value={s.dailyCreditCap}
           min={0}
           max={100_000}
@@ -98,6 +100,7 @@ export function LimitsPanel() {
           hint={t('aiScoreHint')}
           settings={s}
           field="aiScoreOn"
+          guide="adminAiScore"
           offInEnv={false}
           busy={update.isPending}
           onSave={save}
@@ -124,9 +127,11 @@ function NumberRow({
   min,
   max,
   onSave,
+  guide,
 }: {
   label: string;
   hint: string;
+  guide?: GuideId;
   value: number;
   min: number;
   max: number;
@@ -150,6 +155,7 @@ function NumberRow({
           {label}
         </label>
         <InfoTip label={admin('about', { name: label })} text={hint} />
+        {guide && <GuideTip id={guide} />}
         {/* The input reads the same hint out loud. */}
         <p id={`${id}-hint`} className="sr-only">
           {hint}
@@ -184,9 +190,11 @@ function SwitchRow({
   offInEnv,
   busy,
   onSave,
+  guide,
 }: {
   label: string;
   hint: string;
+  guide?: GuideId;
   settings: AppSettings;
   field: 'schedulerOn' | 'stillOpenOn' | 'aiScoreOn';
   offInEnv: boolean;
@@ -205,6 +213,7 @@ function SwitchRow({
           {label}
         </span>
         <InfoTip label={admin('about', { name: label })} text={hint} />
+        {guide && <GuideTip id={guide} />}
         {/* .env wins, so say why the switch can't move; otherwise the hint is only read out. */}
         <p
           id={`${id}-hint`}

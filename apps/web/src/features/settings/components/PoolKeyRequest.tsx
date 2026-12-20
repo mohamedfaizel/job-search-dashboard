@@ -9,6 +9,7 @@ import { X } from 'lucide-react';
 import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { useState } from 'react';
+import { GuideTip } from '../../../components/GuideTip';
 import { Icon } from '../../../components/Icon';
 import { InfoTip } from '../../../components/InfoTip';
 import { timeAgo } from '../../../components/NotificationBell';
@@ -128,7 +129,7 @@ function Ask({ state }: { state: MyPoolKey }) {
     <div className={`${box} border-dashed border-slate-300 bg-slate-50`}>
       <p>
         <b>{state.poolEmpty ? t('emptyTitle') : t('askTitle')}</b>{' '}
-        {state.poolEmpty ? t('emptyText') : t('ask')}
+        {state.poolEmpty ? t('emptyText') : t('ask')} <GuideTip id="poolKey" />
       </p>
       <button
         type="button"

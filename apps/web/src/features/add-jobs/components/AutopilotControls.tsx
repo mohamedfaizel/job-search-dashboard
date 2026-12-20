@@ -11,6 +11,7 @@ import Link from 'next/link';
 import { useFormatter, useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { useState } from 'react';
+import { GuideTip } from '../../../components/GuideTip';
 import { Hint } from '../../../components/Hint';
 import { Icon } from '../../../components/Icon';
 import { InfoTip } from '../../../components/InfoTip';
@@ -246,6 +247,7 @@ export function SearchSettings({ search }: { search: Search }) {
               {t('autopilot')}
             </span>
             <InfoTip label={t('aboutAutopilot')} text={t('autopilotHint')} />
+            <GuideTip id="autopilot" />
           </span>
           <Switch
             on={rules.autopilot}

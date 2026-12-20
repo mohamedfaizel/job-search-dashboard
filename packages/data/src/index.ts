@@ -462,8 +462,23 @@ export {
   useSaveAchievements,
   useSetupProgress,
 } from './api/setupProgress';
-export type { AppPlace, Guide, GuideId } from './api/guides';
-export { GUIDES, KEY_SIGNUP, guideForError } from './api/guides';
+export type { AppPlace, Guide, GuideGroup, GuideId } from './guides/guides';
+export {
+  APP_PLACES,
+  GUIDE_GROUPS,
+  GUIDE_IDS,
+  GUIDES,
+  KEY_GUIDE,
+  KEY_SIGNUP,
+  STEP_GUIDE,
+  guideForError,
+  guideOf,
+  guidesFor,
+} from './guides/guides';
+export type { LinkId } from './guides/links';
+export { LINKS } from './guides/links';
+export type { GuideText, GuideWords } from './guides/text';
+export { GUIDE_TEXT } from './guides/text';
 export { countriesIn, countryName } from './text/countries';
 export type { PhoneApp } from './api/phoneApp';
 export { isNewerVersion, usePhoneApp } from './api/phoneApp';

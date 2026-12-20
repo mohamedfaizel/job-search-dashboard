@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { GuideTip } from '../../../components/GuideTip';
 import { Icon, OpensElsewhere } from '../../../components/Icon';
 import { useErrorText } from '../../../i18n/useErrorText';
 import { useAiChat } from '../../../lib/ai-chat';
@@ -283,6 +284,7 @@ export function ApplyQueuePanel({
         {n}
       </span>
       {title}
+      {n === 1 && <GuideTip id="applyQueue" />}
     </h3>
   );
 

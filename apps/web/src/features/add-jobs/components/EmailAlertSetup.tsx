@@ -3,6 +3,7 @@ import { useAlertJobs, useAlertSetup } from '@jobsearch/data';
 import { Check, Mail } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
+import { GuideTip } from '../../../components/GuideTip';
 import { Icon, OpensElsewhere } from '../../../components/Icon';
 import { InfoTip } from '../../../components/InfoTip';
 
@@ -25,6 +26,7 @@ export function EmailAlertSetup({ search }: { search: SavedSearch }) {
           {t('title')}
         </span>
         <InfoTip label={t('title')} text={t('hint')} />
+        <GuideTip id="emailAlerts" />
       </p>
       <ul className="space-y-1">
         {boards.data.map((board) => (

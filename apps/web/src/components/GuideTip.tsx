@@ -16,14 +16,23 @@ import {
   useRole,
 } from '@floating-ui/react';
 import type { AppPlace, GuideId } from '@jobsearch/data';
-import { getErrorCode, GUIDES, guideForError, KEY_SIGNUP } from '@jobsearch/data';
+import {
+  APP_PLACES,
+  getErrorCode,
+  guideForError,
+  guideOf,
+  KEY_SIGNUP,
+  LINKS,
+} from '@jobsearch/data';
 import { ArrowRight, ExternalLink, Info } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
-import { useCallback, useId, useState } from 'react';
+import { useCallback, useId, useMemo, useState } from 'react';
 import { EDGE } from './FloatTip';
 import { Icon } from './Icon';
+import type { QuickTab } from './quickPanelEvents';
+import { openQuickPanel } from './quickPanelEvents';
 
 /** Each place in the app, as a web address. The phone has its own list. */
 export const PLACE_HREF: Record<AppPlace, string> = {
@@ -36,46 +45,106 @@ export const PLACE_HREF: Record<AppPlace, string> = {
   never: '/profile?tab=never',
   resume: '/resume?tab=files',
   jobMarket: '/jobs/add',
+  savedSearches: '/jobs/add',
+  applyQueue: '/jobs',
+  welcome: '/welcome',
 };
+
+/** Places that are a tab of the Quick panel: the button opens it there, on any page. */
+const PLACE_PANEL: Partial<Record<AppPlace, QuickTab>> = {
+  savedSearches: 'saved',
+  applyQueue: 'queue',
+};
+
+/** The web's name for each place ("Settings › API keys"), to fill into the guides' steps. */
+export function usePlaceNames(): Record<AppPlace, string> {
+  const t = useTranslations('GuidePlace');
+  return useMemo(
+    () =>
+      Object.fromEntries(APP_PLACES.map((place) => [place, t(place)])) as Record<AppPlace, string>,
+    [t],
+  );
+}
 
 const GO =
   'inline-flex min-h-8 items-center gap-1 rounded-md bg-brand-400 px-2.5 py-1 text-xs font-semibold text-black hover:bg-brand-300 focus-visible:outline-2 focus-visible:outline-slate-900';
 const GET =
   'inline-flex min-h-8 items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-800 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-slate-900';
 
-/** The buttons of a guide: the place in the app, and the site that gives the key. */
-export function GuideActions({ id, onGo }: { id: GuideId; onGo?: () => void }) {
+/** A button to another site, in a new tab. */
+function OutLink({ href, children }: { href: string; children: ReactNode }) {
   const t = useTranslations('Guide');
-  const guide = GUIDES[id];
-  const key = 'key' in guide ? guide.key : undefined;
+  return (
+    <a href={href} target="_blank" rel="noopener noreferrer" className={GET}>
+      {children}
+      <Icon icon={ExternalLink} size="xs" />
+      <span className="sr-only"> {t('newTab')}</span>
+    </a>
+  );
+}
+
+/** The buttons of a guide: the place in the app, the site that gives the key, other sites. */
+export function GuideActions({ id, onGo }: { id: GuideId; onGo?: (() => void) | undefined }) {
+  const t = useTranslations('Guide');
+  const places = usePlaceNames();
+  const guide = guideOf(id);
+  const { place, key, links = [] } = guide;
+  const panel = place && PLACE_PANEL[place];
+  const goText = place && (
+    <>
+      {t('go', { place: places[place] })}
+      <Icon icon={ArrowRight} size="xs" />
+    </>
+  );
   return (
     <div className="flex flex-wrap gap-1.5">
-      <Link href={PLACE_HREF[guide.place]} onClick={() => onGo?.()} className={GO}>
-        {t(`go.${guide.place}`)}
-        <Icon icon={ArrowRight} size="xs" />
-      </Link>
-      {key && (
-        <a href={KEY_SIGNUP[key]} target="_blank" rel="noopener noreferrer" className={GET}>
-          {t(`get.${key}`)}
-          <Icon icon={ExternalLink} size="xs" />
-          <span className="sr-only"> {t('newTab')}</span>
-        </a>
-      )}
+      {place &&
+        (panel ? (
+          <button
+            type="button"
+            onClick={() => {
+              onGo?.();
+              openQuickPanel(panel);
+            }}
+            className={GO}
+          >
+            {goText}
+          </button>
+        ) : (
+          <Link href={PLACE_HREF[place]} onClick={() => onGo?.()} className={GO}>
+            {goText}
+          </Link>
+        ))}
+      {key && <OutLink href={KEY_SIGNUP[key]}>{t(`get.${key}`)}</OutLink>}
+      {links.map((link) => (
+        <OutLink key={link} href={LINKS[link]}>
+          {t(`link.${link}`)}
+        </OutLink>
+      ))}
     </div>
   );
 }
 
-/** A guide has up to 3 numbered steps: Guide.<id>.s1, s2, s3. */
+/** A guide has up to 3 numbered steps: Guide.guides.<id>.s1, s2, s3. */
 const STEPS = ['s1', 's2', 's3'] as const;
 
 /** The card's inside: title, text, numbered steps and the buttons. */
-function GuideBody({ id, onGo }: { id: GuideId; onGo: () => void }) {
-  const t = useTranslations(`Guide.${id}`);
-  const steps = STEPS.filter((step) => t.has(step)).map((step) => t(step));
+export function GuideBody({
+  id,
+  onGo,
+  showTitle = true,
+}: {
+  id: GuideId;
+  onGo?: (() => void) | undefined;
+  showTitle?: boolean;
+}) {
+  const t = useTranslations(`Guide.guides.${id}`);
+  const places = usePlaceNames();
+  const steps = STEPS.filter((step) => t.has(step)).map((step) => t(step, places));
   return (
     <>
-      <p className="mb-1 text-[13px] font-semibold text-slate-900">{t('title')}</p>
-      <p className="text-slate-700">{t('text')}</p>
+      {showTitle && <p className="mb-1 text-[13px] font-semibold text-slate-900">{t('title')}</p>}
+      <p className="text-slate-700">{t('text', places)}</p>
       {steps.length > 0 && (
         <ol className="my-1.5 list-decimal space-y-0.5 pl-4 text-slate-700">
           {steps.map((step) => (

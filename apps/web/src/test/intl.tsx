@@ -2,9 +2,13 @@ import { NextIntlClientProvider } from 'next-intl';
 import type { ReactNode } from 'react';
 import type { Locale } from '@/i18n/config';
 import { TIME_ZONE } from '@/i18n/config';
+import { withGuides } from '@/i18n/messages';
 import { withAiName } from '@/lib/ai-chat';
-import de from '../../messages/de.json';
-import en from '../../messages/en.json';
+import deJson from '../../messages/de.json';
+import enJson from '../../messages/en.json';
+
+const en = withGuides(enJson, 'en');
+const de = withGuides(deJson, 'de');
 
 /**
  * Gives components their texts in a test, as the root layout does in the app. The app frame

@@ -1,9 +1,16 @@
 import type { AppPlace, GuideId } from '@jobsearch/data';
-import { getErrorCode, GUIDES, guideForError, KEY_SIGNUP } from '@jobsearch/data';
+import {
+  APP_PLACES,
+  getErrorCode,
+  guideForError,
+  guideOf,
+  KEY_SIGNUP,
+  LINKS,
+} from '@jobsearch/data';
 import type { Href } from 'expo-router';
 import { router } from 'expo-router';
 import { ArrowRight, ExternalLink, Info } from 'lucide-react-native';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslations } from 'use-intl';
 import { colors } from '../../lib/theme';
@@ -21,42 +28,84 @@ export const PLACE_SCREEN: Record<AppPlace, Href> = {
   never: '/profile',
   resume: '/resume',
   jobMarket: '/find',
+  savedSearches: '/find',
+  applyQueue: '/',
+  welcome: '/welcome',
 };
 
-/** A guide has up to 3 numbered steps: Guide.<id>.s1, s2, s3. */
+/** The phone's name for each place ("Me › Settings › API keys"), for the guides' steps. */
+export function usePlaceNames(): Record<AppPlace, string> {
+  const t = useTranslations('GuidePlace');
+  return useMemo(
+    () =>
+      Object.fromEntries(APP_PLACES.map((place) => [place, t(place)])) as Record<AppPlace, string>,
+    [t],
+  );
+}
+
+/** A guide has up to 3 numbered steps: Guide.guides.<id>.s1, s2, s3. */
 const STEPS = ['s1', 's2', 's3'] as const;
 
-/** The guide's two buttons: the screen in the app, and the site that gives the key. */
-export function GuideActions({ id, onGo }: { id: GuideId; onGo?: () => void }) {
+/** A button to another site, opened in the phone's browser. */
+function OutLink({ url, label }: { url: string; label: string }) {
   const t = useTranslations('Guide');
-  const guide = GUIDES[id];
-  const key = 'key' in guide ? guide.key : undefined;
+  return (
+    <Pressable
+      accessibilityRole="link"
+      accessibilityHint={t('newTab')}
+      onPress={() => {
+        void Linking.openURL(url);
+      }}
+      style={[styles.button, styles.get]}
+    >
+      <Text style={styles.getText}>{label}</Text>
+      <Icon icon={ExternalLink} size="xs" />
+    </Pressable>
+  );
+}
+
+/** The guide's buttons: the screen in the app, the site that gives the key, other sites. */
+export function GuideActions({ id, onGo }: { id: GuideId; onGo?: (() => void) | undefined }) {
+  const t = useTranslations('Guide');
+  const places = usePlaceNames();
+  const { place, key, links = [] } = guideOf(id);
   return (
     <View style={styles.actions}>
-      <Pressable
-        accessibilityRole="link"
-        onPress={() => {
-          onGo?.();
-          router.push(PLACE_SCREEN[guide.place]);
-        }}
-        style={[styles.button, styles.go]}
-      >
-        <Text style={styles.goText}>{t(`go.${guide.place}`)}</Text>
-        <Icon icon={ArrowRight} size="xs" color={colors.black} />
-      </Pressable>
-      {key && (
+      {place && (
         <Pressable
           accessibilityRole="link"
-          accessibilityHint={t('newTab')}
           onPress={() => {
-            void Linking.openURL(KEY_SIGNUP[key]);
+            onGo?.();
+            router.push(PLACE_SCREEN[place]);
           }}
-          style={[styles.button, styles.get]}
+          style={[styles.button, styles.go]}
         >
-          <Text style={styles.getText}>{t(`get.${key}`)}</Text>
-          <Icon icon={ExternalLink} size="xs" />
+          <Text style={styles.goText}>{t('go', { place: places[place] })}</Text>
+          <Icon icon={ArrowRight} size="xs" color={colors.black} />
         </Pressable>
       )}
+      {key && <OutLink url={KEY_SIGNUP[key]} label={t(`get.${key}`)} />}
+      {links.map((link) => (
+        <OutLink key={link} url={LINKS[link]} label={t(`link.${link}`)} />
+      ))}
+    </View>
+  );
+}
+
+/** A guide's text, numbered steps and buttons: in the sheet and in the All guides list. */
+export function GuideBody({ id, onGo }: { id: GuideId; onGo?: (() => void) | undefined }) {
+  const t = useTranslations(`Guide.guides.${id}`);
+  const places = usePlaceNames();
+  const steps = STEPS.filter((step) => t.has(step)).map((step) => t(step, places));
+  return (
+    <View style={styles.body}>
+      <Text style={styles.text}>{t('text', places)}</Text>
+      {steps.map((step, index) => (
+        <Text key={step} style={styles.text}>
+          {index + 1}. {step}
+        </Text>
+      ))}
+      <GuideActions id={id} onGo={onGo} />
     </View>
   );
 }
@@ -75,19 +124,10 @@ export function GuideSheet({
   open: boolean;
   onClose: () => void;
 }) {
-  const t = useTranslations(`Guide.${id}`);
-  const steps = STEPS.filter((step) => t.has(step)).map((step) => t(step));
+  const t = useTranslations(`Guide.guides.${id}`);
   return (
     <Sheet open={open} title={t('title')} onClose={onClose}>
-      <View style={styles.body}>
-        <Text style={styles.text}>{t('text')}</Text>
-        {steps.map((step, index) => (
-          <Text key={step} style={styles.text}>
-            {index + 1}. {step}
-          </Text>
-        ))}
-        <GuideActions id={id} onGo={onClose} />
-      </View>
+      <GuideBody id={id} onGo={onClose} />
     </Sheet>
   );
 }

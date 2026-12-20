@@ -7,6 +7,7 @@ import {
   useTestAiConnection,
 } from '@jobsearch/data';
 import { useTranslations } from 'next-intl';
+import { GuideTip } from '../../../components/GuideTip';
 import { InfoTip } from '../../../components/InfoTip';
 import { AgainIcon, PlayIcon } from '../../../components/RowIcons';
 import { TipButton } from '../../../components/TipButton';
@@ -52,6 +53,7 @@ export function ResumeMatcherStatus() {
             Resume-Matcher
           </h3>
           <InfoTip label="Resume-Matcher" text={`${t('intro')} ${t('testHint')}`} />
+          <GuideTip id="resumeMatch" />
           <StatusMark ok={ready} label={label} />
         </span>
         <div className={rowMiddle}>{ready && <MatcherResumePanel />}</div>

@@ -12,6 +12,7 @@ import { Check, Plus, Search, SlidersHorizontal } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { useId, useState } from 'react';
+import { GuideTip } from '../../../components/GuideTip';
 import { Icon } from '../../../components/Icon';
 import { InfoTip } from '../../../components/InfoTip';
 import { SidePanel } from '../../../components/SidePanel';
@@ -28,7 +29,7 @@ import {
   MODELS,
 } from './ApiKeys';
 import type { KeyService, ServiceGroup } from './keyServices';
-import { GROUPS, KEY_SERVICES, serviceById } from './keyServices';
+import { GROUPS, KEY_SERVICES, serviceById, serviceGuide } from './keyServices';
 import { ResumeMatcherStatus } from './ResumeMatcherStatus';
 import { SwitchRow } from './SettingRow';
 
@@ -389,6 +390,7 @@ function ServiceRow({
       </span>
       <span className="flex min-w-0 items-center gap-2">
         <span className="truncate text-sm font-semibold text-slate-900">{name}</span>
+        <GuideTip id={serviceGuide(service)} label={l('guide', { name })} prefer="below" />
         {service.ai === view.inUse && (
           <span className="shrink-0 rounded-full bg-brand-400 px-2 py-px text-[11px] font-bold text-slate-900">
             {l('inUse')}

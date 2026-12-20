@@ -2,7 +2,8 @@
 
 import type { ChatMessage, MessageTopic } from '@jobsearch/data';
 import { useMarkMyMessagesRead, useMyMessages, useSendMessage } from '@jobsearch/data';
-import { X } from 'lucide-react';
+import { ArrowRight, BookOpen, X } from 'lucide-react';
+import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { useEffect, useId, useRef, useState } from 'react';
@@ -96,8 +97,25 @@ function Window() {
           <Icon icon={X} />
         </button>
       </MakerHeader>
+      <GuidesLink />
       <Conversation focusBox />
     </div>
+  );
+}
+
+/** A line under the bar: most questions are answered by a guide, one click away. */
+function GuidesLink() {
+  const t = useTranslations('Guide.all');
+  return (
+    <Link
+      href="/guides"
+      onClick={closeMessageWindow}
+      className="flex items-center gap-2 border-b border-slate-200 bg-amber-50 px-4 py-2 text-sm font-semibold text-slate-900 hover:bg-amber-100"
+    >
+      <Icon icon={BookOpen} size="xs" />
+      {t('open')}
+      <Icon icon={ArrowRight} size="xs" className="ml-auto" />
+    </Link>
   );
 }
 

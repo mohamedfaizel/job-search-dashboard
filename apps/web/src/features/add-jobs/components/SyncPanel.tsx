@@ -21,6 +21,7 @@ import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { ChipField } from '../../../components/ChipField';
+import { GuideTip } from '../../../components/GuideTip';
 import { Icon } from '../../../components/Icon';
 import { InfoTip } from '../../../components/InfoTip';
 import { useErrorText } from '../../../i18n/useErrorText';
@@ -669,6 +670,7 @@ export function SyncPanel({ loaded = null }: Props) {
               label={t('moreAbout', { field: t('sync.saveAs') })}
               text={t('sync.saveAsHint')}
             />
+            <GuideTip id="saveSearch" />
           </span>
           <input
             id="save-name"

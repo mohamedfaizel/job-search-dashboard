@@ -5,6 +5,7 @@ import { useAdminQueues, useFailedJobAction } from '@jobsearch/data';
 import { Check, X } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
+import { GuideTip } from '@/components/GuideTip';
 import { InfoTip } from '@/components/InfoTip';
 import { timeAgo } from '@/components/NotificationBell';
 import { TipButton } from '@/components/TipButton';
@@ -55,6 +56,7 @@ export function QueuesPanel() {
             {t('tableHeading')}
           </h2>
           <InfoTip label={t('tableHeading')} text={t('note')} />
+          <GuideTip id="adminQueues" />
         </div>
         <table className="mt-2 w-full min-w-[28rem] text-sm">
           <thead>

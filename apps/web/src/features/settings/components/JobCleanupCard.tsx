@@ -1,6 +1,7 @@
 import type { JobCleanup } from '@jobsearch/data';
 import { useJobCleanup, useSetJobCleanup } from '@jobsearch/data';
 import { useFormatter, useTranslations } from 'next-intl';
+import { GuideTip } from '../../../components/GuideTip';
 import { InfoTip } from '../../../components/InfoTip';
 import { useErrorText } from '../../../i18n/useErrorText';
 
@@ -33,6 +34,7 @@ export function JobCleanupCard() {
           {t('title')}
         </h2>
         <InfoTip label={t('title')} text={t('intro')} />
+        <GuideTip id="jobCleanup" />
       </div>
       <Choices
         label={t('days')}

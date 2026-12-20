@@ -2,6 +2,7 @@ import type { GmailAccount } from '@jobsearch/data';
 import { GMAIL_SEND_CONNECT_URL, useGmailSending, useStopGmailSending } from '@jobsearch/data';
 import { Check, X } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
+import { GuideTip } from '../../../components/GuideTip';
 import { Icon } from '../../../components/Icon';
 import { InfoTip } from '../../../components/InfoTip';
 import { TipButton } from '../../../components/TipButton';
@@ -75,7 +76,10 @@ export function GmailSendControls({ account }: { account: GmailAccount }) {
           })}
         </span>
       ) : (
-        <InfoTip label={t('allow')} text={t('askHint')} />
+        <>
+          <InfoTip label={t('allow')} text={t('askHint')} />
+          <GuideTip id="gmailSend" />
+        </>
       )}
       {allowed ? (
         <TipButton

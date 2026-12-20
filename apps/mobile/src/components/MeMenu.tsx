@@ -3,6 +3,7 @@ import type { Href } from 'expo-router';
 import { router } from 'expo-router';
 import type { LucideIcon } from 'lucide-react-native';
 import {
+  BookOpen,
   ChevronRight,
   CircleHelp,
   FileText,
@@ -52,10 +53,11 @@ function MenuRow({
 
 /**
  * The Me tab: who you are, then one row per place: Profile, Resume, Settings, Account, Admin
- * (admins only), help, and Log out. At the bottom: the maker's Bismillah and dedication.
+ * (admins only), All guides, help, and Log out. At the bottom: the maker's Bismillah and dedication.
  */
 export function MeMenu() {
   const t = useTranslations('Me');
+  const tg = useTranslations('Guide');
   const me = useMe();
   const logOut = useLogOut();
   const go = (href: Href) => () => {
@@ -103,6 +105,12 @@ export function MeMenu() {
             onPress={go('/admin')}
           />
         )}
+        <MenuRow
+          icon={BookOpen}
+          title={tg('all.open')}
+          hint={tg('all.openTip')}
+          onPress={go('/guides')}
+        />
         <MenuRow
           icon={CircleHelp}
           title={t('help')}

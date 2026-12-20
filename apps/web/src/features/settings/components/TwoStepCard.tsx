@@ -10,6 +10,7 @@ import { Copy, Download, ShieldCheck } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { CodeBoxes } from '@/components/CodeBoxes';
+import { GuideTip } from '@/components/GuideTip';
 import { Icon } from '@/components/Icon';
 import { InfoTip } from '@/components/InfoTip';
 import { useErrorText } from '@/i18n/useErrorText';
@@ -72,6 +73,7 @@ export function TwoStepCard() {
           {t('title')}
         </h2>
         <InfoTip label={t('title')} text={t('tip')} />
+        <GuideTip id="twoStep" />
         <span className="min-w-0 flex-1 text-xs text-slate-600">
           {status.isPending
             ? t('loading')
