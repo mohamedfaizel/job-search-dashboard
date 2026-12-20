@@ -21,7 +21,13 @@ import { FitPill } from './JobRow';
 import { TipButton } from './ui/TipButton';
 
 /** Kinds whose jobs show no Fit %: they are about your tracker, not new matches. */
-const NO_FIT = new Set(['INTERVIEW_SOON', 'NO_REPLY_AUTO', 'FOLLOW_UP_DRAFTS', 'OFFER_NOTES']);
+const NO_FIT = new Set([
+  'INTERVIEW_SOON',
+  'NO_REPLY_AUTO',
+  'FOLLOW_UP_DRAFTS',
+  'OFFER_NOTES',
+  'QUEUE_CLOSED',
+]);
 
 /** Gmail's Drafts folder of one address, the same link as the website's bell. */
 export const draftsLink = (email: string) =>
@@ -155,6 +161,7 @@ function Alert({ item, unread }: { item: AppNotification; unread: boolean }) {
         </Pressable>
       ))}
       {item.kind === 'INTERVIEW_SOON' && <Text style={styles.hint}>{t('interviewHint')}</Text>}
+      {item.kind === 'QUEUE_CLOSED' && <Text style={styles.hint}>{t('queueClosedHint')}</Text>}
       {item.kind === 'NO_REPLY_AUTO' && (
         <>
           <Text style={styles.hint}>{t('noReplyHint')}</Text>

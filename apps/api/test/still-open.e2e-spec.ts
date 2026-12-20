@@ -3,6 +3,7 @@ import type { FetchedPage } from '../src/liveness/judge';
 import { LivenessService } from '../src/liveness/liveness.service';
 import { PageFetcher } from '../src/liveness/page-fetcher';
 import { UnsafeUrlError } from '../src/liveness/safe-fetch';
+import { SettingsService } from '../src/settings/settings.service';
 import type { TestApp } from './helpers';
 import { createTestApp, resetDatabase, seedTestUsers } from './helpers';
 
@@ -190,5 +191,72 @@ describe('still-open check', () => {
       spy.mockRestore();
       process.env['STILL_OPEN_CHECK_ENABLED'] = 'false';
     }
+  });
+
+  it('takes a closed job out of every Apply queue, with one bell note each', async () => {
+    const { id } = await job('https://jobs.example.com/q');
+    await t.prisma.applyQueueItem.createMany({
+      data: [
+        { userId: 1, jobId: id },
+        { userId: 2, jobId: id },
+      ],
+    });
+    pages['https://jobs.example.com/q'] = { status: 404 };
+
+    await liveness.check(id, new Date('2026-11-03T10:00:00Z'));
+    // Repeating it (a retried background job) adds nothing.
+    await liveness.leaveQueues([id]);
+
+    expect(await t.prisma.applyQueueItem.count()).toBe(0);
+    const notes = await t.prisma.notification.findMany({ where: { kind: 'QUEUE_CLOSED' } });
+    expect(notes.map((n) => n.userId).sort()).toEqual([1, 2]);
+    expect(notes[0]?.data).toMatchObject({ count: 1, jobs: [{ id, title: 'Frontend developer' }] });
+  });
+
+  it('before kits: checks old jobs, keeps unclear ones, and skips the gone ones', async () => {
+    const now = new Date('2026-11-03T10:00:00Z');
+    const gone = await job('https://jobs.example.com/gone');
+    const blocked = await job('https://jobs.example.com/blocked');
+    const fresh = await job('https://jobs.example.com/fresh');
+    const expired = await job('https://jobs.example.com/expired');
+    const noLink = await job(null);
+    await t.prisma.job.update({
+      where: { id: fresh.id },
+      data: { checkedAt: new Date('2026-11-03T08:00:00Z'), lastCheck: 'OPEN' },
+    });
+    await t.prisma.job.update({ where: { id: expired.id }, data: { postingStatus: 'expired' } });
+    await t.prisma.applyQueueItem.create({ data: { userId: 1, jobId: expired.id } });
+    pages['https://jobs.example.com/gone'] = { status: 404 };
+    pages['https://jobs.example.com/blocked'] = { status: 403 };
+    const on = vi.spyOn(t.app.get(SettingsService), 'stillOpenOn').mockResolvedValue(true);
+    const get = vi.spyOn(t.app.get(PageFetcher), 'get');
+    get.mockClear();
+    try {
+      const closed = await liveness.closedAmong(
+        [gone.id, blocked.id, fresh.id, expired.id, noLink.id],
+        now,
+      );
+      expect([...closed].sort()).toEqual([gone.id, expired.id].sort());
+      // Checked 2 hours ago: not opened again. Already expired or no link: not opened at all.
+      expect(get.mock.calls.map(([url]) => url).sort()).toEqual([
+        'https://jobs.example.com/blocked',
+        'https://jobs.example.com/gone',
+      ]);
+      // A job that was already gone also leaves the queue.
+      expect(await t.prisma.applyQueueItem.count()).toBe(0);
+    } finally {
+      on.mockRestore();
+    }
+  });
+
+  it('before kits with the check switched off: only jobs already known to be gone', async () => {
+    const open = await job('https://jobs.example.com/x');
+    const expired = await job('https://jobs.example.com/y');
+    await t.prisma.job.update({ where: { id: expired.id }, data: { postingStatus: 'closed' } });
+    const get = vi.spyOn(t.app.get(PageFetcher), 'get');
+    get.mockClear();
+    expect([...(await liveness.closedAmong([open.id, expired.id]))]).toEqual([expired.id]);
+    expect(get).not.toHaveBeenCalled();
+    expect(await liveness.closedAmong([])).toEqual(new Set());
   });
 });

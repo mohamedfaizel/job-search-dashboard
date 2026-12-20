@@ -17,6 +17,7 @@ import { useTranslations } from 'use-intl';
 import { downloadPdfs } from '../../lib/downloads';
 import { colors } from '../../lib/theme';
 import { useErrorText } from '../../lib/useErrorText';
+import { GoneMark } from '../GoneMark';
 import { IconText } from '../Icon';
 import { Card, CopyShare, tabStyles as s } from '../job/parts';
 import { Tip } from '../ui/Tip';
@@ -60,9 +61,12 @@ function QueueRow({
           }}
           style={{ flex: 1, minHeight: 44, justifyContent: 'center' }}
         >
-          <Text style={s.text}>
-            {item.number}. {item.title} · {item.company}
-          </Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <Text style={[s.text, { flexShrink: 1 }]}>
+              {item.number}. {item.title} · {item.company}
+            </Text>
+            <GoneMark job={item} />
+          </View>
           {item.ready ? (
             <IconText icon={Check} color={colors.green} style={[s.muted, { color: colors.green }]}>
               {t('kitReady')}

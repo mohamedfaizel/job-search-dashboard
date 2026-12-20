@@ -35,6 +35,9 @@ export class ApplyQueueItemModel {
 
   @Field(() => Int, { description: 'Its number in your queue: 1 is applied for first' })
   number!: number;
+
+  @Field({ description: 'active, or expired/closed when the ad is gone (shown as a warning)' })
+  postingStatus!: string;
 }
 
 @ObjectType('ApplyQueuePrompt', {

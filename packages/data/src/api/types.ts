@@ -877,6 +877,8 @@ export interface ApplyQueueItem {
   addedAt: string;
   /** Its number in your queue: 1 is applied for first. */
   number: number;
+  /** active, or expired/closed when the ad is gone. */
+  postingStatus: string;
 }
 
 /** How your resume and cover letter PDFs look. */

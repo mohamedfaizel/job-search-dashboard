@@ -403,7 +403,7 @@ function ApplyKit({
                 type="button"
                 className={PRIMARY}
                 onClick={() => {
-                  if (data.jobResume && alsoDownload) downloadKitPdfs([job.id]);
+                  if (data.jobResume && alsoDownload) void downloadKitPdfs(job.id);
                   void copyAndOpen(chromePrompt(job), job.url);
                   if (job.url) onApplyStarted(job);
                 }}

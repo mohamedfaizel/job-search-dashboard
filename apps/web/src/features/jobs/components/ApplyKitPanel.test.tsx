@@ -199,18 +199,28 @@ describe('ApplyKitPanel', () => {
     const downloads = vi
       .spyOn(HTMLAnchorElement.prototype, 'click')
       .mockImplementation(() => undefined);
+    const realFetch = globalThis.fetch;
+    const files = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation((input, init) =>
+        (input instanceof Request ? input.url : input.toString()).endsWith('.pdf')
+          ? Promise.resolve(new Response('%PDF'))
+          : realFetch(input, init),
+      );
+    URL.createObjectURL = vi.fn(() => 'blob:x');
+    URL.revokeObjectURL = vi.fn();
 
-    // The box above the button starts ticked: the resume PDF downloads at once, the cover
-    // letter right after it.
+    // The box above the button starts ticked: the resume PDF downloads first, the cover
+    // letter after it.
     expect(
       await screen.findByRole('checkbox', { name: 'Also download resume + cover letter (PDF)' }),
     ).toBeChecked();
     await user.click(await screen.findByRole('button', { name: 'Copy prompt and open posting' }));
-    expect(downloads).toHaveBeenCalledTimes(1);
     await vi.waitFor(() => {
       expect(downloads).toHaveBeenCalledTimes(2);
     });
     downloads.mockRestore();
+    files.mockRestore();
 
     const prompt = await navigator.clipboard.readText();
     expect(prompt).toContain('upload boxes for me');

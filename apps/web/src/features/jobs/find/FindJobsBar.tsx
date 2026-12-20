@@ -33,16 +33,22 @@ import { useErrorText } from '../../../i18n/useErrorText';
 import { CompanyPicker } from '../../add-jobs/catalog/CompanyPicker';
 import { AddJobForm } from '../../add-jobs/components/AddJobForm';
 import { SourceCounts } from '../../add-jobs/components/SourceCounts';
+import { groupPicked, pickedIn, REGIONS } from '../../add-jobs/regions';
 import { splitBoards } from '../../add-jobs/schema';
 import { useWarningText } from '../../add-jobs/useWarningText';
 import { ExtendBoards } from './ExtendBoards';
 import type { PickOption } from './MultiPick';
 import { MultiPick } from './MultiPick';
+import { SavedSearchMenu } from './SavedSearchMenu';
 
 type FindTab = 'filters' | 'company' | 'manual' | 'extend';
 const TABS: readonly FindTab[] = ['filters', 'company', 'manual', 'extend'];
 /** "Remote" sits in the Job type list, though the API keeps it as its own switch. */
 const REMOTE = 'remote';
+/** The Country list's first line: no country ticked means the whole world. */
+const WORLDWIDE = 'world';
+/** A whole region in the Country list: "region:dach". */
+const REGION = 'region:';
 
 const BOX =
   'h-9 rounded-lg border border-slate-300 bg-white px-2.5 text-sm text-slate-900 shadow-sm focus:border-brand-400 focus:ring-2 focus:ring-brand-100 focus:outline-none';
@@ -68,6 +74,7 @@ function toggle<T>(list: readonly T[], value: T): T[] {
  */
 export function FindJobsBar() {
   const t = useTranslations('Jobs.find');
+  const tRegion = useTranslations('AddJobs.country.region');
   const locale = useLocale();
   const errorText = useErrorText();
   const status = useSourceStatus();
@@ -89,13 +96,16 @@ export function FindJobsBar() {
   const [naming, setNaming] = useState(false);
   const [name, setName] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
-  // Adjusting state while rendering, once each: the profile's roles and skills fill an empty
-  // line, and the very first search looks back a week.
+  // The result box you closed with ✕; the next search shows its own again.
+  const [closedResult, setClosedResult] = useState<SyncJobsResult | null>(null);
+  // Adjusting state while rendering, once each: the profile's job titles fill an empty line, and
+  // the very first search looks back a week. Not the profile's skills: those tune your resume,
+  // and here Skills only holds what you type to narrow the search.
   const [filledFromProfile, setFilledFromProfile] = useState(false);
   if (!filledFromProfile && profile) {
     setFilledFromProfile(true);
     if (!form.titles.length) {
-      setForm((f) => ({ ...f, titles: profile.targetRoles, skills: profile.skills }));
+      setForm((f) => ({ ...f, titles: profile.targetRoles }));
     }
   }
   const [daysChecked, setDaysChecked] = useState(false);
@@ -173,10 +183,21 @@ export function FindJobsBar() {
     );
   };
 
-  // Country: the four near ones first, then every other country once you type.
+  // Country: Worldwide, then whole regions (DACH, European Union…), then the near countries, and
+  // every other country once you type. A region is ticked when all its countries are.
   const q = countryQuery.trim().toLowerCase();
   const countryOptions: PickOption[] = [
-    ...FIND_TOP_COUNTRIES.map((code) => ({ value: code, label: countryName(code, locale) })),
+    { value: WORLDWIDE, label: t('countryAll') },
+    ...REGIONS.map((region, i) => ({
+      value: `${REGION}${region.id}`,
+      label: tRegion(region.id),
+      ...(i === 0 ? { heading: t('regions') } : {}),
+    })),
+    ...FIND_TOP_COUNTRIES.map((code, i) => ({
+      value: code,
+      label: countryName(code, locale),
+      ...(i === 0 ? { heading: t('countries') } : {}),
+    })),
     ...countriesIn(locale)
       .filter(([code, label]) => {
         if ((FIND_TOP_COUNTRIES as readonly string[]).includes(code)) return false;
@@ -185,7 +206,33 @@ export function FindJobsBar() {
       })
       .map(([code, label]) => ({ value: code, label })),
   ];
+  const countriesPicked = [
+    ...(form.countries.length === 0 ? [WORLDWIDE] : []),
+    ...REGIONS.filter((region) => pickedIn(region, form.countries) === region.codes.length).map(
+      (region) => `${REGION}${region.id}`,
+    ),
+    ...form.countries,
+  ];
+  const toggleCountry = (value: string) => {
+    if (value === WORLDWIDE) {
+      set('countries', []);
+      return;
+    }
+    const region = REGIONS.find((r) => `${REGION}${r.id}` === value);
+    if (!region) {
+      set('countries', toggle(form.countries, value));
+      return;
+    }
+    const whole = pickedIn(region, form.countries) === region.codes.length;
+    set(
+      'countries',
+      whole
+        ? form.countries.filter((code) => !region.codes.includes(code))
+        : [...new Set([...form.countries, ...region.codes])],
+    );
+  };
   const oneCountry = form.countries.length === 1;
+  const grouped = groupPicked(form.countries);
   const countrySummary =
     form.countries.length === 0
       ? t('countryAll')
@@ -193,7 +240,14 @@ export function FindJobsBar() {
         ? [countryName(form.countries[0] ?? '', locale), form.city.trim()]
             .filter(Boolean)
             .join(' · ')
-        : t('countryCount', { count: form.countries.length });
+        : grouped.regions.length > 0
+          ? [
+              grouped.regions.map((region) => tRegion(region.id)).join(', '),
+              ...(grouped.countries.length
+                ? [t('countryPlus', { count: grouped.countries.length })]
+                : []),
+            ].join(' ')
+          : t('countryCount', { count: form.countries.length });
 
   const typeOptions: PickOption[] = [
     ...EMPLOYMENT_TYPES.map((type) => ({ value: type, label: t(`jobTypes.${type}`) })),
@@ -236,6 +290,7 @@ export function FindJobsBar() {
             placeholder={t('titlesPlaceholder')}
             morePlaceholder={t('more')}
             invalid={problem === t('titlesMissing')}
+            fold={2}
           />
         </label>
         <label className="min-w-40 flex-[2]">
@@ -248,6 +303,7 @@ export function FindJobsBar() {
             }}
             placeholder={t('skillsPlaceholder')}
             morePlaceholder={t('more')}
+            fold={3}
           />
         </label>
         <div className="min-w-40 flex-1">
@@ -256,10 +312,8 @@ export function FindJobsBar() {
             label={t('country')}
             summary={countrySummary}
             options={countryOptions}
-            picked={form.countries}
-            onToggle={(code) => {
-              set('countries', toggle(form.countries, code));
-            }}
+            picked={countriesPicked}
+            onToggle={toggleCountry}
             search={{
               placeholder: t('countrySearch'),
               value: countryQuery,
@@ -306,6 +360,7 @@ export function FindJobsBar() {
             {t('advanced')}
           </button>
         </Tip>
+        <SavedSearchMenu searches={searches} loadedId={loaded?.id ?? null} onLoad={load} />
       </form>
 
       {advanced && (
@@ -503,40 +558,37 @@ export function FindJobsBar() {
           {t('failed', { error: errorText(sync.error) })}
         </p>
       )}
-      {sync.data && <FindResult result={sync.data} />}
-
-      {searches.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5 text-sm">
-          <span className="text-xs font-medium text-slate-600">{t('mySearches')}</span>
-          {searches.map((search) => (
-            <Tip key={search.id} text={t('loadTip')}>
-              <button
-                type="button"
-                aria-pressed={loaded?.id === search.id}
-                onClick={() => {
-                  load(search);
-                }}
-                className="rounded-full border border-slate-300 bg-white px-2.5 py-0.5 text-xs text-slate-800 hover:border-brand-400 aria-pressed:border-slate-900 aria-pressed:bg-slate-900 aria-pressed:text-brand-400"
-              >
-                {search.name}
-              </button>
-            </Tip>
-          ))}
-        </div>
+      {sync.data && sync.data !== closedResult && (
+        <FindResult
+          result={sync.data}
+          onClose={() => {
+            setClosedResult(sync.data);
+          }}
+        />
       )}
     </section>
   );
 }
 
 /** After a search: how many jobs came in, from where, and anything that went wrong. */
-function FindResult({ result }: { result: SyncJobsResult }) {
+function FindResult({ result, onClose }: { result: SyncJobsResult; onClose: () => void }) {
   const t = useTranslations('Jobs.find');
   const warningText = useWarningText();
   return (
     <div
       role="status"
-      className="space-y-1 rounded-md bg-emerald-50 p-2.5 text-sm text-emerald-800"
+      className="relative space-y-1 rounded-md bg-emerald-50 p-2.5 pr-10 text-sm text-emerald-800"
     >
+      <Tip text={t('closeResult')}>
+        <button
+          type="button"
+          aria-label={t('closeResult')}
+          onClick={onClose}
+          className="absolute top-2 right-2 inline-flex h-7 w-7 items-center justify-center rounded-md border border-emerald-200 text-emerald-800 hover:bg-emerald-100"
+        >
+          <Icon icon={X} size="xs" />
+        </button>
+      </Tip>
       <p>
         {result.fetched === 0
           ? t('noNew')

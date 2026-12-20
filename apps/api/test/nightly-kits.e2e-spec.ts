@@ -448,6 +448,22 @@ describe('apply kits', () => {
     });
   });
 
+  it('writes no kit for a job whose ad is gone, and takes it out of the Apply queue', async () => {
+    await setUp();
+    await saveAiKey(t.gql);
+    await t.prisma.job.update({ where: { id: 'b' }, data: { postingStatus: 'expired' } });
+
+    await kits.queue(1, jobs());
+    await t.app.get(JobRunnerService).drain();
+
+    const written = await t.prisma.jobResume.findMany({ where: { userId: 1 } });
+    expect(written.map((kit) => kit.jobId)).toEqual(['a']);
+    expect(await t.prisma.applyQueueItem.findMany({ select: { jobId: true } })).toEqual([
+      { jobId: 'a' },
+    ]);
+    expect(await t.prisma.notification.count({ where: { kind: 'QUEUE_CLOSED' } })).toBe(1);
+  });
+
   it('shows kits that wait for their turn as running, before they start', async () => {
     await t.prisma.backgroundJob.create({
       data: {

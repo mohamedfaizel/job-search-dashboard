@@ -297,6 +297,7 @@ export {
   useQueueKitRun,
   useSaveApplyQueueReply,
   jobResumeUrl,
+  applyQueueZipUrl,
   useDeleteInterviewPrep,
   useDeleteJobResume,
   useJobInsights,

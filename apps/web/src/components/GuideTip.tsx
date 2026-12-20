@@ -5,6 +5,7 @@ import {
   autoUpdate,
   flip,
   FloatingArrow,
+  FloatingPortal,
   offset,
   safePolygon,
   shift,
@@ -238,30 +239,34 @@ export function GuideTip({
           <Icon icon={Info} />
         </button>
       )}
+      {/* The card goes to the end of the page (a portal): it holds paragraphs and a list, which
+          HTML does not allow inside a sentence's <p>, so it must never sit inside one. */}
       {open && (
-        <div
-          ref={setFloating}
-          id={cardId}
-          style={floatingStyles}
-          className="z-[75] w-[min(18rem,calc(100vw-1rem))] rounded-xl border border-slate-200 border-t-4 border-t-brand-400 bg-white p-3 text-left text-xs leading-relaxed font-normal text-slate-800 shadow-xl"
-          {...getFloatingProps()}
-        >
-          <GuideBody
-            id={id}
-            onGo={() => {
-              setOpen(false);
-            }}
-          />
-          <FloatingArrow
-            ref={setArrowEl}
-            context={context}
-            fill="white"
-            stroke="#e2e8f0"
-            strokeWidth={1}
-            width={14}
-            height={7}
-          />
-        </div>
+        <FloatingPortal>
+          <div
+            ref={setFloating}
+            id={cardId}
+            style={floatingStyles}
+            className="z-[75] w-[min(18rem,calc(100vw-1rem))] rounded-xl border border-slate-200 border-t-4 border-t-brand-400 bg-white p-3 text-left text-xs leading-relaxed font-normal text-slate-800 shadow-xl"
+            {...getFloatingProps()}
+          >
+            <GuideBody
+              id={id}
+              onGo={() => {
+                setOpen(false);
+              }}
+            />
+            <FloatingArrow
+              ref={setArrowEl}
+              context={context}
+              fill="white"
+              stroke="#e2e8f0"
+              strokeWidth={1}
+              width={14}
+              height={7}
+            />
+          </div>
+        </FloatingPortal>
       )}
     </span>
   );

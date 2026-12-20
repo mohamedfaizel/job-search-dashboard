@@ -30,8 +30,8 @@ const board = (source: KeyedBoard['source'], over: Partial<KeyedBoard> = {}): Ke
 });
 
 describe('Find jobs', () => {
-  it('starts in Germany, a week back on the first search and 3 days after', () => {
-    expect(emptyFind(true)).toMatchObject({ countries: ['DE'], maxAgeDays: FIND_FIRST_DAYS });
+  it('starts worldwide, a week back on the first search and 3 days after', () => {
+    expect(emptyFind(true)).toMatchObject({ countries: [], maxAgeDays: FIND_FIRST_DAYS });
     expect(emptyFind(false).maxAgeDays).toBe(FIND_DAYS);
     expect(findProblem(emptyFind(false))).toBe('titles');
     expect(findProblem({ ...emptyFind(false), titles: [' ', 'Dev'] })).toBeNull();

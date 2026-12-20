@@ -2261,7 +2261,9 @@
         "TIMEOUT": "the site took too long",
         "UNREACHABLE": "the site couldn’t be reached",
         "NO_LINK": "this job has no link to check"
-      }
+      },
+      "gone": "Ad gone",
+      "goneTip": "This ad looks closed: the page is gone, says it is closed, or sends you somewhere else. Open the job and click the first chip to check again."
     },
     "trust": {
       "short": {
@@ -2909,21 +2911,28 @@
     "download": {
       "also": "Also download resume + cover letter (PDF)",
       "alsoHint": "Ticked: both PDFs download as you copy, ready to attach. Your choice is kept on this device.",
-      "alsoQueueHint": "Ticked: the resume and cover letter PDFs of every job with a kit download as you copy. Chrome asks once to allow several downloads.",
+      "alsoQueueHint": "Ticked: Copy prompt also downloads one ZIP file with the resume and cover letter of every job with a kit, one folder per job.",
       "queueNote": "{count, plural, =0 {No job has a kit yet, so nothing was downloaded.} one {Downloading the PDFs of # job.} other {Downloading the PDFs of # jobs.}}{skipped, plural, =0 {} one { 1 job without a kit was skipped.} other { # jobs without a kit were skipped.}}",
-      "both": "Download resume + cover letter (PDF)",
-      "bothLabel": "Download resume and cover letter for {title}",
-      "noKit": "No kit yet: write it first (step 1)"
+      "noKit": "No kit yet: write it first (step 1)",
+      "resume": "Download resume (PDF)",
+      "cover": "Download cover letter (PDF)",
+      "resumeLabel": "Download resume for {title}",
+      "coverLabel": "Download cover letter for {title}",
+      "resumeShort": "CV",
+      "coverShort": "CL",
+      "alsoQueue": "Also download all files (one ZIP)",
+      "zipMaking": "Making the ZIP with the files of {count, plural, one {# job} other {# jobs}}…",
+      "zipFailed": "The ZIP could not be made. Try again, or use the CV and CL buttons of each job."
     },
     "find": {
       "label": "Find jobs",
       "titles": "Job title",
       "titlesPlaceholder": "e.g. Frontend developer",
       "skills": "Skills",
-      "skillsPlaceholder": "e.g. React, TypeScript",
+      "skillsPlaceholder": "Only to find jobs, e.g. React",
       "more": "+ add",
       "country": "Country",
-      "countryAll": "Anywhere",
+      "countryAll": "Worldwide",
       "countryCount": "{count, plural, one {# country} other {# countries}}",
       "countrySearch": "Type to find another country",
       "city": "City",
@@ -2988,7 +2997,14 @@
       "noNew": "No new jobs this time. Try more days under Advanced › Filters, or another title.",
       "found": "{fetched, plural, one {# job found} other {# jobs found}}, {created} new in your list.",
       "mySearches": "My searches",
-      "loadTip": "Put this search into the search line"
+      "regions": "Regions",
+      "countries": "Countries",
+      "countryPlus": "+ {count, plural, one {# country} other {# countries}}",
+      "closeResult": "Close this message",
+      "savedTip": "My saved searches: pick one to put it into the search line",
+      "savedLabel": "My saved searches ({count})",
+      "savedPick": "Click to load into the search line",
+      "savedManage": "Manage saved searches"
     }
   },
   "Tracker": {
@@ -3713,7 +3729,8 @@
     "GOOGLE_UNVERIFIED": "Google has not confirmed this email address, so we cannot use it.",
     "NO_AD_TEXT": "This job has no ad text to translate.",
     "TRANSLATE_LIMIT": "You translated {max} ads with your AI today. Try again tomorrow, or use Google Translate.",
-    "LANGUAGE_INVALID": "Pick English or German."
+    "LANGUAGE_INVALID": "Pick English or German.",
+    "QUEUE_NO_KITS": "No job in your Apply queue has a kit yet."
   },
   "Notifications": {
     "infoOnly": "Just for your information: nothing to open",
@@ -3816,7 +3833,9 @@
     "openDraftsTip": "Opens the Drafts folder of this Gmail address in a new tab",
     "offerNotes": "Your offer notes for {company} are ready",
     "offerNotesHint": "Salary range, a number to ask for and what to say. Open the job's Salary tab",
-    "weeklyTips": "Search tuner: {count, plural, one {# tip} other {# tips}} from the jobs you hid"
+    "weeklyTips": "Search tuner: {count, plural, one {# tip} other {# tips}} from the jobs you hid",
+    "queueClosed": "{count, plural, one {A job} other {# jobs}} left your Apply queue: the ad is closed",
+    "queueClosedHint": "No apply kit was written for it, so no AI money was spent"
   },
   "Welcome": {
     "title": "Welcome, {name}!",
@@ -4571,7 +4590,8 @@
   },
   "Common": {
     "chips": {
-      "remove": "Remove {chip}"
+      "remove": "Remove {chip}",
+      "moreTip": "{count, plural, one {# more} other {# more}}: show all"
     },
     "export": {
       "menu": "Download or share this table",

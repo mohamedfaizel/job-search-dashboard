@@ -67,6 +67,33 @@ describe('Find jobs on My Jobs', () => {
     // The free boards look in Germany by themselves, so no country or skills are sent.
     expect(lastSearch()).not.toHaveProperty('countryCodes');
     expect(screen.getByText(/Stripe/)).toBeVisible();
+
+    // ✕ closes the result; the next search shows its own again.
+    await user.click(screen.getByRole('button', { name: 'Close this message' }));
+    expect(screen.queryByText('12 jobs found, 9 new in your list.')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Find jobs' }));
+    expect(await screen.findByText('12 jobs found, 9 new in your list.')).toBeVisible();
+  });
+
+  it('keeps the skills box one line high: extra chips fold into +N', async () => {
+    const user = userEvent.setup();
+    renderBar();
+    await typeTitle(user, 'Developer');
+    await user.type(
+      screen.getByRole('textbox', { name: 'Skills' }),
+      'react,vue,angular,svelte,ember,',
+    );
+    expect(screen.queryByText('svelte')).not.toBeInTheDocument();
+    const more = screen.getByRole('button', { name: '2 more: show all' });
+    await user.click(more);
+    const all = screen.getByRole('group', { name: 'Skills' });
+    expect(within(all).getByText('svelte')).toBeVisible();
+    await user.click(within(all).getByRole('button', { name: 'Remove ember' }));
+    expect(within(all).queryByText('ember')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '1 more: show all' })).toHaveTextContent('+1');
+    // A click outside closes the list.
+    await user.click(screen.getByRole('button', { name: 'Advanced' }));
+    expect(screen.queryByRole('group', { name: 'Skills' })).not.toBeInTheDocument();
   });
 
   it('asks for a job title first, and looks back a week on your very first search', async () => {
@@ -85,7 +112,7 @@ describe('Find jobs on My Jobs', () => {
     });
   });
 
-  it('fills the line from My profile and shows the failure of a search', async () => {
+  it('fills the job titles from My profile, never its skills, and shows a failed search', async () => {
     server.use(
       api.query('MyProfile', () =>
         HttpResponse.json({
@@ -99,7 +126,8 @@ describe('Find jobs on My Jobs', () => {
     const user = userEvent.setup();
     renderBar();
     expect(await screen.findByText('QA engineer')).toBeVisible();
-    expect(screen.getByText('Cypress')).toBeVisible();
+    // Profile skills tune the resume; the Skills box only holds what you type.
+    expect(screen.queryByText('Cypress')).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Find jobs' }));
     expect(await screen.findByText(/The search failed/)).toBeVisible();
   });
@@ -108,9 +136,11 @@ describe('Find jobs on My Jobs', () => {
     const user = userEvent.setup();
     renderBar();
     await typeTitle(user, 'Developer');
-    const country = screen.getByRole('button', { name: 'Country: Germany' });
+    const country = screen.getByRole('button', { name: 'Country: Worldwide' });
     await user.click(country);
     const list = screen.getByRole('group', { name: 'Country' });
+    expect(within(list).getByRole('checkbox', { name: 'Worldwide' })).toBeChecked();
+    await user.click(within(list).getByRole('checkbox', { name: 'Germany' }));
     const city = within(list).getByRole('textbox', { name: /City/ });
     await user.type(city, 'Berlin');
     expect(screen.getByRole('button', { name: 'Country: Germany · Berlin' })).toBeVisible();
@@ -127,7 +157,18 @@ describe('Find jobs on My Jobs', () => {
     await user.click(within(list).getByRole('checkbox', { name: 'Germany' }));
     expect(screen.getByRole('button', { name: 'Country: France · Berlin' })).toBeVisible();
     await user.click(within(list).getByRole('checkbox', { name: 'France' }));
-    expect(screen.getByRole('button', { name: 'Country: Anywhere' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Country: Worldwide' })).toBeVisible();
+
+    // A region ticks all its countries at once, and shows by its name.
+    await user.click(within(list).getByRole('checkbox', { name: 'DACH' }));
+    expect(within(list).getByRole('checkbox', { name: 'Austria' })).toBeChecked();
+    expect(screen.getByRole('button', { name: 'Country: DACH' })).toBeVisible();
+    await user.click(within(list).getByRole('checkbox', { name: 'Netherlands' }));
+    expect(screen.getByRole('button', { name: 'Country: DACH + 1 country' })).toBeVisible();
+    await user.click(within(list).getByRole('checkbox', { name: 'DACH' }));
+    expect(screen.getByRole('button', { name: 'Country: Netherlands · Berlin' })).toBeVisible();
+    await user.click(within(list).getByRole('checkbox', { name: 'Worldwide' }));
+    expect(screen.getByRole('button', { name: 'Country: Worldwide' })).toBeVisible();
 
     await user.click(within(list).getByRole('checkbox', { name: 'Germany' }));
     await user.click(screen.getByRole('button', { name: 'Find jobs' }));
@@ -317,9 +358,14 @@ describe('Find jobs on My Jobs', () => {
     renderBar();
     expect(await screen.findByRole('button', { name: 'Country: Germany · Berlin' })).toBeVisible();
     expect(screen.getByText('frontend')).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'My saved searches (1)' }));
     const chip = screen.getByRole('button', { name: 'Frontend in Berlin' });
     expect(chip).toHaveAttribute('aria-pressed', 'true');
     await user.click(chip);
+    expect(screen.queryByRole('button', { name: 'Frontend in Berlin' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'My saved searches (1)' }));
+    await user.click(screen.getByRole('button', { name: 'Manage saved searches' }));
+    expect(screen.queryByRole('button', { name: 'Manage saved searches' })).not.toBeInTheDocument();
 
     act(() => {
       editSavedSearch({ ...SAVED, name: 'Other', locations: [] });
@@ -339,7 +385,7 @@ describe('Find jobs on My Jobs', () => {
   it('shows in German', async () => {
     renderBar('de');
     expect(await screen.findByRole('button', { name: 'Jobs finden' })).toBeVisible();
-    expect(screen.getByRole('button', { name: 'Land: Deutschland' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Land: Weltweit' })).toBeVisible();
     expect(screen.getByRole('button', { name: 'Erweitert' })).toBeVisible();
   });
 });

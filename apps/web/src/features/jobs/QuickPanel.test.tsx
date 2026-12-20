@@ -41,6 +41,7 @@ const queued = (jobId: string, title: string) => ({
   url: 'https://example.com/ad',
   ready: true,
   addedAt: '2026-12-07T12:00:00.000Z',
+  postingStatus: 'active',
   number: 0,
 });
 

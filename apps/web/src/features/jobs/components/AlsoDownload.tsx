@@ -6,11 +6,14 @@ export function AlsoDownload({
   on,
   onChange,
   hint,
+  label,
 }: {
   on: boolean;
   onChange: (on: boolean) => void;
   /** The tooltip: what gets downloaded here. */
   hint?: string;
+  /** The box's words, when they differ from "Also download resume + cover letter (PDF)". */
+  label?: string;
 }) {
   const t = useTranslations('Jobs.download');
   return (
@@ -24,7 +27,7 @@ export function AlsoDownload({
           }}
           className="h-4 w-4 rounded border-slate-300 accent-brand-600"
         />
-        {t('also')}
+        {label ?? t('also')}
       </label>
     </Tip>
   );

@@ -29,9 +29,15 @@ import { Icon, OpensElsewhere } from '../../../components/Icon';
 import { Tip } from '../../../components/Tip';
 import { useErrorText } from '../../../i18n/useErrorText';
 import { useAiChat } from '../../../lib/ai-chat';
-import { downloadKitPdfs, useAlsoDownload } from '../../../lib/kit-downloads';
+import {
+  downloadQueueZip,
+  kitPdfUrls,
+  saveFiles,
+  useAlsoDownload,
+} from '../../../lib/kit-downloads';
 import { AlsoDownload } from './AlsoDownload';
 import { CopyText } from './CopyText';
+import { GoneMark } from './StillOpen';
 import { WriteWithKey } from './WriteWithKey';
 
 /**
@@ -263,17 +269,34 @@ export function ApplyQueuePanel({
   const [downloadNote, setDownloadNote] = useState<string | null>(null);
   const tDownload = useTranslations('Jobs.download');
 
-  // With the box ticked, Copy prompt also downloads the PDFs of every job that has a kit.
+  // Which file is loading now ("<jobId>:resume"), so its button shows it is busy.
+  const [loading, setLoading] = useState<string | null>(null);
+  const saveOne = (jobId: string, kind: 'resume' | 'cover') => {
+    const key = `${jobId}:${kind}`;
+    setLoading(key);
+    void saveFiles([kitPdfUrls(jobId)[kind]]).finally(() => {
+      setLoading((now) => (now === key ? null : now));
+    });
+  };
+
+  // With the box ticked, Copy prompt also downloads one ZIP with the PDFs of every job with a kit.
   const downloadForPrompt = () => {
     if (!alsoDownload) {
       setDownloadNote(null);
       return;
     }
-    const ready = items.filter((item) => item.ready).map((item) => item.jobId);
-    if (ready.length > 0) downloadKitPdfs(ready);
-    setDownloadNote(
-      tDownload('queueNote', { count: ready.length, skipped: items.length - ready.length }),
-    );
+    const ready = items.filter((item) => item.ready).length;
+    const skipped = items.length - ready;
+    if (ready === 0) {
+      setDownloadNote(tDownload('queueNote', { count: 0, skipped }));
+      return;
+    }
+    setDownloadNote(tDownload('zipMaking', { count: ready }));
+    void downloadQueueZip().then((ok) => {
+      setDownloadNote(
+        ok ? tDownload('queueNote', { count: ready, skipped }) : tDownload('zipFailed'),
+      );
+    });
   };
 
   const notReady = items.filter((item) => !item.ready).length;
@@ -397,17 +420,20 @@ export function ApplyQueuePanel({
                   </Tip>
                 </span>
                 <span className="min-w-40 flex-1">
-                  <Tip text={t('openJob')}>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onOpenJob(item.jobId);
-                      }}
-                      className="block max-w-full truncate text-left font-medium text-slate-900 hover:text-brand-700 hover:underline"
-                    >
-                      {item.title}
-                    </button>
-                  </Tip>
+                  <span className="flex min-w-0 items-center">
+                    <Tip text={t('openJob')}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onOpenJob(item.jobId);
+                        }}
+                        className="block max-w-full min-w-0 truncate text-left font-medium text-slate-900 hover:text-brand-700 hover:underline"
+                      >
+                        {item.title}
+                      </button>
+                    </Tip>
+                    <GoneMark job={item} />
+                  </span>
                   <span className="text-xs text-slate-600">{item.company} · </span>
                   <span
                     className={`text-xs ${
@@ -425,19 +451,22 @@ export function ApplyQueuePanel({
                         : t('needsReply')}
                   </span>
                 </span>
-                <Tip text={item.ready ? tDownload('both') : tDownload('noKit')}>
-                  <button
-                    type="button"
-                    disabled={!item.ready}
-                    onClick={() => {
-                      downloadKitPdfs([item.jobId]);
-                    }}
-                    className={`${ICON} border-slate-300 text-slate-800 hover:bg-slate-50 disabled:opacity-40`}
-                    aria-label={tDownload('bothLabel', { title: item.title })}
-                  >
-                    <Icon icon={Download} />
-                  </button>
-                </Tip>
+                {(['resume', 'cover'] as const).map((kind) => (
+                  <Tip key={kind} text={item.ready ? tDownload(kind) : tDownload('noKit')}>
+                    <button
+                      type="button"
+                      disabled={!item.ready || loading === `${item.jobId}:${kind}`}
+                      onClick={() => {
+                        saveOne(item.jobId, kind);
+                      }}
+                      className={`${ICON} w-auto gap-0.5 border-slate-300 px-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-40`}
+                      aria-label={tDownload(`${kind}Label`, { title: item.title })}
+                    >
+                      {tDownload(`${kind}Short`)}
+                      <Icon icon={Download} size="xs" />
+                    </button>
+                  </Tip>
+                ))}
                 {item.url && (
                   <Tip text={t('postingHint')}>
                     <a
@@ -502,6 +531,7 @@ export function ApplyQueuePanel({
             on={alsoDownload}
             onChange={setAlsoDownload}
             hint={tDownload('alsoQueueHint')}
+            label={tDownload('alsoQueue')}
           />
           <CopyText
             onCopy={downloadForPrompt}

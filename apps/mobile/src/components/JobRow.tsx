@@ -4,6 +4,7 @@ import { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useFormatter, useTranslations } from 'use-intl';
 import { colors, fitColors } from '../lib/theme';
+import { GoneMark } from './GoneMark';
 import { Tip } from './ui/Tip';
 
 const WORKPLACE = { REMOTE: 'remote', HYBRID: 'hybrid', ONSITE: 'onSite' } as const;
@@ -87,6 +88,7 @@ export const JobRow = memo(function JobRow({
             <Text style={styles.title} numberOfLines={2}>
               {job.title}
             </Text>
+            <GoneMark job={job} />
           </View>
           <Text style={styles.company} numberOfLines={1}>
             {job.company.name}

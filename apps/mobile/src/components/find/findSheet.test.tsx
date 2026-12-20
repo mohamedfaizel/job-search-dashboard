@@ -89,7 +89,10 @@ describe('Find jobs on the phone', () => {
     await addChip('Job titles', 'Data Analyst');
     await addChip('Skills', 'SQL');
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Country: Germany' }));
+    // A new search looks worldwide until you tick a country.
+    await fireEvent.press(screen.getByRole('button', { name: 'Country: Worldwide' }));
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'Germany' }));
+    expect(screen.getByRole('button', { name: 'Country: Germany' })).toBeOnTheScreen();
     await fireEvent.changeText(screen.getByLabelText('City (one country only)'), 'Berlin');
     expect(screen.getByRole('button', { name: 'Country: Germany · Berlin' })).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('checkbox', { name: 'Austria' }));
@@ -99,7 +102,7 @@ describe('Find jobs on the phone', () => {
     await fireEvent.press(screen.getByRole('checkbox', { name: 'France' }));
     await fireEvent.press(screen.getByRole('checkbox', { name: 'Austria' }));
     await fireEvent.press(screen.getByRole('checkbox', { name: 'Germany' }));
-    expect(screen.getByRole('button', { name: 'Country: Anywhere' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Country: Worldwide' })).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('checkbox', { name: 'Germany' }));
 
     await fireEvent.press(screen.getByRole('button', { name: 'Job type: Any' }));

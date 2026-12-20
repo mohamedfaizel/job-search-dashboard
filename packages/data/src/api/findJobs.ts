@@ -60,12 +60,12 @@ const MAIN_ORDER: readonly ImportSource[] = [
 /** JSearch and Adzuna look in one country a search. */
 const ONE_COUNTRY: readonly ImportSource[] = ['JSEARCH', 'ADZUNA'];
 
-/** A new, empty search: Germany, posted in the last week on the first search, else 3 days. */
+/** A new, empty search: worldwide, posted in the last week on the first search, else 3 days. */
 export function emptyFind(firstSearch: boolean): FindForm {
   return {
     titles: [],
     skills: [],
-    countries: ['DE'],
+    countries: [],
     city: '',
     jobTypes: [],
     remote: false,

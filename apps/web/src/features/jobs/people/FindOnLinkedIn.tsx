@@ -49,9 +49,9 @@ export function FindButton({ find, hasKey }: { find: Find; hasKey: boolean }) {
 export function NoKeyNote() {
   const t = useTranslations('Jobs.people.yourself');
   return (
-    <p className="text-xs text-slate-600">
+    <div className="text-xs text-slate-600">
       {t('autoNoKey')} <GuideTip id="braveKey" label={t('addKey')} />
-    </p>
+    </div>
   );
 }
 

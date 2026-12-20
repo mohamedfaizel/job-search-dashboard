@@ -33,7 +33,7 @@ import { JobTrust } from './JobTrust';
 import { MatchPanel, scoreTone } from './MatchPanel';
 import { PopupLayoutContext } from './popupLayout';
 import { StatusSelect } from './StatusSelect';
-import { StillOpen } from './StillOpen';
+import { GoneMark, StillOpen } from './StillOpen';
 import { TailorPanel } from './TailorPanel';
 
 interface Props {
@@ -245,6 +245,7 @@ function JobDetails({
               >
                 {job.title}
               </h2>
+              <GoneMark job={job} />
               {job.fitScore !== null && job.fitEstimate && (
                 <Tip text={t('fitGuessHint')}>
                   <span className="inline-flex h-6 shrink-0 items-center rounded-full border border-dashed border-slate-400 px-2 text-xs font-medium whitespace-nowrap text-slate-600">
@@ -263,19 +264,12 @@ function JobDetails({
               )}
             </div>
             <MetaLine job={job} part={isPhone ? 'short' : 'all'} />
-            {/* Opening the Apply tab checks again, so you don't apply to a closed ad. On a phone
-                both checks are small chips in one row, so the tabs get the screen. */}
-            {isPhone ? (
-              <div className="flex flex-wrap items-center gap-2 pt-1">
-                <StillOpen job={job} autoCheck={tab === 'apply'} compact />
-                <JobTrust job={job} compact />
-              </div>
-            ) : (
-              <>
-                <StillOpen job={job} autoCheck={tab === 'apply'} />
-                <JobTrust job={job} />
-              </>
-            )}
+            {/* Opening the Apply tab checks again, so you don't apply to a closed ad. Both checks
+                are small chips in one row, so the tabs get the screen; details are in the tips. */}
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              <StillOpen job={job} autoCheck={tab === 'apply'} />
+              <JobTrust job={job} />
+            </div>
           </div>
           <div className="flex shrink-0 items-center">
             <Tip text={sent ? t('onTracker') : saved ? t('removeFromTracker') : t('saveLabel')}>

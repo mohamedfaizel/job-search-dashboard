@@ -19,6 +19,7 @@ import type { BackgroundJob, Prisma } from '../generated/prisma/client';
 import { AiProvider, BackgroundJobStatus } from '../generated/prisma/enums';
 import { InsightsService } from '../insights/insights.service';
 import { ALL_KIT_PARTS, type KitParts } from '../insights/prompt';
+import { LivenessService } from '../liveness/liveness.service';
 import { NotificationsService, TOP_JOBS } from '../notifications/notifications.service';
 import { ownerOf } from '../outbox/job-owner';
 import { JobRunnerService } from '../outbox/job-runner.service';
@@ -172,6 +173,7 @@ export class NightlyKitsService implements OnModuleInit {
     private readonly notifications: NotificationsService,
     private readonly outbox: OutboxService,
     private readonly runner: JobRunnerService,
+    private readonly liveness: LivenessService,
   ) {}
 
   onModuleInit(): void {
@@ -216,12 +218,16 @@ export class NightlyKitsService implements OnModuleInit {
       current: null,
     };
     const skip = await this.alreadyWritten(userId, jobs, saved);
+    // A closed ad gets no kit: it would only cost AI money. It also leaves the Apply queue.
+    const closed = await this.liveness.closedAmong(
+      jobs.filter((kit) => !skip.has(kitKey(kit))).map((kit) => kit.jobId),
+    );
     this.jobs.set(userId, ctx);
     this.checkpoints.set(userId, { done: [...saved.done], current: null });
     try {
       const result = await this.writeFor(
         userId,
-        jobs.filter((kit) => !skip.has(kitKey(kit))),
+        jobs.filter((kit) => !skip.has(kitKey(kit)) && !closed.has(kit.jobId)),
         true,
       );
       return this.outcome(userId, result);

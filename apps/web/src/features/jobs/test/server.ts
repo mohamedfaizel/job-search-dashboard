@@ -138,6 +138,7 @@ function queueItem(jobId: string): ApplyQueueItem | null {
     ready: jobId === 'job-1' && jobResume.current !== null,
     addedAt: '2026-10-29T12:00:00.000Z',
     number: 0,
+    postingStatus: job.postingStatus,
   };
 }
 
