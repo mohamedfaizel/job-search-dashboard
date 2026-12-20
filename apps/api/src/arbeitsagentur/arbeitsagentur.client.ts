@@ -1,7 +1,14 @@
 import { Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { apiError } from '../common/api-error';
-import type { BaDetail, BaSearchResponse } from './arbeitsagentur.types';
+import type {
+  BaDetail,
+  BaListing,
+  BaSearchResponse,
+  BaV6Detail,
+  BaV6Listing,
+  BaV6SearchResponse,
+} from './arbeitsagentur.types';
 
 /** What we ask the search for. `days` is "published in the last N days". */
 export interface BaSearch {
@@ -18,11 +25,38 @@ export interface BaSearch {
 const PUBLIC_API_KEY = 'jobboerse-jobsuche';
 const DEFAULT_URL = 'https://rest.arbeitsagentur.de/jobboerse/jobsuche-service';
 /**
- * The search address. The old `/pc/v4/jobs` now answers 403; the board's own app uses this
- * one, which gives the same answer (`stellenangebote` with `refnr`). See
- * https://github.com/bundesAPI/jobsuche-api (openapi.yaml).
+ * The search address. `/pc/v4/jobs` and then `/pc/v4/app/jobs` started to answer 403 (seen
+ * from December 2026); the board's website now uses `/pc/v6/jobs`. Its answer has new field
+ * names (`ergebnisliste`, `referenznummer`, ...), so `toListing` maps them back. See
+ * https://github.com/bundesAPI/jobsuche-api (openapi.yaml and issue 69).
  */
-export const SEARCH_PATH = '/pc/v4/app/jobs';
+export const SEARCH_PATH = '/pc/v6/jobs';
+
+/** Turns one v6 search result into the listing shape the app already reads. */
+export function toListing(item: BaV6Listing & BaListing): BaListing {
+  // An item in the old shape already has `refnr`: keep it as it is.
+  if (item.refnr) return item;
+  const place = item.stellenlokationen?.[0]?.adresse;
+  return {
+    refnr: item.referenznummer,
+    titel: item.stellenangebotsTitel,
+    beruf: item.hauptberuf,
+    arbeitgeber: item.firma,
+    arbeitsort: place,
+    aktuelleVeroeffentlichungsdatum: item.datumErsteVeroeffentlichung,
+    modifikationsTimestamp: item.aenderungsdatum,
+    externeUrl: item.externeURL,
+  };
+}
+
+/** The detail answer renamed its fields too; fill the old names from the new ones. */
+export function toDetail(detail: BaV6Detail): BaDetail {
+  return {
+    stellenbeschreibung: detail.stellenbeschreibung ?? detail.stellenangebotsBeschreibung,
+    titel: detail.titel ?? detail.stellenangebotsTitel,
+    arbeitgeber: detail.arbeitgeber ?? detail.firma,
+  };
+}
 
 /** Talks to the Federal Employment Agency's job board. Free: no account, no credits. */
 @Injectable()
@@ -51,7 +85,7 @@ export class ArbeitsagenturClient {
     return (await res.json()) as T;
   }
 
-  search(query: BaSearch): Promise<BaSearchResponse> {
+  async search(query: BaSearch): Promise<BaSearchResponse> {
     const params = new URLSearchParams({
       was: query.what,
       // 1 = a job (not training or self-employment).
@@ -62,12 +96,16 @@ export class ArbeitsagenturClient {
     });
     if (query.where) params.set('wo', query.where);
     if (query.workTime?.length) params.set('arbeitszeit', query.workTime.join(';'));
-    return this.get<BaSearchResponse>(SEARCH_PATH, params);
+    const { ergebnisliste, stellenangebote, ...rest } = await this.get<BaV6SearchResponse>(
+      SEARCH_PATH,
+      params,
+    );
+    return { ...rest, stellenangebote: (ergebnisliste ?? stellenangebote ?? []).map(toListing) };
   }
 
   /** The full ad. The reference number goes into the path in base64. */
-  detail(refnr: string): Promise<BaDetail> {
+  async detail(refnr: string): Promise<BaDetail> {
     const id = Buffer.from(refnr, 'utf8').toString('base64');
-    return this.get<BaDetail>(`/pc/v4/jobdetails/${encodeURIComponent(id)}`);
+    return toDetail(await this.get<BaV6Detail>(`/pc/v4/jobdetails/${encodeURIComponent(id)}`));
   }
 }
