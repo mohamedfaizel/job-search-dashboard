@@ -252,6 +252,17 @@ describe('QuickPanel', () => {
     expect(await screen.findByRole('alert')).toBeInTheDocument();
   });
 
+  it('says when a queued job could not be hidden, and keeps it in the queue', async () => {
+    applyQueue.push(queued('job-1', 'Senior Frontend Engineer'));
+    server.use(api.mutation('HideJob', () => HttpResponse.json({ errors: [{ message: 'boom' }] })));
+    const user = userEvent.setup();
+    renderPanel();
+    await user.click(await screen.findByRole('button', { name: /^Open the Quick panel, 1/ }));
+    await user.click(screen.getByRole('button', { name: 'Hide Senior Frontend Engineer' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not change the queue');
+    expect(screen.getByText('Senior Frontend Engineer')).toBeInTheDocument();
+  });
+
   it('says when the skip rule could not be saved', async () => {
     chromeJobs.push(
       {
