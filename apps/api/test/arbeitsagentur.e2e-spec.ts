@@ -40,13 +40,14 @@ const RUN = /* GraphQL */ `
   }
 `;
 
+// A search result as the board's v6 address sends it.
 const listing = (n: number) => ({
-  refnr: `10001-000000${n}-S`,
-  titel: `Frontend Entwickler ${n}`,
-  beruf: 'Softwareentwickler/in',
-  arbeitgeber: `Firma ${n}`,
-  arbeitsort: { ort: 'Berlin', region: 'Berlin', land: 'Deutschland' },
-  aktuelleVeroeffentlichungsdatum: '2026-11-02',
+  referenznummer: `10001-000000${n}-S`,
+  stellenangebotsTitel: `Frontend Entwickler ${n}`,
+  hauptberuf: 'Softwareentwickler/in',
+  firma: `Firma ${n}`,
+  stellenlokationen: [{ adresse: { ort: 'Berlin', region: 'Berlin', land: 'Deutschland' } }],
+  datumErsteVeroeffentlichung: '2026-11-02',
 });
 
 let searches: URLSearchParams[] = [];
@@ -54,7 +55,7 @@ let detailRequests: string[] = [];
 let failDetails = false;
 let apiKeys: (string | null)[] = [];
 const server = setupServer(
-  http.get(`${BA_URL}/pc/v4/app/jobs`, ({ request }) => {
+  http.get(`${BA_URL}/pc/v6/jobs`, ({ request }) => {
     const params = new URL(request.url).searchParams;
     searches.push(params);
     apiKeys.push(request.headers.get('x-api-key'));
@@ -62,7 +63,7 @@ const server = setupServer(
     const page = Number(params.get('page'));
     const all = [1, 2, 3].map(listing);
     return HttpResponse.json({
-      stellenangebote: all.slice((page - 1) * 2, page * 2),
+      ergebnisliste: all.slice((page - 1) * 2, page * 2),
       maxErgebnisse: 3,
       page,
       size: 2,
@@ -74,7 +75,7 @@ const server = setupServer(
     );
     return failDetails
       ? new HttpResponse(null, { status: 500, statusText: 'Server Error' })
-      : HttpResponse.json({ stellenbeschreibung: `<p>${AD}</p>` });
+      : HttpResponse.json({ stellenangebotsBeschreibung: `<p>${AD}</p>` });
   }),
 );
 
