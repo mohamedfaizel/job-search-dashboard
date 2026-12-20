@@ -1,22 +1,19 @@
-import type { ApplyQueueItem } from '@jobsearch/data';
+import type { ApplyQueueItem, QueueAction, QueueUndo } from '@jobsearch/data';
 import {
   APPLY_QUEUE_URL,
   useApplyQueue,
   useApplyQueuePrompt,
   useKitRun,
-  useChangeApplyQueue,
-  useMoveInApplyQueue,
+  useQueueActions,
   useSaveApplyQueueReply,
-  useSetJobHidden,
   useUpdateJobStatus,
 } from '@jobsearch/data';
 import {
   Check,
-  ChevronDown,
-  ChevronUp,
   ClipboardList,
   Copy,
   Download,
+  ExternalLink,
   Eye,
   EyeOff,
   Pencil,
@@ -237,6 +234,193 @@ function WriteAll({ waiting, onSaved }: { waiting: number; onSaved: (note: strin
   );
 }
 
+/** Ready, Writing… or Needs a reply, as a small coloured chip. */
+function StatusChip({ item, writing }: { item: ApplyQueueItem; writing: boolean }) {
+  const t = useTranslations('Jobs.queue');
+  const [text, tone] = item.ready
+    ? [t('ready'), 'bg-emerald-50 text-emerald-800']
+    : writing
+      ? [t('rowWriting'), 'bg-slate-100 text-slate-800']
+      : [t('needsReply'), 'bg-amber-50 text-amber-900'];
+  return (
+    <span className={`shrink-0 rounded-full px-1.5 text-[11px] leading-4 font-semibold ${tone}`}>
+      {text}
+    </span>
+  );
+}
+
+// Row icons stay grey until you point at the row; tick and X keep their colour.
+const GREY = 'border-slate-200 text-slate-500 group-hover:text-slate-800 hover:bg-slate-50';
+
+/**
+ * One queued job on one line: number, title with company and status, then CV | CL, the job ad,
+ * ✓ Applied, Hide and ✕. No move arrows: the number is simply the order you added jobs.
+ */
+function QueueRow({
+  item,
+  writing,
+  loading,
+  onOpenJob,
+  onSave,
+  onAction,
+}: {
+  item: ApplyQueueItem;
+  writing: boolean;
+  /** Which file is downloading now ("<jobId>:resume"). */
+  loading: string | null;
+  onOpenJob: (jobId: string) => void;
+  onSave: (jobId: string, kind: 'resume' | 'cover') => void;
+  onAction: (action: QueueAction, item: ApplyQueueItem) => void;
+}) {
+  const t = useTranslations('Jobs.queue');
+  const tDownload = useTranslations('Jobs.download');
+  return (
+    <li className="group flex items-center gap-2 px-2.5 py-2">
+      <span
+        aria-hidden="true"
+        className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-50 text-xs font-semibold text-brand-700 tabular-nums"
+      >
+        {item.number}
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="flex min-w-0 items-center">
+          <Tip text={t('openJob')}>
+            <button
+              type="button"
+              onClick={() => {
+                onOpenJob(item.jobId);
+              }}
+              className="block max-w-full min-w-0 truncate text-left font-medium text-slate-900 hover:text-brand-700 hover:underline"
+            >
+              {item.title}
+            </button>
+          </Tip>
+          <GoneMark job={item} />
+        </span>
+        <span className="flex min-w-0 items-center gap-1.5 text-xs text-slate-600">
+          <span className="truncate">{item.company}</span>
+          <StatusChip item={item} writing={writing} />
+        </span>
+      </span>
+      {/* CV and cover letter: one split button, each half downloads its own PDF. */}
+      <span className="flex shrink-0">
+        {(['resume', 'cover'] as const).map((kind) => (
+          <Tip key={kind} text={item.ready ? tDownload(kind) : tDownload('noKit')}>
+            <button
+              type="button"
+              disabled={!item.ready || loading === `${item.jobId}:${kind}`}
+              onClick={() => {
+                onSave(item.jobId, kind);
+              }}
+              className={`flex h-7 items-center gap-0.5 border bg-white px-1.5 text-xs font-semibold disabled:opacity-40 ${GREY} ${
+                kind === 'resume' ? 'rounded-l-md' : '-ml-px rounded-r-md'
+              }`}
+              aria-label={tDownload(`${kind}Label`, { title: item.title })}
+            >
+              {kind === 'resume' && <Icon icon={Download} size="xs" />}
+              {tDownload(`${kind}Short`)}
+            </button>
+          </Tip>
+        ))}
+      </span>
+      {item.url && (
+        <Tip text={t('postingHint')}>
+          <a
+            href={item.url}
+            target="_blank"
+            rel="noreferrer"
+            className={`${ICON} ${GREY}`}
+            aria-label={t('postingLabel', { title: item.title })}
+          >
+            <Icon icon={ExternalLink} />
+          </a>
+        </Tip>
+      )}
+      <Tip text={t('appliedHint')}>
+        <button
+          type="button"
+          onClick={() => {
+            onAction('applied', item);
+          }}
+          className={`${ICON} border-emerald-300 text-emerald-700 hover:bg-emerald-50`}
+          aria-label={t('appliedLabel', { title: item.title })}
+        >
+          <Icon icon={Check} />
+        </button>
+      </Tip>
+      <Tip text={t('hideHint')}>
+        <button
+          type="button"
+          onClick={() => {
+            // Some posting pages do not open: hide the job, it also leaves every list.
+            onAction('hidden', item);
+          }}
+          className={`${ICON} ${GREY}`}
+          aria-label={t('hideLabel', { title: item.title })}
+        >
+          <Icon icon={EyeOff} />
+        </button>
+      </Tip>
+      <Tip text={t('removeHint')}>
+        <button
+          type="button"
+          onClick={() => {
+            onAction('removed', item);
+          }}
+          className={`${ICON} border-red-200 text-red-700 hover:bg-red-50`}
+          aria-label={t('remove', { title: item.title })}
+        >
+          <Icon icon={X} />
+        </button>
+      </Tip>
+    </li>
+  );
+}
+
+/** For five seconds after ✓, Hide or ✕: what happened, with Undo. */
+function UndoBar({
+  last,
+  onUndo,
+  onClose,
+}: {
+  last: QueueUndo;
+  onUndo: () => Promise<void>;
+  onClose: () => void;
+}) {
+  const t = useTranslations('Jobs.queue');
+  return (
+    <div
+      role="status"
+      className="flex items-center gap-2 rounded-lg bg-slate-900 px-3 py-2 text-sm text-white"
+    >
+      <span className="min-w-0 flex-1 truncate">
+        {t(`undo.${last.action}`, { title: last.item.title })}
+      </span>
+      <Tip text={t('undo.hint')}>
+        <button
+          type="button"
+          onClick={() => {
+            void onUndo();
+          }}
+          className="shrink-0 rounded px-1.5 font-semibold text-brand-400 hover:bg-white/10"
+        >
+          {t('undo.button')}
+        </button>
+      </Tip>
+      <Tip text={t('undo.close')}>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label={t('undo.close')}
+          className="flex h-6 w-6 shrink-0 items-center justify-center rounded text-slate-300 hover:bg-white/10"
+        >
+          <Icon icon={X} size="xs" />
+        </button>
+      </Tip>
+    </div>
+  );
+}
+
 /**
  * The jobs you lined up to apply for, as a tab of the Quick panel. Three steps: (1) the AI
  * writes each cover letter and the form answers (your key, or the free copy-and-paste chat),
@@ -255,10 +439,8 @@ export function ApplyQueuePanel({
   const errorText = useErrorText();
   const t = useTranslations('Jobs.queue');
   const queue = useApplyQueue();
-  const change = useChangeApplyQueue();
-  const move = useMoveInApplyQueue();
+  const actions = useQueueActions();
   const updateStatus = useUpdateJobStatus();
-  const setHidden = useSetJobHidden();
   const kitRun = useKitRun();
   const writingId = kitRun.data?.running ? kitRun.data.jobId : null;
   const [savedNote, setSavedNote] = useState<string | null>(null);
@@ -382,146 +564,23 @@ export function ApplyQueuePanel({
         <section className="space-y-2">
           {step(2, t('stepApply'), notReady > 0)}
           <ol className="divide-y divide-slate-100 rounded-lg border border-slate-200">
-            {items.map((item, index) => (
-              // On a phone the buttons move under the title instead of squeezing it.
-              <li key={item.jobId} className="flex flex-wrap items-center gap-2 px-2.5 py-2">
-                <span
-                  aria-hidden="true"
-                  className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-50 text-xs font-semibold text-brand-700 tabular-nums"
-                >
-                  {item.number}
-                </span>
-                <span className="flex flex-col">
-                  <Tip text={t('moveUpHint')}>
-                    <button
-                      type="button"
-                      disabled={index === 0 || move.isPending}
-                      onClick={() => {
-                        move.mutate({ jobId: item.jobId, direction: 'UP' });
-                      }}
-                      aria-label={t('moveUp', { title: item.title })}
-                      className="h-3.5 px-1 text-[10px] leading-none text-slate-600 hover:text-slate-900 disabled:opacity-25"
-                    >
-                      <Icon icon={ChevronUp} />
-                    </button>
-                  </Tip>
-                  <Tip text={t('moveDownHint')}>
-                    <button
-                      type="button"
-                      disabled={index === items.length - 1 || move.isPending}
-                      onClick={() => {
-                        move.mutate({ jobId: item.jobId, direction: 'DOWN' });
-                      }}
-                      aria-label={t('moveDown', { title: item.title })}
-                      className="h-3.5 px-1 text-[10px] leading-none text-slate-600 hover:text-slate-900 disabled:opacity-25"
-                    >
-                      <Icon icon={ChevronDown} />
-                    </button>
-                  </Tip>
-                </span>
-                <span className="min-w-40 flex-1">
-                  <span className="flex min-w-0 items-center">
-                    <Tip text={t('openJob')}>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          onOpenJob(item.jobId);
-                        }}
-                        className="block max-w-full min-w-0 truncate text-left font-medium text-slate-900 hover:text-brand-700 hover:underline"
-                      >
-                        {item.title}
-                      </button>
-                    </Tip>
-                    <GoneMark job={item} />
-                  </span>
-                  <span className="text-xs text-slate-600">{item.company} · </span>
-                  <span
-                    className={`text-xs ${
-                      item.ready
-                        ? 'text-emerald-700'
-                        : writingId === item.jobId
-                          ? 'font-semibold text-slate-900'
-                          : 'text-amber-800'
-                    }`}
-                  >
-                    {item.ready
-                      ? t('ready')
-                      : writingId === item.jobId
-                        ? t('rowWriting')
-                        : t('needsReply')}
-                  </span>
-                </span>
-                {(['resume', 'cover'] as const).map((kind) => (
-                  <Tip key={kind} text={item.ready ? tDownload(kind) : tDownload('noKit')}>
-                    <button
-                      type="button"
-                      disabled={!item.ready || loading === `${item.jobId}:${kind}`}
-                      onClick={() => {
-                        saveOne(item.jobId, kind);
-                      }}
-                      className={`${ICON} w-auto gap-0.5 border-slate-300 px-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-40`}
-                      aria-label={tDownload(`${kind}Label`, { title: item.title })}
-                    >
-                      {tDownload(`${kind}Short`)}
-                      <Icon icon={Download} size="xs" />
-                    </button>
-                  </Tip>
-                ))}
-                {item.url && (
-                  <Tip text={t('postingHint')}>
-                    <a
-                      href={item.url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="rounded-md border border-slate-300 px-2 py-1 text-xs text-slate-800 hover:bg-slate-50"
-                      aria-label={t('postingLabel', { title: item.title })}
-                    >
-                      {t('posting')}
-                      <OpensElsewhere />
-                    </a>
-                  </Tip>
-                )}
-                <Tip text={t('appliedHint')}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      markApplied([item]);
-                    }}
-                    className={`${ICON} border-emerald-300 text-emerald-700 hover:bg-emerald-50`}
-                    aria-label={t('appliedLabel', { title: item.title })}
-                  >
-                    <Icon icon={Check} />
-                  </button>
-                </Tip>
-                <Tip text={t('hideHint')}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      // Some posting pages do not open: hide the job, it also leaves every list.
-                      setHidden.mutate({ id: item.jobId, hidden: true });
-                    }}
-                    className={`${ICON} border-slate-300 text-slate-700 hover:bg-slate-50`}
-                    aria-label={t('hideLabel', { title: item.title })}
-                  >
-                    <Icon icon={EyeOff} />
-                  </button>
-                </Tip>
-                <Tip text={t('removeHint')}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      change.mutate({ jobIds: [item.jobId], remove: true });
-                    }}
-                    className={`${ICON} border-red-200 text-red-700 hover:bg-red-50`}
-                    aria-label={t('remove', { title: item.title })}
-                  >
-                    <Icon icon={X} />
-                  </button>
-                </Tip>
-              </li>
+            {items.map((item) => (
+              <QueueRow
+                key={item.jobId}
+                item={item}
+                writing={writingId === item.jobId}
+                loading={loading}
+                onOpenJob={onOpenJob}
+                onSave={saveOne}
+                onAction={actions.run}
+              />
             ))}
           </ol>
         </section>
+      )}
+
+      {actions.last && (
+        <UndoBar last={actions.last} onUndo={actions.undo} onClose={actions.dismiss} />
       )}
 
       {items.length > 0 && (
@@ -548,11 +607,9 @@ export function ApplyQueuePanel({
           )}
         </section>
       )}
-      {(change.isError || move.isError || updateStatus.isError || setHidden.isError) && (
+      {(actions.error ?? updateStatus.error) && (
         <p role="alert" className="text-red-700">
-          {t('changeError', {
-            error: errorText(change.error ?? move.error ?? updateStatus.error ?? setHidden.error),
-          })}
+          {t('changeError', { error: errorText(actions.error ?? updateStatus.error) })}
         </p>
       )}
     </div>

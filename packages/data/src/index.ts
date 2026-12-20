@@ -314,6 +314,8 @@ export {
   useRemoveResumeSkill,
   useUploadJobResume,
 } from './api/insights';
+export type { QueueAction, QueueUndo } from './api/queueActions';
+export { QUEUE_UNDO_MS, useQueueActions } from './api/queueActions';
 export {
   savedAnswersKey,
   useDeleteSavedAnswer,

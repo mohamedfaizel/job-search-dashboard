@@ -1242,9 +1242,19 @@ Why Acme: I like your product.
       const first = await addJob({ title: 'Backend Engineer' });
       const second = await addJob({ title: 'Frontend Engineer' });
       await t.asUser(ADD, { ids: [first.id, second.id] });
+      const STATUSES = 'query { myApplyQueue { title applicationStatus } }';
+      type Statuses = { myApplyQueue: { title: string; applicationStatus: string }[] };
+      // Not tracked yet: NONE. Undo in the panel puts this status back after Applied.
+      expect((await t.asUser<Statuses>(STATUSES)).data!.myApplyQueue[0]).toEqual({
+        title: 'Backend Engineer',
+        applicationStatus: 'NONE',
+      });
 
       // Saving it keeps it in the queue; applying takes it out.
       await t.asUser(STATUS, { id: first.id, status: 'SAVED' });
+      expect((await t.asUser<Statuses>(STATUSES)).data!.myApplyQueue[0]?.applicationStatus).toBe(
+        'SAVED',
+      );
       await t.asUser(STATUS, { id: second.id, status: 'APPLIED' });
       let queue = (await t.asUser<{ myApplyQueue: Item[] }>(QUEUE)).data!.myApplyQueue;
       expect(queue.map((i) => i.title)).toEqual(['Backend Engineer']);

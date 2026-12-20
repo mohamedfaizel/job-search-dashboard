@@ -1612,14 +1612,9 @@
       "showInTable": "Show only these in the table",
       "openPage": "Open queue page",
       "markAll": "Mark all Applied",
-      "moveUp": "Move {title} up",
-      "moveUpHint": "Move up: apply for it sooner",
-      "moveDown": "Move {title} down",
-      "moveDownHint": "Move down: apply for it later",
       "openJob": "Open this job’s Apply kit",
       "ready": "Ready",
       "needsReply": "Needs {ai}’s reply",
-      "posting": "Posting",
       "postingLabel": "Posting for {title}",
       "appliedLabel": "Mark {title} Applied",
       "remove": "Remove {title} from the queue",
@@ -1687,7 +1682,15 @@
       "appliedHint": "I applied: mark it as Applied",
       "removeHint": "Take it out of the queue",
       "hideLabel": "Hide {title}",
-      "hideHint": "Hide it: the posting does not open or is not for me"
+      "hideHint": "Hide it: the posting does not open or is not for me",
+      "undo": {
+        "applied": "“{title}” marked Applied",
+        "hidden": "“{title}” hidden",
+        "removed": "“{title}” taken out of the queue",
+        "button": "Undo",
+        "hint": "Put it back the way it was",
+        "close": "Close"
+      }
     },
     "copy": {
       "copied": "Copied. {hint}",
