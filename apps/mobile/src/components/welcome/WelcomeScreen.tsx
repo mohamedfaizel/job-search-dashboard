@@ -171,7 +171,7 @@ export function WelcomeScreen() {
               tone="dark"
               disabled={finish.isPending}
               onPress={() => {
-                done('/find');
+                done('/');
               }}
             />
             <TipButton

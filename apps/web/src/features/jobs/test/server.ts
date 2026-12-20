@@ -367,7 +367,87 @@ export const PROFILE: Profile = {
 /** A queued job that isn't on the dashboard's page, so the popup has to fetch it. */
 export const OFF_PAGE_JOB_ID = 'job-elsewhere';
 
+/** Job board keys the test user saved, for Find jobs › Extend job search. */
+export const boardKeys: {
+  kind: 'JOBHUNTER' | 'JSEARCH' | 'ADZUNA';
+  last4: string;
+  model: null;
+  credits: number | null;
+  updatedAt: string;
+  paused: boolean;
+}[] = [];
+
+/** How many past searches the user ran: none means a first search, which looks back a week. */
+export const syncRunCount = { current: 1 };
+
 const handlers = [
+  api.query('MyPoolKey', () => HttpResponse.json({ data: { myPoolKey: null } })),
+  api.query('SyncRuns', () =>
+    HttpResponse.json({
+      data: {
+        syncRuns: Array.from({ length: syncRunCount.current }, (_, i) => ({
+          id: i + 1,
+          source: 'ARBEITSAGENTUR',
+          savedSearchId: null,
+          startedAt: '2026-12-19T08:00:00.000Z',
+          finishedAt: '2026-12-19T08:00:05.000Z',
+          fetched: 10,
+          created: 4,
+          updated: 0,
+          creditsCharged: 0,
+          error: null,
+          warnings: [],
+          bySource: null,
+        })),
+      },
+    }),
+  ),
+  api.mutation('SyncJobs', ({ variables }) => {
+    requests.push({ operation: 'SyncJobs', variables });
+    return HttpResponse.json({
+      data: {
+        syncJobs: {
+          pages: 1,
+          fetched: 12,
+          created: 9,
+          updated: 0,
+          totalAvailable: null,
+          hasMore: false,
+          creditsRemaining: null,
+          creditsCharged: 0,
+          jobsAlreadyPaid: 0,
+          newSince: null,
+          resumed: false,
+          merged: 0,
+          warnings: ['greenhouse:stripe: 404 Not Found'],
+          bySource: [
+            { source: 'ARBEITSAGENTUR', fetched: 12, created: 9, merged: 0, skipped: null },
+          ],
+        },
+      },
+    });
+  }),
+  api.mutation('SetApiKeyPaused', ({ variables }) => {
+    requests.push({ operation: 'SetApiKeyPaused', variables });
+    const key = boardKeys.find((k) => k.kind === variables['kind']);
+    if (key) key.paused = variables['paused'] as boolean;
+    return HttpResponse.json({
+      data: { setApiKeyPaused: { kind: variables['kind'], paused: variables['paused'] } },
+    });
+  }),
+  api.mutation('CreateSavedSearch', ({ variables }) => {
+    requests.push({ operation: 'CreateSavedSearch', variables });
+    const input = variables['input'] as Record<string, unknown>;
+    const saved = { ...savedSearches[0], ...input, id: 99 } as SavedSearch;
+    savedSearches.push(saved);
+    return HttpResponse.json({ data: { createSavedSearch: saved } });
+  }),
+  api.mutation('UpdateSavedSearch', ({ variables }) => {
+    requests.push({ operation: 'UpdateSavedSearch', variables });
+    const input = variables['input'] as Record<string, unknown>;
+    const saved = { ...savedSearches[0], ...input, id: variables['id'] } as SavedSearch;
+    return HttpResponse.json({ data: { updateSavedSearch: saved } });
+  }),
   api.query('Job', ({ variables }) => {
     requests.push({ operation: 'Job', variables });
     const id = variables['id'] as string;
@@ -705,13 +785,16 @@ const handlers = [
   api.query('MyApiKeys', () =>
     HttpResponse.json({
       data: {
-        myApiKeys: me.keys.map((kind) => ({
-          kind,
-          last4: 'abcd',
-          model: null,
-          credits: null,
-          updatedAt: '2026-11-08T12:00:00.000Z',
-        })),
+        myApiKeys: [
+          ...me.keys.map((kind) => ({
+            kind,
+            last4: 'abcd',
+            model: null,
+            credits: null,
+            updatedAt: '2026-11-08T12:00:00.000Z',
+          })),
+          ...boardKeys,
+        ],
       },
     }),
   ),

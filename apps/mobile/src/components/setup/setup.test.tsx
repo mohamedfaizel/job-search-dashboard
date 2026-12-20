@@ -67,15 +67,15 @@ describe('SetupCard', () => {
     expect(screen.getByLabelText('AI: Not done yet')).toBeOnTheScreen();
     expect(screen.getByText('(0 of 3)')).toBeOnTheScreen();
     const doIt = screen.getAllByRole('button', { name: 'Do it' });
-    // Personal details, AI, job sources, Autopilot (no searches: Job Market).
+    // Personal details, AI, job sources (My Jobs' search line), Autopilot (saved searches).
     await fireEvent.press(doIt[1]!);
     expect(router.push).toHaveBeenCalledWith('/profile');
     await fireEvent.press(doIt[2]!);
     expect(router.push).toHaveBeenCalledWith('/settings');
     await fireEvent.press(doIt[3]!);
-    expect(router.push).toHaveBeenCalledWith('/find');
+    expect(router.push).toHaveBeenCalledWith('/');
     await fireEvent.press(doIt[4]!);
-    expect(router.push).toHaveBeenLastCalledWith('/find');
+    expect(router.push).toHaveBeenLastCalledWith('/quick?panel=searches');
     // Google: straight to its own screen, where the permission card is.
     expect(screen.getByLabelText('Google: Not done yet')).toBeOnTheScreen();
     await fireEvent.press(doIt[5]!);

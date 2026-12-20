@@ -5,6 +5,7 @@ import { HttpResponse } from 'msw';
 import { Intl } from '@/test/intl';
 import { location, router } from '@/test/navigation';
 import { QuickPanel } from '../../components/QuickPanel';
+import { OPEN_QUICK_PANEL } from '../../components/quickPanelEvents';
 import { tipOf } from '../../test/tips';
 import { JobsDashboard } from './JobsDashboard';
 import { JOBS, makeJob } from './test/fixtures';
@@ -487,7 +488,7 @@ describe('JobsDashboard', () => {
     expect(all).toHaveAttribute('aria-pressed', 'true');
   });
 
-  it('tells a brand-new account there are no jobs yet, with a button to add some', async () => {
+  it('tells a brand-new account there are no jobs yet, and points at the search line', async () => {
     server.use(
       api.query('JobsPage', () =>
         HttpResponse.json({ data: { jobsPage: { items: [], total: 0, page: 1, pageSize: 25 } } }),
@@ -496,10 +497,7 @@ describe('JobsDashboard', () => {
     renderDashboard('de');
 
     expect(await screen.findByText('Noch keine Jobs')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: '+ Stellenmarkt' })).toHaveAttribute(
-      'href',
-      '/jobs/add',
-    );
+    expect(screen.getByText(/Gib oben in der Suchzeile einen Jobtitel ein/)).toBeVisible();
     // Not the "clear your filters" hint: there are no filters to clear.
     expect(screen.queryByText(/Setz ein paar Filter zurück/)).not.toBeInTheDocument();
   });
@@ -996,10 +994,12 @@ describe('JobsDashboard', () => {
     await user.click(skipped);
 
     expect(screen.getByRole('heading', { name: 'Skipped by your rules' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Edit the rules/ })).toHaveAttribute(
-      'href',
-      '/jobs/add',
-    );
+    const opened: unknown[] = [];
+    const listen = (event: Event) => opened.push((event as CustomEvent).detail);
+    window.addEventListener(OPEN_QUICK_PANEL, listen);
+    await user.click(screen.getByRole('button', { name: /Edit the rules/ }));
+    window.removeEventListener(OPEN_QUICK_PANEL, listen);
+    expect(opened).toEqual(['saved']);
     await waitFor(() => {
       expect(lastJobsPageVariables()).toMatchObject({ filter: { skipped: true } });
     });

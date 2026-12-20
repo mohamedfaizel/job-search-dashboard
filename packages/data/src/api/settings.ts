@@ -9,6 +9,7 @@ import {
   SET_AI_PROVIDER,
   SET_API_KEY_LIMIT,
   SET_API_KEY_MODEL,
+  SET_API_KEY_PAUSED,
   TEST_API_KEY,
   SET_BRIEFING,
   SET_WEEKLY_REPORT,
@@ -63,6 +64,35 @@ export function useSetApiKeyModel() {
       (await graphqlClient.request<{ setApiKeyModel: ApiKey }>(SET_API_KEY_MODEL, input))
         .setApiKeyModel,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: apiKeysKey }),
+  });
+}
+
+/**
+ * Switches a job board's key off on My Jobs ("Find jobs" skips it) or on again. It shows at once
+ * and goes back if saving fails.
+ */
+export function useSetApiKeyPaused() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: { kind: ApiKeyKind; paused: boolean }) =>
+      (
+        await graphqlClient.request<{ setApiKeyPaused: Pick<ApiKey, 'kind' | 'paused'> }>(
+          SET_API_KEY_PAUSED,
+          input,
+        )
+      ).setApiKeyPaused,
+    onMutate: async ({ kind, paused }) => {
+      await queryClient.cancelQueries({ queryKey: apiKeysKey });
+      const before = queryClient.getQueryData<ApiKey[]>(apiKeysKey);
+      queryClient.setQueryData<ApiKey[]>(apiKeysKey, (keys) =>
+        keys?.map((key) => (key.kind === kind ? { ...key, paused } : key)),
+      );
+      return { before };
+    },
+    onError: (_error, _input, context) => {
+      queryClient.setQueryData(apiKeysKey, context?.before);
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: apiKeysKey }),
   });
 }
 

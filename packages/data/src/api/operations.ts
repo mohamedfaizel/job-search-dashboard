@@ -1402,6 +1402,7 @@ export const MY_API_KEYS = /* GraphQL */ `
       last4
       model
       credits
+      paused
       updatedAt
       monthlyLimit
       usedThisMonth
@@ -1460,6 +1461,15 @@ export const UPDATE_NOTIFICATION_SETTINGS = /* GraphQL */ `
   mutation UpdateNotificationSettings($input: NotificationSettingsInput!) {
     updateNotificationSettings(input: $input) {
       ${PROFILE_FIELDS}
+    }
+  }
+`;
+
+export const SET_API_KEY_PAUSED = /* GraphQL */ `
+  mutation SetApiKeyPaused($kind: ApiKeyKind!, $paused: Boolean!) {
+    setApiKeyPaused(kind: $kind, paused: $paused) {
+      kind
+      paused
     }
   }
 `;

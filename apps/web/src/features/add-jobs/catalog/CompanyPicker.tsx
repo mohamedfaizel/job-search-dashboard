@@ -1,10 +1,10 @@
+import type { CatalogGroup } from '@jobsearch/data';
+import { CATALOG_GROUPS, COMPANY_CATALOG } from '@jobsearch/data';
 import { Building2, ChevronDown } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
 import { Icon } from '../../../components/Icon';
 import { splitBoards } from '../schema';
-import type { CatalogGroup } from './companies';
-import { CATALOG_GROUPS, COMPANY_CATALOG } from './companies';
 
 const CHIP =
   'rounded-full border px-3 py-1 text-xs font-medium aria-pressed:border-brand-600 aria-pressed:bg-brand-50 aria-pressed:text-brand-700 border-slate-300 text-slate-600 hover:bg-slate-50';
@@ -21,6 +21,8 @@ interface Props {
   /** The boards field's text: "greenhouse:stripe, lever:netflix". */
   value: string;
   onChange: (value: string) => void;
+  /** Always open, with no button to fold it (My Jobs › By company). */
+  inline?: boolean;
 }
 
 /**
@@ -28,10 +30,10 @@ interface Props {
  * instead of typing greenhouse:name by hand. Search by name or place, show one group, or add a
  * whole group. Ticks write to the same text box, so typed boards stay as they are.
  */
-export function CompanyPicker({ value, onChange }: Props) {
+export function CompanyPicker({ value, onChange, inline = false }: Props) {
   const t = useTranslations('AddJobs.picker');
   const listId = useId();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(inline);
   const [query, setQuery] = useState('');
   const [group, setGroup] = useState<CatalogGroup | null>(null);
 
@@ -55,19 +57,21 @@ export function CompanyPicker({ value, onChange }: Props) {
 
   return (
     <div className="space-y-2">
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-controls={listId}
-        onClick={() => {
-          setOpen(!open);
-        }}
-        className={OUTLINE}
-      >
-        <Icon icon={Building2} />
-        {open ? t('close') : t('open', { count: COMPANY_CATALOG.length })}
-        <Icon icon={ChevronDown} className={`transition-transform ${open ? 'rotate-180' : ''}`} />
-      </button>
+      {!inline && (
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={listId}
+          onClick={() => {
+            setOpen(!open);
+          }}
+          className={OUTLINE}
+        >
+          <Icon icon={Building2} />
+          {open ? t('close') : t('open', { count: COMPANY_CATALOG.length })}
+          <Icon icon={ChevronDown} className={`transition-transform ${open ? 'rotate-180' : ''}`} />
+        </button>
+      )}
       {open && (
         <div id={listId} className="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
           <div className="flex flex-wrap items-center gap-2">

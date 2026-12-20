@@ -1,0 +1,232 @@
+import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { fakeApi } from '../../test/fakeApi';
+import { renderApp } from '../../test/render';
+import { FindPill } from './FindPill';
+
+jest.mock('expo-router', () => ({ router: { push: jest.fn(), replace: jest.fn() } }));
+
+afterEach(() => {
+  jest.restoreAllMocks();
+});
+
+const RESULT = {
+  pages: 1,
+  fetched: 12,
+  created: 5,
+  updated: 0,
+  totalAvailable: null,
+  hasMore: false,
+  creditsRemaining: null,
+  creditsCharged: 0,
+  jobsAlreadyPaid: 0,
+  newSince: null,
+  resumed: false,
+  warnings: ['lever:n26: 404 Not Found'],
+  merged: null,
+  bySource: null,
+};
+
+const SAVED = {
+  id: 4,
+  name: 'Analyst Vienna',
+  source: 'ARBEITSAGENTUR',
+  extraSources: [],
+  boards: ['lever:n26'],
+  titles: ['Analyst'],
+  skills: [],
+  countryCodes: ['AT'],
+  locations: ['Vienna'],
+  languages: [],
+  skipFluentGerman: false,
+  remoteOnly: true,
+  excludeTitles: [],
+  employmentTypes: ['part-time'],
+  minSalaryEur: null,
+  maxAgeDays: 7,
+  pageSize: 25,
+  maxPages: 4,
+  onlyNew: true,
+};
+
+function api(over: Parameters<typeof fakeApi>[0] = {}, runs = 1) {
+  return fakeApi({
+    MyApiKeys: () => ({
+      data: { myApiKeys: [{ kind: 'JSEARCH', last4: 'a9F2', paused: false }] },
+    }),
+    MyPoolKey: () => ({
+      data: { myPoolKey: { state: 'NONE', requestedAt: null, note: null, askAgainAt: null } },
+    }),
+    SyncRuns: () => ({ data: { syncRuns: Array.from({ length: runs }, (_, id) => ({ id })) } }),
+    MyProfile: () => ({ data: { myProfile: null } }),
+    SavedSearches: () => ({ data: { savedSearches: [SAVED] } }),
+    SetApiKeyPaused: (v) => ({
+      data: { setApiKeyPaused: { kind: v['kind'], paused: v['paused'] } },
+    }),
+    ...over,
+  });
+}
+
+async function open() {
+  await renderApp(<FindPill />);
+  await fireEvent.press(screen.getByRole('search', { name: 'Find jobs' }));
+}
+
+async function addChip(label: string, text: string) {
+  await fireEvent.changeText(screen.getByLabelText(label), text);
+  await fireEvent.press(screen.getByRole('button', { name: `Add to ${label}` }));
+}
+
+function lastSearch(calls: { operation: string; variables: Record<string, unknown> }[]) {
+  return calls.filter((c) => c.operation === 'SyncJobs').at(-1)?.variables['input'];
+}
+
+describe('Find jobs on the phone', () => {
+  it('searches every board you can use, with the country, city and job type', async () => {
+    const calls = api({ SyncJobs: () => ({ data: { syncJobs: RESULT } }) });
+    await open();
+    const find = screen.getByRole('button', { name: 'Find jobs' });
+    expect(find).toBeDisabled();
+    await addChip('Job titles', 'Data Analyst');
+    await addChip('Skills', 'SQL');
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Country: Germany' }));
+    await fireEvent.changeText(screen.getByLabelText('City (one country only)'), 'Berlin');
+    expect(screen.getByRole('button', { name: 'Country: Germany · Berlin' })).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'Austria' }));
+    expect(screen.getByRole('button', { name: 'Country: 2 countries' })).toBeOnTheScreen();
+    await fireEvent.changeText(screen.getByLabelText('Type to find another country'), 'fra');
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'France' }));
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'France' }));
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'Austria' }));
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'Germany' }));
+    expect(screen.getByRole('button', { name: 'Country: Anywhere' })).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'Germany' }));
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Job type: Any' }));
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'Remote' }));
+    expect(screen.getByRole('button', { name: 'Job type: Remote' })).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'Full time' }));
+    expect(screen.getByRole('button', { name: 'Job type: 2 types' })).toBeOnTheScreen();
+
+    await fireEvent.changeText(screen.getByLabelText('Min. salary (€ a year)'), '50.000');
+    await fireEvent.press(screen.getByRole('radio', { name: '7 days' }));
+    await addChip('Leave out titles with', 'senior');
+    await fireEvent.press(screen.getByRole('button', { name: 'Find jobs' }));
+    expect(await screen.findByText('Found 12 jobs, 5 new.')).toBeOnTheScreen();
+    expect(screen.getByText('lever:n26: 404 Not Found')).toBeOnTheScreen();
+    expect(lastSearch(calls)).toMatchObject({
+      source: 'JSEARCH',
+      extraSources: ['ARBEITSAGENTUR', 'ARBEITNOW'],
+      titles: ['Data Analyst'],
+      countryCodes: ['DE'],
+      locations: ['Berlin'],
+      remoteOnly: true,
+      employmentTypes: ['full-time'],
+      excludeTitles: ['senior'],
+      maxAgeDays: 7,
+    });
+    // Skills only go to JobsPipe; with no JobsPipe key they are left out.
+    expect(lastSearch(calls)).not.toHaveProperty('skills');
+  });
+
+  it('looks back a week on the first search and fills in your profile', async () => {
+    const calls = api(
+      {
+        MyProfile: () => ({ data: { myProfile: { targetRoles: ['Tester'], skills: ['QA'] } } }),
+        SyncJobs: () => ({ errors: [{ message: 'The boards are down.' }] }),
+      },
+      0,
+    );
+    await open();
+    expect(await screen.findByText('Tester')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Find jobs' }));
+    expect(await screen.findByText(/The boards are down/)).toBeOnTheScreen();
+    expect(lastSearch(calls)).toMatchObject({ maxAgeDays: 7, titles: ['Tester'] });
+  });
+
+  it('loads a saved search, searches its companies and saves it again', async () => {
+    const calls = api({
+      SyncJobs: () => ({ data: { syncJobs: RESULT } }),
+      UpdateSavedSearch: () => ({ data: { updateSavedSearch: SAVED } }),
+    });
+    await open();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Analyst Vienna' }));
+    expect(screen.getByRole('button', { name: 'Country: Austria · Vienna' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Job type: 2 types' })).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('tab', { name: 'By company' }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Europe' }));
+    expect(screen.getByRole('button', { name: 'Search 1 company' })).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('radio', { name: 'Germany' }));
+    const first = screen.getAllByRole('checkbox')[0]!;
+    await fireEvent.press(first);
+    await addChip('Not on the list? Its career page link', 'greenhouse:zoo');
+    await fireEvent.press(screen.getByRole('button', { name: 'Search 3 companies' }));
+    await waitFor(() => {
+      expect(lastSearch(calls)).toMatchObject({
+        extraSources: ['ARBEITSAGENTUR', 'COMPANY_BOARDS', 'ARBEITNOW'],
+      });
+    });
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Save search' }));
+    expect(screen.getByLabelText('Name of the saved search')).toHaveDisplayValue('Analyst Vienna');
+    await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText(/^Saved\./)).toBeOnTheScreen();
+    expect(calls.find((c) => c.operation === 'UpdateSavedSearch')?.variables).toMatchObject({
+      id: 4,
+    });
+  });
+
+  it('saves a new search and shows why saving failed', async () => {
+    api({ CreateSavedSearch: () => ({ errors: [{ message: 'Too many saved searches.' }] }) });
+    await open();
+    await addChip('Job titles', 'Zookeeper');
+    await fireEvent.press(screen.getByRole('button', { name: 'Save search' }));
+    expect(screen.getByLabelText('Name of the saved search')).toHaveDisplayValue('Zookeeper');
+    await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText(/Too many saved searches/)).toBeOnTheScreen();
+  });
+
+  it('adds a job from a link, and pauses a board with a key', async () => {
+    const calls = api({
+      ReadJobPage: () => ({ errors: [{ message: 'Could not read the page.' }] }),
+    });
+    await open();
+    await fireEvent.press(screen.getByRole('tab', { name: 'Manually' }));
+    expect(screen.queryByRole('button', { name: 'Find jobs' })).toBeNull();
+    await fireEvent.changeText(
+      screen.getByLabelText('Link to the job ad'),
+      'https://jobs.example.com/1',
+    );
+    await fireEvent.press(screen.getByRole('button', { name: 'Add' }));
+    await waitFor(() => {
+      expect(calls).toContainEqual({
+        operation: 'ReadJobPage',
+        variables: { url: 'https://jobs.example.com/1' },
+      });
+    });
+
+    await fireEvent.press(screen.getByRole('tab', { name: 'Extend' }));
+    expect(screen.getByText(/Your search already works without keys/)).toBeOnTheScreen();
+    const on = await screen.findByLabelText('Use JSearch in Find jobs');
+    await fireEvent(on, 'valueChange', false);
+    await waitFor(() => {
+      expect(calls).toContainEqual({
+        operation: 'SetApiKeyPaused',
+        variables: { kind: 'JSEARCH', paused: true },
+      });
+    });
+  });
+
+  it('shows a lent JobsPipe key as always on', async () => {
+    api({
+      MyApiKeys: () => ({ data: { myApiKeys: [] } }),
+      MyPoolKey: () => ({
+        data: { myPoolKey: { state: 'APPROVED', requestedAt: null, note: null, askAgainAt: null } },
+      }),
+    });
+    await open();
+    await fireEvent.press(screen.getByRole('tab', { name: 'Extend' }));
+    expect(await screen.findByText(/Lent key from the Key pool/)).toBeOnTheScreen();
+  });
+});

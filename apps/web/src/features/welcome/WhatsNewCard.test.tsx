@@ -22,7 +22,7 @@ describe("What's new on My Jobs", () => {
     const user = userEvent.setup();
     const { unmount } = renderCard();
     expect(await screen.findByRole('heading', { name: "What's new" })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Autopilot' })).toHaveAttribute('href', '/jobs/add');
+    expect(screen.getByRole('link', { name: 'Autopilot' })).toHaveAttribute('href', '/jobs');
     expect(screen.getByRole('link', { name: 'Gmail and weekly report' })).toHaveAttribute(
       'href',
       '/settings?tab=gmail',

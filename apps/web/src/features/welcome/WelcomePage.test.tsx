@@ -64,7 +64,7 @@ describe('Welcome steps', () => {
     expect(screen.getByText(/turn on Autopilot/)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Find my first jobs ›' }));
     await vi.waitFor(() => {
-      expect(router.replace).toHaveBeenCalledWith('/jobs/add');
+      expect(router.replace).toHaveBeenCalledWith('/jobs');
     });
     expect(requests.map((r) => r.operation)).toEqual([
       'SaveApiKey',
@@ -108,7 +108,7 @@ describe('Welcome steps', () => {
     // A tile link finishes the setup first, then goes there.
     await user.click(screen.getByRole('button', { name: 'Autopilot' }));
     await vi.waitFor(() => {
-      expect(router.replace).toHaveBeenCalledWith('/jobs/add');
+      expect(router.replace).toHaveBeenCalledWith('/jobs');
     });
   });
 

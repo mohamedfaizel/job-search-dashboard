@@ -18,9 +18,9 @@ test('adds a key from "Add a service", then manages it from the list', async ({
   await expect(page).toHaveURL(/\/jobs$/);
   await page.goto('/settings');
 
-  // A new account has no key: its list holds only the no-key sources and the AI in use.
+  // A new account has no key: no job board is listed (the no-key boards always run, unlisted).
   const sources = page.getByRole('list', { name: 'Job sources', exact: true });
-  await expect(sources.getByText('Always on')).toHaveCount(3);
+  await expect(sources.getByRole('listitem')).toHaveCount(0);
   await expect(page.getByText('Pick a service to add your first key')).toBeVisible();
   const wide = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(wide, 'the page scrolls sideways').toBeLessThanOrEqual(1);

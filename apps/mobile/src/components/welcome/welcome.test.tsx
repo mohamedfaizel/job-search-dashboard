@@ -70,7 +70,7 @@ describe('WelcomeScreen', () => {
     expect(screen.getByText(/No resume yet: upload it/)).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'Find my first jobs' }));
     await waitFor(() => {
-      expect(router.replace).toHaveBeenCalledWith('/find');
+      expect(router.replace).toHaveBeenCalledWith('/');
     });
     expect(calls.map((c) => c.operation)).toContain('FinishOnboarding');
   });

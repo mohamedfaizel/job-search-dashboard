@@ -38,12 +38,12 @@ import {
   useUpdateJobStatus,
 } from '@jobsearch/data';
 import { RefreshCw, X } from 'lucide-react';
-import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ExportMenu } from '@/components/ExportMenu';
 import { InfoTip } from '@/components/InfoTip';
+import { openQuickPanel } from '@/components/quickPanelEvents';
 import { SetupBar } from '@/components/SetupRing';
 import { WhatsNewCard } from '@/features/welcome/WhatsNewCard';
 import { Icon } from '../../components/Icon';
@@ -60,6 +60,7 @@ import type { StatCardKey } from './components/StatCards';
 import { StatCards } from './components/StatCards';
 import { Toolbar } from './components/Toolbar';
 import { WatchSuggestions } from './components/WatchSuggestions';
+import { FindJobsBar } from './find/FindJobsBar';
 import { useColumnVisibility } from './useColumnVisibility';
 import { useIsPhone } from './useIsPhone';
 import { DeleteJobsDialog, DeleteUndoBar, useJobDelete } from './useJobDelete';
@@ -431,13 +432,20 @@ export function JobsDashboard() {
           {!showingHidden && <InfoTip label={t('infoLabel')} text={t('intro')} />}
         </div>
       </div>
+      {!showingHidden && <FindJobsBar />}
       {!showingHidden && <SetupBar />}
       {showingSkipped && (
         <p className="text-sm text-slate-600">
           {t('skippedIntro')}{' '}
-          <Link href="/jobs/add" className="font-medium text-slate-900 underline">
+          <button
+            type="button"
+            onClick={() => {
+              openQuickPanel('saved');
+            }}
+            className="font-medium text-slate-900 underline"
+          >
             {t('skippedEdit')}
-          </Link>
+          </button>
         </p>
       )}
       {showingHidden && !showingSkipped && (
@@ -696,12 +704,6 @@ export function JobsDashboard() {
         <div className="space-y-3 rounded-lg border border-dashed border-slate-300 p-8 text-center">
           <p className="text-base font-semibold text-slate-900">{t('empty.title')}</p>
           <p className="text-sm text-slate-600">{t('empty.text')}</p>
-          <Link
-            href="/jobs/add"
-            className="inline-block rounded-md bg-brand-400 px-4 py-2 text-sm font-semibold text-black hover:bg-brand-300"
-          >
-            {t('empty.addJobs')}
-          </Link>
         </div>
       )}
       {jobsQuery.isSuccess && jobs.length === 0 && !nothingYet && (

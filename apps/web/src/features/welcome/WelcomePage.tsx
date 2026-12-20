@@ -255,7 +255,7 @@ export function WelcomePage() {
               disabled={finish.isPending}
               className={NEXT}
               onClick={() => {
-                done(key ? '/jobs/add' : '/jobs');
+                done('/jobs');
               }}
             >
               {key ? t('done.addJobs') : t('done.jobs')}

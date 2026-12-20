@@ -123,7 +123,8 @@ describe('Settings > API keys', () => {
     // Claude is the AI in use, so it is on the list even without a key.
     expect(screen.getByText('Nicht eingerichtet')).toBeVisible();
     expect(screen.getByRole('button', { name: 'Dienst hinzufügen' })).toBeVisible();
-    expect(within(sources).getAllByText('Immer an')).toHaveLength(3);
+    // Job boards that need no key always run, so the list does not show them.
+    expect(within(sources).queryByText('Arbeitsagentur')).toBeNull();
     // No key at all yet: every service is shown right away, ready to add.
     expect(
       screen.getByRole('heading', { name: 'Wähle einen Dienst für deinen ersten Schlüssel' }),
@@ -533,8 +534,9 @@ describe('Settings > Notifications', () => {
     expect((await screen.findAllByRole('heading', { name: 'People finder' }))[0]).toBeVisible();
     expect(screen.getByText('Job ad, job page and company website: always on')).toBeVisible();
     // No key yet: the group says so, and its "Add key" opens the catalogue on this group.
-    expect(screen.getByText('No keys here yet.')).toBeVisible();
-    await user.click(screen.getAllByRole('button', { name: 'Add key' })[0] as HTMLElement);
+    const people = screen.getByRole('list', { name: 'People finder' }).parentElement as HTMLElement;
+    expect(within(people).getByText('No keys here yet.')).toBeVisible();
+    await user.click(within(people).getByRole('button', { name: 'Add key' }));
     const add = screen.getByRole('dialog', { name: 'Add a service' });
     expect(within(add).getByRole('radio', { name: 'People finder' })).toBeChecked();
     await user.click(within(add).getByRole('button', { name: 'Add your Hunter.io key' }));

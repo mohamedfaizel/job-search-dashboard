@@ -604,6 +604,8 @@ export interface ApiKey {
   model: string | null;
   /** JobHunter credits left, as it last said. */
   credits: number | null;
+  /** Switched off on My Jobs: "Find jobs" skips this job board for now. The key stays. */
+  paused?: boolean;
   updatedAt: string;
   /** JSearch: requests a month your plan allows (200 until you change it). Null for other keys. */
   monthlyLimit?: number | null;

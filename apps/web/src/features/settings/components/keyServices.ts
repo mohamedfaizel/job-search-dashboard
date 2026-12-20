@@ -6,8 +6,9 @@ export type ServiceGroup = 'sources' | 'ai' | 'people';
 export const GROUPS: readonly ServiceGroup[] = ['sources', 'ai', 'people'];
 
 /**
- * One service on the API keys page. `kind` is the key it needs; a service without one is
- * "Always on" (it needs no key) or, for Resume-Matcher, a status the app checks by itself.
+ * One service on the API keys page. `kind` is the key it needs; the one without a key is
+ * Resume-Matcher, a status the app checks by itself. Job boards that need no key always run and
+ * are not listed here.
  */
 export interface KeyService {
   /** Also the name of its words in `Settings.keys.list.names` and `.desc`. */
@@ -18,8 +19,6 @@ export interface KeyService {
   kind?: ApiKeyKind;
   /** The AI this key belongs to, so it can be the one in use. */
   ai?: AiProvider;
-  /** Needs no key: always on, so it has no button. */
-  always?: boolean;
   /** Not a key: Resume-Matcher, which only shows its status. */
   matcher?: boolean;
 }
@@ -32,9 +31,6 @@ export const KEY_SERVICES: readonly KeyService[] = [
   { id: 'JOBHUNTER', group: 'sources', initials: 'JP', kind: 'JOBHUNTER' },
   { id: 'JSEARCH', group: 'sources', initials: 'JS', kind: 'JSEARCH' },
   { id: 'ADZUNA', group: 'sources', initials: 'AZ', kind: 'ADZUNA' },
-  { id: 'ARBEITSAGENTUR', group: 'sources', initials: 'BA', always: true },
-  { id: 'ARBEITNOW', group: 'sources', initials: 'AN', always: true },
-  { id: 'COMPANY_BOARDS', group: 'sources', initials: 'CB', always: true },
   { id: 'ANTHROPIC', group: 'ai', initials: 'C', kind: 'ANTHROPIC', ai: 'ANTHROPIC' },
   { id: 'OPENAI', group: 'ai', initials: 'OA', kind: 'OPENAI', ai: 'OPENAI' },
   { id: 'GEMINI', group: 'ai', initials: 'G', kind: 'GEMINI', ai: 'GEMINI' },
@@ -51,8 +47,7 @@ export function serviceById(id: string): KeyService {
   return found;
 }
 
-/** The guide for a service: how to get its key, or for a free one, how to use it. */
+/** The guide for a service: how to get its key, or for Resume-Matcher, how it works. */
 export function serviceGuide(service: KeyService): GuideId {
-  if (service.kind) return KEY_GUIDE[service.kind];
-  return service.matcher ? 'resumeMatch' : 'freeSources';
+  return service.kind ? KEY_GUIDE[service.kind] : 'resumeMatch';
 }

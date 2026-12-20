@@ -25,7 +25,6 @@ export default function manifest(): MetadataRoute.Manifest {
     shortcuts: [
       { name: 'My Jobs', url: '/jobs' },
       { name: 'Tracker', url: '/tracker' },
-      { name: 'Job Market', url: '/jobs/add' },
     ],
   };
 }

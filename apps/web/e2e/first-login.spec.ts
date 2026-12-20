@@ -52,11 +52,13 @@ test.describe('desktop', () => {
     await expect(page.getByRole('heading', { name: "What's next" })).toBeVisible();
     await expect(page.getByText('Resume uploaded')).toBeVisible();
     await page.getByRole('button', { name: 'Find my first jobs ›' }).click();
-    await expect(page).toHaveURL(/\/jobs\/add$/);
+    await expect(page).toHaveURL(/\/jobs$/);
 
-    // Add jobs opens on the import form; with a token it starts on JobsPipe.
-    await page.getByRole('tab', { name: 'Import jobs' }).click();
-    await expect(page.getByRole('checkbox', { name: /^JobsPipe/ })).toBeChecked();
+    // My Jobs has the search line; the saved token makes Find jobs use JobsPipe by itself.
+    await expect(page.getByRole('button', { name: 'Find jobs' })).toBeVisible();
+    await page.getByRole('button', { name: 'Advanced' }).click();
+    await page.getByRole('tab', { name: 'Extend job search' }).click();
+    await expect(page.getByRole('switch', { name: 'Use JobsPipe in Find jobs' })).toBeChecked();
 
     // The resume is on the Resume page and in My profile.
     await page.goto('/profile');
@@ -65,7 +67,7 @@ test.describe('desktop', () => {
     );
   });
 
-  test('a German sign-up stays German, and without a token the import starts on the Arbeitsagentur', async ({
+  test('a German sign-up stays German, and without a token Find jobs offers to add one', async ({
     browser,
   }) => {
     const context = await browser.newContext({ locale: 'de-DE' });
@@ -80,14 +82,11 @@ test.describe('desktop', () => {
     await expect(page).toHaveURL(/\/jobs$/);
     await expect(page.getByRole('heading', { name: 'Meine Jobs' })).toBeVisible();
 
-    await page.goto('/jobs/add');
-    await page.getByRole('tab', { name: /Jobs importieren|^Import$/ }).click();
-    await expect(page.getByRole('checkbox', { name: /^Arbeitsagentur/ })).toBeChecked();
-    // No token: JobsPipe is greyed out, with "Add key" right on its card.
-    await expect(page.getByRole('checkbox', { name: /^JobsPipe/ })).toBeDisabled();
-    await expect(
-      page.getByRole('button', { name: 'Deinen JobsPipe-Schlüssel hinzufügen' }),
-    ).toBeVisible();
+    // No token: the search still works; JobsPipe offers "Add key" under Jobsuche erweitern.
+    await expect(page.getByRole('button', { name: 'Jobs finden' })).toBeVisible();
+    await page.getByRole('button', { name: 'Erweitert' }).click();
+    await page.getByRole('tab', { name: 'Jobsuche erweitern' }).click();
+    await expect(page.getByRole('button', { name: 'Schlüssel hinzufügen' }).first()).toBeVisible();
     await context.close();
   });
 });

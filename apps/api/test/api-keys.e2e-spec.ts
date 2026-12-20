@@ -185,6 +185,30 @@ describe('API keys (Settings)', () => {
     expect(refused.data?.testApiKey.error).toContain('refused');
   });
 
+  it('switches a job board key off and on again, and keeps it saved', async () => {
+    const PAUSE = /* GraphQL */ `
+      mutation ($kind: ApiKeyKind!, $paused: Boolean!) {
+        setApiKeyPaused(kind: $kind, paused: $paused) {
+          kind
+          paused
+        }
+      }
+    `;
+    const missing = await t.asUser(PAUSE, { kind: 'JSEARCH', paused: true });
+    expect(missing.errors?.[0]?.extensions?.['apiCode']).toBe('API_KEY_NOT_FOUND');
+
+    await t.asUser(SAVE, { input: { kind: 'JSEARCH', value: 'rapid-key-1234' } });
+    const off = await t.asUser(PAUSE, { kind: 'JSEARCH', paused: true });
+    expect(off.data).toEqual({ setApiKeyPaused: { kind: 'JSEARCH', paused: true } });
+    const listed = await t.asUser<{ myApiKeys: { kind: string; paused: boolean }[] }>(
+      `query { myApiKeys { kind paused } }`,
+    );
+    expect(listed.data?.myApiKeys).toContainEqual({ kind: 'JSEARCH', paused: true });
+
+    const on = await t.asUser(PAUSE, { kind: 'JSEARCH', paused: false });
+    expect(on.data).toEqual({ setApiKeyPaused: { kind: 'JSEARCH', paused: false } });
+  });
+
   it('tests an OpenAI key with the model you typed', async () => {
     await t.asUser(SAVE, { input: { kind: 'OPENAI', value: 'sk-openai-key', model: 'gpt-5' } });
 
