@@ -39,3 +39,36 @@ export interface BaDetail {
   arbeitgeber?: string | undefined;
   titel?: string | undefined;
 }
+
+/**
+ * What the board sends today. Since late 2026 the search lives at `/pc/v6/jobs` and the old
+ * addresses answer 403. Its fields have new names; the client turns them back into
+ * `BaListing` so the rest of the app did not have to change.
+ */
+export interface BaV6SearchResponse {
+  ergebnisliste?: BaV6Listing[];
+  /** Old answers, in case the board ever sends one again. */
+  stellenangebote?: BaListing[];
+  maxErgebnisse?: number | string;
+  page?: number;
+  size?: number;
+}
+
+export interface BaV6Listing {
+  referenznummer?: string | undefined;
+  stellenangebotsTitel?: string | undefined;
+  hauptberuf?: string | undefined;
+  firma?: string | undefined;
+  /** One posting can name several places; the first is the main one. */
+  stellenlokationen?: { adresse?: BaPlace | undefined }[] | undefined;
+  datumErsteVeroeffentlichung?: string | undefined;
+  aenderungsdatum?: string | undefined;
+  externeURL?: string | undefined;
+}
+
+/** The full ad (still `/pc/v4/jobdetails`), with its new field names. */
+export interface BaV6Detail extends BaDetail {
+  stellenangebotsBeschreibung?: string | undefined;
+  stellenangebotsTitel?: string | undefined;
+  firma?: string | undefined;
+}
