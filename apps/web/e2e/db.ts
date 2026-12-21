@@ -36,3 +36,15 @@ export function runSql(sql: string): void {
 export function finishSetup(email: string): void {
   runSql(`UPDATE "User" SET "onboardedAt" = now() WHERE email = '${email}';`);
 }
+
+/**
+ * The first account on an empty database becomes an admin, and admins skip the set-up. Tests run
+ * in any order, so make sure some account exists before one signs up.
+ */
+export function ensureFirstAccount(): void {
+  runSql(`
+    INSERT INTO "User" (email, name, "passwordHash", "updatedAt")
+    SELECT 'first-admin@example.com', 'First admin', 'not-a-real-hash', now()
+    WHERE NOT EXISTS (SELECT 1 FROM "User");
+  `);
+}

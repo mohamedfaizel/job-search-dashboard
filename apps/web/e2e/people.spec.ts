@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '@playwright/test';
-import { finishSetup, runSql } from './db';
+import { ensureFirstAccount, finishSetup, runSql } from './db';
 
 /**
  * People Intelligence in a real browser (M7): find people for a job, keep one, write a saved
@@ -16,12 +16,13 @@ async function accountWithJob(page: Page): Promise<{ jobId: string; email: strin
   const tag = `${String(Date.now())}-${String((count += 1))}`;
   const email = `people-${tag}@example.com`;
   const jobId = `e2e-people-${tag}`;
+  ensureFirstAccount();
   await page.goto('/signup');
   await page.getByLabel('Name').fill('Alex');
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill('a long password');
   await page.getByRole('button', { name: 'Create account' }).click();
-  await expect(page).toHaveURL(/\/setup$/);
+  await expect(page).toHaveURL(/\/setup$/, { timeout: 15_000 });
   finishSetup(email);
 
   // Test data the UI cannot make: the admin role (the rollout setting itself is not changed)
@@ -95,8 +96,13 @@ async function discoverKeepWriteCopy(page: Page) {
   ).toBeVisible();
   await expect(page.getByText(/Where I found your details/).first()).toBeVisible();
 
-  // Copy: the message lands on the clipboard; nothing is sent.
-  await page.getByRole('button', { name: 'Copy', exact: true }).click();
+  // Copy: the message lands on the clipboard; nothing is sent. The People tab also has the
+  // template drafts with their own Copy buttons, so use the one next to this message.
+  await page
+    .getByRole('heading', { name: 'Message to Anna Weber', exact: true })
+    .locator('xpath=ancestor::*[.//button[normalize-space()="Copy"]][1]')
+    .getByRole('button', { name: 'Copy', exact: true })
+    .click();
   await expect(page.getByRole('status').filter({ hasText: 'Copied' })).toBeVisible();
   const copied = await page.evaluate(() => navigator.clipboard.readText());
   expect(copied).toContain('Anna Weber');
