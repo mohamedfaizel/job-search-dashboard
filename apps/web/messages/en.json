@@ -3836,7 +3836,7 @@
     },
     "ai": {
       "title": "Add your AI key",
-      "intro": "Your AI writes your apply kits and checks how well you fit each job. Gemini costs nothing to start.",
+      "intro": "Your AI writes your apply kits and checks how well you fit each job. Gemini is the easiest start: get a key with your Google account, no card needed.",
       "picker": "AI",
       "keyLabel": "Your {name} key",
       "placeholder": "Paste your key",

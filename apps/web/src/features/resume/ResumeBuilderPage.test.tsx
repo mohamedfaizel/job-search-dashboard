@@ -168,6 +168,30 @@ describe('Resume builder', () => {
     expect(screen.queryByRole('button', { name: 'Use the new file' })).toBeNull();
   });
 
+  it('keeps my edits when the new-file popup is closed, with a chip to use the file later', async () => {
+    build.current = { ...build.current, outOfDate: true };
+    const user = await renderBuilder();
+    const popup = screen.getByRole('dialog', { name: 'You uploaded a new resume' });
+    expect(within(popup).getByText('What should the builder use?')).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog', { name: 'You uploaded a new resume' })).toBeNull();
+    expect(screen.getByText('New file not used')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Use it' }));
+    await waitFor(() => {
+      expect(requests).toContainEqual({
+        operation: 'RestartResumeBuild',
+        variables: { language: 'en' },
+      });
+    });
+  });
+
+  it('closes the new-file popup with its ✕', async () => {
+    build.current = { ...build.current, outOfDate: true };
+    const user = await renderBuilder();
+    await user.click(screen.getByRole('button', { name: 'Close: keep my edits for now' }));
+    expect(screen.getByText('New file not used')).toBeInTheDocument();
+  });
+
   it('switches to your German resume', async () => {
     const user = await renderBuilder();
     await user.selectOptions(screen.getByRole('combobox', { name: 'Resume language' }), 'lang:de');

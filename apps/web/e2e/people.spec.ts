@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '@playwright/test';
-import { runSql } from './db';
+import { finishSetup, runSql } from './db';
 
 /**
  * People Intelligence in a real browser (M7): find people for a job, keep one, write a saved
@@ -21,9 +21,8 @@ async function accountWithJob(page: Page): Promise<{ jobId: string; email: strin
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill('a long password');
   await page.getByRole('button', { name: 'Create account' }).click();
-  await expect(page).toHaveURL(/\/welcome$/);
-  await page.getByRole('button', { name: 'Skip setup' }).click();
-  await expect(page).toHaveURL(/\/jobs$/);
+  await expect(page).toHaveURL(/\/setup$/);
+  finishSetup(email);
 
   // Test data the UI cannot make: the admin role (the rollout setting itself is not changed)
   // and a job at a company whose website is the fake one.

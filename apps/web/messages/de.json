@@ -211,7 +211,7 @@
     "other": {
       "heading": "Lebenslauf in anderen Sprachen",
       "optional": "optional",
-      "intro": "Bewerben Sie sich auf Stellen in anderen Sprachen? Fügen Sie Ihren Lebenslauf in jeder Sprache hinzu (Deutsch, Französisch, Spanisch…). Ist eine Anzeige in dieser Sprache, nutzen der Job-Check und das Bewerbungspaket automatisch diesen Lebenslauf. Kein Lebenslauf in dieser Sprache? Dann wird Ihr Haupt-Lebenslauf genutzt.",
+      "intro": "Bewirbst du dich auf Stellen in anderen Sprachen? Füge deinen Lebenslauf in jeder Sprache hinzu (Deutsch, Französisch, Spanisch…). Ist eine Anzeige in dieser Sprache, nutzen der Job-Check und das Bewerbungspaket automatisch diesen Lebenslauf. Kein Lebenslauf in dieser Sprache? Dann wird dein Haupt-Lebenslauf genutzt.",
       "addIn": "Lebenslauf hinzufügen auf",
       "pasted": "Eingefügter Text",
       "savedOn": "gespeichert am {date}",
@@ -226,7 +226,7 @@
       "deleteLanguage": "Meinen Lebenslauf ({language}) löschen",
       "upload": "Datei hochladen (PDF, Word)",
       "uploadShort": "PDF oder Word hochladen",
-      "translateInstead": "Keine Datei in dieser Sprache? {ai} übersetzt Ihren Haupt-Lebenslauf",
+      "translateInstead": "Keine Datei in dieser Sprache? {ai} übersetzt deinen Haupt-Lebenslauf",
       "uploadLabel": "Deinen Lebenslauf auf {language} hochladen",
       "reading": "Wird gelesen…",
       "tooBig": "Die Datei ist größer als 5 MB.",
@@ -1362,7 +1362,7 @@
     },
     "config": {
       "button": "Konfig.",
-      "hint": "Einstellungen für alle Ihre Lebensläufe",
+      "hint": "Einstellungen für alle deine Lebensläufe",
       "maxPages": "Max. Seiten pro Lebenslauf",
       "keepHeadings": "Meine Überschriften behalten"
     }
@@ -3836,7 +3836,7 @@
     },
     "ai": {
       "title": "KI-Schlüssel hinzufügen",
-      "intro": "Deine KI schreibt deine Bewerbungspakete und prüft, wie gut du zu jedem Job passt. Gemini kostet zum Start nichts.",
+      "intro": "Deine KI schreibt deine Bewerbungspakete und prüft, wie gut du zu jedem Job passt. Am einfachsten startest du mit Gemini: Schlüssel mit deinem Google-Konto holen, ohne Karte.",
       "picker": "KI",
       "keyLabel": "Dein {name}-Schlüssel",
       "placeholder": "Schlüssel einfügen",

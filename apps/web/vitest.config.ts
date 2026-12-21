@@ -13,6 +13,7 @@ const FEATURES = [
   { name: 'settings', testTimeout: 15_000 },
   { name: 'resume', testTimeout: 15_000 },
   { name: 'welcome', testTimeout: 15_000 },
+  { name: 'setup', testTimeout: 15_000 },
 ];
 
 const base = { globals: true, environment: 'jsdom', css: false } as const;

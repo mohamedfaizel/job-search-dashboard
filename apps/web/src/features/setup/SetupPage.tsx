@@ -88,14 +88,22 @@ function firstOpen(profile: Profile | null | undefined): MustStep {
  */
 export function SetupPage() {
   const t = useTranslations('Setup');
+  const profile = useMyProfile();
+  if (profile.isPending) return <p className="text-sm text-slate-600">{t('loading')}</p>;
+  return <SetupSteps start={firstOpen(profile.data)} />;
+}
+
+/**
+ * The three steps. The first one is picked once, from the profile when the page opened: a new
+ * upload must not skip you past the step you are looking at.
+ */
+function SetupSteps({ start }: { start: MustStep }) {
+  const t = useTranslations('Setup');
   const errorText = useErrorText();
   const router = useRouter();
   const profile = useMyProfile();
   const finish = useFinishOnboarding();
-  const [step, setStep] = useState<MustStep | null>(null);
-
-  if (profile.isPending) return <p className="text-sm text-slate-600">{t('loading')}</p>;
-  const current = step ?? firstOpen(profile.data);
+  const [current, setStep] = useState<MustStep>(start);
   const index = MUST_STEPS.indexOf(current);
 
   const done = () => {

@@ -28,3 +28,11 @@ export function runSql(sql: string): void {
     },
   );
 }
+
+/**
+ * Marks a new account's set-up as done, for tests about other pages: the set-up's three steps
+ * need a resume, which those tests don't care about.
+ */
+export function finishSetup(email: string): void {
+  runSql(`UPDATE "User" SET "onboardedAt" = now() WHERE email = '${email}';`);
+}

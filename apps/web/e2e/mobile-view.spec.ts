@@ -21,7 +21,7 @@ async function accountWithJobs(page: Page): Promise<void> {
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill('a long password');
   await page.getByRole('button', { name: 'Create account' }).click();
-  await expect(page).toHaveURL(/\/welcome$/);
+  await expect(page).toHaveURL(/\/setup$/);
   // Test data the UI cannot make: a finished set-up and a page of long-titled jobs.
   runSql(`
     UPDATE "User" SET "onboardedAt" = now() WHERE email = '${email}';

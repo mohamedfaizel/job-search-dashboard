@@ -7,6 +7,13 @@ const RESUME = new URL('./fixtures/resume.docx', import.meta.url).pathname;
 let count = 0;
 const newEmail = () => `new-${String(Date.now())}-${String((count += 1))}@example.com`;
 
+/** Fills every gold box of the details step, so Next can go on. */
+async function fillGoldBoxes(page: Page) {
+  for (const box of await page.locator('input[aria-invalid="true"]').all()) {
+    await box.fill('English C1');
+  }
+}
+
 async function signUp(
   page: Page,
   labels: { name: string; email: string; password: string; submit: string },
@@ -15,7 +22,7 @@ async function signUp(
   await page.getByLabel(labels.email).fill(newEmail());
   await page.getByLabel(labels.password).fill('a long password');
   await page.getByRole('button', { name: labels.submit }).click();
-  await expect(page).toHaveURL(/\/welcome$/);
+  await expect(page).toHaveURL(/\/setup$/);
 }
 
 const EN = { name: 'Name', email: 'Email', password: 'Password', submit: 'Create account' };
@@ -25,68 +32,52 @@ const DE = { name: 'Name', email: 'E-Mail', password: 'Passwort', submit: 'Konto
 test.describe('desktop', () => {
   test.skip(({ isMobile }) => isMobile, 'Desktop only');
 
-  test('a new account adds its key and resume, then finds its first jobs', async ({ page }) => {
+  test('a new account uploads its resume, checks its details, skips AI and finds jobs', async ({
+    page,
+  }) => {
     await page.goto('/signup');
     await signUp(page, EN);
 
-    // Step 1: the job data key. Only its last 4 characters come back.
-    await expect(page.getByRole('heading', { name: '1. Your job data key' })).toBeVisible();
-    await page.getByPlaceholder('Paste your token').fill('jp_browser_test_1234abcd');
-    await page.getByRole('button', { name: 'Save' }).click();
-    await expect(page.getByRole('button', { name: 'Replace' })).toBeVisible();
-    await expect(page.getByText('jp_browser_test_1234abcd')).toHaveCount(0);
-    await page.getByRole('button', { name: 'Next ›' }).click();
-
-    // Step 2: the AI key, skipped here.
-    await expect(page.getByRole('heading', { name: '2. Your AI key (optional)' })).toBeVisible();
-    await page.getByRole('button', { name: 'Skip for now ›' }).click();
-
-    // Step 3: the resume fills My profile.
+    // Step 1: the resume, with no way past it until a file is read.
+    await expect(page.getByRole('heading', { name: 'Upload your resume' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Next ›' })).toBeDisabled();
     await page.locator('input[type=file]').setInputFiles(RESUME);
-    await expect(page.getByText('Added to My profile › Personal:')).toBeVisible();
+    await expect(page.getByText(/Read ·/)).toBeVisible();
     await page.getByRole('button', { name: 'Next ›' }).click();
 
-    // Step 4: done, with what to try next, on to the import.
-    await expect(page.getByText('Job data key saved')).toBeVisible();
-    await expect(page.getByText(/No AI key yet/)).toBeVisible();
-    await expect(page.getByRole('heading', { name: "What's next" })).toBeVisible();
-    await expect(page.getByText('Resume uploaded')).toBeVisible();
-    await page.getByRole('button', { name: 'Find my first jobs ›' }).click();
+    // Step 2: the details read from it; whatever is still empty is gold and must be filled.
+    await expect(page.getByRole('heading', { name: 'Check my details' })).toBeVisible();
+    await fillGoldBoxes(page);
+    await page.getByRole('button', { name: 'Next ›' }).click();
+
+    // Step 3: the AI key, Gemini first, skipped here.
+    await expect(page.getByRole('heading', { name: 'Add your AI key' })).toBeVisible();
+    await expect(page.getByRole('combobox', { name: 'AI' })).toHaveValue('GEMINI');
+    await page.getByRole('button', { name: 'Skip for now' }).click();
     await expect(page).toHaveURL(/\/jobs$/);
 
-    // My Jobs has the search line; the saved token makes Find jobs use JobsPipe by itself.
+    // My Jobs has the search line; with no board key, Advanced glows to show where to add one.
     await expect(page.getByRole('button', { name: 'Find jobs' })).toBeVisible();
     await page.getByRole('button', { name: 'Advanced' }).click();
     await page.getByRole('tab', { name: 'Extend job search' }).click();
-    await expect(page.getByRole('switch', { name: 'Use JobsPipe in Find jobs' })).toBeChecked();
+    await expect(page.getByRole('button', { name: 'Check and save' })).toBeVisible();
 
-    // The resume is on the Resume page and in My profile.
+    // The resume is in My profile.
     await page.goto('/profile');
     await expect(page.getByLabel('Headline', { exact: true }).first()).toHaveValue(
       'Senior Software Engineer',
     );
   });
 
-  test('a German sign-up stays German, and without a token Find jobs offers to add one', async ({
-    browser,
-  }) => {
+  test('a German sign-up stays German through the set-up', async ({ browser }) => {
     const context = await browser.newContext({ locale: 'de-DE' });
     const page = await context.newPage();
     await page.goto('/signup');
     await expect(page.getByRole('heading', { name: 'Konto erstellen' })).toBeVisible();
     await signUp(page, DE);
 
-    // Before the fix the app switched to English here.
-    await expect(page.getByRole('heading', { name: '1. Dein Job-Daten-Schlüssel' })).toBeVisible();
-    await page.getByRole('button', { name: 'Einrichtung überspringen' }).click();
-    await expect(page).toHaveURL(/\/jobs$/);
-    await expect(page.getByRole('heading', { name: 'Meine Jobs' })).toBeVisible();
-
-    // No token: the search still works; JobsPipe offers "Add key" under Jobsuche erweitern.
-    await expect(page.getByRole('button', { name: 'Jobs finden' })).toBeVisible();
-    await page.getByRole('button', { name: 'Erweitert' }).click();
-    await page.getByRole('tab', { name: 'Jobsuche erweitern' }).click();
-    await expect(page.getByRole('button', { name: 'Schlüssel hinzufügen' }).first()).toBeVisible();
+    // Before an old fix the app switched to English here.
+    await expect(page.getByRole('heading', { name: 'Lebenslauf hochladen' })).toBeVisible();
     await context.close();
   });
 });
@@ -97,8 +88,12 @@ test.describe('phone', () => {
   test('the first-login steps and every page fit a phone screen', async ({ page }) => {
     await page.goto('/signup');
     await signUp(page, EN);
-    await expect(page.getByText('Step 1 of 4 · Job data key')).toBeVisible();
-    await page.getByRole('button', { name: 'Skip setup' }).click();
+    await expect(page.getByRole('heading', { name: 'Upload your resume' })).toBeVisible();
+    await page.locator('input[type=file]').setInputFiles(RESUME);
+    await page.getByRole('button', { name: 'Next ›' }).click();
+    await fillGoldBoxes(page);
+    await page.getByRole('button', { name: 'Next ›' }).click();
+    await page.getByRole('button', { name: 'Skip for now' }).click();
     await expect(page).toHaveURL(/\/jobs$/);
 
     for (const path of [
