@@ -38,6 +38,12 @@ export class ApplyQueueItemModel {
 
   @Field({ description: 'active, or expired/closed when the ad is gone (shown as a warning)' })
   postingStatus!: string;
+
+  @Field({
+    description:
+      'Your tracker status for the job (NONE when not tracked), so Undo can put it back after Applied',
+  })
+  applicationStatus!: string;
 }
 
 @ObjectType('ApplyQueuePrompt', {

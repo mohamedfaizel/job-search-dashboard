@@ -2,7 +2,7 @@ import { BadRequestException, Injectable, Logger, NotFoundException } from '@nes
 import { apiError } from '../common/api-error';
 import { Prisma } from '../generated/prisma/client';
 import { germanRequirement } from '../insights/german';
-import { pdfFileName, textToPdf } from '../insights/pdf';
+import { kitFileName, pdfFileName, textToPdf } from '../insights/pdf';
 import { detectLanguage } from '../insights/text';
 import { PrismaService } from '../prisma/prisma.service';
 import { resumeFor } from '../profile/resumes';
@@ -371,13 +371,13 @@ export class DocumentsService {
 
   /** The tailored resume for a job as an editable Word file, in your own Word layout. */
   async jobDocx(userId: number, jobId: string): Promise<DocumentFile> {
-    const { text, language, company, me } = await this.jobText(userId, jobId, 'resume');
+    const { text, language, company, me, job } = await this.jobText(userId, jobId, 'resume');
     const name = me.name.trim() || 'Resume';
     const label = language === 'de' ? 'Lebenslauf' : 'Resume';
     const resume = parseResume(text, name);
     if (!resume.contact.length) resume.contact = me.contact;
     return {
-      name: pdfFileName(me.name, label, company).replace(/\.pdf$/, '.docx'),
+      name: kitFileName('CV', company, job.title, 'docx'),
       type: DOCX_TYPE,
       bytes: await this.fillWordFile(userId, resume, {
         title: `${name} – ${label}`,
@@ -627,11 +627,10 @@ export class DocumentsService {
           ? 'Anschreiben'
           : 'Cover letter';
     const name = me.name.trim() || 'Resume';
-    const fileName = pdfFileName(
-      me.name,
-      label.replace(/\s+/g, '-'),
-      doc.preview ? (doc.template ?? 'Preview') : doc.company,
-    );
+    // A preview is named after its template; the real file after the job (CV_Acme_Developer.pdf).
+    const fileName = doc.preview
+      ? pdfFileName(me.name, label.replace(/\s+/g, '-'), doc.template ?? 'Preview')
+      : kitFileName(doc.kind === 'resume' ? 'CV' : 'CL', doc.company, doc.jobTitle);
     const props = { title: `${name} – ${label}`, author: name, language: doc.language };
 
     // The photo (up to 2 MB) is read below, only when the resume shows it.

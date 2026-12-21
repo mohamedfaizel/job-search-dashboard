@@ -139,6 +139,7 @@ function queueItem(jobId: string): ApplyQueueItem | null {
     addedAt: '2026-10-29T12:00:00.000Z',
     number: 0,
     postingStatus: job.postingStatus,
+    applicationStatus: job.applicationStatus,
   };
 }
 
@@ -486,15 +487,6 @@ const handlers = [
       if (item && !applyQueue.some((q) => q.jobId === id)) applyQueue.push(item);
     }
     return HttpResponse.json({ data: { addToApplyQueue: numbered() } });
-  }),
-  api.mutation('MoveInApplyQueue', ({ variables }) => {
-    requests.push({ operation: 'MoveInApplyQueue', variables });
-    const from = applyQueue.findIndex((q) => q.jobId === variables['jobId']);
-    const to = variables['direction'] === 'UP' ? from - 1 : from + 1;
-    if (from >= 0 && to >= 0 && to < applyQueue.length) {
-      applyQueue.splice(to, 0, ...applyQueue.splice(from, 1));
-    }
-    return HttpResponse.json({ data: { moveInApplyQueue: numbered() } });
   }),
   api.mutation('RemoveFromApplyQueue', ({ variables }) => {
     requests.push({ operation: 'RemoveFromApplyQueue', variables });

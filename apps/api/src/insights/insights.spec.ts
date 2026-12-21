@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { buildTranslationPrompt, resumeFor } from '../profile/resumes';
 import { germanRequirement } from './german';
 import { buildInterviewPrompt, buildMockInterviewPrompt } from './interview-prompt';
-import { parseLine, pdfFileName, textToPdf, toWinAnsi } from './pdf';
+import { kitFileName, parseLine, pdfFileName, textToPdf, toWinAnsi } from './pdf';
 import {
   applicationFacts,
   buildResumePrompt,
@@ -623,6 +623,22 @@ describe('resume PDF', () => {
       'Mohamed-Faizel-Resume-ComputerFutures.pdf',
     );
     expect(pdfFileName(null, 'Cover-letter', 'Acme')).toBe('Cover-letter-Acme.pdf');
+  });
+
+  it('names kit files CV_<company first word>_<job title> and CL_<company first word>', () => {
+    expect(kitFileName('CV', 'Templeton & Partners - Hiring', 'Senior Frontend Developer')).toBe(
+      'CV_Templeton_Senior_Frontend_Developer.pdf',
+    );
+    expect(kitFileName('CL', 'Coopers Group AG', 'Entwickler: React (m/w/d)')).toBe(
+      'CL_Coopers.pdf',
+    );
+    expect(kitFileName('CV', 'Acme', 'Dev', 'docx')).toBe('CV_Acme_Dev.docx');
+    // No company name: the job title takes its place.
+    expect(kitFileName('CV', 'Not disclosed', 'Senior Frontend-ontwikkelaar')).toBe(
+      'CV_Senior_Frontend-ontwikkelaar.pdf',
+    );
+    expect(kitFileName('CL', '  ', 'Data Engineer')).toBe('CL_Data_Engineer.pdf');
+    expect(kitFileName('CV', 'X', 'a '.repeat(80))).toHaveLength('CV_X_.pdf'.length + 59);
   });
 
   it('reads Markdown headings, bold headings and bullets', () => {

@@ -173,7 +173,7 @@ export function jobResumeUrl(jobId: string) {
   return `${apiRoot()}/job-resume/${encodeURIComponent(jobId)}`;
 }
 
-/** Every queued job's resume and cover letter in one ZIP file, a folder per job. */
+/** Every queued job's resume and cover letter in one ZIP file (AQ-Dec-21.zip), no folders. */
 export function applyQueueZipUrl() {
   return `${apiRoot()}/job-resume/queue.zip`;
 }

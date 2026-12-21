@@ -44,7 +44,7 @@ export class JobResumeController {
   ) {}
 
   /**
-   * Every queued job's resume and cover letter in one ZIP, a folder per job ("1 Acme - Developer").
+   * Every queued job's resume and cover letter in one ZIP ("AQ-Dec-21.zip"), no folders.
    * One download instead of many: browsers cancel quick link downloads that are still loading.
    * Declared before ':jobId', which would match "queue.zip" too. A file that can't be made (no
    * cover letter) is left out, so the others still arrive.
@@ -62,20 +62,20 @@ export class JobResumeController {
       throw apiError(BadRequestException, 'QUEUE_NO_KITS', 'No job in your Apply queue has a kit');
     }
     const zip = new JSZip();
+    // No folders: every file sits at the top, so you can pick them straight from the ZIP.
+    const used = new Set<string>();
     for (const item of ready) {
-      const folder = zip.folder(folderName(item.number, item.company, item.title));
       for (const kind of ['resume', 'cover-letter'] as const) {
         try {
           const file = await this.documents.jobPdf(user.id, item.jobId, kind);
-          folder?.file(file.name, file.bytes);
+          zip.file(uniqueName(file.name, used), file.bytes);
         } catch {
           // Left out: the other files are still useful.
         }
       }
     }
-    const day = new Date().toISOString().slice(0, 10);
     return send(res, {
-      name: `apply-queue-${day}.zip`,
+      name: queueZipName(new Date()),
       type: 'application/zip',
       bytes: await zip.generateAsync({ type: 'nodebuffer' }),
     });
@@ -149,13 +149,27 @@ export class JobResumeController {
   }
 }
 
-/** "1 Acme - Senior Developer": a folder name safe on Windows (no \\ / : * ? " < > |). */
-export function folderName(number: number, company: string, title: string): string {
-  const clean = `${company} - ${title}`
-    .replace(/[\\/:*?"<>|]+/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-  return `${String(number)} ${clean}`.slice(0, 80).trim();
+/** "AQ-Dec-21.zip": AQ for Apply queue, then the day in Berlin time. */
+export function queueZipName(now: Date): string {
+  const day = new Intl.DateTimeFormat('en-US', {
+    month: 'short',
+    day: '2-digit',
+    timeZone: 'Europe/Berlin',
+  }).format(now);
+  return `AQ-${day.replace(' ', '-')}.zip`;
+}
+
+/**
+ * The file name, or "CL_Acme_2.pdf" when two jobs at the same company would share it: the ZIP
+ * has no folders, so the second file would replace the first.
+ */
+export function uniqueName(name: string, used: Set<string>): string {
+  const dot = name.lastIndexOf('.');
+  const [stem, ext] = dot > 0 ? [name.slice(0, dot), name.slice(dot)] : [name, ''];
+  let candidate = name;
+  for (let n = 2; used.has(candidate.toLowerCase()); n++) candidate = `${stem}_${String(n)}${ext}`;
+  used.add(candidate.toLowerCase());
+  return candidate;
 }
 
 /** Sends a file as a download, keeping its name. */

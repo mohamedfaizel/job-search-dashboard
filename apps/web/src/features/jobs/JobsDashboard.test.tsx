@@ -1807,6 +1807,7 @@ describe('JobsDashboard', () => {
         ready: false,
         addedAt: '2026-10-29T12:00:00.000Z',
         postingStatus: 'active',
+        applicationStatus: 'NONE',
         number: 0,
       },
       {
@@ -1817,6 +1818,7 @@ describe('JobsDashboard', () => {
         ready: false,
         addedAt: '2026-10-29T12:00:00.000Z',
         postingStatus: 'active',
+        applicationStatus: 'NONE',
         number: 0,
       },
     );
@@ -1870,7 +1872,7 @@ describe('JobsDashboard', () => {
     }
   });
 
-  it('numbers the Apply queue, moves jobs, and marks queued jobs in the table', async () => {
+  it('numbers the Apply queue on one line per job, and marks queued jobs in the table', async () => {
     const user = userEvent.setup();
     renderDashboard();
     await screen.findByRole('button', { name: 'Senior Frontend Engineer' });
@@ -1884,27 +1886,67 @@ describe('JobsDashboard', () => {
 
     const items = within(queue).getAllByRole('listitem');
     expect(items[0]).toHaveTextContent(/^1/);
-    expect(
-      within(queue).getByRole('button', { name: 'Move Senior Frontend Engineer up' }),
-    ).toBeDisabled();
-    const backendRow = () =>
-      within(screen.getByRole('table'))
-        .getByRole('button', { name: 'Backend Developer' })
-        .closest('tr')!;
-    expect(within(backendRow()).getByText('Queue #2')).toBeInTheDocument();
-
-    await user.click(within(queue).getByRole('button', { name: 'Move Backend Developer up' }));
-    expect(requests).toContainEqual({
-      operation: 'MoveInApplyQueue',
-      variables: { jobId: 'job-2', direction: 'UP' },
-    });
-    expect(await within(backendRow()).findByText('Queue #1')).toBeInTheDocument();
+    // No move arrows any more: the number is the order you added the jobs.
+    expect(within(queue).queryByRole('button', { name: /up$/ })).not.toBeInTheDocument();
+    expect(within(items[0]!).getByText('Needs Claude’s reply')).toBeInTheDocument();
+    const backendRow = within(screen.getByRole('table'))
+      .getByRole('button', { name: 'Backend Developer' })
+      .closest('tr')!;
+    expect(within(backendRow).getByText('Queue #2')).toBeInTheDocument();
 
     // The panel can show only the queued jobs in the table.
     await user.click(within(queue).getByRole('checkbox', { name: 'Show only these in the table' }));
     await waitFor(() => {
       expect(lastJobsPageVariables()).toMatchObject({ filter: { inApplyQueue: true } });
     });
+  });
+
+  it('undoes ✓ Applied, Hide and ✕ from the Undo bar', async () => {
+    const user = userEvent.setup();
+    renderDashboard();
+    await screen.findByRole('button', { name: 'Senior Frontend Engineer' });
+    const row = screen.getByRole('button', { name: 'Senior Frontend Engineer' }).closest('tr')!;
+    await user.click(within(row).getByRole('checkbox'));
+    await user.click(screen.getByRole('button', { name: 'Add to Apply queue' }));
+    const queue = await openQueue(user, 1);
+
+    // Applied: the job leaves the queue, Undo puts its old status back and queues it again.
+    await user.click(
+      within(queue).getByRole('button', { name: 'Mark Senior Frontend Engineer Applied' }),
+    );
+    expect(await within(queue).findByRole('status')).toHaveTextContent(
+      '“Senior Frontend Engineer” marked Applied',
+    );
+    await user.click(within(queue).getByRole('button', { name: 'Undo' }));
+    await waitFor(() => {
+      expect(requests).toContainEqual({
+        operation: 'UpdateJobStatus',
+        variables: { id: 'job-1', status: 'NONE' },
+      });
+    });
+    expect(
+      await within(queue).findByRole('button', { name: 'Hide Senior Frontend Engineer' }),
+    ).toBeInTheDocument();
+
+    // Hide: Undo shows the job again.
+    await user.click(within(queue).getByRole('button', { name: 'Hide Senior Frontend Engineer' }));
+    expect(await within(queue).findByText('“Senior Frontend Engineer” hidden')).toBeInTheDocument();
+    await user.click(within(queue).getByRole('button', { name: 'Undo' }));
+    await waitFor(() => {
+      expect(requests).toContainEqual({ operation: 'UnhideJob', variables: { id: 'job-1' } });
+    });
+
+    // ✕: the bar can also just be closed.
+    await user.click(
+      await within(queue).findByRole('button', {
+        name: 'Remove Senior Frontend Engineer from the queue',
+      }),
+    );
+    expect(
+      await within(queue).findByText('“Senior Frontend Engineer” taken out of the queue'),
+    ).toBeInTheDocument();
+    await user.click(within(queue).getByRole('button', { name: 'Close' }));
+    expect(within(queue).queryByText(/taken out of the queue/)).not.toBeInTheDocument();
   });
 
   it('opens the People tab from the gold people count', async () => {

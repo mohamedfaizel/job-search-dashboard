@@ -992,6 +992,7 @@ const APPLY_QUEUE_FIELDS = /* GraphQL */ `
   addedAt
   number
   postingStatus
+  applicationStatus
 `;
 
 export const APPLY_QUEUE = /* GraphQL */ `

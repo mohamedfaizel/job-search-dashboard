@@ -42,12 +42,13 @@ function item(over: Partial<ApplyQueueItem> & Pick<ApplyQueueItem, 'jobId' | 'ti
     addedAt: '2026-12-10T08:00:00.000Z',
     number: 1,
     postingStatus: 'active',
+    applicationStatus: 'NONE',
     ...over,
   } satisfies ApplyQueueItem;
 }
 
 const QUEUE = [
-  item({ jobId: '1', title: 'Data Engineer', number: 1, ready: true }),
+  item({ jobId: '1', title: 'Data Engineer', number: 1, ready: true, url: 'https://ad.example/1' }),
   item({ jobId: '2', title: 'Analyst', number: 2 }),
 ];
 
@@ -167,29 +168,43 @@ describe('Apply queue', () => {
     expect(await screen.findByText('1. Data Engineer · Acme')).toBeOnTheScreen();
     expect(screen.getByText('Kit ready')).toBeOnTheScreen();
     expect(screen.getByText('No kit yet')).toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: 'Move Data Engineer up' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Move Analyst down' })).toBeDisabled();
+    // No move arrows: the number is the order the jobs were added.
+    expect(screen.queryByRole('button', { name: 'Move Data Engineer up' })).not.toBeOnTheScreen();
+    // Only a job with a link has the job ad button.
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Open the job ad for Data Engineer' }),
+    );
+    expect(open).toHaveBeenCalledWith('https://ad.example/1');
+    expect(
+      screen.queryByRole('button', { name: 'Open the job ad for Analyst' }),
+    ).not.toBeOnTheScreen();
     await fireEvent.press(screen.getByText('2. Analyst · Acme'));
     expect(router.push).toHaveBeenCalledWith('/job/2?tab=kit');
   });
 
-  it('downloads a ready job’s two PDFs with one tap', async () => {
+  it('downloads a ready job’s CV and cover letter, each with its own button', async () => {
     fakeFiles.clear();
     const calls = today();
     await renderApp(<TodayScreen />);
     expect(
-      await screen.findByRole('button', { name: 'Download resume and cover letter for Analyst' }),
+      await screen.findByRole('button', { name: 'Download the CV for Analyst' }),
     ).toBeDisabled();
     await fireEvent.press(
-      screen.getByRole('button', { name: 'Download resume and cover letter for Data Engineer' }),
+      screen.getByRole('button', { name: 'Download the CV for Data Engineer' }),
     );
     expect(await screen.findByText('PDFs saved in your downloads folder.')).toBeOnTheScreen();
-    expect(calls.filter((c) => c.operation === 'GET')).toHaveLength(2);
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Download the cover letter for Data Engineer' }),
+    );
+    await waitFor(() => {
+      expect(calls.filter((c) => c.operation === 'GET')).toHaveLength(2);
+    });
     expect(fakeFiles.has('content://downloads/cover-letter.pdf')).toBe(true);
 
     jest.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('', { status: 500 }));
     await fireEvent.press(
-      screen.getByRole('button', { name: 'Download resume and cover letter for Data Engineer' }),
+      screen.getByRole('button', { name: 'Download the CV for Data Engineer' }),
     );
     expect(await screen.findByRole('alert')).toHaveTextContent(/Could not download the PDFs/);
   });
@@ -201,39 +216,47 @@ describe('Apply queue', () => {
     expect(screen.queryByRole('button', { name: 'Write all kits' })).not.toBeOnTheScreen();
   });
 
-  it('moves and removes a job', async () => {
-    // The server keeps the new order, so a later refetch of the queue shows it too.
-    let queue = QUEUE;
+  it('marks a job Applied, hides or removes it, and Undo puts it back', async () => {
     const calls = today({
-      ApplyQueue: () => ({ data: { myApplyQueue: queue } }),
-      MoveInApplyQueue: () => {
-        queue = [...QUEUE].reverse();
-        return { data: { moveInApplyQueue: queue } };
-      },
+      UpdateJobStatus: () => ({
+        data: { updateJobStatus: { id: '1', applicationStatus: 'APPLIED' } },
+      }),
+      HideJob: () => ({ data: { hideJob: true } }),
+      UnhideJob: () => ({ data: { unhideJob: true } }),
+      AddToApplyQueue: () => ({ data: { addToApplyQueue: QUEUE } }),
       RemoveFromApplyQueue: () => ({ data: { removeFromApplyQueue: [QUEUE[0]] } }),
     });
     await renderApp(<TodayScreen />);
-    await fireEvent.press(await screen.findByRole('button', { name: 'Move Data Engineer down' }));
+
+    await fireEvent.press(
+      await screen.findByRole('button', { name: 'Mark Data Engineer Applied' }),
+    );
+    expect(await screen.findByText('“Data Engineer” marked Applied')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Undo' }));
     await waitFor(() => {
       expect(calls).toContainEqual({
-        operation: 'MoveInApplyQueue',
-        variables: { jobId: '1', direction: 'DOWN' },
+        operation: 'AddToApplyQueue',
+        variables: { jobIds: ['1'] },
       });
     });
-    // Now Analyst is first and Data Engineer last.
-    await waitFor(() => {
-      expect(screen.getByRole('button', { name: 'Move Data Engineer up' })).toBeEnabled();
+    expect(calls).toContainEqual({
+      operation: 'UpdateJobStatus',
+      variables: { id: '1', status: 'NONE' },
     });
-    expect(screen.getByRole('button', { name: 'Move Analyst up' })).toBeDisabled();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Hide Analyst' }));
+    expect(await screen.findByText('“Analyst” hidden')).toBeOnTheScreen();
     await fireEvent.press(
       screen.getByRole('button', { name: 'Remove Analyst from the Apply queue' }),
     );
+    expect(await screen.findByText('“Analyst” taken out of the queue')).toBeOnTheScreen();
     await waitFor(() => {
       expect(calls).toContainEqual({
         operation: 'RemoveFromApplyQueue',
         variables: { jobIds: ['2'] },
       });
     });
+    expect(calls).toContainEqual({ operation: 'HideJob', variables: { id: '2' } });
   });
 
   it('writes all kits with your key and shows why none were written', async () => {
