@@ -1170,6 +1170,35 @@ model Message {
   @@index([userId, createdAt])
 }
 
+/// Which visitors see a video guide on About us: everyone, or only one page language.
+enum VideoLanguage {
+  /// English and German pages.
+  ALL
+  /// English page only.
+  EN
+  /// German page only.
+  DE
+}
+
+/// One YouTube video in the "See how it works" list on About us (Admin › Videos).
+/// Site content, not anyone's personal data, so it has no userId.
+model VideoGuide {
+  id        Int           @id @default(autoincrement())
+  /// The 11-character YouTube video id, taken from the link the admin pasted.
+  youtubeId String        @unique
+  /// The title shown on the card. Taken from YouTube when the admin leaves it empty.
+  title     String
+  language  VideoLanguage @default(ALL)
+  /// False hides the video from About us without deleting it.
+  visible   Boolean       @default(true)
+  /// Order on the page, smallest first. Admins drag rows to change it.
+  position  Int           @default(0)
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  @@index([visible, position])
+}
+
 /// Who can make a new account (Admin › Sign-up & access).
 enum SignupMode {
   /// Anyone with the link.

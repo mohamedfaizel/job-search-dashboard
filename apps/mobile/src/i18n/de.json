@@ -846,7 +846,10 @@
     "settings": "Einstellungen",
     "settingsHint": "API-Schlüssel, KI, Gmail, Kalender, Hinweise, Aufräumen und Sprache",
     "admin": "Admin",
-    "adminHint": "Zahlen und Schlüssel-Anfragen"
+    "adminHint": "Zahlen und Schlüssel-Anfragen",
+    "videosTitle": "So funktioniert es",
+    "videosSub": "Kurze Videos, ein Schritt pro Video. Sie öffnen sich in YouTube.",
+    "videoPlay": "Video {number} abspielen: {title}"
   },
   "Filters": {
     "search": "Titel oder Firma suchen",

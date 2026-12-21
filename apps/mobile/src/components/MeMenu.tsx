@@ -19,6 +19,7 @@ import { forgetThisPhone } from '../lib/push';
 import { colors } from '../lib/theme';
 import { Icon } from './Icon';
 import { Dedication } from './me/Dedication';
+import { VideoGuideList } from './me/VideoGuideList';
 import { SetupCard } from './setup/SetupCard';
 import { Tip } from './ui/Tip';
 
@@ -137,6 +138,7 @@ export function MeMenu() {
       </View>
       <Text style={styles.note}>{t('webNote')}</Text>
       <Dedication />
+      <VideoGuideList />
     </ScrollView>
   );
 }

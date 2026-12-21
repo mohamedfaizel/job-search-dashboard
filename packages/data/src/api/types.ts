@@ -1803,3 +1803,16 @@ export interface OfferNote {
   place: OfferPlace | null;
   writtenAt: string;
 }
+
+/** Who sees a video guide: both page languages, English only or German only. */
+export type VideoLanguage = 'ALL' | 'EN' | 'DE';
+
+/** One YouTube video in "See how it works" on About us (Admin › Videos). */
+export interface VideoGuide {
+  id: number;
+  youtubeId: string;
+  title: string;
+  language: VideoLanguage;
+  /** False = hidden from About us. */
+  visible: boolean;
+}

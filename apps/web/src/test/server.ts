@@ -218,6 +218,9 @@ export const server = setupServer(
     return HttpResponse.json({ data: { finishOnboarding: session.user } });
   }),
   api.query('KeyPool', () => HttpResponse.json({ data: { keyPool: keyPool.pool } })),
+  // No video guides unless a test adds some (About us and Admin › Videos).
+  api.query('VideoGuides', () => HttpResponse.json({ data: { videoGuides: [] } })),
+  api.query('AdminVideoGuides', () => HttpResponse.json({ data: { adminVideoGuides: [] } })),
   api.query('AdminQueues', () => HttpResponse.json({ data: { adminQueues: queuesState.data } })),
   api.mutation('RetryFailedJob', ({ variables }) => {
     queuesState.sent.push({ operation: 'RetryFailedJob', id: variables['id'] });

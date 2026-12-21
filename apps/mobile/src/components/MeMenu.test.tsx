@@ -1,5 +1,6 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
+import { Linking } from 'react-native';
 import { fakeApi, user } from '../test/fakeApi';
 import { renderApp } from '../test/render';
 import { MeMenu } from './MeMenu';
@@ -44,6 +45,32 @@ describe('MeMenu', () => {
         'For my parents, who taught me to keep going, and for my wife, who walked every step with me.',
       ),
     ).toBeOnTheScreen();
+  });
+
+  it('lists the video guides under the dedication and opens one in YouTube', async () => {
+    const calls = fakeApi({
+      Me: () => ({ data: { me: user } }),
+      VideoGuides: () => ({
+        data: {
+          videoGuides: [
+            { id: 4, youtubeId: 'AAAAAAAAAAA', title: 'Sign up', language: 'ALL', visible: true },
+          ],
+        },
+      }),
+    });
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    await renderApp(<MeMenu />);
+    expect(await screen.findByText('See how it works')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('link', { name: 'Play video 1: Sign up' }));
+    expect(open).toHaveBeenCalledWith('https://www.youtube.com/watch?v=AAAAAAAAAAA');
+    expect(calls.find((c) => c.operation === 'VideoGuides')?.variables).toEqual({ locale: 'en' });
+  });
+
+  it('shows no video section while there are no videos', async () => {
+    api();
+    await renderApp(<MeMenu />);
+    await screen.findByText('Dedicated to');
+    expect(screen.queryByText('See how it works')).not.toBeOnTheScreen();
   });
 
   it('opens All guides', async () => {

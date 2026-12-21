@@ -2371,3 +2371,64 @@ export const AI_SCORE_ENABLED = /* GraphQL */ `
     aiScoreEnabled
   }
 `;
+
+const VIDEO_GUIDE_FIELDS = /* GraphQL */ `
+  fragment VideoGuideFields on VideoGuide {
+    id
+    youtubeId
+    title
+    language
+    visible
+  }
+`;
+
+export const VIDEO_GUIDES = /* GraphQL */ `
+  query VideoGuides($locale: String!) {
+    videoGuides(filter: { locale: $locale }) {
+      ...VideoGuideFields
+    }
+  }
+  ${VIDEO_GUIDE_FIELDS}
+`;
+
+export const ADMIN_VIDEO_GUIDES = /* GraphQL */ `
+  query AdminVideoGuides {
+    adminVideoGuides {
+      ...VideoGuideFields
+    }
+  }
+  ${VIDEO_GUIDE_FIELDS}
+`;
+
+export const ADD_VIDEO_GUIDE = /* GraphQL */ `
+  mutation AddVideoGuide($input: AddVideoGuideInput!) {
+    addVideoGuide(input: $input) {
+      ...VideoGuideFields
+    }
+  }
+  ${VIDEO_GUIDE_FIELDS}
+`;
+
+export const UPDATE_VIDEO_GUIDE = /* GraphQL */ `
+  mutation UpdateVideoGuide($input: UpdateVideoGuideInput!) {
+    updateVideoGuide(input: $input) {
+      ...VideoGuideFields
+    }
+  }
+  ${VIDEO_GUIDE_FIELDS}
+`;
+
+export const DELETE_VIDEO_GUIDE = /* GraphQL */ `
+  mutation DeleteVideoGuide($id: Int!) {
+    deleteVideoGuide(id: $id)
+  }
+`;
+
+export const ORDER_VIDEO_GUIDES = /* GraphQL */ `
+  mutation OrderVideoGuides($ids: [Int!]!) {
+    orderVideoGuides(input: { ids: $ids }) {
+      ...VideoGuideFields
+    }
+  }
+  ${VIDEO_GUIDE_FIELDS}
+`;

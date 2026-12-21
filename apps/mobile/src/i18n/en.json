@@ -846,7 +846,10 @@
     "settings": "Settings",
     "settingsHint": "API keys, AI, Gmail, Calendar, alerts, clean-up and language",
     "admin": "Admin",
-    "adminHint": "Counts and key requests"
+    "adminHint": "Counts and key requests",
+    "videosTitle": "See how it works",
+    "videosSub": "Short videos, one step each. They open in YouTube.",
+    "videoPlay": "Play video {number}: {title}"
   },
   "Filters": {
     "search": "Search title or company",
