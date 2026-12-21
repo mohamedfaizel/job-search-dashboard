@@ -9,24 +9,12 @@ import { Icon } from './Icon';
  * The tip floats above the page and stays inside the screen (FloatTip), so it can't widen it.
  * The button is 24px to tap (WCAG 2.2 target size); the icon you see stays 16px, and the
  * negative margin keeps the line from growing.
- * `tone="gold"` makes it stand out, for a note about the row itself (such as a job still waiting
- * for its full ad).
+ * Every info icon in the app is the same gold ⓘ with no border, so people learn one sign.
  */
-export function InfoTip({
-  label,
-  text,
-  tone = 'plain',
-}: {
-  label: string;
-  text: string;
-  tone?: 'plain' | 'gold';
-}) {
+export function InfoTip({ label, text }: { label: string; text: string }) {
   const tipId = useId();
   const show = useTip<HTMLSpanElement>();
-  const colour =
-    tone === 'gold'
-      ? 'text-amber-600 group-hover/btn:text-amber-700'
-      : 'text-slate-500 group-hover/btn:text-slate-700';
+  const colour = 'text-amber-600 group-hover/btn:text-amber-700';
   return (
     <span {...show.on} className="relative inline-flex align-middle">
       <button

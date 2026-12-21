@@ -1050,16 +1050,15 @@
       "templateEmpty": "No template yet. Add the first paragraph: start with the greeting and end with the sign-off and your name."
     },
     "readAgain": {
-      "outOfDate": "Your resume file changed (a new upload?). Read it into sections again, or keep the builder’s version?",
-      "readNew": "Read the new resume",
-      "keepMine": "Keep the builder’s version",
+      "readNew": "Use the new file",
+      "keepMine": "Keep my edits",
       "copyPrompt": "Copy prompt and open {ai}",
       "gettingPrompt": "Getting the prompt…",
       "copied": "Copied. Paste it into {ai}.",
       "copyFailed": "Couldn’t copy. Allow clipboard access and try again.",
       "paste": "{ai}’s reply",
       "reading": "Reading…",
-      "title": "Sort my resume with my AI chat",
+      "title": "You uploaded a new resume",
       "startAgain": "Start again from My profile",
       "sortWithAi": "Sort with my AI chat",
       "confirm": "This replaces what you see here. Undo brings it back.",
@@ -1073,7 +1072,11 @@
       "appliesItself": "applies by itself",
       "applied": "Done: your resume is sorted. Undo brings the old one back.",
       "editReply": "Edit the reply",
-      "undo": "Undo"
+      "undo": "Undo",
+      "question": "What should the builder use?",
+      "close": "Close: keep my edits for now",
+      "notUsed": "New file not used",
+      "useIt": "Use it"
     },
     "tabs": {
       "edit": "Content",
@@ -1795,7 +1798,9 @@
       "lang": {
         "en": "English",
         "de": "German"
-      }
+      },
+      "lockedTip": "Needs an AI key. Add your Gemini key in 2 minutes.",
+      "addKey": "Add Gemini key →"
     },
     "fit": {
       "ringLabel": "{score} percent fit",

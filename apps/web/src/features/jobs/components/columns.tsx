@@ -289,11 +289,7 @@ export function JobCell({ job }: { job: Job }) {
             // The email had only the title and link: a gold mark by the title says the app is
             // still looking for the full ad, instead of a long chip in the Source column.
             <span data-looking-for-ad className="ml-1">
-              <InfoTip
-                tone="gold"
-                label={t('looking')}
-                text={`${t('looking')} ${t('lookingTip')}`}
-              />
+              <InfoTip label={t('looking')} text={`${t('looking')} ${t('lookingTip')}`} />
             </span>
           )}
         </div>

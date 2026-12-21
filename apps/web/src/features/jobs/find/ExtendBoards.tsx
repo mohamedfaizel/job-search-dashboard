@@ -48,12 +48,10 @@ export function ExtendBoards({ boards }: { boards: readonly KeyedBoard[] }) {
                   {t(`boards.${board.source}`)}
                 </span>
               </span>
-              <span className="[&_button]:border-brand-400 [&_button]:ring-1 [&_button]:ring-brand-400">
-                <GuideTip
-                  id={KEY_GUIDE[board.source as ApiKeyKind]}
-                  label={t('aboutBoard', { name })}
-                />
-              </span>
+              <GuideTip
+                id={KEY_GUIDE[board.source as ApiKeyKind]}
+                label={t('aboutBoard', { name })}
+              />
               {board.status === 'off' && (
                 <Tip text={t('addKeyTip', { name })}>
                   <button

@@ -159,13 +159,13 @@ describe('Resume builder', () => {
   it('offers to read a new upload into sections', async () => {
     build.current = { ...build.current, outOfDate: true };
     const user = await renderBuilder();
-    await user.click(screen.getByRole('button', { name: 'Read the new resume' }));
+    await user.click(screen.getByRole('button', { name: 'Use the new file' }));
     expect(requests).toContainEqual({
       operation: 'RestartResumeBuild',
       variables: { language: 'en' },
     });
     expect(await screen.findByDisplayValue('Ada from the upload')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Read the new resume' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Use the new file' })).toBeNull();
   });
 
   it('switches to your German resume', async () => {

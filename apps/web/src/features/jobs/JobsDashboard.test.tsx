@@ -1147,15 +1147,21 @@ describe('JobsDashboard', () => {
     expect(screen.queryByText('4 filters active')).toBeNull();
     expect(screen.getByRole('button', { name: 'Filter Scores' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^Filter Posted/ })).toBeInTheDocument();
-    const posted = screen.getByRole('combobox', { name: 'Posted' });
     // Clear all goes back to "any time": no Posted filter at all.
-    expect(posted).toHaveDisplayValue('Posted: any time');
+    const posted = screen.getByRole('button', { name: 'Posted: Posted: any time' });
     expect(lastJobsPageVariables()?.['filter']).not.toHaveProperty('postedAfter');
-    await user.selectOptions(posted, 'Posted: last week');
+    await user.click(posted);
+    expect(screen.getByRole('button', { name: 'Posted: any time' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await user.click(screen.getByRole('button', { name: 'Posted: last week' }));
     await waitFor(() => {
       expect(lastJobsPageVariables()?.['filter']).toHaveProperty('postedAfter');
     });
-    await user.selectOptions(posted, 'Posted: any time');
+    expect(screen.queryByRole('button', { name: 'Posted: last week' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Posted: Posted: last week' }));
+    await user.click(screen.getByRole('button', { name: 'Posted: any time' }));
     await waitFor(() => {
       expect(lastJobsPageVariables()?.['filter']).not.toHaveProperty('postedAfter');
     });

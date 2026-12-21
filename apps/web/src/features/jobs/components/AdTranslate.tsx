@@ -2,14 +2,18 @@ import {
   googleTranslateUrl,
   sameLanguage,
   useJobTranslation,
+  useMyApiKeys,
   useTranslateJob,
 } from '@jobsearch/data';
-import { ExternalLink, Languages, LoaderCircle, Undo2 } from 'lucide-react';
+import { ExternalLink, Languages, LoaderCircle, Lock, Undo2 } from 'lucide-react';
+import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Icon } from '../../../components/Icon';
 import { Tip } from '../../../components/Tip';
 import { useErrorText } from '../../../i18n/useErrorText';
+
+const AI_KINDS = new Set(['ANTHROPIC', 'OPENAI', 'GEMINI', 'NOVA']);
 
 /** The part of Chrome's built-in Translator API (desktop Chrome 138+) that we use. */
 interface ChromeTranslator {
@@ -101,8 +105,12 @@ export function AdTranslate({
   // Read only on a tap: most ads are never translated.
   const saved = useJobTranslation(jobId, locale, false);
   const translate = useTranslateJob(jobId, locale);
+  const keys = useMyApiKeys().data;
 
   if (sameLanguage(adLanguage, locale)) return null;
+  // Without Chrome's translator only your AI can translate: locked until you add a key. The
+  // Google Translate link still works.
+  const locked = !!keys && !chromeTranslator() && !keys.some((key) => AI_KINDS.has(key.kind));
 
   const show = (next: AdTranslation | null) => {
     setShown(next);
@@ -150,6 +158,35 @@ export function AdTranslate({
             {t('original')}
           </button>
         </Tip>
+      </span>
+    );
+  }
+
+  if (locked) {
+    return (
+      <span className="flex flex-wrap items-center gap-2">
+        <Tip text={t('lockedTip')}>
+          <button
+            type="button"
+            disabled
+            className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-1 font-semibold text-slate-400"
+          >
+            <Icon icon={Lock} className="text-amber-600" />
+            {t('translate')}
+          </button>
+        </Tip>
+        <Link href="/settings?tab=keys" className="font-semibold text-amber-800 underline">
+          {t('addKey')}
+        </Link>
+        <a
+          href={googleTranslateUrl(description, locale)}
+          target="_blank"
+          rel="noreferrer"
+          className="inline-flex items-center gap-1 font-semibold text-slate-800 underline"
+        >
+          {t('google')}
+          <Icon icon={ExternalLink} />
+        </a>
       </span>
     );
   }
