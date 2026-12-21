@@ -1,4 +1,11 @@
-import type { EmploymentType, FindForm, SavedSearch, SyncJobsResult } from '@jobsearch/data';
+import type {
+  EmploymentType,
+  FindForm,
+  ImportSource,
+  SavedSearch,
+  SyncJobsInput,
+  SyncJobsResult,
+} from '@jobsearch/data';
 import {
   chipsOf,
   countriesIn,
@@ -12,7 +19,12 @@ import {
   findProblem,
   findSavedInput,
   findSources,
+  getErrorCode,
   keyedBoards,
+  moreCount,
+  moreInput,
+  moreSource,
+  NO_BOARD_FOR_COUNTRY,
   savedSearchToFind,
   searchOf,
   useMyProfile,
@@ -22,7 +34,17 @@ import {
   useSyncJobs,
   useSyncRuns,
 } from '@jobsearch/data';
-import { Check, RotateCcw, Search, Settings, SlidersHorizontal, X } from 'lucide-react';
+import {
+  CalendarDays,
+  Check,
+  Download,
+  Plus,
+  RotateCcw,
+  Search,
+  Settings,
+  SlidersHorizontal,
+  X,
+} from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useId, useState } from 'react';
 import { ChipField } from '../../../components/ChipField';
@@ -134,6 +156,8 @@ export function FindJobsBar() {
   const [problem, setProblem] = useState<string | null>(null);
   // The result box you closed with ✕; the next search shows its own again.
   const [closedResult, setClosedResult] = useState<SyncJobsResult | null>(null);
+  // The search last sent, so "More jobs" can go on with it.
+  const [lastInput, setLastInput] = useState<SyncJobsInput | null>(null);
   // Adjusting state while rendering, once each: the profile's job titles fill an empty line, and
   // the very first search looks back a week. Not the profile's skills: those tune your resume,
   // and here Skills only holds what you type to narrow the search.
@@ -192,7 +216,21 @@ export function FindJobsBar() {
       return;
     }
     setProblem(null);
-    sync.mutate(input());
+    const next = input();
+    setLastInput(next);
+    sync.mutate(next);
+  };
+  // "More jobs": the same search on the board that had more, from where it stopped.
+  const more = (source: ImportSource) => {
+    if (!lastInput) return;
+    const next = moreInput(lastInput, source);
+    setLastInput(next);
+    sync.mutate(next);
+  };
+  const openExtend = () => {
+    setAdvanced(true);
+    setTab('extend');
+    seeExtend();
   };
   const saveSearch = () => {
     if (findProblem(form)) {
@@ -329,19 +367,6 @@ export function FindJobsBar() {
             fold={2}
           />
         </label>
-        <label className="min-w-40 flex-[2]">
-          <span className={SMALL_LABEL}>{t('skills')}</span>
-          <ChipField
-            label={t('skills')}
-            value={searchOf(form.skills)}
-            onChange={(value) => {
-              set('skills', chipsOf(value));
-            }}
-            placeholder={t('skillsPlaceholder')}
-            morePlaceholder={t('more')}
-            fold={3}
-          />
-        </label>
         <div className="min-w-40 flex-1">
           <span className={SMALL_LABEL}>{t('country')}</span>
           <MultiPick
@@ -373,6 +398,29 @@ export function FindJobsBar() {
             }
           />
         </div>
+        <label className="w-40">
+          <span className={SMALL_LABEL}>{t('posted')}</span>
+          <span className="relative block">
+            <Icon
+              icon={CalendarDays}
+              size="xs"
+              className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-slate-500"
+            />
+            <select
+              value={form.maxAgeDays}
+              onChange={(event) => {
+                set('maxAgeDays', Number(event.target.value));
+              }}
+              className={`${BOX} w-full pl-8`}
+            >
+              {FIND_DAY_STEPS.map((days) => (
+                <option key={days} value={days}>
+                  {t('postedDays', { days })}
+                </option>
+              ))}
+            </select>
+          </span>
+        </label>
         <Tip text={t('findTip')}>
           <button type="submit" disabled={sync.isPending} className={GOLD}>
             <Icon icon={Search} />
@@ -433,6 +481,19 @@ export function FindJobsBar() {
           <div role="tabpanel" aria-label={t(`tabs.${tab}`)}>
             {tab === 'filters' && (
               <div className="flex flex-wrap items-end gap-2">
+                <label className="min-w-48 flex-1">
+                  <span className={SMALL_LABEL}>{t('skills')}</span>
+                  <ChipField
+                    label={t('skills')}
+                    value={searchOf(form.skills)}
+                    onChange={(value) => {
+                      set('skills', chipsOf(value));
+                    }}
+                    placeholder={t('skillsPlaceholder')}
+                    morePlaceholder={t('more')}
+                    fold={3}
+                  />
+                </label>
                 <div className="w-40">
                   <span className={SMALL_LABEL}>{t('jobType')}</span>
                   <MultiPick
@@ -457,22 +518,6 @@ export function FindJobsBar() {
                     className={`${BOX} w-full`}
                   />
                 </label>
-                <label className="w-36">
-                  <span className={SMALL_LABEL}>{t('posted')}</span>
-                  <select
-                    value={form.maxAgeDays}
-                    onChange={(event) => {
-                      set('maxAgeDays', Number(event.target.value));
-                    }}
-                    className={`${BOX} w-full`}
-                  >
-                    {FIND_DAY_STEPS.map((days) => (
-                      <option key={days} value={days}>
-                        {t('postedDays', { days })}
-                      </option>
-                    ))}
-                  </select>
-                </label>
                 <label className="min-w-48 flex-1">
                   <span className={SMALL_LABEL}>{t('leaveOut')}</span>
                   <ChipField
@@ -493,9 +538,9 @@ export function FindJobsBar() {
                       setForm((f) => ({
                         ...emptyFind(firstSearch),
                         titles: f.titles,
-                        skills: f.skills,
                         countries: f.countries,
                         city: f.city,
+                        maxAgeDays: f.maxAgeDays,
                       }));
                     }}
                     className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
@@ -592,7 +637,10 @@ export function FindJobsBar() {
           {errorText(save.error)}
         </p>
       )}
-      {sync.isError && (
+      {sync.isError && getErrorCode(sync.error)?.code === NO_BOARD_FOR_COUNTRY && (
+        <NoBoard onAddKey={openExtend} />
+      )}
+      {sync.isError && getErrorCode(sync.error)?.code !== NO_BOARD_FOR_COUNTRY && (
         <p role="alert" className="rounded-md bg-red-50 p-2.5 text-sm text-red-800">
           {t('failed', { error: errorText(sync.error) })}
         </p>
@@ -600,6 +648,9 @@ export function FindJobsBar() {
       {sync.data && sync.data !== closedResult && (
         <FindResult
           result={sync.data}
+          last={lastInput}
+          busy={sync.isPending}
+          onMore={more}
           onClose={() => {
             setClosedResult(sync.data);
           }}
@@ -610,9 +661,24 @@ export function FindJobsBar() {
 }
 
 /** After a search: how many jobs came in, from where, and anything that went wrong. */
-function FindResult({ result, onClose }: { result: SyncJobsResult; onClose: () => void }) {
+function FindResult({
+  result,
+  last,
+  busy,
+  onMore,
+  onClose,
+}: {
+  result: SyncJobsResult;
+  last: SyncJobsInput | null;
+  busy: boolean;
+  onMore: (source: ImportSource) => void;
+  onClose: () => void;
+}) {
   const t = useTranslations('Jobs.find');
+  const tSource = useTranslations('AddJobs.sync.sources');
   const warningText = useWarningText();
+  const source = last ? moreSource(result, last) : null;
+  const count = last ? moreCount(last) : 0;
   return (
     <div
       role="status"
@@ -641,6 +707,55 @@ function FindResult({ result, onClose }: { result: SyncJobsResult; onClose: () =
           ))}
         </ul>
       )}
+      {source && (
+        <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
+          <Tip text={source === 'JOBHUNTER' ? t('moreCreditsTip') : t('moreTip')}>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => {
+                onMore(source);
+              }}
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-slate-900 px-3 text-sm font-semibold text-brand-400 hover:bg-slate-800 disabled:opacity-50"
+            >
+              <Icon icon={Download} size="xs" />
+              {busy ? t('moreLoading') : t('more')}
+            </button>
+          </Tip>
+          <span>
+            {[
+              t('moreHint', { count, source: tSource(`${source}.name`) }),
+              ...(source === 'JOBHUNTER' ? [t('moreCredits', { count })] : []),
+            ].join(' · ')}
+          </span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** No board you can use has jobs in the country you picked: say so and offer a key. */
+function NoBoard({ onAddKey }: { onAddKey: () => void }) {
+  const t = useTranslations('Jobs.find');
+  const tw = useTranslations('ImportWarnings');
+  return (
+    <div
+      role="alert"
+      className="space-y-2 rounded-md border border-amber-300 bg-amber-50 p-2.5 text-sm text-amber-900"
+    >
+      <p>
+        <span className="font-semibold">{t('noBoard')}</span> {tw('nearbyOnly')}
+      </p>
+      <Tip text={t('noBoardAddKeyTip')}>
+        <button
+          type="button"
+          onClick={onAddKey}
+          className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-900 bg-brand-400 px-3 text-sm font-semibold text-black hover:bg-brand-300"
+        >
+          <Icon icon={Plus} size="xs" />
+          {t('noBoardAddKey')}
+        </button>
+      </Tip>
     </div>
   );
 }

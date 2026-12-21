@@ -15,6 +15,7 @@ import { apiCodeOf } from '../jsearch/jsearch.client';
 import { KeyPoolService } from '../key-pool/key-pool.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { EUR_TO_USD } from '../salary/salary';
+import { byCoverage, NEARBY_ONLY_WARNING } from './coverage';
 import type { SyncJobsResult } from './sync.input';
 import { SyncJobsInput } from './sync.input';
 
@@ -136,10 +137,26 @@ export class SyncService {
 
   async sync(input: SyncJobsInput, options: SyncOptions): Promise<SyncJobsResult> {
     const extra = (input.extraSources ?? []).filter((source) => source !== input.source);
-    if (extra.length > 0 && !input.resume) {
-      return this.syncEverywhere(input, [input.source, ...new Set(extra)], options);
+    // Only the boards that have jobs in the countries you picked run: no German jobs for Bahrain.
+    const { run, nearbyLeftOut } = byCoverage(
+      [input.source, ...new Set(extra)],
+      input.countryCodes,
+    );
+    const [main, ...rest] = run;
+    if (main === undefined) {
+      throw apiError(
+        BadRequestException,
+        'NO_BOARD_FOR_COUNTRY',
+        'None of your job boards covers this country. Searching without a key only covers Germany and nearby countries.',
+      );
     }
-    return this.syncOne(input, options);
+    const fitting = Object.assign(new SyncJobsInput(), input, { source: main, extraSources: rest });
+    const result =
+      rest.length > 0 && !input.resume
+        ? await this.syncEverywhere(fitting, run, options)
+        : await this.syncOne(fitting, options);
+    if (nearbyLeftOut) result.warnings.push(NEARBY_ONLY_WARNING);
+    return result;
   }
 
   /** One import from one place. */
@@ -341,6 +358,7 @@ export class SyncService {
         total.creditsCharged += result.creditsCharged;
         total.jobsAlreadyPaid += result.jobsAlreadyPaid;
         total.creditsRemaining = result.creditsRemaining ?? total.creditsRemaining;
+        total.hasMore ||= result.hasMore;
         total.warnings.push(...result.warnings);
         total.bySource?.push({
           source,
@@ -348,6 +366,7 @@ export class SyncService {
           created: result.created,
           merged: result.merged ?? 0,
           skipped: null,
+          hasMore: result.hasMore,
         });
       } catch (error) {
         firstError ??= error;
@@ -357,6 +376,7 @@ export class SyncService {
           created: 0,
           merged: 0,
           skipped: apiCodeOf(error) ?? 'SOURCE_DOWN',
+          hasMore: false,
         });
       }
     }

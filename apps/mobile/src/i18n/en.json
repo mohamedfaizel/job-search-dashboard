@@ -267,7 +267,8 @@
     "GOOGLE_UNVERIFIED": "Google has not confirmed this email address, so we cannot use it.",
     "NO_AD_TEXT": "This job has no ad text to translate.",
     "TRANSLATE_LIMIT": "You translated {max} ads with your AI today. Try again tomorrow, or use Google Translate.",
-    "LANGUAGE_INVALID": "Pick English or German."
+    "LANGUAGE_INVALID": "Pick English or German.",
+    "NO_BOARD_FOR_COUNTRY": "None of your job boards covers this country. Searching without a key only covers Germany and nearby countries. Add a JSearch or JobsPipe key to search there."
   },
   "Account": {
     "title": "Account",
@@ -1087,7 +1088,7 @@
   },
   "Today": {
     "oneClickTitle": "Jobs that need one click ({count})",
-    "oneClickHint": "These alert jobs have only the email link. Press Get it now, then share the page to Job Hunter to add the full ad.",
+    "oneClickHint": "These alert jobs have only the email link. Press the open button (↗), then share the page to Job Hunter to add the full ad.",
     "get": "Get it now",
     "getTip": "Opens the ad in your browser",
     "remove": "Remove {title}. It won’t come back.",
@@ -1523,7 +1524,17 @@
       "JSEARCH": "JSearch",
       "ADZUNA": "Adzuna"
     },
-    "loadTip": "Puts this saved search into Find jobs"
+    "loadTip": "Puts this saved search into Find jobs",
+    "nearbyOnly": "Searching without a key only covers Germany and nearby countries.",
+    "more": "More jobs",
+    "moreTip": "Get the next jobs of this search from where it stopped.",
+    "moreHint": "next {count} from {source}",
+    "moreCredits": "up to {count} credits",
+    "moreCreditsTip": "Get the next jobs of this search. JobsPipe charges up to 1 credit a job; jobs you already paid for cost nothing.",
+    "moreLoading": "Getting more jobs…",
+    "noBoard": "None of your job boards covers this country.",
+    "noBoardAddKey": "Add key",
+    "noBoardAddKeyTip": "Opens Extend job search to add a JSearch or JobsPipe key"
   },
   "Kit": {
     "loading": "Loading…",

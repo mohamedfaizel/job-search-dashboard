@@ -132,6 +132,71 @@ describe('Find jobs on the phone', () => {
     expect(lastSearch(calls)).not.toHaveProperty('skills');
   });
 
+  it('gets more jobs from JobsPipe and says when no-key boards were left out', async () => {
+    let n = 0;
+    const calls = api({
+      SyncJobs: () => {
+        n += 1;
+        return {
+          data: {
+            syncJobs:
+              n === 1
+                ? {
+                    ...RESULT,
+                    hasMore: true,
+                    warnings: ['Searching without a key only covers Germany and nearby countries.'],
+                    bySource: [
+                      {
+                        source: 'JSEARCH',
+                        fetched: 10,
+                        created: 5,
+                        merged: 0,
+                        skipped: null,
+                        hasMore: true,
+                      },
+                    ],
+                  }
+                : { ...RESULT, fetched: 3, created: 2, warnings: [], resumed: true },
+          },
+        };
+      },
+    });
+    await open();
+    await addChip('Job titles', 'Data Analyst');
+    await fireEvent.press(screen.getByRole('button', { name: 'Find jobs' }));
+    expect(
+      await screen.findByText('Searching without a key only covers Germany and nearby countries.'),
+    ).toBeOnTheScreen();
+    expect(screen.getByText(/next 100 from JSearch/)).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'More jobs' }));
+    expect(await screen.findByText('Found 3 jobs, 2 new.')).toBeOnTheScreen();
+    expect(lastSearch(calls)).toMatchObject({ source: 'JSEARCH', resume: true });
+    expect(screen.queryByRole('button', { name: 'More jobs' })).not.toBeOnTheScreen();
+  });
+
+  it('says when no board covers the country, and Add key opens Extend job search', async () => {
+    api({
+      SyncJobs: () => ({
+        errors: [
+          {
+            message: 'None of your job boards covers this country.',
+            extensions: { apiCode: 'NO_BOARD_FOR_COUNTRY' },
+          },
+        ],
+      }),
+    });
+    await open();
+    await addChip('Job titles', 'Data Analyst');
+    await fireEvent.press(screen.getByRole('button', { name: 'Find jobs' }));
+    expect(
+      await screen.findByText('None of your job boards covers this country.'),
+    ).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Add key' }));
+    await waitFor(() => {
+      expect(screen.getByRole('tab', { name: 'Extend' })).toBeSelected();
+    });
+  });
+
   it('looks back a week on the first search and fills in your profile', async () => {
     const calls = api(
       {

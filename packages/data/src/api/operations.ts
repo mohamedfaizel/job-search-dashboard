@@ -191,6 +191,7 @@ const SYNC_RESULT_FIELDS = /* GraphQL */ `
     created
     merged
     skipped
+    hasMore
   }
 `;
 

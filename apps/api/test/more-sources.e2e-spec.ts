@@ -217,3 +217,95 @@ describe('Adzuna, Arbeitnow and searches that look in several places', () => {
     expect(res.errors?.[0]?.extensions?.['apiCode']).toBe('ADZUNA_KEY_REJECTED');
   });
 });
+
+describe('Only the boards that have jobs in the countries you picked', () => {
+  let t: TestApp;
+  const SYNC_WARN = /* GraphQL */ `
+    mutation Sync($input: SyncJobsInput!) {
+      syncJobs(input: $input) {
+        fetched
+        created
+        hasMore
+        warnings
+        bySource {
+          source
+          skipped
+          hasMore
+        }
+      }
+    }
+  `;
+  type Result = {
+    syncJobs: {
+      fetched: number;
+      created: number;
+      hasMore: boolean;
+      warnings: string[];
+      bySource: { source: string; skipped: string | null; hasMore: boolean }[] | null;
+    };
+  };
+  const search = (over: Record<string, unknown>) => ({
+    titles: ['Backend Developer'],
+    maxAgeDays: 7,
+    pageSize: 25,
+    maxPages: 1,
+    onlyNew: true,
+    ...over,
+  });
+
+  beforeAll(async () => {
+    server.listen({ onUnhandledFrame: 'bypass' });
+    t = await createTestApp({ ADZUNA_API_URL: AZ_URL });
+  });
+  afterAll(async () => {
+    await t.app.close();
+    server.close();
+  });
+  beforeEach(async () => {
+    adzunaCalls = [];
+    adzunaStatus = 200;
+    adzunaPath = '';
+    await resetDatabase(t.prisma);
+    await seedTestUsers(t.prisma);
+  });
+
+  it('says no board covers Bahrain when only the no-key boards could run', async () => {
+    const res = await t.gql(SYNC_WARN, {
+      input: search({
+        source: 'ARBEITSAGENTUR',
+        extraSources: ['ARBEITNOW'],
+        countryCodes: ['BH'],
+      }),
+    });
+    expect(res.errors?.[0]?.extensions?.['apiCode']).toBe('NO_BOARD_FOR_COUNTRY');
+    expect(await t.prisma.job.count()).toBe(0);
+  });
+
+  it('leaves Arbeitnow out for Bahrain and the UK, and Adzuna searches the UK', async () => {
+    await t.gql(SAVE_ADZUNA, { value: 'app123:key4567890' });
+    const res = await t.gql<Result>(SYNC_WARN, {
+      input: search({ source: 'ARBEITNOW', extraSources: ['ADZUNA'], countryCodes: ['BH', 'UK'] }),
+    });
+    expect(res.errors).toBeUndefined();
+    expect(adzunaPath).toBe('gb');
+    expect(res.data?.syncJobs.warnings).toContain(
+      'Searching without a key only covers Germany and nearby countries.',
+    );
+    expect(await t.prisma.job.count({ where: { source: 'ARBEITNOW' } })).toBe(0);
+  });
+
+  it('keeps every board when one of the countries is near Germany', async () => {
+    await t.gql(SAVE_ADZUNA, { value: 'app123:key4567890' });
+    const res = await t.gql<Result>(SYNC_WARN, {
+      input: search({ source: 'ARBEITNOW', extraSources: ['ADZUNA'], countryCodes: ['BH', 'AT'] }),
+    });
+    expect(res.errors).toBeUndefined();
+    expect(adzunaPath).toBe('at');
+    expect(res.data?.syncJobs.warnings).toEqual([]);
+    expect(res.data?.syncJobs.hasMore).toBe(false);
+    expect(res.data?.syncJobs.bySource).toEqual([
+      { source: 'ARBEITNOW', skipped: null, hasMore: false },
+      { source: 'ADZUNA', skipped: null, hasMore: false },
+    ]);
+  });
+});

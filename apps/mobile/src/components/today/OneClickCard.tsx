@@ -91,7 +91,7 @@ export function OneClickCard() {
           <TipButton
             label={t('get')}
             tip={t('getTip')}
-            lead={ExternalLink}
+            icon={ExternalLink}
             onPress={() => {
               void Linking.openURL(job.url);
             }}

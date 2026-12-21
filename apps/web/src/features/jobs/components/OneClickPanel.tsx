@@ -59,10 +59,10 @@ export function OneClickPanel() {
                   onClick={() => {
                     rememberGetItNow(job.jobId);
                   }}
-                  className="rounded-md border border-slate-300 px-2.5 py-1 text-xs font-semibold text-slate-800 hover:bg-slate-50"
+                  aria-label={t('get')}
+                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-slate-300 bg-white text-slate-800 hover:bg-slate-50"
                 >
-                  {t('get')}
-                  <Icon icon={ExternalLink} size="xs" className="ml-1" />
+                  <Icon icon={ExternalLink} />
                 </a>
               </Tip>
               <TipButton
