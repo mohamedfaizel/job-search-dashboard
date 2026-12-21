@@ -183,6 +183,12 @@ export const API_ERROR_CODES = [
   'NO_AD_TEXT',
   'TRANSLATE_LIMIT',
   'LANGUAGE_INVALID',
+  'VIDEO_LINK',
+  'VIDEO_EXISTS',
+  'VIDEO_TITLE',
+  'VIDEO_NOT_FOUND',
+  'VIDEO_LIST_FULL',
+  'VIDEO_ORDER',
 ] as const;
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];

@@ -14,6 +14,7 @@ import { OverviewPanel } from './components/OverviewPanel';
 import { PeopleRolloutPanel } from './components/PeopleRolloutPanel';
 import { QueuesPanel } from './components/QueuesPanel';
 import { UsersPanel } from './components/UsersPanel';
+import { VideosPanel } from './components/VideosPanel';
 
 const TABS = [
   'overview',
@@ -24,6 +25,7 @@ const TABS = [
   'limits',
   'queues',
   'keys',
+  'videos',
 ] as const;
 type Tab = (typeof TABS)[number];
 
@@ -146,6 +148,7 @@ export function AdminPage() {
             {tab === 'limits' && <LimitsPanel />}
             {tab === 'queues' && <QueuesPanel />}
             {tab === 'keys' && <KeyPoolPanel />}
+            {tab === 'videos' && <VideosPanel />}
           </div>
         </>
       ) : (

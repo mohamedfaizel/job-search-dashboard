@@ -1,9 +1,45 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import type { VideoGuide } from '@jobsearch/data';
+import { createQueryClient, DataProvider, makeStore } from '@jobsearch/data';
+import { act, fireEvent, render as rtlRender, screen, within } from '@testing-library/react';
+import { HttpResponse } from 'msw';
+import type { ReactElement } from 'react';
 import type { Locale } from '@/i18n/config';
+import { api, server } from '@/test/server';
 import { Intl } from '../../test/intl';
-import { SLIDE_MS } from './DifferentSlider';
+import { SLIDE_MS } from './FeatureSlider';
 import { IntroContent, IntroPage } from './IntroPage';
-import { JOB_HUNTER_SOURCES, SOURCE_COUNT } from './sources';
+
+/** Videos the fake API gives About us, and the page language each request asked for. */
+let videos: VideoGuide[] = [];
+const asked: unknown[] = [];
+
+beforeEach(() => {
+  videos = [];
+  asked.length = 0;
+  server.use(
+    api.query('VideoGuides', ({ variables }) => {
+      asked.push(variables['locale']);
+      return HttpResponse.json({ data: { videoGuides: videos } });
+    }),
+  );
+});
+
+/** The page reads the video list, so it needs the data layer as in the app. */
+function render(ui: ReactElement) {
+  return rtlRender(
+    <DataProvider store={makeStore()} queryClient={createQueryClient()}>
+      {ui}
+    </DataProvider>,
+  );
+}
+
+const video = (id: number, title: string): VideoGuide => ({
+  id,
+  youtubeId: String(id).padStart(11, 'x'),
+  title,
+  language: 'ALL',
+  visible: true,
+});
 
 function renderIntro({
   loggedIn = false,
@@ -108,24 +144,28 @@ describe('IntroPage', () => {
     expect(within(header).queryByRole('link', { name: 'Log in' })).not.toBeInTheDocument();
   });
 
-  it('shows the four things that make the app different as tabs, titles only', () => {
+  it('shows the five main parts as tabs, two lines each', () => {
     renderIntro();
     const tabs = screen.getAllByRole('tab');
     expect(tabs.map((tab) => tab.textContent)).toEqual([
-      '1It remembers your missing skills',
-      '2Every job detail, highlighted',
-      '3Scheduled searches and alerts',
-      '4Know what to ask for',
+      '1Find jobs',
+      '2Apply',
+      '3Autopilot',
+      '4Resume',
+      '5Tracker',
     ]);
     expect(tabs[0]).toHaveAttribute('aria-selected', 'true');
+    const panel = screen.getByRole('tabpanel');
     expect(
-      within(screen.getByRole('tabpanel')).getByRole('img', { name: /missing skills/ }),
-    ).toBeInTheDocument();
-    // The long descriptions are gone.
-    expect(screen.queryByText(/Tick the ones you really have/)).not.toBeInTheDocument();
+      within(panel).getByRole('heading', { name: 'Live jobs from 40+ sources' }),
+    ).toBeVisible();
+    expect(within(panel).getAllByRole('listitem')).toHaveLength(2);
+    expect(
+      within(panel).getByRole('img', { name: 'Job search form with its sources' }),
+    ).toBeVisible();
   });
 
-  it('moves the slider on by itself, and stops once you pick a picture', () => {
+  it('moves on by itself, waits under the pointer, and stops once you pick a slide', () => {
     vi.useFakeTimers();
     try {
       renderIntro();
@@ -133,52 +173,65 @@ describe('IntroPage', () => {
         vi.advanceTimersByTime(SLIDE_MS);
       });
       expect(screen.getAllByRole('tab')[1]).toHaveAttribute('aria-selected', 'true');
-      fireEvent.click(screen.getByRole('tab', { name: /Know what to ask for/ }));
-      expect(screen.getByRole('img', { name: /Salary tab/ })).toBeInTheDocument();
+      const slider = screen.getByRole('tablist').parentElement as HTMLElement;
+      fireEvent.mouseEnter(slider);
       act(() => {
         vi.advanceTimersByTime(SLIDE_MS * 2);
       });
-      expect(screen.getAllByRole('tab')[3]).toHaveAttribute('aria-selected', 'true');
+      expect(screen.getAllByRole('tab')[1]).toHaveAttribute('aria-selected', 'true');
+      fireEvent.mouseLeave(slider);
+      act(() => {
+        vi.advanceTimersByTime(SLIDE_MS);
+      });
+      expect(screen.getAllByRole('tab')[2]).toHaveAttribute('aria-selected', 'true');
+      expect(
+        screen.getByText('It never applies or sends anything for you.', { exact: false }),
+      ).toBeVisible();
+      fireEvent.click(screen.getByRole('tab', { name: /Tracker/ }));
+      expect(screen.getByRole('img', { name: 'Tracker board with the funnel' })).toBeVisible();
+      act(() => {
+        vi.advanceTimersByTime(SLIDE_MS * 2);
+      });
+      expect(screen.getAllByRole('tab')[4]).toHaveAttribute('aria-selected', 'true');
       // Arrows wrap around; ← and → move between tabs.
       fireEvent.click(screen.getByRole('button', { name: 'Next' }));
       expect(screen.getAllByRole('tab')[0]).toHaveAttribute('aria-selected', 'true');
       fireEvent.click(screen.getByRole('button', { name: 'Previous' }));
-      expect(screen.getAllByRole('tab')[3]).toHaveAttribute('aria-selected', 'true');
-      fireEvent.keyDown(screen.getAllByRole('tab')[3] as HTMLElement, { key: 'ArrowRight' });
+      expect(screen.getAllByRole('tab')[4]).toHaveAttribute('aria-selected', 'true');
+      fireEvent.keyDown(screen.getAllByRole('tab')[4] as HTMLElement, { key: 'ArrowRight' });
       expect(screen.getAllByRole('tab')[0]).toHaveFocus();
       fireEvent.keyDown(screen.getAllByRole('tab')[0] as HTMLElement, { key: 'Home' });
       fireEvent.keyDown(screen.getAllByRole('tab')[0] as HTMLElement, { key: 'ArrowLeft' });
-      expect(screen.getAllByRole('tab')[3]).toHaveAttribute('aria-selected', 'true');
+      expect(screen.getAllByRole('tab')[4]).toHaveAttribute('aria-selected', 'true');
     } finally {
       vi.useRealTimers();
     }
   });
 
-  it('puts the Job Market, Apply and Autopilot right after the welcome, before the slider', () => {
-    renderIntro();
-    const h2s = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
-    expect(h2s.slice(0, 4)).toEqual([
-      'Live jobs from 40+ sources',
-      'Apply in three short steps',
-      'It works while you sleep',
-      'What makes it different',
-    ]);
-    // The sources strip and How it works are gone, also from the header.
-    expect(screen.queryByRole('list', { name: 'Jobs from' })).not.toBeInTheDocument();
-    expect(screen.queryByText('How it works')).not.toBeInTheDocument();
+  it('keeps still for people who asked for less motion', () => {
+    vi.useFakeTimers();
+    vi.stubGlobal('matchMedia', () => ({ matches: true }));
+    try {
+      renderIntro();
+      act(() => {
+        vi.advanceTimersByTime(SLIDE_MS * 2);
+      });
+      expect(screen.getAllByRole('tab')[0]).toHaveAttribute('aria-selected', 'true');
+    } finally {
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+    }
   });
 
-  it('shows the Job Market next to all 40 live sources', () => {
+  it('puts the slider right after the welcome; the long sections are gone', () => {
     renderIntro();
-    const market = screen.getByRole('region', { name: 'Live jobs from 40+ sources' });
-    expect(within(market).getByText('Job Market')).toBeInTheDocument();
-    expect(
-      within(market).getByRole('img', { name: 'Job Market form with three sources' }),
-    ).toBeInTheDocument();
-    expect(SOURCE_COUNT).toBe(40);
-    expect(within(market).getByText(JOB_HUNTER_SOURCES.boards.join(' · '))).toBeInTheDocument();
-    expect(within(market).getByText(JOB_HUNTER_SOURCES.ats.join(' · '))).toBeInTheDocument();
-    expect(screen.queryByText('One search, many job boards')).not.toBeInTheDocument();
+    const h2s = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
+    expect(h2s[0]).toBe('Everything in one place');
+    for (const gone of ['What makes it different', 'It works while you sleep', 'Job boards']) {
+      expect(screen.queryByText(gone)).not.toBeInTheDocument();
+    }
+    // With no video guides, that section is not there.
+    expect(screen.queryByText('See how it works')).not.toBeInTheDocument();
   });
 
   it('has no footer', () => {
@@ -196,30 +249,45 @@ describe('IntroPage', () => {
   });
 });
 
-describe('IntroPage Autopilot and demo', () => {
-  it('shows the four Autopilot cards and the promise it never applies for you', () => {
+describe('IntroPage video guides', () => {
+  it('shows the first 3 videos in the page language, and the rest behind Show all', async () => {
+    videos = [1, 2, 3, 4].map((n) => video(n, `Guide ${String(n)}`));
     render(
       <Intl>
         <IntroContent loggedIn={false} />
       </Intl>,
     );
-    const section = screen.getByRole('region', { name: 'It works while you sleep' });
-    for (const title of [
-      'Ready kits by morning',
-      'Gmail updates your Tracker',
-      'Interviews in your calendar',
-      'Briefing and Sunday report',
-    ]) {
-      expect(within(section).getByRole('heading', { name: title })).toBeInTheDocument();
-    }
+    const section = await screen.findByRole('region', { name: 'See how it works' });
+    expect(asked).toContain('en');
+    expect(within(section).getAllByRole('listitem')).toHaveLength(3);
+    expect(within(section).getByText('Video guide 3 · YouTube')).toBeInTheDocument();
+    fireEvent.click(within(section).getByRole('button', { name: 'Show all 4 videos' }));
+    expect(within(section).getAllByRole('listitem')).toHaveLength(4);
+    fireEvent.click(within(section).getByRole('button', { name: 'Show fewer' }));
+    expect(within(section).getAllByRole('listitem')).toHaveLength(3);
+    // Nothing loads from YouTube until a video is clicked; then its player plays in the page.
+    expect(section.querySelector('iframe')).toBeNull();
+    fireEvent.click(within(section).getByRole('button', { name: 'Play video 2: Guide 2' }));
+    const player = within(section).getByTitle('Guide 2');
+    expect(player).toHaveAttribute(
+      'src',
+      'https://www.youtube-nocookie.com/embed/xxxxxxxxxx2?autoplay=1&rel=0',
+    );
+  });
+
+  it('asks for the German videos on the German page, with no Show all for 3 or fewer', async () => {
+    videos = [video(1, 'Erste Schritte')];
+    render(
+      <Intl locale="de">
+        <IntroContent loggedIn />
+      </Intl>,
+    );
+    const section = await screen.findByRole('region', { name: 'So funktioniert es' });
+    expect(asked).toContain('de');
     expect(
-      within(section).getByRole('img', {
-        name: 'Interview: Data Engineer, HelloFresh · 10:00 – 11:00',
-      }),
-    ).toBeInTheDocument();
-    expect(
-      within(section).getByText('It never applies or sends anything for you.'),
-    ).toBeInTheDocument();
+      within(section).getByRole('button', { name: 'Video 1 abspielen: Erste Schritte' }),
+    ).toBeVisible();
+    expect(within(section).queryByRole('button', { name: /Alle/ })).not.toBeInTheDocument();
   });
 
   it('hides the demo button while no video link is set', () => {
@@ -229,16 +297,5 @@ describe('IntroPage Autopilot and demo', () => {
       </Intl>,
     );
     expect(screen.queryByRole('button', { name: /Watch the 2-min demo/ })).not.toBeInTheDocument();
-  });
-
-  it('uses the German Autopilot texts', () => {
-    render(
-      <Intl locale="de">
-        <IntroContent loggedIn={false} />
-      </Intl>,
-    );
-    expect(
-      screen.getByRole('heading', { name: 'Arbeitet, während Sie schlafen' }),
-    ).toBeInTheDocument();
   });
 });

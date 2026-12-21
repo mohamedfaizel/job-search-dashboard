@@ -98,6 +98,18 @@ export {
 } from './api/translate';
 export type { JobTranslation } from './api/translate';
 export {
+  adminVideoGuidesKey,
+  useAddVideoGuide,
+  useAdminVideoGuides,
+  useDeleteVideoGuide,
+  useOrderVideoGuides,
+  useUpdateVideoGuide,
+  useVideoGuides,
+  videoEmbedUrl,
+  videoGuidesKey,
+  videoWatchUrl,
+} from './api/videoGuides';
+export {
   CALENDAR_CONNECT_URL,
   GMAIL_CONNECT_URL,
   GOOGLE_LOGIN_URL,

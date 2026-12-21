@@ -44,6 +44,7 @@ import { SettingsModule } from './settings/settings.module';
 import { StoriesModule } from './stories/stories.module';
 import { SyncModule } from './sync/sync.module';
 import { TranslateModule } from './translate/translate.module';
+import { VideoGuidesModule } from './video-guides/video-guides.module';
 
 @Module({
   imports: [
@@ -102,6 +103,7 @@ import { TranslateModule } from './translate/translate.module';
     SearchTipsModule,
     OfferNotesModule,
     TranslateModule,
+    VideoGuidesModule,
   ],
 })
 export class AppModule {

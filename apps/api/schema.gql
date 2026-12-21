@@ -31,6 +31,17 @@ type AddPoolKeysResult {
   invalid: Int!
 }
 
+"""A YouTube link to add to the video guides (admins only)"""
+input AddVideoGuideInput {
+  language: VideoLanguage! = ALL
+
+  """Empty = take the title from YouTube"""
+  title: String
+
+  """youtube.com/watch, youtu.be, /shorts or /embed link"""
+  url: String!
+}
+
 """One user’s conversation on Admin › Messages: who and the latest line"""
 type AdminConversation {
   email: String!
@@ -238,6 +249,9 @@ type ApiKey {
 
   """JSearch: requests a month your plan allows (200 until you change it)."""
   monthlyLimit: Int
+
+  """Switched off on My Jobs: "Find jobs" skips this job board for now."""
+  paused: Boolean!
   updatedAt: DateTime!
 
   """JSearch: requests this app made with the key this month."""
@@ -356,6 +370,9 @@ type ApplyQueueItem {
 
   """Its number in your queue: 1 is applied for first"""
   number: Int!
+
+  """active, or expired/closed when the ad is gone (shown as a warning)"""
+  postingStatus: String!
 
   """
   True once Claude's reply (resume, cover letter, form answers) is saved for this job
@@ -2114,6 +2131,9 @@ type Mutation {
   """Adds jobs to your Apply queue. Jobs already in it keep their place."""
   addToApplyQueue(jobIds: [ID!]!): [ApplyQueueItem!]!
 
+  """Adds a YouTube link (admins only)"""
+  addVideoGuide(input: AddVideoGuideInput!): VideoGuide!
+
   """
   Yes adds the rule to Jobs I never want and every saved search; no is remembered
   """
@@ -2230,6 +2250,9 @@ type Mutation {
   """Deletes an account and all its data. Returns its id"""
   deleteUser(input: DeleteUserInput!): Int!
 
+  """Deletes one video guide. Returns its id (admins only)"""
+  deleteVideoGuide(id: Int!): Int!
+
   """Says no to a request, with an optional note"""
   denyKeyRequest(input: DenyKeyRequestInput!): KeyPool!
 
@@ -2340,6 +2363,9 @@ type Mutation {
 
   """Moves a job one place up or down in your Apply queue"""
   moveInApplyQueue(direction: QueueDirection!, jobId: ID!): [ApplyQueueItem!]!
+
+  """Saves a new order (admins only)"""
+  orderVideoGuides(input: OrderVideoGuidesInput!): [VideoGuide!]!
 
   """
   Read one job ad page and return its fields for Add a job by hand. Saves nothing by itself.
@@ -2513,6 +2539,11 @@ type Mutation {
   Changes the AI model used with a saved key. Empty means the default model.
   """
   setApiKeyModel(kind: ApiKeyKind!, model: String): ApiKey!
+
+  """
+  Switches a job board key off ("Find jobs" skips it) or on again. The key stays.
+  """
+  setApiKeyPaused(kind: ApiKeyKind!, paused: Boolean!): ApiKey!
 
   """
   Settings: move Applied jobs with no news for 30 days to No reply (true) or not
@@ -2700,6 +2731,9 @@ type Mutation {
   updateNotificationSettings(input: NotificationSettingsInput!): Profile!
   updateProfile(input: ProfileInput!): Profile!
   updateSavedSearch(id: Int!, input: SavedSearchInput!): SavedSearch!
+
+  """Changes one video guide (admins only)"""
+  updateVideoGuide(input: UpdateVideoGuideInput!): VideoGuide!
 
   """
   Adds the company's career page to a saved search; returns the search's name
@@ -2941,6 +2975,11 @@ type OfferNote {
   """
   place: String
   writtenAt: DateTime!
+}
+
+"""Every video id, in the new order"""
+input OrderVideoGuidesInput {
+  ids: [Int!]!
 }
 
 enum OutreachAction {
@@ -3546,6 +3585,9 @@ type Query {
   """Every account, oldest first (admins only)"""
   adminUsers: [AdminUserModel!]!
 
+  """Every video guide, hidden too (admins only)"""
+  adminVideoGuides: [VideoGuide!]!
+
   """
   False when an admin switched the AI score off (Admin › Limits): its tab and score are hidden
   """
@@ -3833,6 +3875,9 @@ type Query {
   """
   translationPrompt(language: String!): String!
   twoStepStatus: TwoStepStatus!
+
+  """Shown video guides for a page language, in order"""
+  videoGuides(filter: VideoGuidesFilter!): [VideoGuide!]!
 
   """Companies from 3+ of your alerts whose career page you could watch"""
   watchSuggestions: [WatchSuggestionModel!]!
@@ -4739,6 +4784,14 @@ input UpdateAppSettingsInput {
   waitingJobsPerUser: Int
 }
 
+"""Changes to one video guide. Leave out what stays the same"""
+input UpdateVideoGuideInput {
+  id: Int!
+  language: VideoLanguage
+  title: String
+  visible: Boolean
+}
+
 type User {
   """
   The AI asked once when yours hits its limit, is busy or refuses the key. Null = off
@@ -4761,6 +4814,34 @@ type User {
   """False until you finish or skip the first-login steps"""
   onboarded: Boolean!
   role: Role!
+}
+
+"""One YouTube video in "See how it works" on About us"""
+type VideoGuide {
+  id: Int!
+  language: VideoLanguage!
+  title: String!
+
+  """False = hidden from About us"""
+  visible: Boolean!
+
+  """The YouTube video id; the page builds the player link from it"""
+  youtubeId: String!
+}
+
+"""Which page language asks for the list"""
+input VideoGuidesFilter {
+  """en or de"""
+  locale: String!
+}
+
+"""
+Who sees a video guide: both page languages (ALL), English only or German only
+"""
+enum VideoLanguage {
+  ALL
+  DE
+  EN
 }
 
 enum VisaSponsorship {
