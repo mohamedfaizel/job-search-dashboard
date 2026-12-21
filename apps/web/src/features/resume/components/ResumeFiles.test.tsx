@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { HttpResponse } from 'msw';
 import { renderWithData } from '../../profile/test/render';
 import { api, PROFILE, rejectUpload, requests, server, syncs } from '../../profile/test/server';
+import { ResumeConfig } from './ResumeConfig';
 import { ResumeFiles } from './ResumeFiles';
 
 async function renderFiles() {
@@ -21,7 +22,8 @@ describe('Resume files tab', () => {
   it('shows the uploaded file and no resume text box', async () => {
     await renderFiles();
     expect(screen.queryByRole('textbox', { name: 'Resume text' })).not.toBeInTheDocument();
-    expect(screen.getByText('Last upload: ada.pdf')).toBeInTheDocument();
+    expect(screen.getByText('ada.pdf')).toBeInTheDocument();
+    expect(screen.getByText(/PDF or Word, up to 5 MB/)).toBeInTheDocument();
   });
 
   it('suggests fixes for your resume and copies its achievements to the bank', async () => {
@@ -68,28 +70,43 @@ describe('Resume files tab', () => {
     expect(within(box).getByRole('textbox', { name: 'Review prompt' })).toHaveValue(
       'Please review my resume as an experienced tech recruiter.',
     );
+  });
 
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Page limit' }), '3');
-    await user.click(screen.getByRole('checkbox', { name: /Keep all my headings/ }));
-
-    // Each change saves by itself: there is no Save button.
-    expect(screen.queryByRole('button', { name: 'Save settings' })).not.toBeInTheDocument();
+  it('keeps the page limit and my headings in the Config menu, saving each change', async () => {
+    const user = userEvent.setup();
+    renderWithData(<ResumeConfig />);
+    const button = await screen.findByRole('button', { name: /Config/ });
     await waitFor(() => {
-      expect(requests.at(-1)).toMatchObject({
-        variables: { input: { resumeMaxPages: 3, keepMySections: true } },
-      });
+      expect(button).toBeEnabled();
+    });
+    await user.click(button);
+    const pages = screen.getByRole('group', { name: 'Max. pages per resume' });
+    expect(within(pages).getByRole('button', { name: '2' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await user.click(within(pages).getByRole('button', { name: '3' }));
+    await waitFor(() => {
+      expect(requests.at(-1)).toMatchObject({ variables: { input: { resumeMaxPages: 3 } } });
     });
     expect(requests.at(-1)?.variables).not.toHaveProperty('input.resumeSuggestions');
+    await user.click(screen.getByRole('switch', { name: 'Keep my headings' }));
+    await waitFor(() => {
+      expect(requests.at(-1)).toMatchObject({ variables: { input: { keepMySections: true } } });
+    });
+    // A click outside closes the menu.
+    await user.click(document.body);
+    expect(screen.queryByRole('switch')).not.toBeInTheDocument();
   });
 
   it('uploads a resume and saves its text, keeping other edits', async () => {
     const user = await renderFiles();
 
-    await user.upload(screen.getByLabelText('Upload a PDF or Word file'), pdf('new cv.pdf'));
+    await user.upload(screen.getByLabelText('Replace'), pdf('new cv.pdf'));
 
     const resume = screen.getByRole('region', { name: 'Master resume' });
     expect(await within(resume).findByRole('status')).toHaveTextContent('Resume read.');
-    expect(screen.getByText('Last upload: new cv.pdf')).toBeInTheDocument();
+    expect(await screen.findByText('new cv.pdf')).toBeInTheDocument();
     expect(requests).toEqual([{ operation: 'UploadResume', variables: { sent: true } }]);
     // Resume-Matcher is running, so the new file is sent to it straight away.
     await waitFor(() => {
@@ -100,7 +117,7 @@ describe('Resume files tab', () => {
   it('explains when a file can’t be used', async () => {
     server.use(rejectUpload);
     const user = await renderFiles();
-    const input = screen.getByLabelText('Upload a PDF or Word file');
+    const input = screen.getByLabelText('Replace');
 
     await user.upload(input, new File(['hi'], 'notes.txt', { type: 'text/plain' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Upload a PDF or Word (.docx) file');

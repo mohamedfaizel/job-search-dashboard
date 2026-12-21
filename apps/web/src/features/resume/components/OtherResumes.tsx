@@ -6,17 +6,19 @@ import {
   useTranslationPrompt,
   useUploadLanguageResume,
 } from '@jobsearch/data';
-import { Check } from 'lucide-react';
+import { Check, X } from 'lucide-react';
 import Link from 'next/link';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
 import { AutoHide } from '../../../components/AutoHide';
 import { Icon, OpensElsewhere } from '../../../components/Icon';
 import { InfoTip } from '../../../components/InfoTip';
+import { Tip } from '../../../components/Tip';
 import { useErrorText } from '../../../i18n/useErrorText';
 import { useAiChat } from '../../../lib/ai-chat';
 import { inputClass } from '../../profile/components/Field';
 import { useLanguageName } from '../../profile/components/useLanguageName';
+import { FILE_ROW, FileBadge, SECTION } from './fileRow';
 
 const MAX_BYTES = 5 * 1024 * 1024;
 const ACCEPT = '.pdf,.docx';
@@ -99,15 +101,47 @@ function SavedResume({
   const name = useLanguageName()(resume.language);
 
   return (
-    <div className="space-y-2 rounded-md border border-slate-200 p-3">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h3 className="font-medium text-slate-900">{name}</h3>
-        <span className="text-xs text-slate-600">
-          {resume.fileName ?? t('pasted')} ·{' '}
-          {t('savedOn', {
-            date: format.dateTime(new Date(resume.updatedAt), { dateStyle: 'medium' }),
-          })}
-        </span>
+    <div className="space-y-1.5">
+      <div className={FILE_ROW}>
+        <FileBadge name={resume.fileName} />
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-medium text-slate-900">
+            {resume.fileName ?? t('pasted')}
+          </p>
+          <p className="text-xs text-slate-600">
+            {name} ·{' '}
+            {t('savedOn', {
+              date: format.dateTime(new Date(resume.updatedAt), { dateStyle: 'medium' }),
+            })}
+          </p>
+        </div>
+        <Link
+          href={`/resume?language=${encodeURIComponent(resume.language)}`}
+          aria-label={t('edit', { language: name })}
+          className="text-xs font-medium text-brand-800 underline hover:text-black"
+        >
+          {t('editShort')}
+        </Link>
+        <UploadButton
+          language={resume.language}
+          label={t('replaceShort')}
+          onDone={() => {
+            onSaved(resume.language);
+          }}
+        />
+        <Tip text={t('deleteLanguage', { language: name })}>
+          <button
+            type="button"
+            aria-label={t('deleteLanguage', { language: name })}
+            className="rounded p-1 text-red-700 hover:bg-red-50 disabled:opacity-50"
+            disabled={remove.isPending}
+            onClick={() => {
+              remove.mutate(resume.language);
+            }}
+          >
+            <Icon icon={X} size="sm" />
+          </button>
+        </Tip>
       </div>
       {justSaved && (
         <AutoHide key={resume.updatedAt}>
@@ -119,28 +153,6 @@ function SavedResume({
           </p>
         </AutoHide>
       )}
-      <div className="flex flex-wrap items-center gap-2">
-        <Link href={`/resume?language=${encodeURIComponent(resume.language)}`} className={PRIMARY}>
-          {t('edit', { language: name })}
-        </Link>
-        <UploadButton
-          language={resume.language}
-          label={t('replace')}
-          onDone={() => {
-            onSaved(resume.language);
-          }}
-        />
-        <button
-          type="button"
-          className="text-sm text-red-700 hover:underline disabled:opacity-50"
-          disabled={remove.isPending}
-          onClick={() => {
-            remove.mutate(resume.language);
-          }}
-        >
-          {t('delete')}
-        </button>
-      </div>
       {remove.error && (
         <p role="alert" className="text-sm text-red-700">
           {errorText(remove.error)}
@@ -182,9 +194,9 @@ function AddResume({ languages, onSaved }: { languages: string[]; onSaved: OnSav
   };
 
   return (
-    <div className="space-y-3 rounded-md border border-dashed border-slate-300 p-4">
+    <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-2">
-        <label htmlFor={selectId} className="text-sm font-medium text-slate-700">
+        <label htmlFor={selectId} className="sr-only">
           {t('addIn')}
         </label>
         <select
@@ -202,102 +214,107 @@ function AddResume({ languages, onSaved }: { languages: string[]; onSaved: OnSav
             </option>
           ))}
         </select>
+        <UploadButton
+          language={language}
+          label={t('uploadShort')}
+          onDone={() => {
+            onSaved(language);
+          }}
+        />
       </div>
-
-      <ol className="list-decimal space-y-3 pl-5 text-sm text-slate-700">
-        <li className="space-y-2">
-          <p>{t('noResume', { language: name })}</p>
-          <button
-            type="button"
-            className={BUTTON}
-            disabled={prompt.isFetching}
-            onClick={() => {
-              void copyPrompt();
-            }}
-          >
-            {prompt.isFetching ? t('gettingPrompt') : t('copyPrompt')}
-            <OpensElsewhere />
-          </button>
-          {copied && (
-            <p role="status" className="text-slate-600">
-              {copied === 'yes' ? t('copied') : t('copyFailed')}
-            </p>
-          )}
-          {prompt.isError && (
-            <p role="alert" className="text-red-700">
-              {errorText(prompt.error)}
-            </p>
-          )}
-          {prompt.data && (
-            <details open={copied === 'failed'}>
-              <summary className="cursor-pointer text-xs text-slate-600">{t('showPrompt')}</summary>
-              <textarea
-                readOnly
-                value={prompt.data}
-                aria-label={t('promptLabel')}
-                rows={6}
-                className={`${inputClass} mt-1 font-mono text-xs`}
-              />
-            </details>
-          )}
-        </li>
-        <li className="space-y-2">
-          <label htmlFor={boxId} className="block">
-            {t('paste', { language: name })}
-          </label>
-          <textarea
-            id={boxId}
-            value={text}
-            onChange={(e) => {
-              setText(e.target.value);
-            }}
-            rows={8}
-            className={`${inputClass} font-mono`}
-          />
-          <div className="flex flex-wrap items-center gap-2">
+      <details>
+        <summary className="cursor-pointer text-xs font-medium text-brand-800">
+          {t('translateInstead')}
+        </summary>
+        <ol className="list-decimal space-y-3 pl-5 text-sm text-slate-700">
+          <li className="space-y-2">
+            <p>{t('noResume', { language: name })}</p>
             <button
               type="button"
-              className={PRIMARY}
-              disabled={save.isPending || !text.trim()}
+              className={BUTTON}
+              disabled={prompt.isFetching}
               onClick={() => {
-                save.mutate(
-                  { language, text },
-                  {
-                    onSuccess: () => {
-                      setText('');
-                      setCopied(null);
-                      onSaved(language);
-                    },
-                  },
-                );
+                void copyPrompt();
               }}
             >
-              {save.isPending ? t('saving') : t('saveResume', { language: name })}
+              {prompt.isFetching ? t('gettingPrompt') : t('copyPrompt')}
+              <OpensElsewhere />
             </button>
-            <span className="text-slate-600">{t('or')}</span>
-            <UploadButton
-              language={language}
-              onDone={() => {
-                onSaved(language);
+            {copied && (
+              <p role="status" className="text-slate-600">
+                {copied === 'yes' ? t('copied') : t('copyFailed')}
+              </p>
+            )}
+            {prompt.isError && (
+              <p role="alert" className="text-red-700">
+                {errorText(prompt.error)}
+              </p>
+            )}
+            {prompt.data && (
+              <details open={copied === 'failed'}>
+                <summary className="cursor-pointer text-xs text-slate-600">
+                  {t('showPrompt')}
+                </summary>
+                <textarea
+                  readOnly
+                  value={prompt.data}
+                  aria-label={t('promptLabel')}
+                  rows={6}
+                  className={`${inputClass} mt-1 font-mono text-xs`}
+                />
+              </details>
+            )}
+          </li>
+          <li className="space-y-2">
+            <label htmlFor={boxId} className="block">
+              {t('paste', { language: name })}
+            </label>
+            <textarea
+              id={boxId}
+              value={text}
+              onChange={(e) => {
+                setText(e.target.value);
               }}
+              rows={8}
+              className={`${inputClass} font-mono`}
             />
-          </div>
-          <p className="text-xs text-slate-600">{t('uploadSaves')}</p>
-          {save.isError && (
-            <p role="alert" className="text-red-700">
-              {errorText(save.error)}
-            </p>
-          )}
-        </li>
-      </ol>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                className={PRIMARY}
+                disabled={save.isPending || !text.trim()}
+                onClick={() => {
+                  save.mutate(
+                    { language, text },
+                    {
+                      onSuccess: () => {
+                        setText('');
+                        setCopied(null);
+                        onSaved(language);
+                      },
+                    },
+                  );
+                }}
+              >
+                {save.isPending ? t('saving') : t('saveResume', { language: name })}
+              </button>
+            </div>
+            {save.isError && (
+              <p role="alert" className="text-red-700">
+                {errorText(save.error)}
+              </p>
+            )}
+          </li>
+        </ol>
+      </details>
     </div>
   );
 }
 
 /**
  * Your master resume in other languages. A job whose ad is in one of them is checked against
- * that resume (so German keywords are found in a German resume), and its Claude prompt starts
- * from it. Resume-Matcher keeps using the main master resume.
+ * that resume (so German keywords are found in a German resume), and its apply kit starts from
+ * it. With no resume in the ad's language, the master resume is used.
  */
 export function OtherResumes({ profile }: { profile: Profile }) {
   const t = useTranslations('Profile.other');
@@ -308,15 +325,19 @@ export function OtherResumes({ profile }: { profile: Profile }) {
   const free = Object.keys(RESUME_LANGUAGES).filter((code) => !taken.has(code));
 
   return (
-    <section aria-labelledby="other-resumes-heading" className="space-y-2.5">
+    <section aria-labelledby="other-resumes-heading" className="space-y-2">
       <div className="flex items-center gap-2">
-        <h2 id="other-resumes-heading" className="font-semibold text-slate-900">
-          {t('heading')}
+        <h2 id="other-resumes-heading" className={SECTION}>
+          <span aria-hidden>2 · </span>
+          {t('heading')}{' '}
+          <span className="font-normal tracking-normal text-slate-600 normal-case">
+            ({t('optional')})
+          </span>
         </h2>
-        <InfoTip label={tProfile('moreAbout', { field: t('heading') })} text={t('intro')} />
+        <InfoTip light label={tProfile('moreAbout', { field: t('heading') })} text={t('intro')} />
       </div>
       {profile.otherResumes.map((resume) => (
-        // key includes the save time, so the text box starts again from a newly saved version.
+        // key includes the save time, so the row starts again from a newly saved version.
         <SavedResume
           key={`${resume.language}-${resume.updatedAt}`}
           resume={resume}
@@ -324,17 +345,7 @@ export function OtherResumes({ profile }: { profile: Profile }) {
           onSaved={setJustSaved}
         />
       ))}
-      {/* Folded away, so more languages don't make the Setup panel long. */}
-      {free.length > 0 && (
-        <details>
-          <summary className="cursor-pointer text-sm font-medium text-brand-700">
-            + {t(profile.otherResumes.length ? 'addAnother' : 'addFirst')}
-          </summary>
-          <div className="mt-3">
-            <AddResume key={free.join()} languages={free} onSaved={setJustSaved} />
-          </div>
-        </details>
-      )}
+      {free.length > 0 && <AddResume key={free.join()} languages={free} onSaved={setJustSaved} />}
     </section>
   );
 }

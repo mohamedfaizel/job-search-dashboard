@@ -190,11 +190,8 @@
       "achievements": "Erfolge-Sammlung",
       "achievementsHint": "Ein wahrer Erfolg pro Zeile, mit echten Zahlen. {ai} darf sie in jedem angepassten Lebenslauf nutzen, und die Faktenprüfung vertraut ihnen.",
       "achievementsExample": "Ladezeit bei Acme um 40 % gesenkt (2023)\nTeam von 4 Entwicklern beim Checkout-Redesign geleitet",
-      "settings": "Für alle Lebensläufe",
-      "maxPages": "Seitenlimit",
       "maxPagesHint": "{ai} hält jeden angepassten Lebenslauf in dieser Länge. Die PDF-Prüfung nutzt es auch.",
       "pages": "{count, plural, one {# Seite} other {# Seiten}}",
-      "keepSections": "Alle meine Überschriften behalten",
       "keepSectionsHint": "Jeder Abschnitt meines Lebenslaufs bleibt, mit meinen Namen und in meiner Reihenfolge (Key Highlights, Erfolge, Technische Skills…), und jede Stelle behält ihre Projekte. {ai} passt nur den Inhalt an."
     },
     "save": "Profil speichern",
@@ -213,8 +210,8 @@
     },
     "other": {
       "heading": "Lebenslauf in anderen Sprachen",
-      "intro": "Optional. Stellen, deren Anzeige in einer dieser Sprachen ist, werden mit diesem Lebenslauf verglichen, und der {ai}-Prompt geht davon aus. Dein Haupt-Lebenslauf bleibt der wichtigste.",
-      "addAnother": "Weitere Sprache hinzufügen",
+      "optional": "optional",
+      "intro": "Bewerben Sie sich auf Stellen in anderen Sprachen? Fügen Sie Ihren Lebenslauf in jeder Sprache hinzu (Deutsch, Französisch, Spanisch…). Ist eine Anzeige in dieser Sprache, nutzen der Job-Check und das Bewerbungspaket automatisch diesen Lebenslauf. Kein Lebenslauf in dieser Sprache? Dann wird Ihr Haupt-Lebenslauf genutzt.",
       "addIn": "Lebenslauf hinzufügen auf",
       "pasted": "Eingefügter Text",
       "savedOn": "gespeichert am {date}",
@@ -224,8 +221,12 @@
       "saveChanges": "Änderungen speichern",
       "saving": "Wird gespeichert…",
       "replace": "Durch eine Datei ersetzen (PDF, Word)",
+      "replaceShort": "Ersetzen",
       "delete": "Löschen",
+      "deleteLanguage": "Meinen Lebenslauf ({language}) löschen",
       "upload": "Datei hochladen (PDF, Word)",
+      "uploadShort": "PDF oder Word hochladen",
+      "translateInstead": "Keine Datei in dieser Sprache? {ai} übersetzt Ihren Haupt-Lebenslauf",
       "uploadLabel": "Deinen Lebenslauf auf {language} hochladen",
       "reading": "Wird gelesen…",
       "tooBig": "Die Datei ist größer als 5 MB.",
@@ -238,10 +239,8 @@
       "promptLabel": "Übersetzungs-Prompt",
       "paste": "Füge deinen Lebenslauf auf {language} ein",
       "saveResume": "Lebenslauf auf {language} speichern",
-      "or": "oder",
-      "uploadSaves": "Eine hochgeladene Datei wird sofort gespeichert: kein Klick auf Speichern nötig.",
       "edit": "Lebenslauf ({language}) bearbeiten",
-      "addFirst": "Lebenslauf in einer weiteren Sprache hinzufügen"
+      "editShort": "Bearbeiten"
     },
     "suggestions": {
       "title": "Vorschläge für deinen Lebenslauf",
@@ -1289,7 +1288,10 @@
       "achievementsIntro": "Wahre Fakten mit echten Zahlen, einer pro Zeile. Die KI darf sie in einem angepassten Lebenslauf nutzen, der Faktencheck vertraut ihnen und der Job-Abgleich bietet sie als Punkte an.",
       "saveBank": "Erfolge speichern",
       "bankSaved": "Erfolge gespeichert.",
-      "copiedToBank": "In deine Erfolgssammlung kopiert und gespeichert."
+      "copiedToBank": "In deine Erfolgssammlung kopiert und gespeichert.",
+      "noFile": "Noch kein Lebenslauf hochgeladen",
+      "replace": "Ersetzen",
+      "fileHint": "PDF oder Word, bis 5 MB. Gescannte Bilder können nicht gelesen werden."
     },
     "project": "Projekt",
     "projectUntitled": "Projekt ohne Namen",
@@ -1348,6 +1350,7 @@
       "toggle": "Text und Design",
       "label": "Lebenslauf-Werkzeuge",
       "setup": "Einrichtung",
+      "setupTitle": "Lebenslauf einrichten",
       "savesItself": "Speichert von selbst",
       "close": "Einrichtung schließen"
     },
@@ -1356,6 +1359,12 @@
     "skillRows": {
       "found": "{count, plural, one {# Aufzählungspunkt sieht} other {# Aufzählungspunkte sehen}} aus wie „Bezeichnung: Liste“.",
       "turn": "In Skill-Zeilen umwandeln"
+    },
+    "config": {
+      "button": "Konfig.",
+      "hint": "Einstellungen für alle Ihre Lebensläufe",
+      "maxPages": "Max. Seiten pro Lebenslauf",
+      "keepHeadings": "Meine Überschriften behalten"
     }
   },
   "Jobs": {

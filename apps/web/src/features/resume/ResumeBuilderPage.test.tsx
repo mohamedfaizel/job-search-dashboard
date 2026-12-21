@@ -220,29 +220,29 @@ describe('Resume builder', () => {
   it('shows the setup at a glance and opens it in a panel on the right', async () => {
     const user = await renderBuilder();
     expect(await screen.findByText('All resumes: 2 pages')).toBeInTheDocument();
-    expect(screen.queryByRole('dialog', { name: 'Setup' })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: 'Resume setup' })).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Setup' }));
     expect(router.replace).toHaveBeenCalledWith('/resume?tab=files');
-    const panel = screen.getByRole('dialog', { name: 'Setup' });
+    const panel = screen.getByRole('dialog', { name: 'Resume setup' });
     expect(
       await within(panel).findByRole('heading', { name: 'Master resume' }),
     ).toBeInTheDocument();
-    expect(within(panel).getByRole('region', { name: 'For all resumes' })).toBeInTheDocument();
+    expect(within(panel).getByRole('button', { name: /Config/ })).toBeInTheDocument();
     await user.keyboard('{Escape}');
-    expect(screen.queryByRole('dialog', { name: 'Setup' })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: 'Resume setup' })).toBeNull();
     expect(router.replace).toHaveBeenLastCalledWith('/resume');
   });
 
   it('opens Setup from "+ Add a resume in another language"', async () => {
     const user = await renderBuilder();
     await user.selectOptions(screen.getByRole('combobox', { name: 'Resume language' }), 'add:');
-    expect(screen.getByRole('dialog', { name: 'Setup' })).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Resume setup' })).toBeInTheDocument();
   });
 
   it('opens Setup for an old Resume Settings link', async () => {
     window.history.pushState({}, '', '/resume?tab=files');
     await renderBuilder();
-    const panel = screen.getByRole('dialog', { name: 'Setup' });
+    const panel = screen.getByRole('dialog', { name: 'Resume setup' });
     expect(
       await within(panel).findByRole('heading', { name: 'Master resume' }),
     ).toBeInTheDocument();

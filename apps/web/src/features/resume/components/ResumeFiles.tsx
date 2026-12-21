@@ -1,26 +1,24 @@
 import type { Profile } from '@jobsearch/data';
 import { RESUME_LANGUAGES } from '@jobsearch/data';
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { InfoTip } from '../../../components/InfoTip';
 import { useErrorText } from '../../../i18n/useErrorText';
 import { useLanguageName } from '../../profile/components/useLanguageName';
 import type { ProfileFormValues } from '../../profile/schema';
 import { profileToForm, toProfileInput } from '../../profile/schema';
+import { FILE_ROW, FileBadge, SECTION } from './fileRow';
 import { OtherResumes } from './OtherResumes';
 import { SaveBar, useProfileSection, WithProfile } from './profileSection';
 import { ResumeSuggestions } from './ResumeSuggestions';
 import { ResumeUpload } from './ResumeUpload';
 
-const card = 'space-y-2.5 border-b border-slate-200 pb-4';
-const SELECT = 'rounded-md border border-slate-300 bg-white px-2.5 py-1 text-sm';
-const LABEL = 'text-sm font-medium text-slate-700';
-
+const card = 'space-y-2 border-b border-slate-200 pb-4';
+const SELECT = 'rounded border border-slate-300 bg-white px-1.5 py-0.5 text-xs';
 /**
- * The Setup panel of the Resume page, one short list for the panel on the right: this resume's
- * language, file and suggestions, the settings shared by all your resumes (page limit, keep my
- * headings) and your resumes in other languages. A change saves by itself; explanations sit
- * behind ⓘ.
+ * The Resume setup panel: 1 your master resume (file, language, suggestions) and 2 your resumes
+ * in other languages. The page limit and "keep my headings" sit in the Config menu of the panel's
+ * title row. A change saves by itself; explanations sit behind ⓘ.
  */
 export function ResumeFiles() {
   return <WithProfile>{(profile) => <FilesForm profile={profile} />}</WithProfile>;
@@ -35,8 +33,15 @@ function FilesForm({ profile }: { profile: Profile }) {
   const [copiedToBank, setCopiedToBank] = useState(false);
   const {
     register,
+    reset,
     formState: { errors, isSubmitting, isDirty },
   } = form;
+
+  // The Config menu saves the same profile: start again from the newest copy so a later save
+  // here does not put its old values back.
+  useEffect(() => {
+    if (!isDirty && !isSubmitting) reset(profileToForm(profile));
+  }, [profile, isDirty, isSubmitting, reset]);
 
   const a11y = (name: keyof ProfileFormValues) => ({
     id: name,
@@ -52,21 +57,16 @@ function FilesForm({ profile }: { profile: Profile }) {
         }}
         onChange={(e) => {
           setSaved(false);
-          // A list or a tick saves at once; the file upload saves on its own.
-          const field = e.target;
-          if (
-            field instanceof HTMLSelectElement ||
-            (field instanceof HTMLInputElement && field.type === 'checkbox')
-          ) {
-            e.currentTarget.requestSubmit();
-          }
+          // The language list saves at once; the file upload saves on its own.
+          if (e.target instanceof HTMLSelectElement) e.currentTarget.requestSubmit();
         }}
         noValidate
         className="space-y-4"
       >
         <section aria-labelledby="resume-heading" className={card}>
           <div className="flex items-center gap-2">
-            <h2 id="resume-heading" className="font-semibold text-slate-900">
+            <h2 id="resume-heading" className={SECTION}>
+              <span aria-hidden>1 · </span>
               {t('resume.heading')}
             </h2>
             <InfoTip
@@ -74,23 +74,40 @@ function FilesForm({ profile }: { profile: Profile }) {
               text={t('resume.intro')}
             />
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <label htmlFor="resumeLanguage" className={LABEL}>
-              {t('resume.language')}
-            </label>
-            <InfoTip
-              label={t('moreAbout', { field: t('resume.language') })}
-              text={t('resume.languageHint')}
+          <div className={FILE_ROW}>
+            <FileBadge name={profile.resumeFileName} />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-medium text-slate-900">
+                {profile.resumeFileName ?? tFiles('noFile')}
+              </p>
+              <div className="flex flex-wrap items-center gap-1 text-xs text-slate-600">
+                <label htmlFor="resumeLanguage" className="sr-only">
+                  {t('resume.language')}
+                </label>
+                <select
+                  {...register('resumeLanguage')}
+                  {...a11y('resumeLanguage')}
+                  className={SELECT}
+                >
+                  {Object.keys(RESUME_LANGUAGES).map((code) => (
+                    <option key={code} value={code}>
+                      {languageName(code)}
+                    </option>
+                  ))}
+                </select>
+                <InfoTip
+                  label={t('moreAbout', { field: t('resume.language') })}
+                  text={t('resume.languageHint')}
+                />
+              </div>
+            </div>
+            <ResumeUpload
+              bare
+              fileName={profile.resumeFileName}
+              label={profile.resumeFileName ? tFiles('replace') : undefined}
             />
-            <select {...register('resumeLanguage')} {...a11y('resumeLanguage')} className={SELECT}>
-              {Object.keys(RESUME_LANGUAGES).map((code) => (
-                <option key={code} value={code}>
-                  {languageName(code)}
-                </option>
-              ))}
-            </select>
           </div>
-          <ResumeUpload fileName={profile.resumeFileName} />
+          <p className="text-xs text-slate-600">{tFiles('fileHint')}</p>
           <ResumeSuggestions
             suggestions={profile.resumeSuggestions}
             reviewPrompt={profile.resumeReviewPrompt}
@@ -113,45 +130,6 @@ function FilesForm({ profile }: { profile: Profile }) {
               {tFiles('copiedToBank')}
             </p>
           )}
-        </section>
-        <section aria-label={t('resume.settings')} className={card}>
-          <fieldset className="space-y-2.5">
-            <legend className="font-semibold text-slate-900">{t('resume.settings')}</legend>
-            <div className="flex flex-wrap items-center gap-2">
-              <label htmlFor="resumeMaxPages" className={LABEL}>
-                {t('resume.maxPages')}
-              </label>
-              <InfoTip
-                label={t('moreAbout', { field: t('resume.maxPages') })}
-                text={t('resume.maxPagesHint')}
-              />
-              <select
-                {...register('resumeMaxPages')}
-                {...a11y('resumeMaxPages')}
-                className={SELECT}
-              >
-                {(['1', '2', '3'] as const).map((n) => (
-                  <option key={n} value={n}>
-                    {t('resume.pages', { count: Number(n) })}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="flex items-center gap-2">
-              <label className="flex items-center gap-2 text-sm text-slate-800">
-                <input
-                  type="checkbox"
-                  {...register('keepMySections')}
-                  className="h-4 w-4 rounded border-slate-300"
-                />
-                {t('resume.keepSections')}
-              </label>
-              <InfoTip
-                label={t('moreAbout', { field: t('resume.keepSections') })}
-                text={t('resume.keepSectionsHint')}
-              />
-            </div>
-          </fieldset>
           <SaveBar
             auto
             label={tFiles('save')}

@@ -11,7 +11,16 @@ import { Icon } from './Icon';
  * negative margin keeps the line from growing.
  * Every info icon in the app is the same gold ⓘ with no border, so people learn one sign.
  */
-export function InfoTip({ label, text }: { label: string; text: string }) {
+export function InfoTip({
+  label,
+  text,
+  light = false,
+}: {
+  label: string;
+  text: string;
+  /** Shows the text on a white card (longer explanations) instead of the black tip. */
+  light?: boolean;
+}) {
   const tipId = useId();
   const show = useTip<HTMLSpanElement>();
   const colour = 'text-amber-600 group-hover/btn:text-amber-700';
@@ -25,7 +34,7 @@ export function InfoTip({ label, text }: { label: string; text: string }) {
       >
         <Icon icon={Info} className={colour} />
       </button>
-      <FloatTip id={tipId} open={show.open} anchor={show.anchor} wrap>
+      <FloatTip id={tipId} open={show.open} anchor={show.anchor} wrap light={light}>
         {text}
       </FloatTip>
     </span>

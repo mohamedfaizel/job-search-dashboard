@@ -34,6 +34,7 @@ import { LetterPanel } from './components/LetterPanel';
 import { LookPanel } from './components/LookPanel';
 import { PdfPreview } from './components/PdfPreview';
 import { ReadAgain, SortWithAi } from './components/ReadAgain';
+import { ResumeConfig } from './components/ResumeConfig';
 import { ResumeFiles } from './components/ResumeFiles';
 import { ResumeSwitcher } from './components/ResumeSwitcher';
 import { SectionCard } from './components/SectionCard';
@@ -533,8 +534,9 @@ function Builder({
           )}
           {tab === 'files' && (
             <SidePanel
-              title={t('ribbon.setup')}
+              title={t('ribbon.setupTitle')}
               note={t('ribbon.savesItself')}
+              actions={<ResumeConfig />}
               closeLabel={t('ribbon.close')}
               onClose={closeSetup}
             >
