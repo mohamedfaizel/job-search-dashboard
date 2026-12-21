@@ -275,14 +275,15 @@ function QueueRow({
   const t = useTranslations('Jobs.queue');
   const tDownload = useTranslations('Jobs.download');
   return (
-    <li className="group flex items-center gap-2 px-2.5 py-2">
+    // One line in the panel; on a phone-size screen the icons move under the title.
+    <li className="group flex flex-wrap items-center gap-2 px-2.5 py-2 sm:flex-nowrap">
       <span
         aria-hidden="true"
         className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-50 text-xs font-semibold text-brand-700 tabular-nums"
       >
         {item.number}
       </span>
-      <span className="flex min-w-0 flex-1 flex-col">
+      <span className="flex min-w-0 flex-1 basis-[calc(100%-2.5rem)] flex-col sm:basis-0">
         <span className="flex min-w-0 items-center">
           <Tip text={t('openJob')}>
             <button
@@ -302,77 +303,79 @@ function QueueRow({
           <StatusChip item={item} writing={writing} />
         </span>
       </span>
-      {/* CV and cover letter: one split button, each half downloads its own PDF. */}
-      <span className="flex shrink-0">
-        {(['resume', 'cover'] as const).map((kind) => (
-          <Tip key={kind} text={item.ready ? tDownload(kind) : tDownload('noKit')}>
-            <button
-              type="button"
-              disabled={!item.ready || loading === `${item.jobId}:${kind}`}
-              onClick={() => {
-                onSave(item.jobId, kind);
-              }}
-              className={`flex h-7 items-center gap-0.5 border bg-white px-1.5 text-xs font-semibold disabled:opacity-40 ${GREY} ${
-                kind === 'resume' ? 'rounded-l-md' : '-ml-px rounded-r-md'
-              }`}
-              aria-label={tDownload(`${kind}Label`, { title: item.title })}
+      <span className="flex w-full shrink-0 items-center justify-end gap-2 sm:w-auto">
+        {/* CV and cover letter: one split button, each half downloads its own PDF. */}
+        <span className="flex shrink-0">
+          {(['resume', 'cover'] as const).map((kind) => (
+            <Tip key={kind} text={item.ready ? tDownload(kind) : tDownload('noKit')}>
+              <button
+                type="button"
+                disabled={!item.ready || loading === `${item.jobId}:${kind}`}
+                onClick={() => {
+                  onSave(item.jobId, kind);
+                }}
+                className={`flex h-7 items-center gap-0.5 border bg-white px-1.5 text-xs font-semibold disabled:opacity-40 ${GREY} ${
+                  kind === 'resume' ? 'rounded-l-md' : '-ml-px rounded-r-md'
+                }`}
+                aria-label={tDownload(`${kind}Label`, { title: item.title })}
+              >
+                {kind === 'resume' && <Icon icon={Download} size="xs" />}
+                {tDownload(`${kind}Short`)}
+              </button>
+            </Tip>
+          ))}
+        </span>
+        {item.url && (
+          <Tip text={t('postingHint')}>
+            <a
+              href={item.url}
+              target="_blank"
+              rel="noreferrer"
+              className={`${ICON} ${GREY}`}
+              aria-label={t('postingLabel', { title: item.title })}
             >
-              {kind === 'resume' && <Icon icon={Download} size="xs" />}
-              {tDownload(`${kind}Short`)}
-            </button>
+              <Icon icon={ExternalLink} />
+            </a>
           </Tip>
-        ))}
-      </span>
-      {item.url && (
-        <Tip text={t('postingHint')}>
-          <a
-            href={item.url}
-            target="_blank"
-            rel="noreferrer"
-            className={`${ICON} ${GREY}`}
-            aria-label={t('postingLabel', { title: item.title })}
+        )}
+        <Tip text={t('appliedHint')}>
+          <button
+            type="button"
+            onClick={() => {
+              onAction('applied', item);
+            }}
+            className={`${ICON} border-emerald-300 text-emerald-700 hover:bg-emerald-50`}
+            aria-label={t('appliedLabel', { title: item.title })}
           >
-            <Icon icon={ExternalLink} />
-          </a>
+            <Icon icon={Check} />
+          </button>
         </Tip>
-      )}
-      <Tip text={t('appliedHint')}>
-        <button
-          type="button"
-          onClick={() => {
-            onAction('applied', item);
-          }}
-          className={`${ICON} border-emerald-300 text-emerald-700 hover:bg-emerald-50`}
-          aria-label={t('appliedLabel', { title: item.title })}
-        >
-          <Icon icon={Check} />
-        </button>
-      </Tip>
-      <Tip text={t('hideHint')}>
-        <button
-          type="button"
-          onClick={() => {
-            // Some posting pages do not open: hide the job, it also leaves every list.
-            onAction('hidden', item);
-          }}
-          className={`${ICON} ${GREY}`}
-          aria-label={t('hideLabel', { title: item.title })}
-        >
-          <Icon icon={EyeOff} />
-        </button>
-      </Tip>
-      <Tip text={t('removeHint')}>
-        <button
-          type="button"
-          onClick={() => {
-            onAction('removed', item);
-          }}
-          className={`${ICON} border-red-200 text-red-700 hover:bg-red-50`}
-          aria-label={t('remove', { title: item.title })}
-        >
-          <Icon icon={X} />
-        </button>
-      </Tip>
+        <Tip text={t('hideHint')}>
+          <button
+            type="button"
+            onClick={() => {
+              // Some posting pages do not open: hide the job, it also leaves every list.
+              onAction('hidden', item);
+            }}
+            className={`${ICON} ${GREY}`}
+            aria-label={t('hideLabel', { title: item.title })}
+          >
+            <Icon icon={EyeOff} />
+          </button>
+        </Tip>
+        <Tip text={t('removeHint')}>
+          <button
+            type="button"
+            onClick={() => {
+              onAction('removed', item);
+            }}
+            className={`${ICON} border-red-200 text-red-700 hover:bg-red-50`}
+            aria-label={t('remove', { title: item.title })}
+          >
+            <Icon icon={X} />
+          </button>
+        </Tip>
+      </span>
     </li>
   );
 }
