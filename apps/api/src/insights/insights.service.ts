@@ -268,10 +268,16 @@ export class InsightsService implements OnApplicationBootstrap {
     );
     const language = terms.language;
     const german = germanRequirement(job.description, language);
-    const resumeLanguage = german.required ? 'de' : 'en';
     // The ad is checked against your resume in its own language when you have one, so German
-    // words in a German ad can be found. Claude starts from the resume in the language to write.
+    // words in a German ad can be found. The kit is written in that language too and starts from
+    // that resume; with no resume in the ad's language, your master resume (in English unless
+    // the job needs German).
     const scored = resumeFor(resumes, language);
+    const resumeLanguage = german.required
+      ? 'de'
+      : language && scored.language === language && scored.text.trim()
+        ? language
+        : 'en';
     const forPrompt = resumeFor(resumes, resumeLanguage);
     const resume = scored.text;
     const before = checkResume(resume, terms, haveList);

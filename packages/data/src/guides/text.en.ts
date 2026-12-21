@@ -219,6 +219,18 @@ export const GUIDE_TEXT_EN: GuideText = {
       s1: 'Open {achievements}',
       s2: 'Add at least 3 facts with numbers',
     },
+    storyBank: {
+      title: 'Your story bank',
+      text: 'Short true stories (situation, task, action, result) for interviews and letters.',
+      s1: 'Open {stories}',
+      s2: 'Add one story you are proud of',
+    },
+    templates: {
+      title: 'Your message templates',
+      text: 'Your own words for a LinkedIn note, a recruiter message and a thank-you. The People tab fills in each job.',
+      s1: 'Open {templates}',
+      s2: 'Change a text and save it',
+    },
     never: {
       title: 'Jobs I never want',
       text: 'Words here skip alert jobs with that word in the title, for every saved search.',

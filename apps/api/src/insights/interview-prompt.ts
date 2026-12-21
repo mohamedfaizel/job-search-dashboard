@@ -1,3 +1,4 @@
+import { languageName } from '../profile/resumes';
 import { storiesPart } from '../stories/story-prompt';
 import type { PromptInput } from './prompt';
 import { achievementsPart } from './prompt';
@@ -10,6 +11,10 @@ function languageLine(input: PromptInput): string {
   if (input.resumeLanguage === 'de') {
     const level = input.germanLevel ? ` (${input.germanLevel})` : '';
     return `The job asks for German${level}, so the interview is probably in German. Write the questions and the model answers in German, and add a short English hint after each question. Keep my sentences simple: they must match my real German level below, not a higher one.`;
+  }
+  if (input.resumeLanguage !== 'en') {
+    const name = languageName(input.resumeLanguage);
+    return `The job ad is in ${name}, so the interview is probably in ${name}. Write the questions and the model answers in ${name}, and add a short English hint after each question.`;
   }
   return "The job doesn't ask for German, so the interview is probably in English. Write everything in English.";
 }

@@ -47,6 +47,8 @@ describe('People Intelligence › limits (H3 daily AI, M2 searches and sites)', 
   beforeEach(async () => {
     await resetDatabase(t.prisma);
     await seedTestUsers(t.prisma);
+    // These tests fake Claude's answers; new accounts start on Gemini.
+    await t.prisma.user.updateMany({ data: { aiProvider: 'ANTHROPIC' } });
     companyId = (await t.prisma.company.create({ data: { name: 'Acme GmbH' } })).id;
     fetched = [];
     aiCalls = 0;

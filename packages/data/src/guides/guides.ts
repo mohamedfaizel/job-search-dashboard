@@ -30,6 +30,8 @@ export const APP_PLACES = [
   'applications',
   'achievements',
   'never',
+  'stories',
+  'templates',
   'resume',
   'jobMarket',
   'savedSearches',
@@ -110,6 +112,8 @@ export const GUIDES = {
   applications: { group: 'resume', place: 'applications' },
   achievements: { group: 'resume', place: 'achievements' },
   never: { group: 'resume', place: 'never' },
+  storyBank: { group: 'resume', place: 'stories' },
+  templates: { group: 'people', place: 'templates' },
   // People
   peopleWays: { group: 'people', place: 'keys', key: 'HUNTER' },
   hunterKey: { group: 'people', place: 'keys', key: 'HUNTER' },
@@ -164,6 +168,8 @@ export const KEY_GUIDE: Record<ApiKeyKind, GuideId> = {
 export const STEP_GUIDE: Record<SetupStepId, GuideId> = {
   resume: 'resume',
   achievements: 'achievements',
+  stories: 'storyBank',
+  templates: 'templates',
   personal: 'personal',
   ai: 'aiKey',
   sources: 'freeSources',

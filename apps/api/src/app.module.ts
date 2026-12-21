@@ -23,6 +23,7 @@ import { JobPageModule } from './job-page/job-page.module';
 import { JobsModule } from './jobs/jobs.module';
 import { KeyPoolModule } from './key-pool/key-pool.module';
 import { LivenessModule } from './liveness/liveness.module';
+import { MessageTemplatesModule } from './message-templates/message-templates.module';
 import { MessagesModule } from './messages/messages.module';
 import { NightlyKitsModule } from './nightly-kits/nightly-kits.module';
 import { NoReplyModule } from './no-reply/no-reply.module';
@@ -87,6 +88,7 @@ import { TranslateModule } from './translate/translate.module';
     NotificationsModule,
     SavedAnswersModule,
     StoriesModule,
+    MessageTemplatesModule,
     PeopleModule,
     AccountModule,
     AdminModule,

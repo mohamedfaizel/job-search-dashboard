@@ -46,16 +46,19 @@ describe('setupProgress', () => {
       searches: undefined,
     });
     expect(progress.percent).toBe(0);
-    expect(progress.steps.map((step) => step.done)).toEqual([
-      false,
-      false,
-      false,
-      false,
-      false,
-      false,
-      false,
+    expect(progress.steps.map((step) => step.done)).toEqual(Array(9).fill(false));
+    expect(progress.steps.map((step) => step.id)).toEqual([
+      'resume',
+      'personal',
+      'ai',
+      'sources',
+      'achievements',
+      'stories',
+      'templates',
+      'autopilot',
+      'google',
     ]);
-    expect(progress.steps[1]).toEqual({ id: 'achievements', done: false, count: 0 });
+    expect(progress.steps[4]).toEqual({ id: 'achievements', done: false, count: 0 });
   });
 
   it('is 100% when every step is done', () => {
@@ -65,14 +68,16 @@ describe('setupProgress', () => {
       poolKey: undefined,
       searches: [search(false), search(true)],
       googleAccounts: 1,
+      stories: 1,
+      templates: 2,
     });
-    expect(progress).toMatchObject({ done: 7, total: 7, percent: 100 });
+    expect(progress).toMatchObject({ done: 9, total: 9, percent: 100 });
   });
 
   it('says which personal details are still empty', () => {
     const half = { ...full, phone: ' ', languages: [] } as Profile;
     const step = setupProgress({ profile: half, keys: [], poolKey: undefined, searches: [] })
-      .steps[2];
+      .steps[1];
     expect(step).toEqual({
       id: 'personal',
       done: false,
@@ -81,7 +86,7 @@ describe('setupProgress', () => {
       missing: ['phone', 'languages'],
     });
     const none = setupProgress({ profile: null, keys: [], poolKey: undefined, searches: [] });
-    expect(none.steps[2]).toMatchObject({ filled: 0, of: 6 });
+    expect(none.steps[1]).toMatchObject({ filled: 0, of: 6 });
   });
 
   it('adds the People finder step only when People is on, done with a Hunter or Brave key', () => {
@@ -94,7 +99,7 @@ describe('setupProgress', () => {
       searches: [],
       people: true,
     });
-    expect(on.total).toBe(8);
+    expect(on.total).toBe(10);
     expect(on.steps.find((step) => step.id === 'people')?.done).toBe(true);
     const noKey = setupProgress({
       profile: full,
@@ -121,16 +126,19 @@ describe('setupProgress', () => {
       poolKey: { state: 'APPROVED' } as never,
       searches: [],
     });
+    // resume, personal, ai, sources, achievements, stories, templates, autopilot, google
     expect(viaPool.steps.map((step) => step.done)).toEqual([
       true,
       true,
-      true,
       false,
       true,
+      true,
+      false,
+      false,
       false,
       false,
     ]);
-    expect(viaPool.percent).toBe(57);
+    expect(viaPool.percent).toBe(44);
   });
 
   it('needs every personal detail and a language', () => {
@@ -158,6 +166,10 @@ describe('useSetupProgress', () => {
       if (text.includes('myProfile')) return Promise.resolve({ myProfile: full });
       if (text.includes('myApiKeys')) return Promise.resolve({ myApiKeys: [key('OPENAI')] });
       if (text.includes('myPoolKey')) return Promise.resolve({ myPoolKey: { state: 'NONE' } });
+      if (text.includes('stories')) return Promise.resolve({ stories: [{ id: 1 }] });
+      if (text.includes('messageTemplates')) {
+        return Promise.resolve({ messageTemplates: [{ kind: 'connect' }] });
+      }
       if (text.includes('gmailStatus')) {
         return Promise.resolve({ gmailStatus: { configured: true, accounts: [{ id: 1 }] } });
       }

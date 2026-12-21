@@ -27,6 +27,7 @@ const MY_DATA = {
     resumeBuilds: true,
     letterTemplates: true,
     stories: true,
+    messageTemplates: true,
     savedAnswers: true,
     listedJobs: {
       include: { job: { omit: { raw: true }, include: { company: { select: { name: true } } } } },

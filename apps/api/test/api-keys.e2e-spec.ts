@@ -245,19 +245,34 @@ describe('API keys (Settings)', () => {
 
   it('remembers which AI you picked', async () => {
     const me = `query { me { aiProvider } }`;
-    expect((await t.asUser(me)).data).toEqual({ me: { aiProvider: 'ANTHROPIC' } });
+    // New accounts start on Gemini.
+    expect((await t.asUser(me)).data).toEqual({ me: { aiProvider: 'GEMINI' } });
 
     await t.asUser(`mutation { setAiProvider(provider: OPENAI) { aiProvider } }`);
 
     expect((await t.asUser(me)).data).toEqual({ me: { aiProvider: 'OPENAI' } });
 
-    await t.asUser(`mutation { setAiProvider(provider: GEMINI) { aiProvider } }`);
+    await t.asUser(`mutation { setAiProvider(provider: ANTHROPIC) { aiProvider } }`);
 
-    expect((await t.asUser(me)).data).toEqual({ me: { aiProvider: 'GEMINI' } });
+    expect((await t.asUser(me)).data).toEqual({ me: { aiProvider: 'ANTHROPIC' } });
 
     await t.asUser(`mutation { setAiProvider(provider: NOVA) { aiProvider } }`);
 
     expect((await t.asUser(me)).data).toEqual({ me: { aiProvider: 'NOVA' } });
+  });
+
+  it('makes the AI of your first AI key your AI, and keeps a choice that has its key', async () => {
+    const me = `query { me { aiProvider } }`;
+    await t.asUser(SAVE, { input: { kind: 'OPENAI', value: 'sk-openai-key-1' } });
+    expect((await t.asUser(me)).data).toEqual({ me: { aiProvider: 'OPENAI' } });
+
+    // OpenAI has its key now: another AI key does not take over.
+    await t.asUser(SAVE, { input: { kind: 'ANTHROPIC', value: 'sk-ant-key-1234' } });
+    expect((await t.asUser(me)).data).toEqual({ me: { aiProvider: 'OPENAI' } });
+
+    // A job board key changes nothing.
+    await t.asUser(SAVE, { input: { kind: 'JSEARCH', value: 'rapid-key-1234' } });
+    expect((await t.asUser(me)).data).toEqual({ me: { aiProvider: 'OPENAI' } });
   });
 
   it('turns a backup AI on and off, any AI but your main one', async () => {
@@ -267,11 +282,11 @@ describe('API keys (Settings)', () => {
     await t.asUser(`mutation { setAiBackup(provider: NOVA) { aiBackup } }`);
     expect((await t.asUser(me)).data).toEqual({ me: { aiBackup: 'NOVA' } });
 
-    await t.asUser(`mutation { setAiBackup(provider: GEMINI) { aiBackup } }`);
-    expect((await t.asUser(me)).data).toEqual({ me: { aiBackup: 'GEMINI' } });
+    await t.asUser(`mutation { setAiBackup(provider: ANTHROPIC) { aiBackup } }`);
+    expect((await t.asUser(me)).data).toEqual({ me: { aiBackup: 'ANTHROPIC' } });
 
-    // Your main AI (Claude here) cannot also be its own backup.
-    const wrong = await t.asUser(`mutation { setAiBackup(provider: ANTHROPIC) { aiBackup } }`);
+    // Your main AI (Gemini here) cannot also be its own backup.
+    const wrong = await t.asUser(`mutation { setAiBackup(provider: GEMINI) { aiBackup } }`);
     expect(wrong.errors?.[0]?.extensions?.['apiCode']).toBe('AI_BACKUP_INVALID');
 
     await t.asUser(`mutation { setAiBackup(provider: null) { aiBackup } }`);

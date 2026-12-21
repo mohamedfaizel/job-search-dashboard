@@ -5,6 +5,7 @@ import { germanRequirement } from '../insights/german';
 import { pdfFileName, textToPdf } from '../insights/pdf';
 import { detectLanguage } from '../insights/text';
 import { PrismaService } from '../prisma/prisma.service';
+import { resumeFor } from '../profile/resumes';
 import type {
   DocumentStyleInput,
   DocumentStyleModel,
@@ -454,13 +455,30 @@ export class DocumentsService {
     });
   }
 
-  /** The text of your master resume, or null when you have none. */
-  private async masterResumeText(userId: number): Promise<string | null> {
-    const profile = await this.prisma.profile.findUnique({
-      where: { userId },
-      select: { resumeText: true },
-    });
-    return profile?.resumeText ?? null;
+  /**
+   * The text of your master resume for a job ad's language: the one in that language when you
+   * have it, else your main one. Null when you have none.
+   */
+  private async masterResumeText(userId: number, language: string | null): Promise<string | null> {
+    const [profile, others] = await Promise.all([
+      this.prisma.profile.findUnique({
+        where: { userId },
+        select: { resumeText: true, resumeLanguage: true },
+      }),
+      this.prisma.languageResume.findMany({
+        where: { userId },
+        select: { language: true, text: true },
+      }),
+    ]);
+    if (!profile) return null;
+    return resumeFor(
+      {
+        language: profile.resumeLanguage,
+        text: profile.resumeText,
+        others: new Map(others.map((r) => [r.language, r.text])),
+      },
+      language,
+    ).text;
   }
 
   /** The resume or cover letter saved for a job, and the language it is written in. */
@@ -483,16 +501,16 @@ export class DocumentsService {
       }),
     ]);
     let text: string | null | undefined = kind === 'resume' ? row?.text : row?.coverLetter;
+    const jobLanguage = job ? (job.language ?? detectLanguage(job.description)) : null;
     // A job whose master resume already fitted has no copy of its own (the kit only wrote the
-    // cover letter), so the resume you send is the master one.
-    if (kind === 'resume' && !text?.trim()) text = await this.masterResumeText(userId);
+    // cover letter), so the resume you send is the master one, in the ad's language if you have it.
+    if (kind === 'resume' && !text?.trim()) text = await this.masterResumeText(userId, jobLanguage);
     if (!text?.trim() || !job) {
       throw kind === 'resume'
         ? apiError(NotFoundException, 'JOB_RESUME_MISSING', 'No resume saved for this job')
         : apiError(NotFoundException, 'COVER_LETTER_MISSING', 'No cover letter saved for this job');
     }
     // The language it is written in; a text too short to tell is in the job's resume language.
-    const jobLanguage = job.language ?? detectLanguage(job.description);
     const language =
       detectLanguage(text) ??
       (germanRequirement(job.description, jobLanguage).required ? 'de' : 'en');
