@@ -12,16 +12,17 @@ import type { Href } from 'expo-router';
 import { router } from 'expo-router';
 import type { LucideIcon } from 'lucide-react-native';
 import {
+  BookOpen,
   Bot,
   Check,
   Database,
   FileUser,
   Link2,
+  MessageSquareText,
   Rocket,
   Trophy,
   UserRound,
   UsersRound,
-  X,
 } from 'lucide-react-native';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -42,6 +43,9 @@ export const STEP_ROUTES: Record<Exclude<SetupStepId, 'achievements'>, Href> = {
   sources: '/',
   autopilot: '/quick?panel=searches',
   people: '/settings',
+  // Story bank and message templates are edited on My profile (on the website for now).
+  stories: '/profile',
+  templates: '/profile',
   // Its own screen: Settings only links to it, so "Do it" would stop one step short.
   google: '/google',
 };
@@ -54,6 +58,8 @@ const STEP_ICONS: Record<SetupStepId, LucideIcon> = {
   sources: Database,
   autopilot: Rocket,
   people: UsersRound,
+  stories: BookOpen,
+  templates: MessageSquareText,
   google: Link2,
 };
 
@@ -125,15 +131,25 @@ function AutopilotDoIt() {
   );
 }
 
-/** One step: ✓ or ✕, its name and hint, and "Do it" while it's open. */
-function StepRow({ step, onAchievements }: { step: SetupStep; onAchievements: () => void }) {
+/**
+ * One step: its icon and name, a green "✓ Done" pill when done, and its hint and "Do it" while
+ * open. The next step to do is gold, so you know where to go.
+ */
+function StepRow({
+  step,
+  next,
+  onAchievements,
+}: {
+  step: SetupStep;
+  next: boolean;
+  onAchievements: () => void;
+}) {
   const t = useTranslations('Setup');
   const { id, done } = step;
   return (
-    <View style={styles.step}>
+    <View style={[styles.step, next && styles.next]}>
       <View style={styles.stepHead}>
-        <Icon icon={done ? Check : X} size="sm" color={done ? colors.green : colors.redText} />
-        <Icon icon={STEP_ICONS[id]} size="sm" color={colors.muted} />
+        <Icon icon={STEP_ICONS[id]} size="sm" color={done ? colors.green : colors.text} />
         <Text
           style={styles.stepName}
           accessibilityLabel={`${t(`steps.${id}`)}: ${done ? t('done') : t('notDone')}`}
@@ -152,7 +168,17 @@ function StepRow({ step, onAchievements }: { step: SetupStep; onAchievements: ()
             </Text>
           )}
         </Text>
-        {!done && <GuideButton id={STEP_GUIDE[id]} />}
+        {done ? (
+          <View style={styles.donePill}>
+            <Icon icon={Check} size="xs" color={colors.green} />
+            <Text style={styles.doneText}>{t('done')}</Text>
+          </View>
+        ) : (
+          <>
+            {next && <Text style={styles.nextText}>{t('nextStep')}</Text>}
+            <GuideButton id={STEP_GUIDE[id]} />
+          </>
+        )}
       </View>
       {!done && (
         <>
@@ -185,7 +211,7 @@ function StepRow({ step, onAchievements }: { step: SetupStep; onAchievements: ()
 }
 
 /**
- * "Finish your set-up" on the Me tab and the Welcome page: the ring and the steps with ✓ or ✕,
+ * "Finish your set-up" on the Me tab: the ring and the steps, done ones with a green ✓ Done,
  * the same as the website. It hides itself at 100%. `compact` (Welcome) shows only the ring and
  * points to the Me tab, because Welcome must be finished before the other screens.
  */
@@ -215,6 +241,7 @@ export function SetupCard({ compact = false }: { compact?: boolean }) {
             <StepRow
               key={step.id}
               step={step}
+              next={step.id === progress.steps.find((s) => !s.done)?.id}
               onAchievements={() => {
                 if (profile?.resumeText.trim()) setOffer(true);
                 else router.push(STEP_ROUTES.resume);
@@ -268,6 +295,25 @@ const styles = StyleSheet.create({
     borderTopColor: colors.line,
   },
   stepHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  next: {
+    backgroundColor: colors.orangeBg,
+    borderRadius: 8,
+    borderTopColor: colors.gold,
+    borderTopWidth: 2,
+    paddingHorizontal: 6,
+    paddingBottom: 6,
+  },
+  nextText: { fontSize: 11, fontWeight: '700', color: colors.orange },
+  donePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    backgroundColor: colors.greenBg,
+    borderRadius: 999,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+  },
+  doneText: { fontSize: 12, fontWeight: '600', color: colors.green },
   stepName: { flex: 1, fontSize: 15, fontWeight: '600', color: colors.text },
   buttons: { flexDirection: 'row', gap: 6, flexWrap: 'wrap' },
 });

@@ -44,11 +44,13 @@ export const PLACE_HREF: Record<AppPlace, string> = {
   applications: '/profile?tab=applications',
   achievements: '/profile?tab=achievements',
   never: '/profile?tab=never',
+  stories: '/profile?tab=stories',
+  templates: '/profile?tab=templates',
   resume: '/resume?tab=files',
   jobMarket: '/jobs',
   savedSearches: '/jobs',
   applyQueue: '/jobs',
-  welcome: '/welcome',
+  welcome: '/setup',
 };
 
 /** Places that are a tab of the Quick panel: the button opens it there, on any page. */

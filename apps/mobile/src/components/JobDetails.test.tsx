@@ -119,11 +119,14 @@ describe('JobDetails', () => {
       }),
     });
     await renderApp(<JobDetails id="7" />);
-    expect(await screen.findByRole('button', { name: 'Job tabs: Ad' })).toBeOnTheScreen();
-    expect(screen.getByText('1 of 7')).toBeOnTheScreen();
-    await fireEvent.press(screen.getByRole('button', { name: 'Job tabs: Ad' }));
+    expect(await screen.findByRole('button', { name: 'Job tabs: Job ad' })).toBeOnTheScreen();
+    // Fit, Apply, People, Ad and the AI score, as on the website.
+    expect(screen.getByText('4 of 5')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Job tabs: Job ad' }));
     expect(screen.getByRole('button', { name: 'AI score' })).toBeOnTheScreen();
-    expect(screen.queryByRole('button', { name: 'People' })).toBeNull();
+    // People stays even when people finding is off: the message drafts live there.
+    expect(screen.getByRole('button', { name: 'People' })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Interview' })).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Fit' }));
     expect(await screen.findByText('Fit without AI')).toBeOnTheScreen();
     expect(screen.queryByRole('header', { name: 'Data Engineer' })).toBeNull();
@@ -141,9 +144,9 @@ describe('AI score switched off by an admin', () => {
     await renderApp(<JobDetails id="7" startTab="score" />);
     expect(await screen.findByRole('header', { name: 'Data Engineer' })).toBeOnTheScreen();
     await waitFor(() => {
-      expect(screen.getByText('1 of 6')).toBeOnTheScreen();
+      expect(screen.getByText('4 of 4')).toBeOnTheScreen();
     });
-    await fireEvent.press(screen.getByRole('button', { name: 'Job tabs: Ad' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Job tabs: Job ad' }));
     expect(screen.queryByRole('button', { name: 'AI score' })).toBeNull();
   });
 });

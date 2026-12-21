@@ -293,7 +293,7 @@ describe('People on the phone', () => {
     expect(calls.map((c) => c.operation)).not.toContain('SendOutreach');
   });
 
-  it('has a People tab on the job only when People is on', async () => {
+  it('shows people on the People tab only when People is on', async () => {
     fakeApi({
       Me: () => ({ data: { me: user } }),
       Job: () => ({ data: { job: job({ id: '7', title: 'Data Engineer' }) } }),
@@ -304,7 +304,7 @@ describe('People on the phone', () => {
     await renderApp(<JobDetails id="7" />);
     // The People choice waits for the job and then for the People switch: two requests one after
     // the other, which can take more than the default second on a busy CI runner with coverage on.
-    await screen.findByText('1 of 8', undefined, { timeout: 4000 });
+    await screen.findByText('4 of 5', undefined, { timeout: 4000 });
     await pickFromMenu('Job tabs', 'People');
     expect(await screen.findByText('Anna Weber')).toBeOnTheScreen();
     jest.restoreAllMocks();
@@ -316,9 +316,10 @@ describe('People on the phone', () => {
     });
     await renderApp(<JobDetails id="8" />);
     expect(await screen.findByRole('header', { name: 'Analyst' })).toBeOnTheScreen();
-    await fireEvent.press(screen.getByRole('button', { name: /^Job tabs: / }));
-    expect(screen.getByText('1 of 7')).toBeOnTheScreen();
-    expect(screen.queryByRole('button', { name: 'People' })).toBeNull();
+    // The tab stays for the message drafts, without the people search.
+    await pickFromMenu('Job tabs', 'People');
+    expect(await screen.findByText('Messages to copy')).toBeOnTheScreen();
+    expect(screen.queryByText('Anna Weber')).toBeNull();
   });
 });
 

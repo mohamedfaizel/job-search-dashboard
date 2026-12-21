@@ -1,57 +1,131 @@
 import type { ResumeBuild } from '@jobsearch/data';
 import { useRestartResumeBuild, useResumeBuildPrompt } from '@jobsearch/data';
-import { ClipboardCopy, ClipboardPaste, ExternalLink, Pencil, RefreshCw } from 'lucide-react';
+import { ClipboardCopy, ClipboardPaste, ExternalLink, Pencil, RefreshCw, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { Icon } from '../../../components/Icon';
 import { InfoTip } from '../../../components/InfoTip';
 import { Popover } from '../../../components/Popover';
 import { useErrorText } from '../../../i18n/useErrorText';
 import { useAiChat } from '../../../lib/ai-chat';
+import { useLanguageName } from '../../profile/components/useLanguageName';
 import { FIELD, SMALL_BUTTON } from './ui';
 
-/** After a new upload: read the new file into sections again, or keep the builder's version. */
+/**
+ * After a new upload, a popup asks once: use the new file (read it into sections again), or keep
+ * the builder's edits. Closing it keeps your edits for now, and a small gold chip stays so you
+ * can still use the new file later.
+ */
 export function ReadAgain({
   language,
   outOfDate,
+  fileName,
   onRead,
   onKeep,
 }: {
   language: string;
   /** The resume on My profile changed since the builder read it (a new upload). */
   outOfDate: boolean;
+  /** The new file's name, when known. */
+  fileName?: string | null;
   onRead: (build: ResumeBuild) => void;
   /** Saves the builder's version over My profile instead. */
   onKeep: () => void;
 }) {
   const t = useTranslations('Resume.readAgain');
   const errorText = useErrorText();
+  const languageName = useLanguageName();
   const restart = useRestartResumeBuild();
+  const [closed, setClosed] = useState(false);
+  const titleId = useId();
+  const open = outOfDate && !closed;
+  useEffect(() => {
+    // Esc closes the popup like the ✕ does: the user keeps their edits for now.
+    if (!open) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setClosed(true);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
   if (!outOfDate) return null;
+  const useNew = () => {
+    restart.mutate({ language }, { onSuccess: onRead });
+  };
+  const error = restart.isError && (
+    <p role="alert" className="text-sm text-red-700">
+      {errorText(restart.error)}
+    </p>
+  );
+
+  if (closed) {
+    return (
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="inline-flex items-center gap-2 rounded-full border border-amber-400 bg-brand-50 px-3 py-1 text-xs font-medium text-amber-950">
+          {t('notUsed')}
+          <button
+            type="button"
+            disabled={restart.isPending}
+            onClick={useNew}
+            className="font-semibold underline hover:text-black disabled:opacity-50"
+          >
+            {t('useIt')}
+          </button>
+        </span>
+        {error}
+      </div>
+    );
+  }
+
   return (
-    <div
-      role="status"
-      className="flex flex-wrap items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-950"
-    >
-      <span className="min-w-0 flex-1">{t('outOfDate')}</span>
-      <button
-        type="button"
-        className="rounded-md bg-brand-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-brand-700 disabled:opacity-50"
-        disabled={restart.isPending}
-        onClick={() => {
-          restart.mutate({ language }, { onSuccess: onRead });
-        }}
+    <div className="fixed inset-0 z-[70] grid place-items-center bg-black/40 p-4">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        className="relative w-full max-w-md space-y-3 rounded-xl border-t-4 border-t-brand-400 bg-white p-5 text-center shadow-xl"
       >
-        {t('readNew')}
-      </button>
-      <button type="button" className={SMALL_BUTTON} onClick={onKeep}>
-        {t('keepMine')}
-      </button>
-      {restart.isError && (
-        <p role="alert" className="w-full text-sm text-red-700">
-          {errorText(restart.error)}
+        <button
+          type="button"
+          aria-label={t('close')}
+          onClick={() => {
+            setClosed(true);
+          }}
+          className="absolute top-2 right-2 rounded p-1 text-slate-500 hover:bg-slate-100"
+        >
+          <Icon icon={X} size="xs" />
+        </button>
+        <h2 id={titleId} className="text-base font-semibold text-slate-900">
+          {t('title')}
+        </h2>
+        <p className="text-sm text-slate-600">
+          {fileName ? `${fileName} · ${languageName(language)}. ` : ''}
+          {t('question')}
         </p>
-      )}
+        <div className="flex flex-wrap justify-center gap-2">
+          <button
+            type="button"
+            // The popup opens by itself after an upload: start on its main button.
+            // eslint-disable-next-line jsx-a11y/no-autofocus
+            autoFocus
+            disabled={restart.isPending}
+            onClick={useNew}
+            className="min-w-36 rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-brand-400 hover:bg-slate-800 disabled:opacity-50"
+          >
+            {t('readNew')}
+          </button>
+          <button
+            type="button"
+            onClick={onKeep}
+            className="min-w-36 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-50"
+          >
+            {t('keepMine')}
+          </button>
+        </div>
+        {error}
+      </div>
     </div>
   );
 }

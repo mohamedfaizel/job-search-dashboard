@@ -5,14 +5,16 @@ import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { GuideTip } from '../../../components/GuideTip';
 import { Icon } from '../../../components/Icon';
+import { KeyCheckBox } from '../../../components/KeyCheckBox';
 import { Tip } from '../../../components/Tip';
-import { AdzunaKey, JobHunterKeys, JSearchKey } from '../../settings/components/ApiKeys';
+import { AdzunaKey, JSearchKey } from '../../settings/components/ApiKeys';
 
 /** The key box of one board, the same one Settings › API keys shows. */
 function KeyBox({ source }: { source: ImportSource }) {
   if (source === 'JSEARCH') return <JSearchKey saved={null} nested />;
   if (source === 'ADZUNA') return <AdzunaKey saved={null} nested />;
-  return <JobHunterKeys saved={null} nested />;
+  // JobsPipe: check the token once and show its credits, without the Key pool box.
+  return <KeyCheckBox kind="JOBHUNTER" name="JobsPipe" />;
 }
 
 /**
@@ -46,12 +48,10 @@ export function ExtendBoards({ boards }: { boards: readonly KeyedBoard[] }) {
                   {t(`boards.${board.source}`)}
                 </span>
               </span>
-              <span className="[&_button]:border-brand-400 [&_button]:ring-1 [&_button]:ring-brand-400">
-                <GuideTip
-                  id={KEY_GUIDE[board.source as ApiKeyKind]}
-                  label={t('aboutBoard', { name })}
-                />
-              </span>
+              <GuideTip
+                id={KEY_GUIDE[board.source as ApiKeyKind]}
+                label={t('aboutBoard', { name })}
+              />
               {board.status === 'off' && (
                 <Tip text={t('addKeyTip', { name })}>
                   <button

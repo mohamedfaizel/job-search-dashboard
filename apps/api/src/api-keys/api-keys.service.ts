@@ -7,7 +7,7 @@ import type { AiProvider } from '../generated/prisma/enums';
 import { decryptToken, encryptToken } from '../gmail/token-crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import type { AiChoice, AiChoices } from './ai-backup';
-import { AI_PROVIDERS } from './ai-providers';
+import { AI_PROVIDERS, providerOfKind } from './ai-providers';
 import type { ApiKeyKind, ApiKeyModel } from './api-keys.model';
 
 const SELECT = {
@@ -136,8 +136,29 @@ export class ApiKeysService {
     const saved = await this.store(userId, kind, plain, model);
     // Your own token wins: a key lent from the Key pool goes back, and a request waiting is over.
     if (kind === 'JOBHUNTER') await this.leavePool(userId);
-    if (AI_KINDS.has(kind)) await this.forgetMatcherFailure(userId);
+    if (AI_KINDS.has(kind)) {
+      await this.forgetMatcherFailure(userId);
+      await this.followFirstAiKey(userId, kind);
+    }
     return saved;
+  }
+
+  /**
+   * New accounts start on Gemini. When you save a key for another AI and have no key for the one
+   * chosen yet, that AI becomes yours, so the key you just saved is the one the app uses.
+   */
+  private async followFirstAiKey(userId: number, kind: ApiKeyKind): Promise<void> {
+    const provider = providerOfKind(kind);
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { aiProvider: true },
+    });
+    if (!provider || !user || user.aiProvider === provider) return;
+    const chosen = AI_PROVIDERS[user.aiProvider].kind;
+    const hasChosen = await this.prisma.apiKey.count({ where: { userId, kind: chosen } });
+    if (hasChosen === 0) {
+      await this.prisma.user.update({ where: { id: userId }, data: { aiProvider: provider } });
+    }
   }
 
   /**

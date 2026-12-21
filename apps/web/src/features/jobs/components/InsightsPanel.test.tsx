@@ -202,7 +202,8 @@ describe('InsightsPanel', () => {
     );
     renderPanel();
 
-    expect(await screen.findByText(/Add your resume on the Resume page/)).toBeInTheDocument();
+    expect(await screen.findByText('Upload your resume to see your fit')).toBeInTheDocument();
+    expect(screen.getByText('Upload a PDF or Word file')).toBeInTheDocument();
     expect(screen.getByText('English')).toBeInTheDocument();
     expect(screen.getByText('(detected)')).toBeInTheDocument();
     expect(screen.queryByRole('img', { name: /percent fit/ })).not.toBeInTheDocument();

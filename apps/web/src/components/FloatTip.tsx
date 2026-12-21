@@ -58,6 +58,7 @@ export function FloatTip({
   anchor,
   children,
   wrap = false,
+  light = false,
   prefer = 'below',
 }: {
   id: string;
@@ -66,6 +67,8 @@ export function FloatTip({
   children: ReactNode;
   /** Long text: up to 16rem wide, on several lines. Short text stays on one line. */
   wrap?: boolean;
+  /** A white card with a gold top edge, for a longer explanation. */
+  light?: boolean;
   prefer?: 'above' | 'below';
 }) {
   // State, not a ref: Floating UI reads the arrow while it renders.
@@ -104,12 +107,22 @@ export function FloatTip({
       ref={setFloating}
       role="tooltip"
       style={floatingStyles}
-      className={`pointer-events-none z-[70] w-max rounded-lg bg-[#111] px-2.5 py-1.5 text-xs font-semibold text-white shadow-lg ${
+      className={`pointer-events-none z-[70] w-max rounded-lg px-2.5 py-1.5 text-xs font-semibold shadow-lg ${
+        light
+          ? 'border border-t-4 border-slate-200 border-t-brand-400 bg-white text-slate-800'
+          : 'bg-[#111] text-white'
+      } ${
         wrap ? 'max-w-[min(16rem,calc(100vw-1rem))] font-normal' : 'max-w-[calc(100vw-1rem)]'
       } ${open ? 'block' : 'hidden'}`}
     >
       {children}
-      <FloatingArrow ref={setArrowEl} context={context} fill={TIP_FILL} width={10} height={5} />
+      <FloatingArrow
+        ref={setArrowEl}
+        context={context}
+        fill={light ? 'white' : TIP_FILL}
+        width={10}
+        height={5}
+      />
     </span>
   );
 }

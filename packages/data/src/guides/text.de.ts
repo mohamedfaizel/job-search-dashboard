@@ -216,6 +216,18 @@ export const GUIDE_TEXT_DE: GuideText = {
       s1: '{achievements} öffnen',
       s2: 'Mindestens 3 Fakten mit Zahlen hinzufügen',
     },
+    storyBank: {
+      title: 'Deine Geschichten',
+      text: 'Kurze wahre Geschichten (Situation, Aufgabe, Handlung, Ergebnis) für Gespräche und Anschreiben.',
+      s1: '{stories} öffnen',
+      s2: 'Eine Geschichte hinzufügen, auf die du stolz bist',
+    },
+    templates: {
+      title: 'Deine Nachrichtenvorlagen',
+      text: 'Deine eigenen Worte für eine LinkedIn-Notiz, eine Nachricht an Recruiter und ein Dankeschön. Der Personen-Tab füllt sie für jeden Job.',
+      s1: '{templates} öffnen',
+      s2: 'Einen Text ändern und speichern',
+    },
     never: {
       title: 'Jobs, die ich nie will',
       text: 'Wörter hier überspringen Alert-Jobs mit diesem Wort im Titel, für jede gespeicherte Suche.',

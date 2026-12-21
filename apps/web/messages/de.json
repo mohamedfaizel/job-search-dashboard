@@ -100,6 +100,7 @@
       "applications": "Bewerbungsangaben",
       "achievements": "Erfolge",
       "stories": "Story-Bank",
+      "templates": "Nachrichtenvorlagen",
       "never": "Jobs, die ich nie will"
     },
     "listHint": "Mit Kommas trennen",
@@ -189,11 +190,8 @@
       "achievements": "Erfolge-Sammlung",
       "achievementsHint": "Ein wahrer Erfolg pro Zeile, mit echten Zahlen. {ai} darf sie in jedem angepassten Lebenslauf nutzen, und die Faktenprüfung vertraut ihnen.",
       "achievementsExample": "Ladezeit bei Acme um 40 % gesenkt (2023)\nTeam von 4 Entwicklern beim Checkout-Redesign geleitet",
-      "settings": "Für alle Lebensläufe",
-      "maxPages": "Seitenlimit",
       "maxPagesHint": "{ai} hält jeden angepassten Lebenslauf in dieser Länge. Die PDF-Prüfung nutzt es auch.",
       "pages": "{count, plural, one {# Seite} other {# Seiten}}",
-      "keepSections": "Alle meine Überschriften behalten",
       "keepSectionsHint": "Jeder Abschnitt meines Lebenslaufs bleibt, mit meinen Namen und in meiner Reihenfolge (Key Highlights, Erfolge, Technische Skills…), und jede Stelle behält ihre Projekte. {ai} passt nur den Inhalt an."
     },
     "save": "Profil speichern",
@@ -212,8 +210,8 @@
     },
     "other": {
       "heading": "Lebenslauf in anderen Sprachen",
-      "intro": "Optional. Stellen, deren Anzeige in einer dieser Sprachen ist, werden mit diesem Lebenslauf verglichen, und der {ai}-Prompt geht davon aus. Dein Haupt-Lebenslauf bleibt der wichtigste.",
-      "addAnother": "Weitere Sprache hinzufügen",
+      "optional": "optional",
+      "intro": "Bewirbst du dich auf Stellen in anderen Sprachen? Füge deinen Lebenslauf in jeder Sprache hinzu (Deutsch, Französisch, Spanisch…). Ist eine Anzeige in dieser Sprache, nutzen der Job-Check und das Bewerbungspaket automatisch diesen Lebenslauf. Kein Lebenslauf in dieser Sprache? Dann wird dein Haupt-Lebenslauf genutzt.",
       "addIn": "Lebenslauf hinzufügen auf",
       "pasted": "Eingefügter Text",
       "savedOn": "gespeichert am {date}",
@@ -223,8 +221,12 @@
       "saveChanges": "Änderungen speichern",
       "saving": "Wird gespeichert…",
       "replace": "Durch eine Datei ersetzen (PDF, Word)",
+      "replaceShort": "Ersetzen",
       "delete": "Löschen",
+      "deleteLanguage": "Meinen Lebenslauf ({language}) löschen",
       "upload": "Datei hochladen (PDF, Word)",
+      "uploadShort": "PDF oder Word hochladen",
+      "translateInstead": "Keine Datei in dieser Sprache? {ai} übersetzt deinen Haupt-Lebenslauf",
       "uploadLabel": "Deinen Lebenslauf auf {language} hochladen",
       "reading": "Wird gelesen…",
       "tooBig": "Die Datei ist größer als 5 MB.",
@@ -237,10 +239,8 @@
       "promptLabel": "Übersetzungs-Prompt",
       "paste": "Füge deinen Lebenslauf auf {language} ein",
       "saveResume": "Lebenslauf auf {language} speichern",
-      "or": "oder",
-      "uploadSaves": "Eine hochgeladene Datei wird sofort gespeichert: kein Klick auf Speichern nötig.",
       "edit": "Lebenslauf ({language}) bearbeiten",
-      "addFirst": "Lebenslauf in einer weiteren Sprache hinzufügen"
+      "editShort": "Bearbeiten"
     },
     "suggestions": {
       "title": "Vorschläge für deinen Lebenslauf",
@@ -350,6 +350,29 @@
       "notNow": "Jetzt nicht",
       "notNowTip": "Ohne Speichern schließen. Lade später neu hoch, um sie wieder zu sehen.",
       "saved": "{count, plural, one {1 Erfolg gespeichert} other {# Erfolge gespeichert}} in Mein Profil."
+    },
+    "templates": {
+      "loading": "Deine Vorlagen werden geladen…",
+      "title": "Nachrichtenvorlagen",
+      "intro": "Deine eigenen Worte für die Nachrichten, die der Personen-Tab für jeden Job und jede Person füllt: eine LinkedIn-Notiz, eine Nachricht an Recruiter und ein Dankeschön. Wörter in geschweiften Klammern werden pro Job gefüllt. Bis du eine speicherst, nutzt die App ihren eigenen Text.",
+      "language": "Sprache der Vorlage",
+      "languages": {
+        "en": "Englisch",
+        "de": "Deutsch"
+      },
+      "placeholders": "Du kannst nutzen:",
+      "kinds": {
+        "connect": "LinkedIn-Kontaktanfrage",
+        "recruiter": "Nachricht an Recruiter",
+        "thanks": "Dankeschön nach dem Gespräch"
+      },
+      "mine": "Deine",
+      "connectLimit": "{count} von {limit} Zeichen (LinkedIn-Grenze; längere Notizen werden gekürzt)",
+      "saved": "Gespeichert",
+      "save": "Speichern",
+      "saveTip": "Diese Vorlage speichern",
+      "reset": "Zurücksetzen",
+      "resetTip": "Zurück zum Text der App"
     }
   },
   "Settings": {
@@ -426,9 +449,6 @@
         "ask": "Frag beim Admin an. Du bekommst einen Schlüssel aus dem gemeinsamen Pool, wenn einer frei ist.",
         "request": "Token anfragen",
         "requesting": "Wird gesendet…",
-        "emptyTitle": "Gerade sind keine Schlüssel frei.",
-        "emptyText": "Du kannst trotzdem anfragen und kommst auf die Warteliste. Bis dahin: eigenen Schlüssel nutzen, oder Arbeitsagentur und Karriereseiten (kein Token nötig).",
-        "joinList": "Auf die Warteliste",
         "sent": "Anfrage gesendet",
         "waitingTitle": "Wartet auf den Admin.",
         "waitingText": "Gesendet {when}. Du bekommst eine Glocke, sobald entschieden ist.",
@@ -1029,16 +1049,15 @@
       "templateEmpty": "Noch keine Vorlage. Füge den ersten Absatz hinzu: beginne mit der Anrede und ende mit dem Gruß und deinem Namen."
     },
     "readAgain": {
-      "outOfDate": "Deine Lebenslauf-Datei hat sich geändert (neuer Upload?). Neu in Abschnitte einlesen oder die Version aus dem Editor behalten?",
-      "readNew": "Neuen Lebenslauf einlesen",
-      "keepMine": "Version aus dem Editor behalten",
+      "readNew": "Neue Datei nutzen",
+      "keepMine": "Meine Änderungen behalten",
       "copyPrompt": "Prompt kopieren und {ai} öffnen",
       "gettingPrompt": "Prompt wird geholt…",
       "copied": "Kopiert. Füge ihn in {ai} ein.",
       "copyFailed": "Kopieren ging nicht. Erlaube den Zugriff auf die Zwischenablage und versuch es erneut.",
       "paste": "Antwort von {ai}",
       "reading": "Wird eingelesen…",
-      "title": "Lebenslauf mit meinem KI-Chat ordnen",
+      "title": "Du hast einen neuen Lebenslauf hochgeladen",
       "startAgain": "Neu aus Mein Profil starten",
       "sortWithAi": "Mit meinem KI-Chat sortieren",
       "confirm": "Das ersetzt, was du hier siehst. Rückgängig bringt es zurück.",
@@ -1052,7 +1071,11 @@
       "appliesItself": "wird sofort übernommen",
       "applied": "Fertig: dein Lebenslauf ist geordnet. Rückgängig holt den alten zurück.",
       "editReply": "Antwort bearbeiten",
-      "undo": "Rückgängig"
+      "undo": "Rückgängig",
+      "question": "Was soll der Editor nutzen?",
+      "close": "Schließen: meine Änderungen vorerst behalten",
+      "notUsed": "Neue Datei nicht genutzt",
+      "useIt": "Nutzen"
     },
     "tabs": {
       "edit": "Inhalt",
@@ -1265,7 +1288,10 @@
       "achievementsIntro": "Wahre Fakten mit echten Zahlen, einer pro Zeile. Die KI darf sie in einem angepassten Lebenslauf nutzen, der Faktencheck vertraut ihnen und der Job-Abgleich bietet sie als Punkte an.",
       "saveBank": "Erfolge speichern",
       "bankSaved": "Erfolge gespeichert.",
-      "copiedToBank": "In deine Erfolgssammlung kopiert und gespeichert."
+      "copiedToBank": "In deine Erfolgssammlung kopiert und gespeichert.",
+      "noFile": "Noch kein Lebenslauf hochgeladen",
+      "replace": "Ersetzen",
+      "fileHint": "PDF oder Word, bis 5 MB. Gescannte Bilder können nicht gelesen werden."
     },
     "project": "Projekt",
     "projectUntitled": "Projekt ohne Namen",
@@ -1324,6 +1350,7 @@
       "toggle": "Text und Design",
       "label": "Lebenslauf-Werkzeuge",
       "setup": "Einrichtung",
+      "setupTitle": "Lebenslauf einrichten",
       "savesItself": "Speichert von selbst",
       "close": "Einrichtung schließen"
     },
@@ -1332,6 +1359,12 @@
     "skillRows": {
       "found": "{count, plural, one {# Aufzählungspunkt sieht} other {# Aufzählungspunkte sehen}} aus wie „Bezeichnung: Liste“.",
       "turn": "In Skill-Zeilen umwandeln"
+    },
+    "config": {
+      "button": "Konfig.",
+      "hint": "Einstellungen für alle deine Lebensläufe",
+      "maxPages": "Max. Seiten pro Lebenslauf",
+      "keepHeadings": "Meine Überschriften behalten"
     }
   },
   "Jobs": {
@@ -1707,9 +1740,6 @@
       "tabs": {
         "fit": "Fit",
         "apply": "Bewerben",
-        "interview": "Interview",
-        "salary": "Gehalt",
-        "messages": "Nachrichten",
         "people": "Personen",
         "ad": "Anzeige",
         "match": "KI-Score"
@@ -1752,7 +1782,12 @@
       "fitGuessHint": "Nur aus dem Jobtitel geschätzt, weil die Anzeige keinen Text hat. Automationen nutzen ihn nicht.",
       "fitGuessPill": "~{score} % Fit",
       "fitTabHint": "Kostenlos: unsere eigene Stichwort-Prüfung. Keine KI, keine Kosten.",
-      "matchTabHint": "Resume-Matcher bewertet deinen Master-Lebenslauf mit deinem eigenen KI-Schlüssel. Kostet ein paar Cent."
+      "matchTabHint": "Resume-Matcher bewertet deinen Master-Lebenslauf mit deinem eigenen KI-Schlüssel. Kostet ein paar Cent.",
+      "locks": {
+        "resume": "Braucht deinen Lebenslauf",
+        "ai": "Braucht einen KI-Schlüssel",
+        "people": "Braucht einen Hunter- oder Brave-Schlüssel"
+      }
     },
     "ad": {
       "inResume": "In deinem Lebenslauf",
@@ -1775,87 +1810,9 @@
       "lang": {
         "en": "Englische",
         "de": "Deutsche"
-      }
-    },
-    "interview": {
-      "loading": "Lädt …",
-      "loadError": "Dieser Job konnte nicht geladen werden: {error}",
-      "intro": "Bereite dich mit {ai} auf das Interview vor. {ai} nutzt nur deinen Lebenslauf, also wird nichts für dich erfunden. Kopiere den Prompt in {ai} und bringe die Antwort hierher zurück, damit sie beim Job bleibt.",
-      "gapsTitle": "Wahrscheinlich schwierige Fragen",
-      "gapsHint": "Fähigkeiten, die die Anzeige verlangt und dein Lebenslauf nicht zeigt. Der Prompt bittet {ai} um eine ehrliche Antwort auf jede.",
-      "noGaps": "Dein Lebenslauf deckt jede Fähigkeit ab, die die Anzeige verlangt.",
-      "noResume": "Füge deinen Lebenslauf auf der Seite Lebenslauf hinzu, um zu sehen, wonach das Interview fragen könnte.",
-      "german": "Die Anzeige verlangt Deutsch {level}. Übe deine Antworten auf Deutsch, auf deinem echten Niveau.",
-      "germanAny": "Die Anzeige verlangt Deutsch. Übe deine Antworten auf Deutsch, auf deinem echten Niveau.",
-      "askTitle": "Mit {ai} vorbereiten",
-      "copy": "Prompt kopieren und {ai} öffnen",
-      "copyHint": "Fragen, Musterantworten aus deinem Lebenslauf, deine Lücken und Fragen an die Firma.",
-      "copiedHint": "{ai} ist in einem neuen Tab offen: dort einfügen (Strg+V), dann die Antwort unten zurückbringen.",
-      "promptBox": "Interview-Prompt",
-      "paste": "{ai}s Antwort aus der Zwischenablage einfügen",
-      "blocked": "Der Browser hat das Lesen der Zwischenablage blockiert. Füge die Antwort stattdessen in das Feld ein.",
-      "boxLabel": "{ai}s Interview-Vorbereitung",
-      "placeholder": "{ai}s Antwort hier einfügen",
-      "save": "Interview-Vorbereitung speichern",
-      "saving": "Speichert …",
-      "savedTitle": "Deine Interview-Vorbereitung",
-      "savedBox": "Gespeicherte Interview-Vorbereitung",
-      "savedAt": "Gespeichert am {date}",
-      "replace": "Ersetzen",
-      "delete": "Löschen",
-      "error": "Das hat nicht geklappt: {error}",
-      "gapsHintSaved": "Skills aus der Anzeige, die dein Lebenslauf nicht zeigt. Klick einen an, um zu sehen, was du sagen kannst.",
-      "gapJumpHint": "Zeigen, was du dazu sagen kannst",
-      "pasteInBox": "oder füge sie in ein Feld ein",
-      "prep": {
-        "tabsLabel": "Teile deiner Interview-Vorbereitung",
-        "tabs": {
-          "care": "Was sie wollen",
-          "about": "Über mich",
-          "questions": "Fragen",
-          "gaps": "Meine Lücken",
-          "ask": "Frag sie",
-          "research": "Recherche"
-        },
-        "card": "Frage {n} von {total}",
-        "known": "Das kannst du",
-        "why": "Warum sie fragen: {why}",
-        "showAnswer": "Antwort zeigen",
-        "noAnswer": "{ai} hat hierzu keine Musterantwort gegeben.",
-        "iKnowIt": "Kann ich",
-        "practiseAgain": "Nochmal üben",
-        "prev": "Vorherige Frage",
-        "next": "Nächste Frage",
-        "say": "Sag: {say}",
-        "learn": "Diese Woche lernen: {learn}",
-        "wholeReply": "{ai}s ganze Antwort zeigen"
       },
-      "mock": {
-        "title": "Probe-Interview üben",
-        "intro": "{ai} spielt die Person, die dich interviewt: eine Frage nach der anderen, mit Feedback nach jeder Antwort und einer Bewertung am Ende. Probier es im Sprachmodus von {ai}, um das Sprechen zu üben.",
-        "language": "Sprache des Interviews",
-        "de": "Deutsch (einfach, auf deinem Niveau)",
-        "en": "Englisch",
-        "copy": "Probe-Interview kopieren und {ai} öffnen",
-        "copiedHint": "{ai} ist in einem neuen Tab offen: dort einfügen (Strg+V) und die Fragen beantworten.",
-        "promptBox": "Prompt für das Probe-Interview"
-      },
-      "date": {
-        "title": "Interviewtermin",
-        "add": "Interviewtermin eintragen",
-        "label": "Datum und Uhrzeit des Interviews",
-        "on": "Interview: {when}",
-        "reminder": "Erinnerung in der Glocke 1 Tag vorher",
-        "change": "Ändern",
-        "clear": "Entfernen",
-        "save": "Speichern",
-        "cancel": "Abbrechen",
-        "hint": "Beim Speichern wandert der Job zu „Im Gespräch“. Die Glocke erinnert dich einen Tag vorher.",
-        "error": "Der Termin konnte nicht gespeichert werden: {error}",
-        "inCalendar": "In deinem Google Kalender",
-        "addToCalendar": "Zu Google Kalender hinzufügen",
-        "addToCalendarHint": "Öffnet Google Kalender mit dem fertigen Termin. Verbinde deinen Kalender unter Einstellungen › Gmail & Kalender, dann passiert das automatisch."
-      }
+      "lockedTip": "Braucht einen KI-Schlüssel. Füge deinen Gemini-Schlüssel in 2 Minuten hinzu.",
+      "addKey": "Gemini-Schlüssel hinzufügen →"
     },
     "fit": {
       "ringLabel": "{score} Prozent Fit",
@@ -1904,7 +1861,6 @@
       "reading": "Der Job wird gelesen…",
       "readError": "Der Job konnte nicht gelesen werden: {error}",
       "sectionLabel": "Fähigkeiten und Schlagwörter",
-      "addResume": "Füge deinen Lebenslauf auf der Seite Lebenslauf hinzu, um zu sehen, welche davon dir fehlen.",
       "skillsMissing": "Fähigkeiten, die in deinem Lebenslauf fehlen",
       "skills": "Fähigkeiten",
       "missingSkillsLabel": "Fehlende Fähigkeiten",
@@ -1920,7 +1876,11 @@
       "changeError": "Das konnte nicht geändert werden: {error}",
       "iHaveKeywordHint": "Habe ich: zu den Schlüsselwörtern in meinem Profil hinzufügen",
       "dontHaveHint": "Aus meinem Profil entfernen",
-      "keywordTag": "Schlüsselwort"
+      "keywordTag": "Schlüsselwort",
+      "uploadTitle": "Lade deinen Lebenslauf hoch, um deine Passung zu sehen",
+      "uploadIntro": "Wir vergleichen ihn mit diesem Job. Der Tab Passung füllt sich gleich danach.",
+      "aiLocked": "Der KI-Passungswert braucht einen KI-Schlüssel. Die Stichwörter unten gehen auch ohne.",
+      "addGemini": "Gemini-Schlüssel hinzufügen →"
     },
     "match": {
       "hints": {
@@ -2291,37 +2251,6 @@
         "SHORT_AD": "Die Anzeige sagt sehr wenig über die Stelle, deshalb konnten wir kaum etwas prüfen."
       }
     },
-    "salary": {
-      "loading": "Gehälter werden gesucht…",
-      "error": "Gehälter konnten nicht geladen werden: {error}",
-      "marketTitle": "Was ähnliche Stellen zahlen",
-      "basisTitle": "Jahresgehalt in {count, plural, one {# Anzeige} other {# Anzeigen}} mit ähnlichem Titel im selben Land.",
-      "basisFunction": "Zu wenige Anzeigen mit diesem Titel, deshalb vergleicht dies {count, plural, one {# Anzeige} other {# Anzeigen}} im selben Berufsfeld und Land.",
-      "estimated": "{count, plural, one {# davon ist geschätzt} other {# davon sind geschätzt}}, nicht in der Anzeige genannt.",
-      "noData": "Noch keine Gehälter für ähnliche Stellen in deiner Jobliste. Mit dem Prompt unten nutzt dein KI-Chat sein eigenes Marktwissen.",
-      "low": "Niedrig (25 %)",
-      "median": "Üblich",
-      "high": "Hoch (75 %)",
-      "legendRange": "Mittlere Hälfte der Anzeigen",
-      "legendAd": "Diese Anzeige: {range}",
-      "examples": "Ähnliche Stellen anzeigen",
-      "scriptsTitle": "Was du sagen kannst",
-      "askLabel": "Deine Forderung pro Jahr ({currency})",
-      "offerLabel": "Ihr Angebot, falls vorhanden",
-      "askHint": "Wir schlagen das obere Ende der Spanne oder das Maximum der Anzeige vor, je nachdem, was höher ist: Starte hoch, runter geht immer, rauf nie.",
-      "yourExpectation": "Deine gespeicherte Vorstellung: {text}.",
-      "needAsk": "Gib den Jahresbetrag ein, den du fordern willst, dann erscheinen hier die Texte.",
-      "scripts": {
-        "expectation": "Wenn sie nach deiner Gehaltsvorstellung fragen",
-        "counter": "Wenn das Angebot unter deiner Forderung liegt",
-        "extras": "Wenn sie nicht mehr zahlen können"
-      },
-      "aiTitle": "Texte für dich schreiben lassen?",
-      "aiCopy": "Prompt kopieren und {ai} öffnen",
-      "aiHint": "Deine Zahlen, dein Minimum, eine Gegenangebots-E-Mail und mehr.",
-      "aiCopied": "{ai} wurde in einem neuen Tab geöffnet: dort einfügen (Strg+V).",
-      "aiBox": "Prompt für die Gehaltsverhandlung"
-    },
     "messages": {
       "loading": "Dein Profil wird geladen…",
       "title": "Nachrichten zum Kopieren",
@@ -2346,7 +2275,9 @@
       "aiCopy": "Prompt kopieren und {ai} öffnen",
       "aiHint": "Vier Nachrichten aus deinen echten Angaben, mit Nachfass-E-Mail.",
       "aiCopied": "{ai} wurde in einem neuen Tab geöffnet: dort einfügen (Strg+V).",
-      "aiBox": "Prompt für Recruiter-Nachrichten"
+      "aiBox": "Prompt für Recruiter-Nachrichten",
+      "editTemplates": "Meine Vorlagen bearbeiten →",
+      "setTemplates": "Eigene Vorlagen festlegen →"
     },
     "toasts": {
       "replySaved": "Antwort gespeichert. Dein Lebenslauf-PDF wird heruntergeladen.",
@@ -2895,22 +2826,6 @@
     "skippedIntro": "Jobs aus deinen Job-Alert-E-Mails, die gegen eine deiner Regeln verstoßen: ein Wort aus „Titel überspringen mit“ oder eine Anzeige, die fließend Deutsch verlangt. Sie bleiben hier 60 Tage (änderbar in Einstellungen › Konto). Mit dem Auge holst du einen zurück.",
     "skippedEdit": "Regeln in deinen gespeicherten Suchen ändern ›",
     "noSkipped": "Keine übersprungenen Jobs passen.",
-    "offer": {
-      "title": "Angebots-Helfer",
-      "writing": "Deine Angebotsnotizen werden geschrieben. Das dauert ein paar Sekunden.",
-      "byAi": "Deine KI hat sie geschrieben",
-      "free": "Feste Tipps",
-      "rewrite": "Notizen jetzt neu schreiben",
-      "amountLabel": "Ihr Angebot, pro Jahr ({currency})",
-      "save": "Speichern",
-      "saveTip": "Speichert den Betrag und zeigt, wo er im Markt liegt",
-      "place": {
-        "LOW": "{amount} liegt unter der Marktspanne",
-        "BELOW_MIDDLE": "{amount} liegt unter der Mitte des Marktes",
-        "ABOVE_MIDDLE": "{amount} liegt über der Mitte des Marktes",
-        "HIGH": "{amount} liegt über der Marktspanne"
-      }
-    },
     "download": {
       "also": "Auch Lebenslauf + Anschreiben herunterladen (PDF)",
       "alsoHint": "Angehakt: Beide PDFs werden beim Kopieren heruntergeladen, bereit zum Anhängen. Deine Wahl bleibt auf diesem Gerät gespeichert.",
@@ -3008,6 +2923,13 @@
       "savedLabel": "Meine gespeicherten Suchen ({count})",
       "savedPick": "Klicken, um sie in die Suchzeile zu laden",
       "savedManage": "Gespeicherte Suchen verwalten"
+    },
+    "peopleGuide": {
+      "title": "Die Führungskraft von selbst finden",
+      "s1": "Öffne hunter.io und melde dich an.",
+      "s2": "Geh zu API keys und kopiere deinen.",
+      "s3": "Füge ihn hier ein.",
+      "stillWorks": "Bis dahin gehen „LinkedIn suchen“ und „Google suchen“ auch ohne Schlüssel."
     }
   },
   "Tracker": {
@@ -3613,6 +3535,7 @@
     "STORY_INVALID": "Eine Geschichte braucht einen Titel mit höchstens {title} Zeichen. Jeder Teil hat höchstens {part} Zeichen, mit höchstens {tags} Fähigkeiten.",
     "STORY_NOT_FOUND": "Diese Geschichte wurde nicht gefunden.",
     "STORIES_FULL": "Du kannst höchstens {max} Geschichten speichern. Lösche zuerst eine.",
+    "TEMPLATE_INVALID": "Eine Vorlage hat höchstens {max} Zeichen.",
     "ANSWERS_INVALID": "Deine Antworten konnten nicht gelesen werden.",
     "API_KEY_INVALID": "Das sieht nicht wie ein Schlüssel aus. Füge den ganzen Schlüssel ohne Leerzeichen ein.",
     "JOBHUNTER_TOKEN_MISSING": "Füge zuerst deinen JobsPipe-Token unter Einstellungen › API-Schlüssel hinzu.",
@@ -3847,56 +3770,6 @@
     "queueClosedHint": "Dafür wurde kein Bewerbungsset geschrieben, also kein KI-Geld ausgegeben"
   },
   "Welcome": {
-    "title": "Willkommen, {name}!",
-    "intro": "Drei kurze Schritte, dann ist die App bereit. Du kannst alle überspringen und später erledigen.",
-    "skipAll": "Einrichtung überspringen",
-    "loading": "Wird geladen…",
-    "steps": {
-      "key": "Job-Daten-Schlüssel",
-      "ai": "KI-Schlüssel",
-      "resume": "Dein Lebenslauf",
-      "done": "Fertig"
-    },
-    "next": "Weiter ›",
-    "skip": "Jetzt überspringen ›",
-    "back": "Zurück",
-    "key": {
-      "title": "1. Dein Job-Daten-Schlüssel",
-      "where": "Noch kein Token? Registriere dich mit deiner eigenen E-Mail und kopiere deinen API-Schlüssel (er beginnt mit jp_).",
-      "whereLink": "Token hier holen"
-    },
-    "ai": {
-      "title": "2. Dein KI-Schlüssel (optional)",
-      "intro": "Wähle Claude, OpenAI, Gemini oder Amazon Nova und füge den Schlüssel ein. Er wird für den KI-Score, die fertigen Bewerbungspakete vom Autopilot und „Mit meinem Key schreiben“ genutzt. Du zahlst deine KI-Kosten selbst, die Glocke zeigt sie an.",
-      "noKey": "Kein Schlüssel? Die Kopieren-und-Öffnen-Buttons funktionieren im KI-Chat trotzdem, ohne Kosten."
-    },
-    "resume": {
-      "title": "3. Dein Lebenslauf",
-      "intro": "Lade deinen Lebenslauf als PDF- oder Word-Datei hoch. Er wird dein Lebenslauf auf der Lebenslauf-Seite, und Name, Telefon und Links kommen in Mein Profil › Persönlich.",
-      "filled": "In Mein Profil › Persönlich eingetragen:",
-      "fields": {
-        "name": "Name",
-        "headline": "Kurzprofil",
-        "phone": "Telefon",
-        "linkedin": "LinkedIn",
-        "github": "GitHub",
-        "website": "Website"
-      }
-    },
-    "done": {
-      "title": "Alles bereit",
-      "key": "Job-Daten-Schlüssel gespeichert",
-      "noKey": "Noch kein Job-Daten-Schlüssel: füge ihn unter Einstellungen › API-Schlüssel hinzu",
-      "resume": "Lebenslauf hochgeladen",
-      "noResume": "Noch kein Lebenslauf: lade ihn auf der Lebenslauf-Seite hoch",
-      "later": "Du kannst all das später in den Einstellungen und in Mein Profil ändern.",
-      "profile": "Mein Profil prüfen",
-      "addJobs": "Meine ersten Jobs finden ›",
-      "jobs": "Zu Meine Jobs ›",
-      "poolKey": "Job-Daten-Schlüssel gesetzt (aus dem Pool, {limit} Credits)",
-      "aiKey": "KI-Schlüssel gespeichert",
-      "noAiKey": "Noch kein KI-Schlüssel: füge ihn unter Einstellungen › API-Schlüssel hinzu"
-    },
     "whatsNext": {
       "title": "Wie es weitergeht",
       "autopilotTitle": "Autopilot",
@@ -3913,6 +3786,80 @@
       "title": "Neu",
       "intro": "Vier Dinge, die die App jetzt für dich erledigt.",
       "close": "Neu schließen"
+    }
+  },
+  "Setup": {
+    "loading": "Lädt…",
+    "title": "Konto einrichten",
+    "stepsLabel": "Schritte der Einrichtung",
+    "steps": {
+      "resume": "Lebenslauf",
+      "personal": "Angaben",
+      "ai": "KI-Schlüssel"
+    },
+    "back": "Zurück",
+    "next": "Weiter",
+    "nextTip": "Zum nächsten Schritt",
+    "resume": {
+      "title": "Lebenslauf hochladen",
+      "intro": "Wir lesen ihn und füllen deine Angaben aus. Alles andere in der App baut darauf auf.",
+      "drop": "Lebenslauf hier ablegen, oder",
+      "choose": "Datei wählen",
+      "reading": "Lebenslauf wird gelesen…",
+      "hint": "PDF oder Word, bis 5 MB. Gescannte Bilder lassen sich nicht lesen.",
+      "typed": "Dein Lebenslauf-Text",
+      "read": "✓ Gelesen · {skills, plural, one {# Fähigkeit} other {# Fähigkeiten}}",
+      "language": "Sprache",
+      "needFile": "Lade zuerst deinen Lebenslauf hoch",
+      "tooBig": "Diese Datei ist größer als 5 MB."
+    },
+    "details": {
+      "title": "Meine Angaben prüfen",
+      "intro": "Wir haben sie aus deinem Lebenslauf gefüllt. Fülle die goldenen Felder aus; Formulare fragen danach.",
+      "left": "{count, plural, one {1 goldenes Feld offen} other {# goldene Felder offen}}",
+      "fillGold": "Fülle zuerst die goldenen Felder aus",
+      "fields": {
+        "firstName": "Vorname",
+        "lastName": "Nachname",
+        "targetRole": "Gewünschte Stelle",
+        "address": "Adresse",
+        "phone": "Telefon",
+        "workPermit": "Arbeitserlaubnis",
+        "languages": "Sprachen, mit deinem Niveau"
+      },
+      "placeholders": {
+        "firstName": "Ada",
+        "lastName": "Lovelace",
+        "targetRole": "Frontend-Entwickler",
+        "address": "Berlin, Deutschland",
+        "phone": "+49 151 …",
+        "workPermit": "EU-Bürger",
+        "languages": "Englisch C1, Deutsch A2"
+      },
+      "permits": {
+        "eu": "EU-Bürger",
+        "blueCard": "Blaue Karte EU",
+        "visa": "Arbeitsvisum",
+        "needVisa": "Ich brauche ein Visum"
+      }
+    },
+    "ai": {
+      "title": "KI-Schlüssel hinzufügen",
+      "intro": "Deine KI schreibt deine Bewerbungspakete und prüft, wie gut du zu jedem Job passt. Am einfachsten startest du mit Gemini: Schlüssel mit deinem Google-Konto holen, ohne Karte.",
+      "picker": "KI",
+      "keyLabel": "Dein {name}-Schlüssel",
+      "placeholder": "Schlüssel einfügen",
+      "savedPlaceholder": "Gespeichert ••••{last4}: zum Ersetzen einfügen",
+      "save": "Speichern",
+      "saveTip": "Deinen {name}-Schlüssel speichern (verschlüsselt)",
+      "saved": "{name}-Schlüssel gespeichert (••••{last4}). Das ist jetzt deine KI.",
+      "getKey": "Meinen {name}-Schlüssel holen",
+      "why": "Es werden nur die letzten 4 Zeichen gezeigt. Ändern jederzeit unter Einstellungen › API-Schlüssel.",
+      "skip": "Später",
+      "skipTip": "Die App funktioniert ohne KI. Der Einrichtungs-Ring erinnert dich später.",
+      "finish": "Meine Jobs öffnen",
+      "finishTip": "Fertig: Meine Jobs öffnen",
+      "needKey": "Speichere einen Schlüssel oder überspringe"
     }
   },
   "Admin": {
@@ -4642,10 +4589,12 @@
       "autopilotOnTip": "Autopilot für „{name}“ einschalten",
       "steps": {
         "resume": "Lebenslauf",
-        "achievements": "Erfolge",
         "personal": "Persönliche Daten",
         "ai": "KI",
         "sources": "Jobquellen",
+        "achievements": "Erfolge",
+        "stories": "Geschichten",
+        "templates": "Nachrichtenvorlagen",
         "autopilot": "Autopilot",
         "people": "Personensuche",
         "google": "Google"
@@ -4658,7 +4607,9 @@
         "sources": "Ein JobsPipe-Schlüssel oder eine gespeicherte Suche mit kostenlosen Quellen.",
         "autopilot": "Lass eine gespeicherte Suche gute Jobs selbst einreihen.",
         "people": "Füge einen Hunter- oder Brave-Schlüssel hinzu, um Recruiter und Teamleitungen zu finden.",
-        "google": "Google einmal verbinden: Gmail-Antworten, Entwürfe und Interviewtermine."
+        "google": "Google einmal verbinden: Gmail-Antworten, Entwürfe und Interviewtermine.",
+        "stories": "Füge eine wahre Geschichte für Gespräche und Anschreiben hinzu.",
+        "templates": "Speichere deine eigene LinkedIn-Notiz, Recruiter-Nachricht oder dein Dankeschön."
       },
       "missing": "Noch leer: {fields}.",
       "fields": {
@@ -4668,7 +4619,20 @@
         "address": "Adresse",
         "workPermit": "Arbeitserlaubnis",
         "languages": "eine Sprache"
-      }
+      },
+      "nextStep": "Nächster Schritt"
+    },
+    "keyCheck": {
+      "label": "Dein {name}-Schlüssel",
+      "placeholder": "{name}-Schlüssel einfügen",
+      "check": "Prüfen und speichern",
+      "checking": "Wird geprüft…",
+      "checkTip": "Speichert deinen {name}-Schlüssel und fragt {name} einmal, ob er geht",
+      "getKey": "Schlüssel holen",
+      "works": "Schlüssel geht und ist gespeichert.",
+      "worksCredits": "Token geht · noch {credits} Credits",
+      "notWorking": "{name} sagt, dieser Schlüssel geht nicht. Kopiere ihn noch einmal.",
+      "later": "Später unter Einstellungen › API-Schlüssel verwalten →"
     }
   },
   "GuidePlace": {
@@ -4679,6 +4643,8 @@
     "applications": "Mein Profil › Bewerbungsangaben",
     "achievements": "Mein Profil › Erfolge",
     "never": "Mein Profil › Jobs, die ich nie will",
+    "stories": "Mein Profil › Geschichten",
+    "templates": "Mein Profil › Nachrichtenvorlagen",
     "resume": "Lebenslauf › Dateien",
     "jobMarket": "Meine Jobs › Jobs finden",
     "savedSearches": "Schnellleiste › Gespeicherte Suchen",

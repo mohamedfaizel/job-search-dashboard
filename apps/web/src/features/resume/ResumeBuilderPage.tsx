@@ -7,6 +7,7 @@ import {
   useCopySectionToMaster,
   useJobCoverLetter,
   useJobResumeBuild,
+  useMyProfile,
   useResetJobResumeBuild,
   useResumeBuild,
   useSaveJobResumeBuild,
@@ -33,6 +34,7 @@ import { LetterPanel } from './components/LetterPanel';
 import { LookPanel } from './components/LookPanel';
 import { PdfPreview } from './components/PdfPreview';
 import { ReadAgain, SortWithAi } from './components/ReadAgain';
+import { ResumeConfig } from './components/ResumeConfig';
 import { ResumeFiles } from './components/ResumeFiles';
 import { ResumeSwitcher } from './components/ResumeSwitcher';
 import { SectionCard } from './components/SectionCard';
@@ -261,6 +263,7 @@ function Builder({
   // The letter's PDF has its own versions: it changes when the letter or the look does.
   const [letterVersion, setLetterVersion] = useState('first');
   const [outOfDate, setOutOfDate] = useState(build.outOfDate);
+  const profile = useMyProfile().data;
   const [view, setView] = useState<View>('edit');
   // On a phone the text and design tools start folded, so your resume is the first thing you see.
   const isPhone = useIsPhone();
@@ -531,8 +534,9 @@ function Builder({
           )}
           {tab === 'files' && (
             <SidePanel
-              title={t('ribbon.setup')}
+              title={t('ribbon.setupTitle')}
               note={t('ribbon.savesItself')}
+              actions={<ResumeConfig />}
               closeLabel={t('ribbon.close')}
               onClose={closeSetup}
             >
@@ -602,6 +606,7 @@ function Builder({
         <ReadAgain
           language={language}
           outOfDate={outOfDate}
+          fileName={profile?.resumeLanguage === language ? profile.resumeFileName : null}
           onRead={readAgain}
           onKeep={() => {
             saveNow(json);

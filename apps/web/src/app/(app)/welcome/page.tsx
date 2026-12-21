@@ -1,9 +1,6 @@
-import type { Metadata } from 'next';
-import { WelcomePage } from '@/features/welcome/WelcomePage';
+import { redirect } from 'next/navigation';
 
-export const metadata: Metadata = { title: 'Welcome' };
-
-/** The first-login steps: your job data key, then your resume. */
+/** The old Welcome page: links and bookmarks to it open the set-up instead. */
 export default function Welcome() {
-  return <WelcomePage />;
+  redirect('/setup');
 }

@@ -101,6 +101,11 @@ interface Prepared {
   master: string | null;
   /** Claude writes nothing (only the master resume was wanted). */
   nothing: boolean;
+  /**
+   * The master resume this job's kit starts from: the one in the ad's language when you have it,
+   * else your main one. Improve rounds take their facts from it.
+   */
+  source: string;
 }
 
 export interface KitRunResult {
@@ -593,6 +598,7 @@ export class NightlyKitsService implements OnModuleInit {
         text: prompt.job,
         master: useMaster ? first.master : null,
         nothing: useMaster && !parts.cover && !parts.answers,
+        source: first.master,
       });
     }
     return out;
@@ -694,7 +700,7 @@ export class NightlyKitsService implements OnModuleInit {
             score: kit.score,
             target: goal.target,
             terms,
-            master: goal.master,
+            master: item.source.trim() ? item.source : goal.master,
             languages: goal.languages,
           }),
           { maxTokens: IMPROVE_MAX_TOKENS, timeoutMs: KIT_TIMEOUT_MS },

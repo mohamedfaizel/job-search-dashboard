@@ -67,6 +67,35 @@ function toggle<T>(list: readonly T[], value: T): T[] {
   return list.includes(value) ? list.filter((v) => v !== value) : [...list, value];
 }
 
+/** Set once you opened Extend job search: Advanced and Extend stop glowing. */
+const EXTEND_SEEN = 'jobsearch.extendSeen';
+
+function readFlag(key: string): boolean {
+  try {
+    return typeof window !== 'undefined' && window.localStorage.getItem(key) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function writeFlag(key: string) {
+  try {
+    window.localStorage.setItem(key, '1');
+  } catch {
+    // Private windows can block storage: it glows again next time, nothing else.
+  }
+}
+
+/** The small gold dot in the corner of a glowing button. */
+function GlowDot() {
+  return (
+    <span
+      aria-hidden="true"
+      className="absolute -top-1 -right-1 h-2.5 w-2.5 rounded-full bg-brand-400 ring-2 ring-white"
+    />
+  );
+}
+
 /**
  * The search line on top of My Jobs: job title, skills and country, then Find jobs. "Advanced"
  * opens four tabs: Filters, By company, Add manually and Extend job search. This replaces the
@@ -91,6 +120,13 @@ export function FindJobsBar() {
   const [companies, setCompanies] = useState('');
   const [loaded, setLoaded] = useState<SavedSearch | null>(null);
   const [advanced, setAdvanced] = useState(false);
+  // Advanced and Extend job search glow while you have no job board key, until you open Extend.
+  const [extendSeen, setExtendSeen] = useState(() => readFlag(EXTEND_SEEN));
+  const glow = !extendSeen && boards.length > 0 && boards.every((b) => b.status === 'off');
+  const seeExtend = () => {
+    setExtendSeen(true);
+    writeFlag(EXTEND_SEEN);
+  };
   const [tab, setTab] = useState<FindTab>('filters');
   const [countryQuery, setCountryQuery] = useState('');
   const [naming, setNaming] = useState(false);
@@ -350,7 +386,7 @@ export function FindJobsBar() {
             onClick={() => {
               setAdvanced(!advanced);
             }}
-            className={`inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-sm font-medium ${
+            className={`relative inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-sm font-medium ${glow ? 'gold-pulse' : ''} ${
               advanced
                 ? 'border-slate-900 bg-slate-900 text-brand-400'
                 : 'border-slate-300 bg-white text-slate-800 hover:border-brand-400'
@@ -358,6 +394,7 @@ export function FindJobsBar() {
           >
             <Icon icon={SlidersHorizontal} />
             {t('advanced')}
+            {glow && <GlowDot />}
           </button>
         </Tip>
         <SavedSearchMenu searches={searches} loadedId={loaded?.id ?? null} onLoad={load} />
@@ -374,8 +411,9 @@ export function FindJobsBar() {
                 aria-selected={tab === id}
                 onClick={() => {
                   setTab(id);
+                  if (id === 'extend') seeExtend();
                 }}
-                className={`inline-flex h-8 items-center gap-1 rounded-full border px-3 text-sm font-medium ${
+                className={`relative inline-flex h-8 items-center gap-1 rounded-full border px-3 text-sm font-medium ${id === 'extend' && glow ? 'gold-pulse' : ''} ${
                   id === 'extend'
                     ? tab === id
                       ? 'border-brand-500 bg-brand-400 text-black'
@@ -387,6 +425,7 @@ export function FindJobsBar() {
               >
                 {id === 'extend' && <Icon icon={Settings} size="xs" />}
                 {t(`tabs.${id}`)}
+                {id === 'extend' && glow && <GlowDot />}
               </button>
             ))}
           </div>

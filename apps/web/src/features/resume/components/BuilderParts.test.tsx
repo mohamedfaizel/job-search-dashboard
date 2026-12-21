@@ -187,11 +187,11 @@ describe('Resume builder parts', () => {
     const { build } = await import('../test/server');
     build.current = { ...build.current, outOfDate: true };
     const user = await renderBuilder();
-    await user.click(screen.getByRole('button', { name: 'Keep the builder’s version' }));
+    await user.click(screen.getByRole('button', { name: 'Keep my edits' }));
     await waitFor(() => {
       expect(lastSaved()?.name).toBe('Ada Lovelace');
     });
-    expect(screen.queryByRole('button', { name: 'Keep the builder’s version' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Keep my edits' })).toBeNull();
   });
 
   it('shows the phone preview when you switch to it', async () => {

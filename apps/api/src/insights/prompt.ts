@@ -4,8 +4,11 @@ export interface PromptInput {
   title: string;
   company: string;
   city: string | null;
-  /** "de" when the job needs German, else "en". */
-  resumeLanguage: 'de' | 'en';
+  /**
+   * The language to write in: "de" when the job needs German; else the ad's language when you
+   * have a resume in it (so a French ad gets your French resume); else "en".
+   */
+  resumeLanguage: string;
   /** The German level the ad asks for, e.g. "B2". */
   germanLevel: string | null;
   /** Your languages with your real level, from My profile, e.g. "German A2". */
@@ -230,6 +233,10 @@ function writeInLine(input: PromptInput): string {
       ? `Write the whole resume in German: the job asks for German${level}. Translate my resume and use the job ad's own German words.`
       : `Write the whole resume in German: the job asks for German${level}. My resume below is already in German: keep its wording and use the job ad's own German words.`;
   }
+  if (input.resumeLanguage !== 'en') {
+    const name = languageName(input.resumeLanguage);
+    return `Write the whole resume in ${name}: the job ad is in ${name}. My resume below is already in ${name}: keep its wording and use the job ad's own words.`;
+  }
   return `Write the resume in English: the job doesn't ask for German.${translate}`;
 }
 
@@ -268,7 +275,7 @@ export function kitPromptParts(
   const resume = input.resume.trim()
     ? input.resume.trim()
     : '(I have not added my resume here yet. Ask me for it before you start.)';
-  const sameLanguage = input.resumeLanguage === 'de' ? 'in German' : 'in English';
+  const sameLanguage = `in ${languageName(input.resumeLanguage)}`;
   const savedAnswers = input.savedAnswers.trim()
     ? `\n\nMy saved answers (reuse their wording where they fit):\n"""\n${input.savedAnswers.trim()}\n"""`
     : '';
@@ -408,7 +415,7 @@ const REVIEW_CHECK = `- Changes: what you changed and why, one line each.
  */
 export function buildReviewPrompt(input: PromptInput, draft: DraftReply): string {
   const where = input.city ? ` in ${input.city}` : '';
-  const language = input.resumeLanguage === 'de' ? 'German' : 'English';
+  const language = languageName(input.resumeLanguage);
   const source = input.resume.trim() || '(I have not added my resume here yet.)';
   const part = (text: string) => text.trim() || '(empty)';
   return `Please review my application for ${input.title} at ${input.company}${where} as the hiring manager for this job would, then fix it.
@@ -570,7 +577,9 @@ export function buildQueuePrompt(jobs: (PromptInput & { jobId: string })[]): str
       const language =
         job.resumeLanguage === 'de'
           ? `Write everything for this job in German: it asks for German${job.germanLevel ? ` (${job.germanLevel})` : ''}. Use the ad's own German words.`
-          : 'Write everything for this job in English.';
+          : job.resumeLanguage === 'en'
+            ? 'Write everything for this job in English.'
+            : `Write everything for this job in ${languageName(job.resumeLanguage)}: the ad is in it.`;
       const start = several ? ` Start from my resume in ${languageName(job.resumeIn)}.` : '';
       const ad = job.description?.trim() || '(No description saved.)';
       return `--- JOB ${String(i + 1)} of ${String(jobs.length)}: ${job.title} at ${job.company}${where} (id ${job.jobId}) ---

@@ -100,6 +100,8 @@ export const signup: { mode: 'OPEN' | 'INVITE' | 'CLOSED'; invites: string[]; se
 };
 
 export const server = setupServer(
+  api.query('Stories', () => HttpResponse.json({ data: { stories: [] } })),
+  api.query('MessageTemplates', () => HttpResponse.json({ data: { messageTemplates: [] } })),
   api.query('SignupState', ({ variables }) => {
     const invite = variables['invite'] as string | null;
     const state =

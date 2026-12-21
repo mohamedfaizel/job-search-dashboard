@@ -11,7 +11,7 @@ async function renderPage() {
   return user;
 }
 
-const section = () => screen.getByRole('region', { name: 'Resume in other languages' });
+const section = () => screen.getByRole('region', { name: /Resume in other languages/ });
 
 describe('resume in other languages', () => {
   it('copies a translation prompt for German and opens Claude', async () => {
@@ -59,7 +59,7 @@ describe('resume in other languages', () => {
       'de',
     );
 
-    await user.click(within(section()).getByRole('button', { name: 'Delete' }));
+    await user.click(within(section()).getByRole('button', { name: 'Delete my German resume' }));
     expect(requests).toContainEqual({
       operation: 'DeleteLanguageResume',
       variables: { language: 'de' },

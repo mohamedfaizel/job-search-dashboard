@@ -1,17 +1,7 @@
 import type { Job } from '@jobsearch/data';
 import { useAiScoreEnabled, useJob, usePeopleEnabled, useUpdateJobStatus } from '@jobsearch/data';
 import type { LucideIcon } from 'lucide-react-native';
-import {
-  Euro,
-  ExternalLink,
-  FileText,
-  Gauge,
-  Mail,
-  Mic,
-  Send,
-  Sparkles,
-  Users,
-} from 'lucide-react-native';
+import { ExternalLink, FileText, Gauge, Send, Sparkles, Users } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { useState } from 'react';
 import {
@@ -33,9 +23,7 @@ import { AdText } from './job/AdText';
 import { AiScoreTab } from './job/AiScoreTab';
 import { ApplyKitTab } from './job/ApplyKitTab';
 import { FitTab } from './job/FitTab';
-import { InterviewTab } from './job/InterviewTab';
 import { MessagesTab } from './job/MessagesTab';
-import { SalaryTab } from './job/SalaryTab';
 import { FitPill, placeOf } from './JobRow';
 import { PeopleTab } from './people/PeopleTab';
 import { StatusPicker } from './StatusPicker';
@@ -55,17 +43,8 @@ function Salary({ job }: { job: Job }) {
   return <Text style={styles.text}>{t('salary', { salary })}</Text>;
 }
 
-/** The job's tabs, daily use first. People shows only when it is on for you. */
-export const JOB_TABS = [
-  'ad',
-  'fit',
-  'kit',
-  'interview',
-  'salary',
-  'messages',
-  'people',
-  'score',
-] as const;
+/** The job's tabs, as on the website: Fit, Apply, People, Job ad (and the AI score when on). */
+export const JOB_TABS = ['fit', 'kit', 'people', 'ad', 'score'] as const;
 export type JobTab = (typeof JOB_TABS)[number];
 
 /**
@@ -106,15 +85,18 @@ export function JobDetails({ id, startTab = 'ad' }: { id: string; startTab?: Job
   // The status shown moves at once; the server's answer follows.
   const current = status.isPending ? status.variables.status : data.applicationStatus;
 
-  const tabs = <Tabs tab={tab} people={peopleOn} aiScore={aiScoreOn} onChange={setTab} />;
+  const tabs = <Tabs tab={tab} aiScore={aiScoreOn} onChange={setTab} />;
   const other: Partial<Record<JobTab, ReactNode>> = {
     fit: <FitTab jobId={data.id} />,
     kit: <ApplyKitTab job={data} />,
-    interview: <InterviewTab jobId={data.id} />,
-    salary: <SalaryTab job={data} />,
-    messages: <MessagesTab job={data} />,
     score: aiScoreOn ? <AiScoreTab jobId={data.id} /> : undefined,
-    people: peopleOn ? <PeopleTab jobId={data.id} /> : undefined,
+    // People finding shows when it is on for you; the message drafts are always there.
+    people: (
+      <>
+        {peopleOn && <PeopleTab jobId={data.id} />}
+        <MessagesTab job={data} />
+      </>
+    ),
   };
   const content = other[tab];
   if (content) {
@@ -200,9 +182,6 @@ const TAB_ICONS: Record<JobTab, LucideIcon> = {
   ad: FileText,
   fit: Gauge,
   kit: Send,
-  interview: Mic,
-  salary: Euro,
-  messages: Mail,
   people: Users,
   score: Sparkles,
 };
@@ -210,12 +189,10 @@ const TAB_ICONS: Record<JobTab, LucideIcon> = {
 /** One menu button for the tabs ("People ▾ 7 of 8"), so no tab hides off the screen. */
 function Tabs({
   tab,
-  people,
   aiScore,
   onChange,
 }: {
   tab: JobTab;
-  people: boolean;
   aiScore: boolean;
   onChange: (tab: JobTab) => void;
 }) {
@@ -225,9 +202,7 @@ function Tabs({
       title={t('menu')}
       tip={t(`tips.${tab}`)}
       value={tab}
-      options={JOB_TABS.filter(
-        (key) => (key !== 'people' || people) && (key !== 'score' || aiScore),
-      ).map((key) => ({
+      options={JOB_TABS.filter((key) => key !== 'score' || aiScore).map((key) => ({
         key,
         label: t(`tabs.${key}`),
         icon: TAB_ICONS[key],

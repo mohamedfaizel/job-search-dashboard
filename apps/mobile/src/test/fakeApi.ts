@@ -13,6 +13,11 @@ export interface Call {
  * Answers the app's GraphQL requests by operation name (Me, LogIn, JobsPage…), like the web
  * tests' MSW server. Returns the list of requests made, to check what the app sent.
  */
+const DEFAULTS: Record<string, Handler> = {
+  Stories: () => ({ data: { stories: [] } }),
+  MessageTemplates: () => ({ data: { messageTemplates: [] } }),
+};
+
 export function fakeApi(handlers: Record<string, Handler>): Call[] {
   const calls: Call[] = [];
   jest.spyOn(globalThis, 'fetch').mockImplementation((url, init) => {
@@ -28,7 +33,8 @@ export function fakeApi(handlers: Record<string, Handler>): Call[] {
     const operation = /(?:query|mutation)\s+(\w+)/.exec(body.query)?.[1] ?? '';
     const variables = body.variables ?? {};
     calls.push({ operation, variables });
-    const handler = handlers[operation];
+    // Set-up progress asks for these on many screens: empty unless a test says otherwise.
+    const handler = handlers[operation] ?? DEFAULTS[operation];
     const answer = handler
       ? handler(variables)
       : { errors: [{ message: `No fake for ${operation}` }] };

@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { useErrorText } from '../../i18n/useErrorText';
 import { useUrlTab } from '../../lib/use-url-tab';
 import { AchievementsTab } from '../resume/components/AchievementsTab';
+import { MessageTemplates } from './components/MessageTemplates';
 import { NeverWant } from './components/NeverWant';
 import type { ProfileTab } from './components/ProfileForm';
 import { ProfileForm } from './components/ProfileForm';
@@ -13,7 +14,14 @@ import { StoryBank } from './components/StoryBank';
 import type { TabItem } from './components/TabList';
 import { TabList } from './components/TabList';
 
-const TAB_IDS: ProfileTab[] = ['personal', 'applications', 'achievements', 'stories', 'never'];
+const TAB_IDS: ProfileTab[] = [
+  'personal',
+  'applications',
+  'achievements',
+  'stories',
+  'templates',
+  'never',
+];
 
 const TAB_KEY = 'jobsearch.profile.tab';
 
@@ -115,6 +123,8 @@ export function ProfilePage() {
               {tab === 'achievements' && <AchievementsTab />}
               {/* True STAR stories: interview prep picks the ones that fit each job. */}
               {tab === 'stories' && <StoryBank />}
+              {/* Your own words for the People tab's messages. */}
+              {tab === 'templates' && <MessageTemplates />}
               {/* Title words and the German switch that skip alert jobs (My Jobs › Skipped). */}
               {tab === 'never' && <NeverWant />}
             </div>

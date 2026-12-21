@@ -2,7 +2,6 @@ import type { ApiKey } from '@jobsearch/data';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { getDocumentAsync } from 'expo-document-picker';
 import { router } from 'expo-router';
-import { Linking } from 'react-native';
 import { fakeApi, profile, user } from '../../test/fakeApi';
 import { renderApp } from '../../test/render';
 import { WelcomeScreen } from './WelcomeScreen';
@@ -29,93 +28,28 @@ const key = (kind: ApiKey['kind']): ApiKey => ({
   credits: null,
   updatedAt: '2026-12-01T08:00:00.000Z',
 });
-const me = { ...user, aiProvider: 'ANTHROPIC', onboarded: false };
+const me = { ...user, aiProvider: 'GEMINI', onboarded: false };
 
-function welcome(over: Parameters<typeof fakeApi>[0] = {}) {
+function setup(over: Parameters<typeof fakeApi>[0] = {}) {
   return fakeApi({
     Me: () => ({ data: { me } }),
     MyApiKeys: () => ({ data: { myApiKeys: [] } }),
-    MyPoolKey: () => ({ data: { myPoolKey: null } }),
     MyProfile: () => ({ data: { myProfile: profile({ resumeFileName: null }) } }),
+    UpdateProfile: (vars) => ({
+      data: { updateProfile: { ...profile(), ...(vars.input as object) } },
+    }),
     FinishOnboarding: () => ({ data: { finishOnboarding: { ...me, onboarded: true } } }),
     ...over,
   });
 }
 
-describe('WelcomeScreen', () => {
-  it('walks through the steps, skipping what is missing, and finishes', async () => {
-    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
-    const calls = welcome();
-    await renderApp(<WelcomeScreen />);
-    expect(await screen.findByText('Welcome, Ada!')).toBeOnTheScreen();
-    expect(screen.getByText('Step 1 of 4: Job data key')).toBeOnTheScreen();
-    expect(await screen.findByText('JobsPipe')).toBeOnTheScreen();
-    await fireEvent.press(screen.getByRole('link', { name: 'Get your token here' }));
-    expect(open).toHaveBeenCalledWith('https://jobspipe.dev');
-
-    await fireEvent.press(screen.getByRole('button', { name: 'Skip for now' }));
-    expect(screen.getByText('Step 2 of 4: AI key')).toBeOnTheScreen();
-    expect(await screen.findByText('Amazon Nova')).toBeOnTheScreen();
-    await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
-    expect(screen.getByText('Step 1 of 4: Job data key')).toBeOnTheScreen();
-    await fireEvent.press(screen.getByRole('button', { name: 'Skip for now' }));
-    await fireEvent.press(screen.getByRole('button', { name: 'Skip for now' }));
-    expect(screen.getByText('Step 3 of 4: Your resume')).toBeOnTheScreen();
-    expect(screen.getByText('No resume yet.')).toBeOnTheScreen();
-    await fireEvent.press(screen.getByRole('button', { name: 'Skip for now' }));
-
-    expect(screen.getByText('You are all set')).toBeOnTheScreen();
-    expect(screen.getByText(/No job data key yet/)).toBeOnTheScreen();
-    expect(screen.getByText(/No AI key yet/)).toBeOnTheScreen();
-    expect(screen.getByText(/No resume yet: upload it/)).toBeOnTheScreen();
-    await fireEvent.press(screen.getByRole('button', { name: 'Find my first jobs' }));
-    await waitFor(() => {
-      expect(router.replace).toHaveBeenCalledWith('/');
-    });
-    expect(calls.map((c) => c.operation)).toContain('FinishOnboarding');
-  });
-
-  it('says Next when a step is done, and ticks it at the end', async () => {
-    welcome({
-      MyApiKeys: () => ({ data: { myApiKeys: [key('JOBHUNTER'), key('ANTHROPIC')] } }),
-      MyProfile: () => ({ data: { myProfile: profile() } }),
-    });
-    await renderApp(<WelcomeScreen />);
-    await waitFor(() => {
-      expect(screen.getByRole('button', { name: 'Next' })).toBeOnTheScreen();
-    });
-    await fireEvent.press(screen.getByRole('button', { name: 'Next' }));
-    await fireEvent.press(screen.getByRole('button', { name: 'Next' }));
-    expect(screen.getByText('Your resume: cv.pdf')).toBeOnTheScreen();
-    await fireEvent.press(screen.getByRole('button', { name: 'Next' }));
-    expect(screen.getByText('Job data key saved')).toBeOnTheScreen();
-    expect(screen.getByText('AI key saved')).toBeOnTheScreen();
-    expect(screen.getByText('Resume uploaded')).toBeOnTheScreen();
-    await fireEvent.press(screen.getByRole('button', { name: 'Go to my jobs' }));
-    await waitFor(() => {
-      expect(router.replace).toHaveBeenCalledWith('/');
-    });
-  });
-
-  it('counts a lent key from the pool, and remembers an upload', async () => {
+describe('Phone set-up', () => {
+  it('needs a resume first, then the gold details, then allows skipping the AI key', async () => {
     jest.mocked(getDocumentAsync).mockResolvedValue({
       canceled: false,
       assets: [{ uri: 'file:///cv.pdf', name: 'cv.pdf', mimeType: 'application/pdf' }],
     } as never);
-    welcome({
-      MyPoolKey: () => ({
-        data: {
-          myPoolKey: {
-            state: 'APPROVED',
-            limit: 500,
-            used: 0,
-            note: null,
-            askAgainAt: null,
-            poolEmpty: false,
-          },
-        },
-      }),
-    });
+    const calls = setup();
     const graphql = jest.mocked(globalThis.fetch).getMockImplementation()!;
     jest.mocked(globalThis.fetch).mockImplementation((url, init) =>
       hrefOf(url).includes('/profile/resume')
@@ -127,29 +61,73 @@ describe('WelcomeScreen', () => {
         : graphql(url, init),
     );
     await renderApp(<WelcomeScreen />);
-    expect(
-      await screen.findByText('Job data key set (from the pool, 500 credits)'),
-    ).toBeOnTheScreen();
-    await fireEvent.press(screen.getByRole('button', { name: 'Next' }));
-    await fireEvent.press(screen.getByRole('button', { name: 'Skip for now' }));
+    expect(await screen.findByText('Welcome, Ada! Set up your account')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Step 1 of 3')).toBeOnTheScreen();
+    // No resume yet: Next waits for one.
+    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
     await fireEvent.press(screen.getByRole('button', { name: 'Upload resume' }));
     expect(await screen.findByText('Your resume: new.pdf')).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'Next' }));
-    expect(screen.getByText('Resume uploaded')).toBeOnTheScreen();
+
+    // Details: phone, address and work permit are empty, so Next waits.
+    expect(await screen.findByText('Check my details')).toBeOnTheScreen();
+    expect(screen.getByText('3 gold boxes left')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
+    await fireEvent.changeText(screen.getByLabelText('Phone'), '+49 151 1');
+    await fireEvent.changeText(screen.getByLabelText('Address'), 'Berlin');
+    await fireEvent.changeText(screen.getByLabelText('Work permit'), 'EU citizen');
+    expect(screen.queryByText(/gold boxes? left/)).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Next' }));
+    const update = await waitFor(() => {
+      const found = calls.find((c) => c.operation === 'UpdateProfile');
+      expect(found).toBeDefined();
+      return found;
+    });
+    expect(update?.variables.input).toMatchObject({
+      phone: '+49 151 1',
+      address: 'Berlin',
+      workPermit: 'EU citizen',
+      languages: ['German A2'],
+      targetRoles: ['Data Engineer'],
+    });
+
+    // AI key: Gemini first; no key yet, so the button skips.
+    expect(await screen.findByText('Add your AI key')).toBeOnTheScreen();
+    expect(screen.getByText('Gemini')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
+    expect(await screen.findByText('Check my details')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Next' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Skip for now' }));
+    await waitFor(() => {
+      expect(router.replace).toHaveBeenCalledWith('/');
+    });
   });
 
-  it('skips the whole setup, and shows a failed finish', async () => {
-    welcome({ FinishOnboarding: () => ({ errors: [{ message: 'Try again.' }] }) });
-    await renderApp(<WelcomeScreen />);
-    await fireEvent.press(await screen.findByRole('button', { name: 'Skip setup' }));
-    await waitFor(() => {
-      expect(screen.getByRole('button', { name: 'Skip setup' })).toBeEnabled();
+  it('opens my jobs once an AI key is saved, and shows a failed finish', async () => {
+    setup({
+      MyApiKeys: () => ({ data: { myApiKeys: [key('GEMINI')] } }),
+      MyProfile: () => ({
+        data: {
+          myProfile: profile({ phone: '1', address: 'Berlin', workPermit: 'EU citizen' }),
+        },
+      }),
+      FinishOnboarding: () => ({ errors: [{ message: 'Try again.' }] }),
     });
-    expect(router.replace).not.toHaveBeenCalled();
-    await fireEvent.press(screen.getByRole('button', { name: 'Skip for now' }));
-    await fireEvent.press(screen.getByRole('button', { name: 'Skip for now' }));
-    await fireEvent.press(screen.getByRole('button', { name: 'Skip for now' }));
-    await fireEvent.press(screen.getByRole('button', { name: 'Go to my jobs' }));
+    await renderApp(<WelcomeScreen />);
+    expect(await screen.findByText('Your resume: cv.pdf')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Next' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Next' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Open my jobs' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(/Try again/);
+    expect(router.replace).not.toHaveBeenCalled();
+  });
+
+  it('goes back from details to the resume step', async () => {
+    setup({ MyProfile: () => ({ data: { myProfile: profile() } }) });
+    await renderApp(<WelcomeScreen />);
+    expect(await screen.findByText('Your resume: cv.pdf')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Next' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Back' }));
+    expect(await screen.findByText('Upload your resume')).toBeOnTheScreen();
   });
 });

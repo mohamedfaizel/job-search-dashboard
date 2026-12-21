@@ -27,6 +27,8 @@ export const PLACE_SCREEN: Record<AppPlace, Href> = {
   applications: '/profile',
   achievements: '/profile',
   never: '/profile',
+  stories: '/profile',
+  templates: '/profile',
   resume: '/resume',
   jobMarket: '/',
   savedSearches: '/quick?panel=searches',

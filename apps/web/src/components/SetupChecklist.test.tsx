@@ -34,6 +34,22 @@ describe('SetupChecklist', () => {
     expect(links[1]).toHaveAttribute('href', '/settings?tab=keys');
   });
 
+  it('shows a green Done for done steps and marks the next open step in gold', () => {
+    renderList([
+      { id: 'resume', done: true },
+      { id: 'stories', done: false },
+      { id: 'templates', done: false },
+    ]);
+    expect(screen.getByText('Done')).toBeInTheDocument();
+    expect(screen.getAllByText('Next step')).toHaveLength(1);
+    const items = screen.getAllByRole('listitem');
+    expect(items[1]).toHaveAttribute('aria-current', 'step');
+    expect(items[2]).not.toHaveAttribute('aria-current');
+    const links = screen.getAllByRole('link', { name: /Do it/ });
+    expect(links[0]).toHaveAttribute('href', '/profile?tab=stories');
+    expect(links[1]).toHaveAttribute('href', '/profile?tab=templates');
+  });
+
   it('links each step to its own place', () => {
     expect(stepLink({ id: 'personal', done: false, missing: ['firstName'] })).toBe(
       '/profile?tab=personal&field=firstName',

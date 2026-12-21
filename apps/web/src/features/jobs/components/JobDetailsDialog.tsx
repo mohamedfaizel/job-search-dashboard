@@ -9,7 +9,7 @@ import {
   useAiScoreEnabled,
   usePeopleEnabled,
 } from '@jobsearch/data';
-import { Check, ChevronUp, Ellipsis, Maximize2, Minimize2, Minus, X } from 'lucide-react';
+import { Check, ChevronUp, Ellipsis, Lock, Maximize2, Minimize2, Minus, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import type { CSSProperties, KeyboardEvent, ReactNode } from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -18,16 +18,15 @@ import { Tip } from '../../../components/Tip';
 import { useAiState } from '../../../lib/ai-status';
 import { useDismiss } from '../../../lib/use-dismiss';
 import { capitalize } from '../format';
-import { MessagesPanel } from '../messages/MessagesPanel';
+import { MessageDrafts } from '../messages/MessageDrafts';
+import { HunterGuide } from '../people/HunterGuide';
 import { PeoplePanel } from '../people/PeoplePanel';
-import { SalaryPanel } from '../salary/SalaryPanel';
 import { useIsPhone } from '../useIsPhone';
 import { useJobFormat } from '../useJobFormat';
 import { AiOffNote, AiStateTag, AiTag } from './AiLabels';
 import { ApplyKitPanel, useApplyStep } from './ApplyKitPanel';
 import { BookmarkIcon, EyeIcon, EyeSlashIcon, TrashIcon } from './icons';
 import { InsightsPanel } from './InsightsPanel';
-import { InterviewPanel } from './InterviewPanel';
 import { JobAdPanel } from './JobAdPanel';
 import { JobTrust } from './JobTrust';
 import { MatchPanel, scoreTone } from './MatchPanel';
@@ -35,6 +34,7 @@ import { PopupLayoutContext } from './popupLayout';
 import { StatusSelect } from './StatusSelect';
 import { GoneMark, StillOpen } from './StillOpen';
 import { TailorPanel } from './TailorPanel';
+import { useTabLocks } from './useTabLocks';
 
 interface Props {
   job: Job | null;
@@ -68,16 +68,7 @@ export interface TabRequest {
 const NOBODY: ReadonlySet<string> = new Set();
 const noop = () => undefined;
 
-const ALL_TABS = [
-  'fit',
-  'apply',
-  'interview',
-  'salary',
-  'messages',
-  'people',
-  'ad',
-  'match',
-] as const;
+const ALL_TABS = ['fit', 'apply', 'people', 'ad', 'match'] as const;
 export type Tab = (typeof ALL_TABS)[number];
 
 const ICON_BUTTON =
@@ -185,9 +176,9 @@ function JobDetails({
   const peopleOn = usePeopleEnabled().data === true;
   // An admin can switch the AI score off (Admin › Limits) for everyone.
   const aiScoreOn = useAiScoreEnabled().data !== false;
-  const tabs: readonly Tab[] = ALL_TABS.filter(
-    (id) => (id !== 'people' || peopleOn) && (id !== 'match' || aiScoreOn),
-  );
+  // Tabs never hide for a missing resume or key: a small gold lock says what is missing.
+  const tabs: readonly Tab[] = ALL_TABS.filter((id) => id !== 'match' || aiScoreOn);
+  const locks = useTabLocks(peopleOn);
   const wanted = tabRequest && requestN > choice.n ? tabRequest.tab : choice.tab;
   // A tab that is hidden now (the AI score was switched off) falls back to Fit.
   const tab = tabs.includes(wanted) ? wanted : 'fit';
@@ -383,6 +374,12 @@ function JobDetails({
                 }`}
               >
                 {t(`tabs.${id}`)}
+                {locks[id] && (
+                  <span data-tip={t(`locks.${locks[id]}`)} className="ml-1 align-middle">
+                    <Icon icon={Lock} size="xs" className="text-amber-600" />
+                    <span className="sr-only"> {t(`locks.${locks[id]}`)}</span>
+                  </span>
+                )}
                 {id === 'apply' && (
                   <span className="ml-1 align-middle max-sm:hidden">
                     <AiTag kind="chat" />
@@ -430,28 +427,24 @@ function JobDetails({
               onAnswered={onApplyAnswered}
             />
           </TabPanel>
-          <TabPanel id="interview" active={tab}>
-            <InterviewPanel jobId={job.id} title={`${job.title} · ${job.company.name}`} />
+          {/* People: who to contact (when People is on for you), then messages to copy. */}
+          <TabPanel id="people" active={tab}>
+            <div className="space-y-6">
+              {locks.people && <HunterGuide />}
+              {peopleOn && (
+                <PeoplePanel
+                  jobId={job.id}
+                  active={tab === 'people'}
+                  openThread={
+                    tabRequest?.jobId === job.id && tabRequest.threadId !== undefined
+                      ? { threadId: tabRequest.threadId, n: tabRequest.n }
+                      : null
+                  }
+                />
+              )}
+              <MessageDrafts job={job} active={tab === 'people'} />
+            </div>
           </TabPanel>
-          <TabPanel id="salary" active={tab}>
-            <SalaryPanel job={job} active={tab === 'salary'} />
-          </TabPanel>
-          <TabPanel id="messages" active={tab}>
-            <MessagesPanel job={job} active={tab === 'messages'} />
-          </TabPanel>
-          {peopleOn && (
-            <TabPanel id="people" active={tab}>
-              <PeoplePanel
-                jobId={job.id}
-                active={tab === 'people'}
-                openThread={
-                  tabRequest?.jobId === job.id && tabRequest.threadId !== undefined
-                    ? { threadId: tabRequest.threadId, n: tabRequest.n }
-                    : null
-                }
-              />
-            </TabPanel>
-          )}
           <TabPanel id="ad" active={tab}>
             {isPhone && (
               <div className="mb-3">

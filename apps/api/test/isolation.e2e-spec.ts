@@ -81,6 +81,7 @@ const COVERAGE: Record<string, Coverage> = {
   MailSuggestion: { cases: ['mailSuggestions', 'approveMailSuggestion', 'dismissMailSuggestion'] },
   MatcherResume: { cases: ['myMatcherResume'] },
   Message: { cases: ['myMessages', 'markMyMessagesRead'] },
+  MessageTemplate: { cases: ['messageTemplates', 'saveMessageTemplate'] },
   Notification: { cases: ['notifications', 'undoAutopilot', 'undoMailAuto', 'undoNoReply'] },
   OfferNote: { cases: ['offerNote shared', 'setOfferAmount shared', 'rewriteOfferNotes shared'] },
   OutreachEvent: { cases: ['outreachThread', 'undoOutreachStatus'] },
@@ -442,6 +443,9 @@ describe('multi-user isolation', () => {
       data: { id: 'a-secret-session', userId: A, expiresAt: new Date(Date.now() + 86_400_000) },
     });
     ids['story'] = (await p.story.create({ data: { userId: A, title: 'A-SECRET story' } })).id;
+    await p.messageTemplate.create({
+      data: { userId: A, kind: 'connect', language: 'en', body: 'A-SECRET template' },
+    });
     ids['run'] = (
       await p.syncRun.create({
         data: {
@@ -509,6 +513,7 @@ describe('multi-user isolation', () => {
       'savedSearches',
       'savedAnswers',
       'stories',
+      'messageTemplates',
     ]) {
       await asUserB(root, q(root));
     }
@@ -653,6 +658,13 @@ describe('multi-user isolation', () => {
         'saveStory',
         `input: { id: ${id('story')}, title: "b", situation: "", task: "", action: "", result: "", reflection: "", tags: [] }`,
       ),
+    );
+    // Templates are keyed by your own account: B's save makes B's row and leaves A's alone.
+    await asUserB(
+      'saveMessageTemplate',
+      m('saveMessageTemplate', 'input: { kind: "connect", language: "en", body: "b" }'),
+      {},
+      false,
     );
     await asUserB('approveMailSuggestion', m('approveMailSuggestion', `id: ${id('mail')}`));
     await asUserB('dismissMailSuggestion', m('dismissMailSuggestion', `id: ${id('mail')}`));

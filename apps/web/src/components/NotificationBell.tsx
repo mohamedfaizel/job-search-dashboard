@@ -42,7 +42,7 @@ function InfoMark() {
     <span
       role="img"
       aria-label={t('infoOnly')}
-      className="mr-1.5 inline-flex align-[-2px] text-slate-500"
+      className="mr-1.5 inline-flex align-[-2px] text-amber-600"
     >
       <Icon icon={Info} size="xs" />
     </span>

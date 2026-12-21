@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { ensureFirstAccount, finishSetup } from './db';
 
 /** Settings > API keys in a real browser: the short list, "Add a service" and a Manage panel. */
 
@@ -8,14 +9,15 @@ const newEmail = () => `keys-${String(Date.now())}-${String((count += 1))}@examp
 test('adds a key from "Add a service", then manages it from the list', async ({
   page,
 }, testInfo) => {
+  ensureFirstAccount();
   await page.goto('/signup');
   await page.getByLabel('Name').fill('Alex');
-  await page.getByLabel('Email').fill(newEmail());
+  const email = newEmail();
+  await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill('a long password');
   await page.getByRole('button', { name: 'Create account' }).click();
-  await expect(page).toHaveURL(/\/welcome$/);
-  await page.getByRole('button', { name: 'Skip setup' }).click();
-  await expect(page).toHaveURL(/\/jobs$/);
+  await expect(page).toHaveURL(/\/setup$/, { timeout: 15_000 });
+  finishSetup(email);
   await page.goto('/settings');
 
   // A new account has no key: no job board is listed (the no-key boards always run, unlisted).

@@ -100,6 +100,7 @@
       "applications": "Applications",
       "achievements": "Achievements",
       "stories": "Story bank",
+      "templates": "Message templates",
       "never": "Jobs I never want"
     },
     "listHint": "Separate with commas",
@@ -189,11 +190,8 @@
       "achievements": "Achievements bank",
       "achievementsHint": "One true fact per line, with real numbers. {ai} may use them in any tailored resume, and the fact check trusts them.",
       "achievementsExample": "Cut page load time by 40% at Acme (2023)\nLed a team of 4 developers on the checkout redesign",
-      "settings": "For all resumes",
-      "maxPages": "Page limit",
       "maxPagesHint": "{ai} keeps each tailored resume to this length. The PDF check uses it too.",
       "pages": "{count, plural, one {# page} other {# pages}}",
-      "keepSections": "Keep all my headings",
       "keepSectionsHint": "Every section of my resume stays, with my own names and order (Key Highlights, Achievements, Technical Skills…), and every job keeps its projects. {ai} only tailors what is inside."
     },
     "save": "Save profile",
@@ -212,8 +210,8 @@
     },
     "other": {
       "heading": "Resume in other languages",
-      "intro": "Optional. Jobs whose ad is in one of these languages are checked against that resume, and the {ai} prompt starts from it. Your master resume stays the main one.",
-      "addAnother": "Add another language",
+      "optional": "optional",
+      "intro": "Applying to jobs in other languages? Add your resume in each one (German, French, Spanish…). When a job ad is in that language, the job check and the apply kit use that resume by themselves. No resume in that language? Your master resume is used.",
       "addIn": "Add your resume in",
       "pasted": "Pasted text",
       "savedOn": "saved {date}",
@@ -223,8 +221,12 @@
       "saveChanges": "Save changes",
       "saving": "Saving…",
       "replace": "Replace with a file (PDF, Word)",
+      "replaceShort": "Replace",
       "delete": "Delete",
+      "deleteLanguage": "Delete my {language} resume",
       "upload": "Upload a file (PDF, Word)",
+      "uploadShort": "Upload PDF or Word",
+      "translateInstead": "No file in that language? Let {ai} translate your master resume",
       "uploadLabel": "Upload your {language} resume",
       "reading": "Reading it…",
       "tooBig": "That file is over 5 MB.",
@@ -237,10 +239,8 @@
       "promptLabel": "Translation prompt",
       "paste": "Paste your {language} resume",
       "saveResume": "Save {language} resume",
-      "or": "or",
-      "uploadSaves": "Uploading a file saves it straight away: no need to click Save.",
       "edit": "Edit {language} resume",
-      "addFirst": "Add a resume in another language"
+      "editShort": "Edit"
     },
     "suggestions": {
       "title": "Suggestions for your resume",
@@ -350,6 +350,29 @@
       "notNow": "Not now",
       "notNowTip": "Close without saving. Upload again later to see them again.",
       "saved": "{count, plural, one {1 achievement saved} other {# achievements saved}} to My profile."
+    },
+    "templates": {
+      "loading": "Loading your templates…",
+      "title": "Message templates",
+      "intro": "Your own words for the messages the People tab fills in for each job and person: a LinkedIn note, a message to the recruiter and a thank-you. Words in braces are filled in per job. Until you save one, the app's own wording is used.",
+      "language": "Template language",
+      "languages": {
+        "en": "English",
+        "de": "German"
+      },
+      "placeholders": "You can use:",
+      "kinds": {
+        "connect": "LinkedIn connection note",
+        "recruiter": "Message to the recruiter",
+        "thanks": "Thank-you after the interview"
+      },
+      "mine": "Yours",
+      "connectLimit": "{count} of {limit} characters (LinkedIn's limit; longer notes are cut)",
+      "saved": "Saved",
+      "save": "Save",
+      "saveTip": "Save this template",
+      "reset": "Reset",
+      "resetTip": "Go back to the app's wording"
     }
   },
   "Settings": {
@@ -426,9 +449,6 @@
         "ask": "Ask the admin. You get a key from the shared pool when one is free.",
         "request": "Request a token",
         "requesting": "Sending…",
-        "emptyTitle": "No keys are free right now.",
-        "emptyText": "You can still ask and join the waiting list. Until then: use your own key, or the Arbeitsagentur and company boards (no token needed).",
-        "joinList": "Join the waiting list",
         "sent": "Request sent",
         "waitingTitle": "Waiting for the admin.",
         "waitingText": "Sent {when}. You get a bell as soon as it is decided.",
@@ -1029,16 +1049,15 @@
       "templateEmpty": "No template yet. Add the first paragraph: start with the greeting and end with the sign-off and your name."
     },
     "readAgain": {
-      "outOfDate": "Your resume file changed (a new upload?). Read it into sections again, or keep the builder’s version?",
-      "readNew": "Read the new resume",
-      "keepMine": "Keep the builder’s version",
+      "readNew": "Use the new file",
+      "keepMine": "Keep my edits",
       "copyPrompt": "Copy prompt and open {ai}",
       "gettingPrompt": "Getting the prompt…",
       "copied": "Copied. Paste it into {ai}.",
       "copyFailed": "Couldn’t copy. Allow clipboard access and try again.",
       "paste": "{ai}’s reply",
       "reading": "Reading…",
-      "title": "Sort my resume with my AI chat",
+      "title": "You uploaded a new resume",
       "startAgain": "Start again from My profile",
       "sortWithAi": "Sort with my AI chat",
       "confirm": "This replaces what you see here. Undo brings it back.",
@@ -1052,7 +1071,11 @@
       "appliesItself": "applies by itself",
       "applied": "Done: your resume is sorted. Undo brings the old one back.",
       "editReply": "Edit the reply",
-      "undo": "Undo"
+      "undo": "Undo",
+      "question": "What should the builder use?",
+      "close": "Close: keep my edits for now",
+      "notUsed": "New file not used",
+      "useIt": "Use it"
     },
     "tabs": {
       "edit": "Content",
@@ -1265,7 +1288,10 @@
       "achievementsIntro": "True facts with real numbers, one per line. The AI may use them in a tailored resume, the fact check trusts them, and Job match offers them as bullets.",
       "saveBank": "Save achievements",
       "bankSaved": "Achievements saved.",
-      "copiedToBank": "Copied to your Achievements bank and saved."
+      "copiedToBank": "Copied to your Achievements bank and saved.",
+      "noFile": "No resume uploaded yet",
+      "replace": "Replace",
+      "fileHint": "PDF or Word, up to 5 MB. Scanned images can't be read."
     },
     "project": "Project",
     "projectUntitled": "Untitled project",
@@ -1324,6 +1350,7 @@
       "toggle": "Text and design",
       "label": "Resume tools",
       "setup": "Setup",
+      "setupTitle": "Resume setup",
       "savesItself": "Saves by itself",
       "close": "Close setup"
     },
@@ -1332,6 +1359,12 @@
     "skillRows": {
       "found": "{count, plural, one {# bullet looks} other {# bullets look}} like “Label: list”.",
       "turn": "Turn into skills rows"
+    },
+    "config": {
+      "button": "Config",
+      "hint": "Settings for all your resumes",
+      "maxPages": "Max. pages per resume",
+      "keepHeadings": "Keep my headings"
     }
   },
   "Jobs": {
@@ -1707,9 +1740,6 @@
       "tabs": {
         "fit": "Fit",
         "apply": "Apply",
-        "interview": "Interview",
-        "salary": "Salary",
-        "messages": "Messages",
         "people": "People",
         "ad": "Job ad",
         "match": "AI score"
@@ -1752,7 +1782,12 @@
       "fitGuessHint": "A guess from the job title only, because the ad has no text. Automations do not use it.",
       "fitGuessPill": "~{score}% fit",
       "fitTabHint": "Free: our own keyword check. No AI, no cost.",
-      "matchTabHint": "Resume-Matcher scores your master resume with your own AI key. Costs a few cents."
+      "matchTabHint": "Resume-Matcher scores your master resume with your own AI key. Costs a few cents.",
+      "locks": {
+        "resume": "Needs your resume",
+        "ai": "Needs an AI key",
+        "people": "Needs a Hunter or Brave key"
+      }
     },
     "ad": {
       "inResume": "In your resume",
@@ -1775,87 +1810,9 @@
       "lang": {
         "en": "English",
         "de": "German"
-      }
-    },
-    "interview": {
-      "loading": "Loading…",
-      "loadError": "Could not load this job: {error}",
-      "intro": "Get ready for the interview with {ai}. It uses only your resume, so nothing is made up for you. Copy the prompt into {ai}, then bring the reply back here to keep it with the job.",
-      "gapsTitle": "Likely hard questions",
-      "gapsHint": "Skills the ad asks for that your resume doesn’t show. The prompt asks {ai} for an honest answer to each.",
-      "noGaps": "Your resume covers every skill the ad asks for.",
-      "noResume": "Add your resume on the Resume page to see which skills the interviewer may ask about.",
-      "german": "The ad asks for German {level}. Practise your answers in German, at your real level.",
-      "germanAny": "The ad asks for German. Practise your answers in German, at your real level.",
-      "askTitle": "Prepare with {ai}",
-      "copy": "Copy prompt and open {ai}",
-      "copyHint": "Questions, model answers from your resume, your gaps and questions to ask.",
-      "copiedHint": "{ai} opened in a new tab: paste it there (Ctrl+V), then bring the reply back below.",
-      "promptBox": "Interview prompt",
-      "paste": "Paste {ai}’s reply from the clipboard",
-      "blocked": "The browser blocked reading the clipboard. Paste the reply in the box instead.",
-      "boxLabel": "{ai}’s interview prep",
-      "placeholder": "Paste {ai}’s reply here",
-      "save": "Save interview prep",
-      "saving": "Saving…",
-      "savedTitle": "Your interview prep",
-      "savedBox": "Saved interview prep",
-      "savedAt": "Saved {date}",
-      "replace": "Replace",
-      "delete": "Delete",
-      "error": "Could not do that: {error}",
-      "gapsHintSaved": "Skills the ad asks for that your resume doesn’t show. Click one to see what to say.",
-      "gapJumpHint": "Show what to say about it",
-      "pasteInBox": "or paste it in a box",
-      "prep": {
-        "tabsLabel": "Parts of your interview prep",
-        "tabs": {
-          "care": "What they want",
-          "about": "About me",
-          "questions": "Questions",
-          "gaps": "My gaps",
-          "ask": "Ask them",
-          "research": "Research"
-        },
-        "card": "Question {n} of {total}",
-        "known": "You know this",
-        "why": "Why they ask: {why}",
-        "showAnswer": "Show answer",
-        "noAnswer": "{ai} gave no model answer for this one.",
-        "iKnowIt": "I know it",
-        "practiseAgain": "Practise again",
-        "prev": "Previous question",
-        "next": "Next question",
-        "say": "Say: {say}",
-        "learn": "Learn this week: {learn}",
-        "wholeReply": "Show {ai}’s whole reply"
       },
-      "mock": {
-        "title": "Practise a mock interview",
-        "intro": "{ai} plays the interviewer: one question at a time, with feedback after each answer and a score at the end. Try it in {ai}’s voice mode to practise speaking.",
-        "language": "Interview language",
-        "de": "Deutsch (simple, at your level)",
-        "en": "English",
-        "copy": "Copy mock interview and open {ai}",
-        "copiedHint": "{ai} opened in a new tab: paste it there (Ctrl+V) and answer its questions.",
-        "promptBox": "Mock interview prompt"
-      },
-      "date": {
-        "title": "Interview date",
-        "add": "Add the interview date",
-        "label": "Interview date and time",
-        "on": "Interview: {when}",
-        "reminder": "Reminder in the bell 1 day before",
-        "change": "Change",
-        "clear": "Remove",
-        "save": "Save",
-        "cancel": "Cancel",
-        "hint": "Saving moves the job to Interviewing. The bell reminds you a day before.",
-        "error": "Could not save the date: {error}",
-        "inCalendar": "In your Google Calendar",
-        "addToCalendar": "Add to Google Calendar",
-        "addToCalendarHint": "Opens Google Calendar with the event filled in. Connect your calendar in Settings › Gmail & Calendar to have it done for you."
-      }
+      "lockedTip": "Needs an AI key. Add your Gemini key in 2 minutes.",
+      "addKey": "Add Gemini key →"
     },
     "fit": {
       "ringLabel": "{score} percent fit",
@@ -1904,7 +1861,6 @@
       "reading": "Reading the job…",
       "readError": "Could not read the job: {error}",
       "sectionLabel": "Skills and keywords",
-      "addResume": "Add your resume on the Resume page to see which of these you are missing.",
       "skillsMissing": "Skills missing from your resume",
       "skills": "Skills",
       "missingSkillsLabel": "Missing skills",
@@ -1920,7 +1876,11 @@
       "changeError": "Could not change that: {error}",
       "iHaveKeywordHint": "I have this: add it to my profile’s Keywords",
       "dontHaveHint": "Remove from my profile",
-      "keywordTag": "keyword"
+      "keywordTag": "keyword",
+      "uploadTitle": "Upload your resume to see your fit",
+      "uploadIntro": "We compare it with this job. The Fit tab fills in right after.",
+      "aiLocked": "AI fit score needs an AI key. Keywords below still work without one.",
+      "addGemini": "Add Gemini key →"
     },
     "match": {
       "hints": {
@@ -2291,37 +2251,6 @@
         "SHORT_AD": "The ad says very little about the job, so we could not check much."
       }
     },
-    "salary": {
-      "loading": "Looking up salaries…",
-      "error": "Could not load salaries: {error}",
-      "marketTitle": "What similar jobs pay",
-      "basisTitle": "Yearly pay in {count, plural, one {# ad} other {# ads}} with a similar title in the same country.",
-      "basisFunction": "Not enough ads with this title, so this compares {count, plural, one {# ad} other {# ads}} in the same job function and country.",
-      "estimated": "{count, plural, one {# of them is an estimate} other {# of them are estimates}}, not stated in the ad.",
-      "noData": "No salaries for similar jobs in your job list yet. The prompt below lets your AI chat use what it knows of the market.",
-      "low": "Low (25%)",
-      "median": "Typical",
-      "high": "High (75%)",
-      "legendRange": "Middle half of ads",
-      "legendAd": "This ad: {range}",
-      "examples": "Show similar jobs",
-      "scriptsTitle": "What to say",
-      "askLabel": "Your ask, yearly ({currency})",
-      "offerLabel": "Their offer, if you have one",
-      "askHint": "We suggest the high end of the range or the ad's top, whichever is higher: start high, you can come down but never up.",
-      "yourExpectation": "Your saved expectation: {text}.",
-      "needAsk": "Type the yearly amount you want to ask for, and the scripts appear here.",
-      "scripts": {
-        "expectation": "When they ask your salary expectation",
-        "counter": "When the offer is below your ask",
-        "extras": "If they can't pay more"
-      },
-      "aiTitle": "Want scripts made for you?",
-      "aiCopy": "Copy prompt and open {ai}",
-      "aiHint": "Your numbers, a lowest offer to accept, a counter-offer email and more.",
-      "aiCopied": "{ai} opened in a new tab: paste it there (Ctrl+V).",
-      "aiBox": "Salary negotiation prompt"
-    },
     "messages": {
       "loading": "Loading your profile…",
       "title": "Messages to copy",
@@ -2346,7 +2275,9 @@
       "aiCopy": "Copy prompt and open {ai}",
       "aiHint": "Four messages from your real facts, including a follow-up.",
       "aiCopied": "{ai} opened in a new tab: paste it there (Ctrl+V).",
-      "aiBox": "Recruiter messages prompt"
+      "aiBox": "Recruiter messages prompt",
+      "editTemplates": "Edit my templates →",
+      "setTemplates": "Set my own templates →"
     },
     "toasts": {
       "replySaved": "Reply saved. Your resume PDF is downloading.",
@@ -2895,22 +2826,6 @@
     "skippedIntro": "Jobs from your alert emails that broke one of your rules: a word in “Skip titles with”, or an ad that needs fluent German. They wait here 60 days (change it in Settings › Account). Press the eye to bring one back.",
     "skippedEdit": "Edit the rules in your saved searches ›",
     "noSkipped": "No skipped jobs match.",
-    "offer": {
-      "title": "Offer helper",
-      "writing": "Writing your offer notes. This takes a few seconds.",
-      "byAi": "Your AI wrote these",
-      "free": "Standard tips",
-      "rewrite": "Write the notes again now",
-      "amountLabel": "Their offer, a year ({currency})",
-      "save": "Save",
-      "saveTip": "Saves the amount and shows where it sits in the market",
-      "place": {
-        "LOW": "{amount} is under the market range",
-        "BELOW_MIDDLE": "{amount} is below the middle of the market",
-        "ABOVE_MIDDLE": "{amount} is above the middle of the market",
-        "HIGH": "{amount} is above the market range"
-      }
-    },
     "download": {
       "also": "Also download resume + cover letter (PDF)",
       "alsoHint": "Ticked: both PDFs download as you copy, ready to attach. Your choice is kept on this device.",
@@ -3008,6 +2923,13 @@
       "savedLabel": "My saved searches ({count})",
       "savedPick": "Click to load into the search line",
       "savedManage": "Manage saved searches"
+    },
+    "peopleGuide": {
+      "title": "Find the hiring manager by itself",
+      "s1": "Open hunter.io and sign up.",
+      "s2": "Go to API keys and copy yours.",
+      "s3": "Paste it here.",
+      "stillWorks": "Until then, Search LinkedIn and Search Google still work without a key."
     }
   },
   "Tracker": {
@@ -3613,6 +3535,7 @@
     "STORY_INVALID": "A story needs a title of at most {title} characters. Each part is at most {part} characters, with at most {tags} skills.",
     "STORY_NOT_FOUND": "That story was not found.",
     "STORIES_FULL": "You can keep at most {max} stories. Delete one first.",
+    "TEMPLATE_INVALID": "A template is at most {max} characters.",
     "ANSWERS_INVALID": "Your answers could not be read.",
     "API_KEY_INVALID": "That does not look like a key. Paste the whole key, without spaces.",
     "JOBHUNTER_TOKEN_MISSING": "Add your JobsPipe token in Settings › API keys first.",
@@ -3847,56 +3770,6 @@
     "queueClosedHint": "No apply kit was written for it, so no AI money was spent"
   },
   "Welcome": {
-    "title": "Welcome, {name}!",
-    "intro": "Three quick steps and the app is ready. You can skip them all and do them later.",
-    "skipAll": "Skip setup",
-    "loading": "Loading…",
-    "steps": {
-      "key": "Job data key",
-      "ai": "AI key",
-      "resume": "Your resume",
-      "done": "Done"
-    },
-    "next": "Next ›",
-    "skip": "Skip for now ›",
-    "back": "Back",
-    "key": {
-      "title": "1. Your job data key",
-      "where": "No token yet? Sign up with your own email, then copy your API key (it starts with jp_).",
-      "whereLink": "Get your token here"
-    },
-    "ai": {
-      "title": "2. Your AI key (optional)",
-      "intro": "Pick Claude, OpenAI, Gemini or Amazon Nova and paste its key. It is used for the AI score, the ready apply kits from Autopilot and \"Write with my key\". You pay your own AI costs, and the bell shows the cost.",
-      "noKey": "No key? The copy-and-open buttons still work in the AI chat, at no cost."
-    },
-    "resume": {
-      "title": "3. Your resume",
-      "intro": "Upload your resume as a PDF or Word file. It becomes your resume on the Resume page, and your name, phone and links go to My profile › Personal.",
-      "filled": "Added to My profile › Personal:",
-      "fields": {
-        "name": "Name",
-        "headline": "Headline",
-        "phone": "Phone",
-        "linkedin": "LinkedIn",
-        "github": "GitHub",
-        "website": "Website"
-      }
-    },
-    "done": {
-      "title": "You are all set",
-      "key": "Job data key saved",
-      "noKey": "No job data key yet: add it in Settings › API keys",
-      "resume": "Resume uploaded",
-      "noResume": "No resume yet: upload it on the Resume page",
-      "later": "You can change all of this later in Settings and My profile.",
-      "profile": "Check My profile",
-      "addJobs": "Find my first jobs ›",
-      "jobs": "Go to My Jobs ›",
-      "poolKey": "Job data key set (from the pool, {limit} credits)",
-      "aiKey": "AI key saved",
-      "noAiKey": "No AI key yet: add it in Settings › API keys"
-    },
     "whatsNext": {
       "title": "What's next",
       "autopilotTitle": "Autopilot",
@@ -3913,6 +3786,80 @@
       "title": "What's new",
       "intro": "Four things the app can now do for you.",
       "close": "Close What's new"
+    }
+  },
+  "Setup": {
+    "loading": "Loading…",
+    "title": "Set up your account",
+    "stepsLabel": "Set-up steps",
+    "steps": {
+      "resume": "Resume",
+      "personal": "Details",
+      "ai": "AI key"
+    },
+    "back": "Back",
+    "next": "Next",
+    "nextTip": "Go to the next step",
+    "resume": {
+      "title": "Upload your resume",
+      "intro": "We read it and fill your details for you. Everything else in the app starts from it.",
+      "drop": "Drop your resume here, or",
+      "choose": "Choose file",
+      "reading": "Reading your resume…",
+      "hint": "PDF or Word, up to 5 MB. Scanned images can't be read.",
+      "typed": "Your resume text",
+      "read": "✓ Read · {skills, plural, one {# skill} other {# skills}}",
+      "language": "Language",
+      "needFile": "Upload your resume first",
+      "tooBig": "This file is bigger than 5 MB."
+    },
+    "details": {
+      "title": "Check my details",
+      "intro": "We filled these from your resume. Fill in the gold boxes; forms ask for them.",
+      "left": "{count, plural, one {1 gold box left} other {# gold boxes left}}",
+      "fillGold": "Fill in the gold boxes first",
+      "fields": {
+        "firstName": "First name",
+        "lastName": "Last name",
+        "targetRole": "Job title I want",
+        "address": "Address",
+        "phone": "Phone",
+        "workPermit": "Work permit",
+        "languages": "Languages, with your level"
+      },
+      "placeholders": {
+        "firstName": "Ada",
+        "lastName": "Lovelace",
+        "targetRole": "Frontend Developer",
+        "address": "Berlin, Germany",
+        "phone": "+49 151 …",
+        "workPermit": "EU citizen",
+        "languages": "English C1, German A2"
+      },
+      "permits": {
+        "eu": "EU citizen",
+        "blueCard": "EU Blue Card",
+        "visa": "Work visa",
+        "needVisa": "I need a visa"
+      }
+    },
+    "ai": {
+      "title": "Add your AI key",
+      "intro": "Your AI writes your apply kits and checks how well you fit each job. Gemini is the easiest start: get a key with your Google account, no card needed.",
+      "picker": "AI",
+      "keyLabel": "Your {name} key",
+      "placeholder": "Paste your key",
+      "savedPlaceholder": "Saved ••••{last4}: paste to replace",
+      "save": "Save",
+      "saveTip": "Save your {name} key (stored encrypted)",
+      "saved": "{name} key saved (••••{last4}). This is your AI now.",
+      "getKey": "Get my {name} key",
+      "why": "Only the last 4 characters are ever shown. Change it any time in Settings › API keys.",
+      "skip": "Skip for now",
+      "skipTip": "The app works without AI. The set-up ring reminds you later.",
+      "finish": "Open My Jobs",
+      "finishTip": "Done: open My Jobs",
+      "needKey": "Save a key, or skip for now"
     }
   },
   "Admin": {
@@ -4642,10 +4589,12 @@
       "autopilotOnTip": "Switch Autopilot on for “{name}”",
       "steps": {
         "resume": "Resume",
-        "achievements": "Achievements",
         "personal": "Personal details",
         "ai": "AI",
         "sources": "Job sources",
+        "achievements": "Achievements",
+        "stories": "Story bank",
+        "templates": "Message templates",
         "autopilot": "Autopilot",
         "people": "People finder",
         "google": "Google"
@@ -4658,7 +4607,9 @@
         "sources": "A JobsPipe key, or a saved search with free sources.",
         "autopilot": "Let one saved search queue good jobs by itself.",
         "people": "Add a Hunter or Brave key to find recruiters and team leads.",
-        "google": "Connect Google once: Gmail replies, drafts and interview dates."
+        "google": "Connect Google once: Gmail replies, drafts and interview dates.",
+        "stories": "Add one true story for interviews and letters.",
+        "templates": "Save your own LinkedIn note, recruiter message or thank-you."
       },
       "missing": "Still empty: {fields}.",
       "fields": {
@@ -4668,7 +4619,20 @@
         "address": "address",
         "workPermit": "work permit",
         "languages": "a language"
-      }
+      },
+      "nextStep": "Next step"
+    },
+    "keyCheck": {
+      "label": "Your {name} key",
+      "placeholder": "Paste your {name} key",
+      "check": "Check and save",
+      "checking": "Checking…",
+      "checkTip": "Saves your {name} key and asks {name} once if it works",
+      "getKey": "Get your key",
+      "works": "Key works and is saved.",
+      "worksCredits": "Token works · {credits} credits left",
+      "notWorking": "{name} says this key does not work. Copy it again.",
+      "later": "Manage it later in Settings › API keys →"
     }
   },
   "GuidePlace": {
@@ -4679,6 +4643,8 @@
     "applications": "My profile › Applications",
     "achievements": "My profile › Achievements",
     "never": "My profile › Jobs I never want",
+    "stories": "My profile › Story bank",
+    "templates": "My profile › Message templates",
     "resume": "Resume › Files",
     "jobMarket": "My Jobs › Find jobs",
     "savedSearches": "Quick panel › Saved searches",

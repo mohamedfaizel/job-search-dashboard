@@ -912,10 +912,7 @@
     "tabs": {
       "ad": "Anzeige",
       "fit": "Passung",
-      "kit": "Bewerbungsset",
-      "interview": "Gespräch",
-      "salary": "Gehalt",
-      "messages": "Nachrichten",
+      "kit": "Bewerben",
       "score": "KI-Score",
       "people": "Personen"
     },
@@ -923,9 +920,6 @@
       "ad": "Die Stellenanzeige, dein Tracker-Status und der Link",
       "fit": "Wie gut dein Lebenslauf passt, ohne KI geprüft",
       "kit": "Lebenslauf, Anschreiben und Formularantworten für diese Stelle",
-      "interview": "Dein Gesprächstermin und deine Vorbereitung",
-      "salary": "Was ähnliche Stellen zahlen und was du sagen kannst",
-      "messages": "Nachrichten an Recruiter, fertig zum Kopieren",
       "score": "Resume-Matcher bewertet deinen Lebenslauf mit deinem eigenen KI-Schlüssel. Kostet ein paar Cent.",
       "people": "Wer in der Anzeige und auf den Firmenseiten genannt ist, mit Beleg"
     },
@@ -1399,59 +1393,7 @@
     "saveNumberTip": "Speichert die Zahl; sie gilt sofort"
   },
   "Welcome": {
-    "screenTitle": "Willkommen",
-    "title": "Willkommen, {name}!",
-    "intro": "Drei kurze Schritte, dann ist die App bereit. Du kannst alle überspringen und später erledigen.",
-    "skipAll": "Einrichtung überspringen",
-    "skipAllTip": "Direkt zu deinen Jobs. Du kannst das alles später in den Einstellungen machen.",
-    "stepOf": "Schritt {step} von {total}: {name}",
-    "steps": {
-      "key": "Job-Daten-Schlüssel",
-      "ai": "KI-Schlüssel",
-      "resume": "Dein Lebenslauf",
-      "done": "Fertig"
-    },
-    "next": "Weiter",
-    "nextTip": "Zum nächsten Schritt",
-    "skip": "Jetzt überspringen",
-    "skipTip": "Diesen Schritt für später lassen",
-    "back": "Zurück",
-    "backTip": "Zum Schritt davor",
-    "key": {
-      "title": "1. Dein Job-Daten-Schlüssel",
-      "where": "Noch kein Token? Registriere dich bei JobsPipe mit deiner eigenen E-Mail und kopiere deinen API-Schlüssel (er beginnt mit jp_).",
-      "whereLink": "Token hier holen"
-    },
-    "ai": {
-      "title": "2. Dein KI-Schlüssel (optional)",
-      "intro": "Wähle Claude, OpenAI, Gemini oder Amazon Nova und füge den Schlüssel ein. Er wird für den KI-Score, die fertigen Bewerbungspakete vom Autopilot und „Mit meinem Key schreiben“ genutzt. Du zahlst deine KI-Kosten selbst, die Glocke zeigt sie an.",
-      "noKey": "Kein Schlüssel? Die Kopieren-und-Öffnen-Buttons funktionieren im KI-Chat trotzdem, ohne Kosten."
-    },
-    "resume": {
-      "title": "3. Dein Lebenslauf",
-      "intro": "Lade deinen Lebenslauf als PDF- oder Word-Datei hoch. Er wird dein Lebenslauf, und Name, Telefon und Links kommen in dein Profil."
-    },
-    "done": {
-      "title": "Alles bereit",
-      "key": "Job-Daten-Schlüssel gespeichert",
-      "noKey": "Noch kein Job-Daten-Schlüssel: füge ihn unter Einstellungen, API-Schlüssel hinzu",
-      "poolKey": "Job-Daten-Schlüssel gesetzt (aus dem Pool, {limit} Credits)",
-      "aiKey": "KI-Schlüssel gespeichert",
-      "noAiKey": "Noch kein KI-Schlüssel: füge ihn unter Einstellungen, API-Schlüssel hinzu",
-      "resume": "Lebenslauf hochgeladen",
-      "noResume": "Noch kein Lebenslauf: lade ihn unter Ich, Lebenslauf hoch",
-      "later": "Du kannst all das später in den Einstellungen und im Profil ändern.",
-      "find": "Meine ersten Jobs finden",
-      "findTip": "Öffnet Suchen mit deinen gespeicherten Suchen",
-      "jobs": "Zu meinen Jobs",
-      "jobsTip": "Öffnet deine Stellenliste"
-    },
-    "whatsNext": "Wie es weitergeht",
-    "nextUp": {
-      "find": "Suchen: starte deine gespeicherten Suchen und schalte den Autopilot ein.",
-      "today": "Heute: Jobs, die einen Klick brauchen, und deine Bewerbungsliste.",
-      "me": "Ich: dein Profil, Lebenslauf und Einstellungen. Die App bewirbt sich nie und sendet nichts für dich."
-    }
+    "screenTitle": "Einrichtung"
   },
   "Menu": {
     "button": "{title}: {current}",
@@ -1994,7 +1936,9 @@
       "sources": "Jobquellen",
       "autopilot": "Autopilot",
       "people": "Personensuche",
-      "google": "Google"
+      "google": "Google",
+      "stories": "Story-Bank",
+      "templates": "Nachrichtenvorlagen"
     },
     "hints": {
       "resume": "Lade deinen Haupt-Lebenslauf hoch (PDF oder Word).",
@@ -2004,7 +1948,9 @@
       "sources": "Ein JobsPipe-Schlüssel oder eine gespeicherte Suche mit kostenlosen Quellen.",
       "autopilot": "Lass eine gespeicherte Suche gute Jobs selbst einreihen.",
       "people": "Füge einen Hunter- oder Brave-Schlüssel hinzu, um Recruiter und Teamleitungen zu finden.",
-      "google": "Google einmal verbinden: Gmail-Antworten, Entwürfe und Interviewtermine."
+      "google": "Google einmal verbinden: Gmail-Antworten, Entwürfe und Interviewtermine.",
+      "stories": "Speichere mindestens 1 Geschichte für Interviews und Nachrichten.",
+      "templates": "Speichere deine eigenen Kontakt-, Recruiter- und Dankesnachrichten."
     },
     "offer": {
       "title": "Diese als Erfolge speichern?",
@@ -2025,7 +1971,8 @@
       "address": "Adresse",
       "workPermit": "Arbeitserlaubnis",
       "languages": "eine Sprache"
-    }
+    },
+    "nextStep": "Nächster Schritt"
   },
   "Update": {
     "readyTitle": "Update bereit",
@@ -2047,10 +1994,65 @@
     "applications": "Mein Profil",
     "achievements": "Mein Profil",
     "never": "Mein Profil",
+    "stories": "Mein Profil",
+    "templates": "Mein Profil",
     "resume": "Tab Lebenslauf",
     "jobMarket": "Meine Jobs › Jobs suchen",
     "savedSearches": "Schnellzugriff › Gespeicherte Suchen",
     "applyQueue": "Meine Jobs › Warteschlange",
     "welcome": "Einrichtung"
+  },
+  "SetupFlow": {
+    "screenTitle": "Einrichtung",
+    "title": "Willkommen, {name}! Richte dein Konto ein",
+    "stepOf": "Schritt {step} von {total}",
+    "steps": {
+      "resume": "Lebenslauf",
+      "personal": "Angaben",
+      "ai": "KI-Schlüssel"
+    },
+    "back": "Zurück",
+    "backTip": "Zum vorigen Schritt",
+    "next": "Weiter",
+    "nextTip": "Zum nächsten Schritt",
+    "resume": {
+      "title": "Lade deinen Lebenslauf hoch",
+      "intro": "Wir lesen ihn und füllen deine Angaben für dich aus. Alles andere in der App baut darauf auf.",
+      "hint": "PDF oder Word, bis 5 MB. Gescannte Bilder können nicht gelesen werden.",
+      "needFile": "Lade zuerst deinen Lebenslauf hoch"
+    },
+    "details": {
+      "title": "Meine Angaben prüfen",
+      "intro": "Diese Angaben stammen aus deinem Lebenslauf. Fülle die goldenen Felder aus; Formulare fragen danach.",
+      "left": "{count, plural, one {1 goldenes Feld übrig} other {# goldene Felder übrig}}",
+      "fillGold": "Fülle zuerst die goldenen Felder aus",
+      "fields": {
+        "firstName": "Vorname",
+        "lastName": "Nachname",
+        "targetRole": "Gewünschte Stelle",
+        "address": "Adresse",
+        "phone": "Telefon",
+        "workPermit": "Arbeitserlaubnis",
+        "languages": "Sprachen mit Niveau"
+      },
+      "placeholders": {
+        "firstName": "Ada",
+        "lastName": "Lovelace",
+        "targetRole": "Frontend-Entwickler",
+        "address": "Berlin, Deutschland",
+        "phone": "+49 151 …",
+        "workPermit": "EU-Bürger",
+        "languages": "Englisch C1, Deutsch A2"
+      }
+    },
+    "ai": {
+      "title": "Füge deinen KI-Schlüssel hinzu",
+      "intro": "Deine KI schreibt deine Bewerbungssets und prüft, wie gut du zu jeder Stelle passt. Am einfachsten startest du mit Gemini: Schlüssel mit deinem Google-Konto holen.",
+      "why": "Es werden immer nur die letzten 4 Zeichen gezeigt. Ändere ihn jederzeit unter Einstellungen › API-Schlüssel.",
+      "skip": "Später",
+      "skipTip": "Die App funktioniert ohne KI. Der Einrichtungsring im Tab Ich erinnert dich später.",
+      "finish": "Meine Jobs öffnen",
+      "finishTip": "Fertig: öffne deine Jobs"
+    }
   }
 }

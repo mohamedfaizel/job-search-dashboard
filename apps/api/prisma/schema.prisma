@@ -154,6 +154,7 @@ model User {
   resumeBuilds        ResumeBuild[]
   letterTemplates     CoverLetterTemplate[]
   stories             Story[]
+  messageTemplates    MessageTemplate[]
   applicationEvents   ApplicationEvent[]
   documentStyle       DocumentStyle?
   hiddenJobs          HiddenJob[]
@@ -187,7 +188,7 @@ model User {
   /// The language the app is shown in ("en" or "de"), so it follows you to other devices.
   locale              String                @default("en")
   /// Which AI the app uses for you: the AI score and the copy-and-open buttons.
-  aiProvider          AiProvider            @default(ANTHROPIC)
+  aiProvider          AiProvider            @default(GEMINI)
   /// The AI asked once when your main AI hits its limit, is busy or refuses the key. Null = none.
   aiBackup            AiProvider?
   /// When you finished (or skipped) the first-login steps; null shows them after you log in.
@@ -1004,6 +1005,21 @@ model Story {
   updatedAt  DateTime @updatedAt
 
   @@index([userId])
+}
+
+/// Your own text for one message the People tab fills for each job: a LinkedIn connection note
+/// ("connect"), a message to the recruiter ("recruiter") or a thank-you after the interview
+/// ("thanks"), in English ("en") or German ("de"). Placeholders like {company} are filled per job.
+/// No row = the app's own wording.
+model MessageTemplate {
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    Int
+  kind      String
+  language  String
+  body      String
+  updatedAt DateTime @updatedAt
+
+  @@id([userId, kind, language])
 }
 
 model SavedAnswer {

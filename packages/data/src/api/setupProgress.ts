@@ -3,22 +3,29 @@ import { ACHIEVEMENTS_NEEDED, bankLines, withAchievements } from '../text/achiev
 import { useGmailStatus } from './gmail';
 import { useSavedSearches } from './hooks';
 import { useMyPoolKey } from './keyPool';
+import { useMessageTemplates } from './messageTemplates';
 import { usePeopleEnabled } from './people';
 import { profileToInput, useMyProfile, useUpdateProfile } from './profile';
 import { useMyApiKeys } from './settings';
+import { useStories } from './stories';
 import type { ApiKey, AutopilotRules, MyPoolKey, Profile, SavedSearch } from './types';
 
 /** The set-up steps, in the order the ring lists them. */
 export const SETUP_STEPS = [
   'resume',
-  'achievements',
   'personal',
   'ai',
   'sources',
+  'achievements',
+  'stories',
+  'templates',
   'autopilot',
   'people',
   'google',
 ] as const;
+
+/** The steps a new account must do first, one after the other, before My Jobs opens. */
+export const MUST_STEPS = ['resume', 'personal', 'ai'] as const;
 export type SetupStepId = (typeof SETUP_STEPS)[number];
 
 export interface SetupStep {
@@ -73,6 +80,10 @@ export interface SetupInput {
   googleAccounts?: number;
   /** People finder is on for you: then a Hunter or Brave key is a step too. */
   people?: boolean;
+  /** How many stories your story bank has. */
+  stories?: number;
+  /** How many message templates you saved. */
+  templates?: number;
 }
 
 /**
@@ -87,6 +98,8 @@ export function setupProgress({
   searches = [],
   googleAccounts = 0,
   people = false,
+  stories = 0,
+  templates = 0,
 }: SetupInput): SetupProgress {
   const kinds = new Set(keys.map((key) => key.kind));
   const facts = profile ? bankLines(profile.achievements).length : 0;
@@ -97,6 +110,8 @@ export function setupProgress({
     personal: missing.length === 0,
     ai: [...kinds].some((kind) => AI_KEYS.has(kind)),
     sources: kinds.has('JOBHUNTER') || poolKey?.state === 'APPROVED' || searches.length > 0,
+    stories: stories > 0,
+    templates: templates > 0,
     autopilot: searches.some((search) => search.autopilot),
     people: [...kinds].some((kind) => PEOPLE_KEYS.has(kind)),
     google: googleAccounts > 0,
@@ -126,6 +141,8 @@ export function useSetupProgress(): { progress: SetupProgress; loading: boolean 
   const searches = useSavedSearches();
   const google = useGmailStatus();
   const people = usePeopleEnabled();
+  const stories = useStories();
+  const templates = useMessageTemplates();
   return {
     progress: setupProgress({
       profile: profile.data,
@@ -134,6 +151,8 @@ export function useSetupProgress(): { progress: SetupProgress; loading: boolean 
       searches: searches.data,
       googleAccounts: google.data?.accounts.length ?? 0,
       people: people.data === true,
+      stories: stories.data?.length ?? 0,
+      templates: templates.data?.length ?? 0,
     }),
     loading: profile.isPending || keys.isPending || searches.isPending,
   };

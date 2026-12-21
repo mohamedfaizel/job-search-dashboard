@@ -289,6 +289,11 @@ describe('buildInterviewPrompt', () => {
     expect(prompt).toContain('(my likely gaps):\n- (none)');
   });
 
+  it('coaches in the ad’s own language for a job in another language', () => {
+    const prompt = buildInterviewPrompt({ ...input, resumeLanguage: 'fr', germanLevel: null });
+    expect(prompt).toContain('The job ad is in French, so the interview is probably in French.');
+  });
+
   it('builds a mock interview prompt, in simple German when asked', () => {
     const en = buildMockInterviewPrompt(input, 'en');
     expect(en).toContain('Ask one question at a time');
@@ -333,6 +338,16 @@ describe('buildResumePrompt', () => {
     expect(prompt).toContain('Goal: a resume a hiring manager believes');
     expect(prompt).toContain('At most two pages');
     expect(prompt).not.toContain('85%');
+  });
+
+  it('writes in the ad’s language from my resume in that language', () => {
+    const prompt = buildResumePrompt({
+      ...input,
+      resumeLanguage: 'fr',
+      resumeIn: 'fr',
+      germanLevel: null,
+    });
+    expect(prompt).toContain('Write the whole resume in French: the job ad is in French.');
   });
 
   it('reviews its own draft, so one prompt is enough, and only adds skills the ad asks for', () => {

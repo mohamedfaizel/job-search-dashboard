@@ -336,6 +336,20 @@ export {
   useSavedAnswers,
 } from './api/answers';
 export { storiesKey, useDeleteStory, useSaveStory, useStories } from './api/stories';
+export type { MessageTemplate } from './api/messageTemplates';
+export {
+  messageTemplatesKey,
+  useMessageTemplates,
+  useSaveMessageTemplate,
+} from './api/messageTemplates';
+export type { TemplatePlaceholder } from './text/messageTemplates';
+export {
+  DEFAULT_TEMPLATES,
+  draftsFrom,
+  fillTemplate,
+  TEMPLATE_PLACEHOLDERS,
+  templateValues,
+} from './text/messageTemplates';
 export {
   RESUME_LANGUAGES,
   RESUME_UPLOAD_URL,
@@ -491,6 +505,7 @@ export type {
 export {
   autopilotOn,
   PERSONAL_FIELDS,
+  MUST_STEPS,
   SETUP_STEPS,
   setupProgress,
   useSaveAchievements,

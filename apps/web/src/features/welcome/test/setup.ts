@@ -1,2 +1,2 @@
-// The welcome steps use the profile screen's fake API (keys, profile, resume upload).
+// What's new and What's next use the profile screen's fake API.
 import '../../profile/test/setup';

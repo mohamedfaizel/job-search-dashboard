@@ -1147,15 +1147,21 @@ describe('JobsDashboard', () => {
     expect(screen.queryByText('4 filters active')).toBeNull();
     expect(screen.getByRole('button', { name: 'Filter Scores' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^Filter Posted/ })).toBeInTheDocument();
-    const posted = screen.getByRole('combobox', { name: 'Posted' });
     // Clear all goes back to "any time": no Posted filter at all.
-    expect(posted).toHaveDisplayValue('Posted: any time');
+    const posted = screen.getByRole('button', { name: 'Posted: Posted: any time' });
     expect(lastJobsPageVariables()?.['filter']).not.toHaveProperty('postedAfter');
-    await user.selectOptions(posted, 'Posted: last week');
+    await user.click(posted);
+    expect(screen.getByRole('button', { name: 'Posted: any time' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await user.click(screen.getByRole('button', { name: 'Posted: last week' }));
     await waitFor(() => {
       expect(lastJobsPageVariables()?.['filter']).toHaveProperty('postedAfter');
     });
-    await user.selectOptions(posted, 'Posted: any time');
+    expect(screen.queryByRole('button', { name: 'Posted: last week' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Posted: Posted: last week' }));
+    await user.click(screen.getByRole('button', { name: 'Posted: any time' }));
     await waitFor(() => {
       expect(lastJobsPageVariables()?.['filter']).not.toHaveProperty('postedAfter');
     });
@@ -1986,11 +1992,17 @@ describe('JobsDashboard', () => {
     );
   });
 
-  it('has no People tab while People is off', async () => {
+  it('keeps the People tab while People is off, with only the messages to copy', async () => {
     const user = userEvent.setup();
     renderDashboard();
     await user.click(await screen.findByRole('button', { name: 'Senior Frontend Engineer' }));
     const dialog = screen.getByRole('dialog', { name: 'Senior Frontend Engineer' });
-    expect(within(dialog).queryByRole('tab', { name: /People/ })).not.toBeInTheDocument();
+    const names = within(dialog)
+      .getAllByRole('tab')
+      .map((tab) => tab.textContent.replace('✦', ''));
+    expect(names).toEqual(['Fit', 'Apply', 'People', 'Job ad', 'AI score']);
+    await user.click(within(dialog).getByRole('tab', { name: /People/ }));
+    expect(await within(dialog).findByText('Messages to copy')).toBeInTheDocument();
+    expect(within(dialog).queryByText('Find the hiring manager by itself')).not.toBeInTheDocument();
   });
 });

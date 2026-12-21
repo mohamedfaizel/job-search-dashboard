@@ -176,6 +176,8 @@ export const kitRun: { current: KitRun | null } = { current: null };
 export const searchTips: SearchTip[] = [];
 
 export const server = setupServer(
+  api.query('Stories', () => HttpResponse.json({ data: { stories: [] } })),
+  api.query('MessageTemplates', () => HttpResponse.json({ data: { messageTemplates: [] } })),
   api.query('SearchTips', () => HttpResponse.json({ data: { searchTips: searchTips } })),
   api.mutation('AnswerSearchTip', ({ variables }) => {
     requests.push({ operation: 'AnswerSearchTip', variables });

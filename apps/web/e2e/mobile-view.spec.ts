@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '@playwright/test';
-import { runSql } from './db';
+import { ensureFirstAccount, runSql } from './db';
 
 /**
  * Mobile view: no page may scroll sideways at phone (390 px) or tablet (768 px) width, also with
@@ -16,12 +16,13 @@ const sideways = (page: Page) =>
 async function accountWithJobs(page: Page): Promise<void> {
   const tag = String(Date.now());
   const email = `mobile-${tag}@example.com`;
+  ensureFirstAccount();
   await page.goto('/signup');
   await page.getByLabel('Name').fill('Alex Example');
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill('a long password');
   await page.getByRole('button', { name: 'Create account' }).click();
-  await expect(page).toHaveURL(/\/welcome$/);
+  await expect(page).toHaveURL(/\/setup$/, { timeout: 15_000 });
   // Test data the UI cannot make: a finished set-up and a page of long-titled jobs.
   runSql(`
     UPDATE "User" SET "onboardedAt" = now() WHERE email = '${email}';
