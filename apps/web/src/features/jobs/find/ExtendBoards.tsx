@@ -5,14 +5,16 @@ import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { GuideTip } from '../../../components/GuideTip';
 import { Icon } from '../../../components/Icon';
+import { KeyCheckBox } from '../../../components/KeyCheckBox';
 import { Tip } from '../../../components/Tip';
-import { AdzunaKey, JobHunterKeys, JSearchKey } from '../../settings/components/ApiKeys';
+import { AdzunaKey, JSearchKey } from '../../settings/components/ApiKeys';
 
 /** The key box of one board, the same one Settings › API keys shows. */
 function KeyBox({ source }: { source: ImportSource }) {
   if (source === 'JSEARCH') return <JSearchKey saved={null} nested />;
   if (source === 'ADZUNA') return <AdzunaKey saved={null} nested />;
-  return <JobHunterKeys saved={null} nested />;
+  // JobsPipe: check the token once and show its credits, without the Key pool box.
+  return <KeyCheckBox kind="JOBHUNTER" name="JobsPipe" />;
 }
 
 /**

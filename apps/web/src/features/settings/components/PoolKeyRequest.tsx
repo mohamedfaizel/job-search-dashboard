@@ -125,11 +125,12 @@ function Ask({ state }: { state: MyPoolKey }) {
       </div>
     );
   }
+  // No key free in the pool: no waiting-list box; your own token (below) is the way.
+  if (state.poolEmpty) return null;
   return (
     <div className={`${box} border-dashed border-slate-300 bg-slate-50`}>
       <p>
-        <b>{state.poolEmpty ? t('emptyTitle') : t('askTitle')}</b>{' '}
-        {state.poolEmpty ? t('emptyText') : t('ask')} <GuideTip id="poolKey" />
+        <b>{t('askTitle')}</b> {t('ask')} <GuideTip id="poolKey" />
       </p>
       <button
         type="button"
@@ -137,13 +138,9 @@ function Ask({ state }: { state: MyPoolKey }) {
         onClick={() => {
           request.mutate();
         }}
-        className={
-          state.poolEmpty
-            ? 'rounded-md border border-slate-300 bg-white px-3 py-1.5 font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-60'
-            : 'rounded-md bg-brand-400 px-3 py-1.5 font-semibold text-slate-900 hover:bg-brand-300 disabled:opacity-60'
-        }
+        className="rounded-md bg-brand-400 px-3 py-1.5 font-semibold text-slate-900 hover:bg-brand-300 disabled:opacity-60"
       >
-        {request.isPending ? t('requesting') : state.poolEmpty ? t('joinList') : t('request')}
+        {request.isPending ? t('requesting') : t('request')}
       </button>
       {request.isError && (
         <p role="alert" className="text-red-700">

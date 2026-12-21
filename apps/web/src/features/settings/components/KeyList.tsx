@@ -2,10 +2,8 @@ import type { ApiKey } from '@jobsearch/data';
 import {
   useMe,
   useMyApiKeys,
-  useMyMatcherResume,
   useMyPoolKey,
   usePeopleEnabled,
-  useResumeMatcherStatus,
   useSetAiProvider,
 } from '@jobsearch/data';
 import { Check, Plus, Search, SlidersHorizontal } from 'lucide-react';
@@ -30,7 +28,6 @@ import {
 } from './ApiKeys';
 import type { KeyService, ServiceGroup } from './keyServices';
 import { GROUPS, KEY_SERVICES, serviceById, serviceGuide } from './keyServices';
-import { ResumeMatcherStatus } from './ResumeMatcherStatus';
 import { SwitchRow } from './SettingRow';
 
 /** How a service stands: the dot's colour and the word next to it. */
@@ -216,29 +213,15 @@ export function KeyList() {
  */
 function useServiceView(keys: ApiKey[]) {
   const l = useTranslations('Settings.keys.list');
-  const m = useTranslations('Settings.matcher');
   const people = usePeopleEnabled().data === true;
   const pool = useMyPoolKey().data;
-  const inUse = useMe().data?.aiProvider ?? 'ANTHROPIC';
-  const matcher = useResumeMatcherStatus();
-  const isAdmin = useMe().data?.role === 'ADMIN';
-  const ready = matcher.data?.reachable ?? false;
-  const resume = useMyMatcherResume();
+  const inUse = useMe().data?.aiProvider ?? 'GEMINI';
 
-  const saved = (service: KeyService) =>
-    keys.find((key) => service.kind !== undefined && key.kind === service.kind) ?? null;
+  const saved = (service: KeyService) => keys.find((key) => key.kind === service.kind) ?? null;
   const lent = pool?.state === 'APPROVED';
   const waiting = pool?.state === 'PENDING';
 
   const status = (service: KeyService): Status => {
-    if (service.matcher) {
-      if (matcher.isPending) return { tone: 'wait', word: m('checking') };
-      if (ready) return { tone: 'ok', word: m('running') };
-      // Only an admin can start it, so only an admin sees it as a red problem.
-      return isAdmin
-        ? { tone: 'err', word: m('notRunning') }
-        : { tone: 'off', word: m('unavailable') };
-    }
     const key = saved(service);
     if (key?.limitReached) return { tone: 'err', word: l('status.limit') };
     if (key) return { tone: 'ok', word: l('status.connected') };
@@ -251,8 +234,7 @@ function useServiceView(keys: ApiKey[]) {
   const listed = (group: ServiceGroup) =>
     KEY_SERVICES.filter(
       (service) =>
-        service.group === group &&
-        (service.matcher === true || service.ai === inUse || status(service).tone !== 'off'),
+        service.group === group && (service.ai === inUse || status(service).tone !== 'off'),
     );
 
   return {
@@ -265,7 +247,6 @@ function useServiceView(keys: ApiKey[]) {
     /** No key lent and no request waiting. */
     poolIdle: !lent && !waiting,
     /** For Resume-Matcher's line: your resume's state, e.g. "Ready". */
-    resumeState: ready && resume.data ? m(`states.${resume.data.state}`) : null,
   };
 }
 type ServiceView = ReturnType<typeof useServiceView>;
@@ -325,11 +306,6 @@ function Usage({ service, view }: { service: KeyService; view: ServiceView }) {
   const l = useTranslations('Settings.keys.list');
   const t = useTranslations('Settings.keys');
   const key = view.saved(service);
-  if (service.matcher) {
-    return view.resumeState ? (
-      <span className="truncate text-xs text-slate-600">{view.resumeState}</span>
-    ) : null;
-  }
   if (!key) return <span className="text-xs text-slate-400">—</span>;
   if (key.credits !== null) {
     return <span className="text-xs text-slate-600">{t('credits', { count: key.credits })}</span>;
@@ -404,12 +380,7 @@ function ServiceRow({
         </span>
       </span>
       <span className="col-start-3 row-span-2 row-start-1 justify-self-end sm:col-start-5 sm:row-span-1">
-        <ServiceButton
-          name={name}
-          manage={on || service.matcher === true}
-          short="phone"
-          onClick={onOpen}
-        />
+        <ServiceButton name={name} manage={on} short="phone" onClick={onOpen} />
       </span>
     </li>
   );
@@ -508,10 +479,9 @@ function Catalogue({
   const needle = query.trim().toLowerCase();
   const groups = view.groups.filter((name) => group === 'all' || name === group);
   const match = (service: KeyService) =>
-    !service.matcher &&
-    (needle === '' ||
-      l(`names.${service.id}`).toLowerCase().includes(needle) ||
-      l(`desc.${service.id}`).toLowerCase().includes(needle));
+    needle === '' ||
+    l(`names.${service.id}`).toLowerCase().includes(needle) ||
+    l(`desc.${service.id}`).toLowerCase().includes(needle);
   const found = groups.flatMap((name) =>
     KEY_SERVICES.filter((service) => service.group === name && match(service)),
   );
@@ -674,7 +644,6 @@ function UseThisAi({ service, view }: { service: KeyService; view: ServiceView }
 /** The key box for this service: the same one the Job Market and first-login setup use. */
 function ServiceBox({ service, view }: { service: KeyService; view: ServiceView }) {
   const saved = view.saved(service);
-  if (service.matcher) return <ResumeMatcherStatus />;
   if (service.ai) return <AiKeyCard provider={service.ai} saved={saved} />;
   switch (service.kind) {
     case 'JOBHUNTER':

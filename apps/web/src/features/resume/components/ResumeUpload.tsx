@@ -62,9 +62,11 @@ export function ResumeUpload({ fileName, onUploaded }: Props) {
           {fileName ? t('lastUpload', { file: fileName }) : t('uploadHint')}
         </span>
       </div>
-      {upload.isSuccess && <AchievementOffer key={upload.submittedAt} profile={upload.data} />}
       {upload.isSuccess && (
-        <AutoHide key={upload.submittedAt}>
+        <AchievementOffer key={`offer-${String(upload.submittedAt)}`} profile={upload.data} />
+      )}
+      {upload.isSuccess && (
+        <AutoHide key={`read-${String(upload.submittedAt)}`}>
           <p role="status" className="text-sm text-emerald-700">
             {t('read')}
           </p>

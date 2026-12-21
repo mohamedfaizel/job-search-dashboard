@@ -381,7 +381,14 @@ export const boardKeys: {
 /** How many past searches the user ran: none means a first search, which looks back a week. */
 export const syncRunCount = { current: 1 };
 
+/** Your saved message templates (My profile › Message templates); tests fill it. */
+export const messageTemplates: { kind: string; language: string; body: string }[] = [];
+
 const handlers = [
+  api.query('MessageTemplates', () =>
+    HttpResponse.json({ data: { messageTemplates: [...messageTemplates] } }),
+  ),
+  api.query('Stories', () => HttpResponse.json({ data: { stories: [] } })),
   api.query('MyPoolKey', () => HttpResponse.json({ data: { myPoolKey: null } })),
   api.query('SyncRuns', () =>
     HttpResponse.json({

@@ -10,16 +10,17 @@ import {
 } from '@jobsearch/data';
 import type { LucideIcon } from 'lucide-react';
 import {
+  BookOpen,
   Bot,
   Check,
   Database,
   FileUser,
   Link2,
+  MessageSquareText,
   Rocket,
   Trophy,
   UserRound,
   UsersRound,
-  X,
 } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
@@ -31,6 +32,8 @@ import { Tip } from './Tip';
 export const STEP_LINKS: Record<SetupStepId, string> = {
   resume: '/resume?tab=files',
   achievements: '/profile?tab=achievements',
+  stories: '/profile?tab=stories',
+  templates: '/profile?tab=templates',
   personal: '/profile?tab=personal',
   ai: '/settings?tab=keys',
   sources: '/jobs',
@@ -62,6 +65,8 @@ export function stepLink(step: SetupStep): string {
 export const STEP_ICONS: Record<SetupStepId, LucideIcon> = {
   resume: FileUser,
   achievements: Trophy,
+  stories: BookOpen,
+  templates: MessageSquareText,
   personal: UserRound,
   ai: Bot,
   sources: Database,
@@ -112,8 +117,9 @@ function AutopilotDoIt({ onDone }: { onDone?: (() => void) | undefined }) {
 }
 
 /**
- * The set-up steps with ✓ or ✕ and a "Do it" for each open one. The header ring, the Welcome
- * page and My Jobs' gold bar all use it, so they always agree.
+ * The set-up steps, each with its icon: a green "Done" pill when done, else a "Do it" button. The
+ * next open step is gold, so you always know what to do next. The header ring, the set-up page and
+ * My Jobs' gold bar all use it, so they always agree.
  */
 export function SetupChecklist({
   steps,
@@ -124,18 +130,34 @@ export function SetupChecklist({
   onNavigate?: () => void;
 }) {
   const t = useTranslations('Common.setup');
+  const next = steps.find((step) => !step.done)?.id;
   return (
     <ul className="divide-y divide-dashed divide-slate-200">
       {steps.map((step) => (
-        <li key={step.id} className="flex items-center gap-2 py-1.5 text-sm">
-          <Tip text={step.done ? t('done') : t('notDone')}>
-            <span className={step.done ? 'text-emerald-700' : 'text-red-600'}>
-              <Icon icon={step.done ? Check : X} />
-            </span>
-          </Tip>
-          <Icon icon={STEP_ICONS[step.id]} className="text-slate-500" />
+        <li
+          key={step.id}
+          aria-current={step.id === next ? 'step' : undefined}
+          className={`flex items-center gap-2 py-1.5 text-sm ${
+            step.id === next ? '-mx-1.5 rounded-md bg-brand-50 px-1.5 ring-1 ring-brand-400' : ''
+          }`}
+        >
+          <Icon
+            icon={STEP_ICONS[step.id]}
+            className={
+              step.done
+                ? 'text-emerald-700'
+                : step.id === next
+                  ? 'text-amber-700'
+                  : 'text-slate-500'
+            }
+          />
           <span className="min-w-0">
             <span className="font-medium text-slate-900">{t(`steps.${step.id}`)}</span>
+            {step.id === next && (
+              <span className="ml-1.5 rounded-full bg-slate-900 px-1.5 py-0.5 text-[10px] font-semibold text-brand-400">
+                {t('nextStep')}
+              </span>
+            )}
             {!step.done && step.id === 'achievements' && (
               <span className="text-slate-500">
                 {' '}
@@ -158,18 +180,26 @@ export function SetupChecklist({
               </span>
             )}
           </span>
-          {!step.done && <GuideTip id={STEP_GUIDE[step.id]} />}
-          {!step.done &&
-            (step.id === 'autopilot' ? (
-              <AutopilotDoIt onDone={onNavigate} />
-            ) : (
-              <Tip text={t(`hints.${step.id}`)}>
-                <Link href={stepLink(step)} onClick={() => onNavigate?.()} className={DO_IT}>
-                  <Icon icon={STEP_ICONS[step.id]} size="xs" />
-                  {t('doIt')}
-                </Link>
-              </Tip>
-            ))}
+          {step.done ? (
+            <span className="ml-auto inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-800 ring-1 ring-emerald-200">
+              <Icon icon={Check} size="xs" />
+              {t('done')}
+            </span>
+          ) : (
+            <>
+              <GuideTip id={STEP_GUIDE[step.id]} />
+              {step.id === 'autopilot' ? (
+                <AutopilotDoIt onDone={onNavigate} />
+              ) : (
+                <Tip text={t(`hints.${step.id}`)}>
+                  <Link href={stepLink(step)} onClick={() => onNavigate?.()} className={DO_IT}>
+                    <Icon icon={STEP_ICONS[step.id]} size="xs" />
+                    {t('doIt')}
+                  </Link>
+                </Tip>
+              )}
+            </>
+          )}
         </li>
       ))}
     </ul>

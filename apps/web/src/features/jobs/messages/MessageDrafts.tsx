@@ -1,14 +1,18 @@
 import type { DraftId, Job } from '@jobsearch/data';
 import {
   CONNECT_LIMIT,
+  draftsFrom,
   messagesPrompt,
-  recruiterDrafts,
   useJobInsights,
   useMe,
+  useMessageTemplates,
   useMyProfile,
 } from '@jobsearch/data';
+import { PenLine } from 'lucide-react';
+import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { Icon } from '../../../components/Icon';
 import { useAiChat } from '../../../lib/ai-chat';
 import { AiTag } from '../components/AiLabels';
 import { CopyButton } from '../components/CopyButton';
@@ -17,9 +21,10 @@ import { CopyText } from '../components/CopyText';
 const DRAFTS: DraftId[] = ['connect', 'recruiter', 'thanks'];
 
 /**
- * The Messages tab: drafts to copy for a LinkedIn connection note, a message to the recruiter
- * and a thank-you after the interview, filled from your profile and the job (no AI). Like the
- * resume, they are in German only when the job needs German. A prompt asks your AI chat for
+ * Messages on the People tab: drafts to copy for a LinkedIn connection note, a message to the
+ * recruiter and a thank-you after the interview, from your own templates (My profile › Message
+ * templates) or the app's wording, filled from your profile and the job (no AI). Like the resume,
+ * they are in German only when the job needs German. A prompt asks your AI chat for
  * made-to-measure versions.
  */
 function Drafts({ job }: { job: Job }) {
@@ -28,6 +33,7 @@ function Drafts({ job }: { job: Job }) {
   const { data: me } = useMe();
   const profile = useMyProfile();
   const insights = useJobInsights(job.id);
+  const templates = useMessageTemplates();
   const [recipient, setRecipient] = useState('');
 
   if (profile.isPending || insights.isPending) {
@@ -56,14 +62,24 @@ function Drafts({ job }: { job: Job }) {
     company: job.company.name,
     recipient,
   };
-  const drafts = recruiterDrafts(input);
+  const mine = templates.data ?? [];
+  const drafts = draftsFrom(input, mine);
 
   return (
     <div className="space-y-6">
       <section aria-labelledby="messages-drafts" className="space-y-3">
-        <h3 id="messages-drafts" className="text-sm font-semibold text-slate-900">
-          {t('title')}
-        </h3>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 id="messages-drafts" className="text-sm font-semibold text-slate-900">
+            {t('title')}
+          </h3>
+          <Link
+            href="/profile?tab=templates"
+            className="inline-flex items-center gap-1 text-xs font-medium text-amber-800 underline hover:text-amber-900"
+          >
+            <Icon icon={PenLine} size="xs" />
+            {mine.length ? t('editTemplates') : t('setTemplates')}
+          </Link>
+        </div>
         <label className="block space-y-1 text-sm text-slate-700">
           <span className="block">{t('recipientLabel')}</span>
           <input
@@ -124,7 +140,7 @@ function Drafts({ job }: { job: Job }) {
 }
 
 /** Loads your profile only once you open the tab; then keeps what you typed while you look around. */
-export function MessagesPanel({ job, active }: { job: Job; active: boolean }) {
+export function MessageDrafts({ job, active }: { job: Job; active: boolean }) {
   const [opened, setOpened] = useState(active);
   if (active && !opened) setOpened(true);
   return opened ? <Drafts job={job} /> : null;

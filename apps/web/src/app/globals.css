@@ -32,3 +32,28 @@
   font-display: swap;
   unicode-range: U+FDFD;
 }
+
+/*
+ * A gold glow that pulses outward: the set-up ring blinks once, and Advanced / Extend job search
+ * keep pulsing until you have a job board key. Calm for people who turn motion off.
+ */
+@keyframes gold-pulse {
+  from {
+    box-shadow: 0 0 0 0 rgb(251 191 36 / 0.9);
+  }
+  to {
+    box-shadow: 0 0 0 10px rgb(251 191 36 / 0);
+  }
+}
+.gold-pulse {
+  animation: gold-pulse 1.4s ease-out infinite;
+}
+.gold-pulse-once {
+  animation: gold-pulse 1.4s ease-out 2;
+}
+@media (prefers-reduced-motion: reduce) {
+  .gold-pulse,
+  .gold-pulse-once {
+    animation: none;
+  }
+}

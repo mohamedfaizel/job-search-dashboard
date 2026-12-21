@@ -50,7 +50,7 @@ export function SetupRing() {
           onClick={() => {
             setOpen((o) => !o);
           }}
-          className="grid h-9 w-9 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-400"
+          className="gold-pulse-once grid h-9 w-9 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-400"
           style={{
             background: `conic-gradient(var(--color-brand-400) 0 ${progress.percent}%, #525252 ${progress.percent}% 100%)`,
           }}

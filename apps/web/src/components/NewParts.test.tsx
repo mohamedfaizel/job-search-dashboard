@@ -212,12 +212,12 @@ describe('set-up ring and bar', () => {
     const user = userEvent.setup();
     const autopilot = fakeApi([search]);
     renderWithData(<SetupRing />);
-    const ring = await screen.findByRole('button', { name: 'Set-up 71% done' });
+    const ring = await screen.findByRole('button', { name: 'Set-up 56% done' });
     await user.click(ring);
     const panel = screen.getByText('Finish your set-up').closest('div')!;
-    expect(within(panel).getByText('5 of 7')).toBeInTheDocument();
+    expect(within(panel).getByText('5 of 9')).toBeInTheDocument();
     expect(within(panel).getByText('(1 of 3)')).toBeInTheDocument();
-    expect(within(panel).getByRole('link', { name: 'Do it' })).toHaveAttribute(
+    expect(within(panel).getAllByRole('link', { name: 'Do it' })[0]).toHaveAttribute(
       'href',
       '/profile?tab=achievements',
     );
@@ -227,7 +227,7 @@ describe('set-up ring and bar', () => {
     });
     expect(autopilot[0]).toMatchObject({ id: 7, input: { autopilot: true } });
     // Following a link closes the pop-up; so do Esc and a click outside.
-    await user.click(within(panel).getByRole('link', { name: 'Do it' }));
+    await user.click(within(panel).getAllByRole('link', { name: 'Do it' })[0]!);
     expect(ring).toHaveAttribute('aria-expanded', 'false');
     await user.click(ring);
     await user.keyboard('{Escape}');
@@ -244,9 +244,11 @@ describe('set-up ring and bar', () => {
     await user.click(await screen.findByRole('button', { name: /Set-up \d+% done/ }));
     const links = screen.getAllByRole('link', { name: 'Do it' }).map((a) => a.getAttribute('href'));
     expect(links).toEqual([
-      '/profile?tab=achievements',
       '/settings?tab=keys',
       '/jobs',
+      '/profile?tab=achievements',
+      '/profile?tab=stories',
+      '/profile?tab=templates',
       '/jobs/add?setup=autopilot',
       '/settings?tab=gmail',
     ]);
@@ -257,6 +259,10 @@ describe('set-up ring and bar', () => {
     server.use(
       api.query('MyProfile', () =>
         HttpResponse.json({ data: { myProfile: { ...profile, achievements: 'a 1\nb 2\nc 3' } } }),
+      ),
+      api.query('Stories', () => HttpResponse.json({ data: { stories: [{ id: 1 }] } })),
+      api.query('MessageTemplates', () =>
+        HttpResponse.json({ data: { messageTemplates: [{ kind: 'connect' }] } }),
       ),
     );
     const { container } = renderWithData(<SetupRing />);
@@ -273,7 +279,9 @@ describe('set-up ring and bar', () => {
     fakeApi([search]);
     renderWithData(<SetupBar />);
     const bar = await screen.findByRole('region', { name: 'Finish your set-up' });
-    expect(bar).toHaveTextContent('2 steps left: Achievements, Autopilot');
+    expect(bar).toHaveTextContent(
+      '4 steps left: Achievements, Story bank, Message templates, Autopilot',
+    );
     await user.click(within(bar).getByRole('button', { name: 'Hide until next time' }));
     expect(screen.queryByRole('region')).toBeNull();
     expect(window.sessionStorage.getItem('jobsearch.setupBar.hidden')).toBe('1');

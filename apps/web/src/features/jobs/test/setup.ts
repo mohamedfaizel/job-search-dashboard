@@ -2,35 +2,36 @@ import '@testing-library/jest-dom/vitest';
 import { configure } from '@testing-library/react';
 import { resetAiStatus } from '../../../lib/ai-status';
 import {
-  skipRules,
-  applications,
-  funnel,
-  trust,
-  salary,
-  offerNote,
-  downloads,
-  applyQueue,
-  savedSearches,
-  kitRun,
-  kitRunChange,
   alertSkipped,
+  applications,
+  applyQueue,
   chromeJobs,
-  watchSuggestions,
-  hiddenIds,
   deletedIds,
-  interviewPrep,
-  interviewAt,
-  tableSettings,
-  jobResume,
-  mailSuggestions,
+  downloads,
+  funnel,
   gmailAccounts,
   haveTerms,
+  hiddenIds,
+  interviewAt,
+  interviewPrep,
   jobLanguages,
+  jobResume,
+  kitRun,
+  kitRunChange,
+  mailSuggestions,
   me,
-  savedAnswers,
+  messageTemplates,
+  offerNote,
   removedTerms,
   requests,
+  salary,
+  savedAnswers,
+  savedSearches,
   server,
+  skipRules,
+  tableSettings,
+  trust,
+  watchSuggestions,
 } from './server';
 
 // The first render of the big jobs table can take over a second on a busy CI runner (turbo runs
@@ -47,6 +48,7 @@ beforeAll(() => {
 afterEach(() => {
   server.resetHandlers();
   requests.length = 0;
+  messageTemplates.length = 0;
   Object.assign(skipRules, { words: [], skipGerman: true });
   hiddenIds.clear();
   deletedIds.clear();

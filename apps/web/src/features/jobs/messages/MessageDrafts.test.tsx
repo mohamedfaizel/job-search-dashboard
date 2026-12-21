@@ -3,20 +3,20 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Intl } from '@/test/intl';
 import { makeJob } from '../test/fixtures';
-import { MessagesPanel } from './MessagesPanel';
+import { MessageDrafts } from './MessageDrafts';
 
 function renderPanel(active: boolean) {
   const view = render(
     <Intl locale="en">
       <DataProvider store={makeStore()} queryClient={createQueryClient()}>
-        <MessagesPanel job={makeJob()} active={active} />
+        <MessageDrafts job={makeJob()} active={active} />
       </DataProvider>
     </Intl>,
   );
   return view;
 }
 
-describe('MessagesPanel', () => {
+describe('MessageDrafts', () => {
   it('waits until you open the tab', () => {
     renderPanel(false);
     expect(screen.queryByText('Messages to copy')).not.toBeInTheDocument();
@@ -34,5 +34,9 @@ describe('MessagesPanel', () => {
     expect(screen.getByText(/^Hallo Anna, ich bin Ada/)).toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: 'Copy' })).toHaveLength(3);
     expect(screen.getByRole('button', { name: /Copy prompt and open/ })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Set my own templates/ })).toHaveAttribute(
+      'href',
+      '/profile?tab=templates',
+    );
   });
 });

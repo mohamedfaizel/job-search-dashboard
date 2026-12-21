@@ -222,7 +222,23 @@ export const ME = {
 /** Profile › Jobs I never want, as the test user saved it. */
 export const skipRules: { words: string[]; skipGerman: boolean } = { words: [], skipGerman: true };
 
+/** Your saved message templates; tests fill it. */
+export const messageTemplates: { kind: string; language: string; body: string }[] = [];
+
 export const server = setupServer(
+  api.query('MessageTemplates', () =>
+    HttpResponse.json({ data: { messageTemplates: [...messageTemplates] } }),
+  ),
+  api.mutation('SaveMessageTemplate', ({ variables }) => {
+    requests.push({ operation: 'SaveMessageTemplate', variables });
+    const input = variables['input'] as { kind: string; language: string; body: string };
+    const at = messageTemplates.findIndex(
+      (t) => t.kind === input.kind && t.language === input.language,
+    );
+    if (at >= 0) messageTemplates.splice(at, 1);
+    if (input.body.trim()) messageTemplates.push({ ...input, body: input.body.trim() });
+    return HttpResponse.json({ data: { saveMessageTemplate: [...messageTemplates] } });
+  }),
   api.query('SkipRules', () => HttpResponse.json({ data: { skipRules: { ...skipRules } } })),
   api.mutation('SetSkipRules', ({ variables }) => {
     requests.push({ operation: 'SetSkipRules', variables });

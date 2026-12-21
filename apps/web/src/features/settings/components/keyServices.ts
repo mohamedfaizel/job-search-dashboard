@@ -16,11 +16,9 @@ export interface KeyService {
   group: ServiceGroup;
   /** Two letters for the small logo tile. */
   initials: string;
-  kind?: ApiKeyKind;
+  kind: ApiKeyKind;
   /** The AI this key belongs to, so it can be the one in use. */
   ai?: AiProvider;
-  /** Not a key: Resume-Matcher, which only shows its status. */
-  matcher?: boolean;
 }
 
 /**
@@ -35,7 +33,6 @@ export const KEY_SERVICES: readonly KeyService[] = [
   { id: 'OPENAI', group: 'ai', initials: 'OA', kind: 'OPENAI', ai: 'OPENAI' },
   { id: 'GEMINI', group: 'ai', initials: 'G', kind: 'GEMINI', ai: 'GEMINI' },
   { id: 'NOVA', group: 'ai', initials: 'N', kind: 'NOVA', ai: 'NOVA' },
-  { id: 'MATCHER', group: 'ai', initials: 'RM', matcher: true },
   { id: 'HUNTER', group: 'people', initials: 'H', kind: 'HUNTER' },
   { id: 'BRAVE', group: 'people', initials: 'B', kind: 'BRAVE' },
 ];
@@ -47,7 +44,7 @@ export function serviceById(id: string): KeyService {
   return found;
 }
 
-/** The guide for a service: how to get its key, or for Resume-Matcher, how it works. */
+/** The guide for a service: how to get its key. */
 export function serviceGuide(service: KeyService): GuideId {
-  return service.kind ? KEY_GUIDE[service.kind] : 'resumeMatch';
+  return KEY_GUIDE[service.kind];
 }

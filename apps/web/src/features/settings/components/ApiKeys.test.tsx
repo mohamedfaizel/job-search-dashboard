@@ -308,15 +308,10 @@ describe('Settings > API keys > AI', () => {
     expect(screen.queryByRole('checkbox', { name: 'Backup AI: Amazon Nova' })).toBeNull();
   });
 
-  it('shows Resume-Matcher in the AI group, with its details in its panel', async () => {
-    const user = userEvent.setup();
+  it('does not list Resume-Matcher: it runs by itself', async () => {
     renderWithData(<SettingsPage />);
     const ai = await screen.findByRole('list', { name: 'AI' });
-    expect(within(ai).getByText('Resume-Matcher')).toBeVisible();
-    const panel = await open(user, 'Resume-Matcher');
-    expect(
-      await within(panel).findByRole('heading', { name: 'Resume-Matcher', level: 3 }),
-    ).toBeVisible();
+    expect(within(ai).queryByText('Resume-Matcher')).not.toBeInTheDocument();
   });
 });
 
@@ -439,12 +434,13 @@ describe('Settings > Notifications', () => {
     expect(screen.getByText('use your own key')).toBeVisible();
   });
 
-  it('offers the waiting list when the pool is empty', async () => {
+  it('shows no waiting-list box when the pool is empty', async () => {
     poolKey.poolEmpty = true;
     renderWithData(<SettingsPage />);
     await open(userEvent.setup(), 'JobsPipe');
-    expect(await screen.findByText('No keys are free right now.')).toBeVisible();
-    expect(screen.getByRole('button', { name: 'Join the waiting list' })).toBeVisible();
+    expect((await screen.findAllByText('JobsPipe token')).length).toBeGreaterThan(0);
+    expect(screen.queryByText('No keys are free right now.')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Join the waiting list' })).not.toBeInTheDocument();
   });
 
   it("shows the JSearch key with this month's requests, and saves your plan's limit", async () => {

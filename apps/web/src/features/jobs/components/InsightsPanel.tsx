@@ -1,11 +1,14 @@
 import type { JobInsights, RemovedTerm, TermCheck } from '@jobsearch/data';
 import {
+  useAiScoreEnabled,
   useJobInsights,
+  useMyApiKeys,
   useRemoveInsightTerm,
   useRestoreInsightTerm,
   useSetHaveTerm,
 } from '@jobsearch/data';
-import { Check, X } from 'lucide-react';
+import { Check, Lock, X } from 'lucide-react';
+import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { useId } from 'react';
@@ -13,6 +16,7 @@ import { FloatTip, useTip } from '../../../components/FloatTip';
 import { Icon } from '../../../components/Icon';
 import { Tip } from '../../../components/Tip';
 import { useErrorText } from '../../../i18n/useErrorText';
+import { ResumeUpload } from '../../resume/components/ResumeUpload';
 import { useJobFormat } from '../useJobFormat';
 import { Badge } from './Badge';
 import { scoreTone } from './MatchPanel';
@@ -365,6 +369,31 @@ function CheckedAgainst({ insights }: { insights: JobInsights }) {
   );
 }
 
+const AI_KINDS = new Set(['ANTHROPIC', 'OPENAI', 'GEMINI', 'NOVA']);
+
+/**
+ * Without an AI key, one line says the AI fit score is locked; the keyword ticks below still work
+ * because they need no AI.
+ */
+function AiScoreLock() {
+  const t = useTranslations('Jobs.fit');
+  const keys = useMyApiKeys().data;
+  const scoreOn = useAiScoreEnabled().data !== false;
+  if (!keys || !scoreOn || keys.some((key) => AI_KINDS.has(key.kind))) return null;
+  return (
+    <p className="flex flex-wrap items-center gap-2 rounded-lg border border-brand-300 bg-white px-3 py-2 text-xs text-slate-700">
+      <Icon icon={Lock} size="xs" className="text-amber-600" />
+      <span className="flex-1">{t('aiLocked')}</span>
+      <Link
+        href="/settings?tab=keys"
+        className="font-semibold text-amber-800 underline hover:text-amber-900"
+      >
+        {t('addGemini')}
+      </Link>
+    </p>
+  );
+}
+
 /**
  * The Fit tab: skills and keywords of the job, checked against your resume text. Worked out on
  * our server with plain word matching and TF-IDF, so it is instant and free (no AI). Tick ✓ what
@@ -413,8 +442,13 @@ export function InsightsPanel({ jobId }: { jobId: string }) {
       {hasResume ? (
         <Summary insights={data} />
       ) : (
-        <p className="rounded-lg bg-slate-50 px-3 py-2 text-slate-600">{t('addResume')}</p>
+        <div className="space-y-2 rounded-lg border-2 border-dashed border-brand-400 bg-brand-50 p-3">
+          <p className="font-semibold text-slate-900">{t('uploadTitle')}</p>
+          <p className="text-xs text-slate-700">{t('uploadIntro')}</p>
+          <ResumeUpload fileName={null} />
+        </div>
       )}
+      <AiScoreLock />
 
       {missingSkills.length > 0 && (
         <div className="space-y-2">

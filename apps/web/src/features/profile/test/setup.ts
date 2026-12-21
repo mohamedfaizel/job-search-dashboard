@@ -1,16 +1,17 @@
 import '@testing-library/jest-dom/vitest';
 import {
-  skipRules,
   alertJobs,
   apiKeys,
-  poolKey,
   gmail,
   me,
+  messageTemplates,
   myDesign,
   otherResumes,
+  poolKey,
   requests,
   savedAnswers,
   server,
+  skipRules,
   stories,
   syncs,
   wordTemplate,
@@ -25,6 +26,7 @@ beforeAll(() => {
 afterEach(() => {
   server.resetHandlers();
   requests.length = 0;
+  messageTemplates.length = 0;
   Object.assign(skipRules, { words: [], skipGerman: true });
   apiKeys.length = 0;
   Object.assign(poolKey, {

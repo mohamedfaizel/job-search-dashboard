@@ -1944,11 +1944,17 @@ describe('JobsDashboard', () => {
     );
   });
 
-  it('has no People tab while People is off', async () => {
+  it('keeps the People tab while People is off, with only the messages to copy', async () => {
     const user = userEvent.setup();
     renderDashboard();
     await user.click(await screen.findByRole('button', { name: 'Senior Frontend Engineer' }));
     const dialog = screen.getByRole('dialog', { name: 'Senior Frontend Engineer' });
-    expect(within(dialog).queryByRole('tab', { name: /People/ })).not.toBeInTheDocument();
+    const names = within(dialog)
+      .getAllByRole('tab')
+      .map((tab) => tab.textContent.replace('✦', ''));
+    expect(names).toEqual(['Fit', 'Apply', 'People', 'Job ad', 'AI score']);
+    await user.click(within(dialog).getByRole('tab', { name: /People/ }));
+    expect(await within(dialog).findByText('Messages to copy')).toBeInTheDocument();
+    expect(within(dialog).queryByText('Find the hiring manager by itself')).not.toBeInTheDocument();
   });
 });

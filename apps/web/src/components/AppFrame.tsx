@@ -49,7 +49,7 @@ const ALL_HREFS = [
 ];
 
 /** The first-login steps' page. */
-const WELCOME = '/welcome';
+const SETUP = '/setup';
 
 /** The link for the page you are on: the longest one that matches (/jobs/1, still /jobs). */
 function currentHref(pathname: string): string | undefined {
@@ -83,9 +83,11 @@ export function AppFrame({ children }: { children: ReactNode }) {
     router.refresh();
   }, [user, locale, router]);
 
-  // A new account starts with the first-login steps (your key, then your resume).
+  // A new account must do the set-up first (resume, details, AI key). Admins never are sent.
   useEffect(() => {
-    if (user?.onboarded === false && pathname !== WELCOME) router.replace(WELCOME);
+    if (user?.onboarded === false && user.role !== 'ADMIN' && pathname !== SETUP) {
+      router.replace(SETUP);
+    }
   }, [user, pathname, router]);
 
   // The API says nobody is logged in, but the browser may still hold the old session cookie (it

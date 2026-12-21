@@ -2,7 +2,7 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { HttpResponse } from 'msw';
 import { renderWithData } from '../../profile/test/render';
-import { api, apiKeys, poolKey, RM_RUNNING, server } from '../../profile/test/server';
+import { api, apiKeys, poolKey, server } from '../../profile/test/server';
 import { SettingsPage } from '../SettingsPage';
 import { serviceById } from './keyServices';
 
@@ -75,31 +75,6 @@ describe('Settings > API keys list', () => {
     expect(within(people).getByText('Hunter.io')).toBeVisible();
     expect(within(people).getByText('—')).toBeVisible();
     expect(within(people.parentElement as HTMLElement).queryByText('No keys here yet.')).toBeNull();
-  });
-
-  it("says Resume-Matcher is not running, in an admin's words", async () => {
-    server.use(
-      api.query('Me', () =>
-        HttpResponse.json({
-          data: {
-            me: {
-              id: 'u1',
-              email: 'a@b.c',
-              name: 'A',
-              role: 'ADMIN',
-              locale: 'en',
-              aiProvider: 'ANTHROPIC',
-            },
-          },
-        }),
-      ),
-      api.query('ResumeMatcherStatus', () =>
-        HttpResponse.json({ data: { resumeMatcherStatus: { ...RM_RUNNING, reachable: false } } }),
-      ),
-    );
-    renderWithData(<SettingsPage />);
-    const ai = await screen.findByRole('list', { name: 'AI' });
-    expect(await within(ai).findByText(/not running|not available/i)).toBeVisible();
   });
 
   it('finds a service by name, and says when nothing matches', async () => {

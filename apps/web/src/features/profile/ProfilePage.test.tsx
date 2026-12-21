@@ -210,6 +210,7 @@ describe('profile page', () => {
       'Bewerbungsangaben',
       'Erfolge',
       'Story-Bank',
+      'Nachrichtenvorlagen',
       'Jobs, die ich nie will',
     ]);
     expect(headline).toHaveValue('Frontend engineer');
@@ -298,6 +299,11 @@ describe('profile page', () => {
     expect(screen.getByRole('tab', { name: 'Applications' })).toHaveFocus();
     await user.keyboard('{End}');
     expect(screen.getByRole('tab', { name: 'Jobs I never want' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    await user.keyboard('{ArrowLeft}');
+    expect(screen.getByRole('tab', { name: 'Message templates' })).toHaveAttribute(
       'aria-selected',
       'true',
     );

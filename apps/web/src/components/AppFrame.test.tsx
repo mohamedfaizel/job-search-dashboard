@@ -184,21 +184,29 @@ describe('AppFrame', () => {
     Object.defineProperty(navigator, 'userAgent', { value: agent, configurable: true });
   });
 
-  it('sends a new account to the first-login steps, once', async () => {
-    session.user = { ...ADMIN, onboarded: false };
+  it('sends a new account to the set-up, once', async () => {
+    session.user = { ...ADMIN, role: 'USER', onboarded: false };
     location.pathname = '/jobs';
     renderFrame();
     await vi.waitFor(() => {
-      expect(router.replace).toHaveBeenCalledWith('/welcome');
+      expect(router.replace).toHaveBeenCalledWith('/setup');
     });
   });
 
-  it('stays on the first-login steps while you do them', async () => {
+  it('never sends an admin to the set-up', async () => {
     session.user = { ...ADMIN, onboarded: false };
-    location.pathname = '/welcome';
+    location.pathname = '/jobs';
     renderFrame();
     await screen.findByText('Page content');
-    expect(router.replace).not.toHaveBeenCalledWith('/welcome');
+    expect(router.replace).not.toHaveBeenCalledWith('/setup');
+  });
+
+  it('stays on the set-up while you do it', async () => {
+    session.user = { ...ADMIN, role: 'USER', onboarded: false };
+    location.pathname = '/setup';
+    renderFrame();
+    await screen.findByText('Page content');
+    expect(router.replace).not.toHaveBeenCalledWith('/setup');
   });
 
   it('sends you to /login when the session has expired', async () => {
