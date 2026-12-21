@@ -838,10 +838,10 @@ Why Acme: I like your product.
         'Backend Engineer. Node.js, Kafka and microservices.',
       );
 
-      // Both come as PDFs named after you and the company, ready to attach.
+      // Both come as PDFs named after the company (and the job for the CV), ready to attach.
       for (const [path, name] of [
-        ['resume.pdf', 'Resume-Acme.pdf'],
-        ['cover-letter.pdf', 'Cover-letter-Acme.pdf'],
+        ['resume.pdf', 'CV_Acme_Backend_Engineer.pdf'],
+        ['cover-letter.pdf', 'CL_Acme.pdf'],
       ] as const) {
         const pdf = await request(t.server)
           .get(`/job-resume/${job.id}/${path}`)

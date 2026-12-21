@@ -61,11 +61,13 @@ describe('Apply queue row actions', () => {
     await act(() => result.current.undo());
 
     expect(result.current.last).toBeNull();
-    expect(request.mock.calls.map((call) => [call[0], call[1]])).toEqual([
-      [UPDATE_JOB_STATUS, { id: 'job-1', status: 'APPLIED' }],
-      [UPDATE_JOB_STATUS, { id: 'job-1', status: 'SAVED' }],
-      [ADD_TO_APPLY_QUEUE, { jobIds: ['job-1'] }],
-    ]);
+    expect(request).toHaveBeenNthCalledWith(1, UPDATE_JOB_STATUS, {
+      id: 'job-1',
+      status: 'APPLIED',
+    });
+    expect(request).toHaveBeenNthCalledWith(2, UPDATE_JOB_STATUS, { id: 'job-1', status: 'SAVED' });
+    expect(request).toHaveBeenNthCalledWith(3, ADD_TO_APPLY_QUEUE, { jobIds: ['job-1'] });
+    expect(request).toHaveBeenCalledTimes(3);
   });
 
   it('hides a job, and Undo shows it again and queues it', async () => {

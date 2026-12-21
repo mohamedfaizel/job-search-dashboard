@@ -3,6 +3,7 @@ import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { apiError } from '../common/api-error';
 import type { BackgroundJob, TailoredResume } from '../generated/prisma/client';
 import { JobMatchStatus } from '../generated/prisma/enums';
+import { kitFileName } from '../insights/pdf';
 import { ownerOf } from '../outbox/job-owner';
 import { JobRunnerService } from '../outbox/job-runner.service';
 import { OutboxService } from '../outbox/outbox.service';
@@ -123,6 +124,15 @@ export class TailorService implements OnModuleInit, OnApplicationBootstrap {
   }
 
   /** The tailored resume or its cover letter as a PDF, for a download link. */
+  /** "CV_Acme_Developer.pdf" or "CL_Acme.pdf", like every other kit file. */
+  async pdfName(jobId: string, kind: 'resume' | 'cover-letter'): Promise<string> {
+    const job = await this.prisma.job.findUnique({
+      where: { id: jobId },
+      select: { title: true, company: { select: { name: true } } },
+    });
+    return kitFileName(kind === 'resume' ? 'CV' : 'CL', job?.company.name ?? '', job?.title ?? '');
+  }
+
   async pdf(userId: number, jobId: string, kind: 'resume' | 'cover-letter'): Promise<Uint8Array> {
     const row = await this.prisma.tailoredResume.findUnique({
       where: { userId_jobId: { userId, jobId } },

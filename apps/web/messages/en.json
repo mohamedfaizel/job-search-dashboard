@@ -2914,7 +2914,7 @@
     "download": {
       "also": "Also download resume + cover letter (PDF)",
       "alsoHint": "Ticked: both PDFs download as you copy, ready to attach. Your choice is kept on this device.",
-      "alsoQueueHint": "Ticked: Copy prompt also downloads one ZIP file with the resume and cover letter of every job with a kit, one folder per job.",
+      "alsoQueueHint": "Ticked: Copy prompt also downloads one ZIP file with the resume and cover letter of every job with a kit (AQ-Dec-21.zip), named CV_Company_Job_title.pdf and CL_Company.pdf, no folders.",
       "queueNote": "{count, plural, =0 {No job has a kit yet, so nothing was downloaded.} one {Downloading the PDFs of # job.} other {Downloading the PDFs of # jobs.}}{skipped, plural, =0 {} one { 1 job without a kit was skipped.} other { # jobs without a kit were skipped.}}",
       "noKit": "No kit yet: write it first (step 1)",
       "resume": "Download resume (PDF)",

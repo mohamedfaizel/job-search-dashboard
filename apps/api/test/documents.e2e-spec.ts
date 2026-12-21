@@ -4,7 +4,7 @@ import { setupServer } from 'msw/node';
 import { PDFDocument } from 'pdf-lib';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { folderName } from '../src/insights/job-resume.controller';
+import { queueZipName, uniqueName } from '../src/insights/job-resume.controller';
 import { makeDocx } from './docx-fixture';
 import type { TestApp } from './helpers';
 import { createTestApp, listAllJobsFor, resetDatabase, seedTestUsers } from './helpers';
@@ -225,7 +225,7 @@ describe('resume and cover letter templates', () => {
       },
     });
     const res = await pdf(`/job-resume/${jobId}/resume.pdf`).expect(200);
-    expect(res.headers['content-disposition']).toContain('User-Resume-Acme.pdf');
+    expect(res.headers['content-disposition']).toContain('CV_Acme_');
     expect(rendered[0]?.tex).toContain('\\definecolor{accent}{HTML}{0E7C66}');
     expect(rendered[0]?.tex).toContain(
       '\\textbf{Frontend Engineer} {\\color{muted}\\textbar} Acme',
@@ -271,7 +271,7 @@ describe('resume and cover letter templates', () => {
       data: { userId: 2, address: 'Hauptstraße 1, 52062 Aachen', phone: '+49 151 0000000' },
     });
     const res = await pdf(`/job-resume/${jobId}/cover-letter.pdf`).expect(200);
-    expect(res.headers['content-disposition']).toContain('User-Anschreiben-Acme.pdf');
+    expect(res.headers['content-disposition']).toContain('CL_Acme.pdf');
     const tex = rendered[0]?.tex ?? '';
     expect(tex).toContain('\\begin{textblock}{85}(25,48)');
     expect(tex).toContain('Acme GmbH\\\\\nHamburg');
@@ -346,7 +346,7 @@ describe('resume and cover letter templates', () => {
 
     const word = await pdf(`/job-resume/${jobId}/resume.docx`).expect(200);
     expect(word.headers['content-type']).toBe(DOCX);
-    expect(word.headers['content-disposition']).toContain('User-Resume-Acme.docx');
+    expect(word.headers['content-disposition']).toContain('CV_Acme_');
     const xml =
       (await JSZip.loadAsync(word.body as Buffer).then((z) =>
         z.file('word/document.xml')?.async('string'),
@@ -479,7 +479,7 @@ describe('resume and cover letter templates', () => {
     expect(none.errors?.[0]?.message).toContain('No resume saved');
   });
 
-  it('packs the Apply queue into one ZIP, one folder per job', async () => {
+  it('packs the Apply queue into one ZIP with no folders', async () => {
     const empty = await request(t.server)
       .get('/job-resume/queue.zip')
       .set('Cookie', t.cookieFor('USER'))
@@ -488,12 +488,11 @@ describe('resume and cover letter templates', () => {
 
     await t.prisma.applyQueueItem.create({ data: { userId: 2, jobId, position: 1 } });
     const res = await pdf('/job-resume/queue.zip').expect(200);
-    expect(res.headers['content-disposition']).toMatch(/apply-queue-\d{4}-\d{2}-\d{2}\.zip/);
+    expect(res.headers['content-disposition']).toMatch(/AQ-[A-Z][a-z]{2}-\d{2}\.zip/);
     const zip = await JSZip.loadAsync(res.body as Buffer);
     const files = Object.keys(zip.files).filter((name) => !zip.files[name]?.dir);
     expect(files).toHaveLength(2);
-    expect(files.every((name) => name.startsWith('1 Acme GmbH - Frontend Entwickler/'))).toBe(true);
-    expect(files.some((name) => /resume/i.test(name) || /lebenslauf/i.test(name))).toBe(true);
+    expect(files.sort()).toEqual(['CL_Acme.pdf', 'CV_Acme_Frontend_Entwickler.pdf']);
 
     // A file that can't be made is left out; the other one still arrives.
     await t.prisma.jobResume.updateMany({ where: { jobId }, data: { coverLetter: '' } });
@@ -502,9 +501,12 @@ describe('resume and cover letter templates', () => {
     expect(Object.values(again.files).filter((f) => !f.dir)).toHaveLength(1);
   });
 
-  it('names each ZIP folder safely for Windows', () => {
-    expect(folderName(2, 'A/B: "C"', 'Dev <Lead>?')).toBe('2 A B C - Dev Lead');
-    expect(folderName(1, 'X', 'y'.repeat(200))).toHaveLength(80);
+  it('names the ZIP after the day, and never lets two files share a name', () => {
+    expect(queueZipName(new Date('2026-12-20T23:30:00Z'))).toBe('AQ-Dec-21.zip');
+    const used = new Set<string>();
+    expect(
+      ['CL_Winna.pdf', 'CL_Winna.pdf', 'cl_winna.pdf', 'README'].map((n) => uniqueName(n, used)),
+    ).toEqual(['CL_Winna.pdf', 'CL_Winna_2.pdf', 'cl_winna_3.pdf', 'README']);
   });
 
   it('shows a sample in any template, to compare them', async () => {

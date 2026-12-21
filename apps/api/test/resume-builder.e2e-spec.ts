@@ -562,6 +562,7 @@ Berlin | 01/2020 – today
       expect(res.status).toBe(200);
       expect(res.headers['x-pdf-pages']).toBe('1');
       expect(res.headers['content-disposition']).toContain('attachment');
+      expect(res.headers['content-disposition']).toContain('CV_Acme_Frontend_Engineer.pdf');
       // The admin has no copy for this job.
       const admin = await t.gql<{ jobResumeBuild: JobBuild }>(GET_JOB, { jobId });
       expect(admin.data!.jobResumeBuild.hasCopy).toBe(false);
