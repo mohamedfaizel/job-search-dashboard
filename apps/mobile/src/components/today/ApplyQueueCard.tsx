@@ -1,24 +1,22 @@
-import type { ApplyQueueItem } from '@jobsearch/data';
+import type { ApplyQueueItem, QueueAction, QueueUndo } from '@jobsearch/data';
 import {
   jobResumeUrl,
   useApplyQueue,
   useApplyQueuePrompt,
-  useChangeApplyQueue,
-  useMoveInApplyQueue,
+  useQueueActions,
   useQueueKitRun,
   useSaveApplyQueueReply,
   useWriteApplyQueueKits,
 } from '@jobsearch/data';
 import { router } from 'expo-router';
-import { ArrowDown, ArrowUp, Check, Download, Sparkles, X } from 'lucide-react-native';
+import { Check, ExternalLink, EyeOff, FileText, Mail, Sparkles, X } from 'lucide-react-native';
 import { useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Linking, Pressable, Text, TextInput, View } from 'react-native';
 import { useTranslations } from 'use-intl';
 import { downloadPdfs } from '../../lib/downloads';
 import { colors } from '../../lib/theme';
 import { useErrorText } from '../../lib/useErrorText';
 import { GoneMark } from '../GoneMark';
-import { IconText } from '../Icon';
 import { Card, CopyShare, tabStyles as s } from '../job/parts';
 import { Tip } from '../ui/Tip';
 import { TipButton } from '../ui/TipButton';
@@ -32,25 +30,55 @@ export function reasonKey(reason: string): (typeof REASONS)[number] | 'OTHER' {
   return REASONS.find((known) => known === reason) ?? 'OTHER';
 }
 
-/** One queued job: its number, title, kit state, and up, down and remove. */
+/** Ready or No kit yet, as a small coloured chip. */
+function KitChip({ ready }: { ready: boolean }) {
+  const t = useTranslations('Today');
+  return (
+    <Text
+      style={{
+        alignSelf: 'flex-start',
+        borderRadius: 999,
+        paddingHorizontal: 8,
+        fontSize: 12,
+        fontWeight: '600',
+        overflow: 'hidden',
+        color: ready ? colors.green : colors.orange,
+        backgroundColor: ready ? colors.greenBg : colors.orangeBg,
+      }}
+    >
+      {ready ? t('kitReady') : t('kitWaiting')}
+    </Text>
+  );
+}
+
+/**
+ * One queued job: number, title, company and kit chip, then one row of icons under it: CV, CL,
+ * the job ad, ✓ Applied, Hide and ✕. No move arrows: the number is the order you added jobs.
+ */
 function QueueRow({
   item,
-  first,
-  last,
   busy,
-  onMove,
-  onRemove,
+  onAction,
 }: {
   item: ApplyQueueItem;
-  first: boolean;
-  last: boolean;
   busy: boolean;
-  onMove: (direction: 'UP' | 'DOWN') => void;
-  onRemove: () => void;
+  onAction: (action: QueueAction, item: ApplyQueueItem) => void;
 }) {
   const t = useTranslations('Today');
   const [saved, setSaved] = useState<'yes' | 'failed' | null>(null);
   const base = jobResumeUrl(item.jobId);
+  // The API names each file (CV_Acme_Developer.pdf, CL_Acme.pdf); these are only the fallback.
+  const save = (file: 'resume' | 'cover-letter') => {
+    downloadPdfs([{ url: `${base}/${file}.pdf`, name: `${file}.pdf` }]).then(
+      (done) => {
+        setSaved(done ? 'yes' : null);
+      },
+      () => {
+        setSaved('failed');
+      },
+    );
+  };
+  const { url } = item;
   return (
     <View style={[s.row, { flexWrap: 'wrap' }]}>
       <Tip text={t('openJobTip')}>
@@ -59,7 +87,7 @@ function QueueRow({
           onPress={() => {
             router.push(`/job/${item.jobId}?tab=kit`);
           }}
-          style={{ flex: 1, minHeight: 44, justifyContent: 'center' }}
+          style={{ flex: 1, minHeight: 44, justifyContent: 'center', gap: 2 }}
         >
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
             <Text style={[s.text, { flexShrink: 1 }]}>
@@ -67,13 +95,7 @@ function QueueRow({
             </Text>
             <GoneMark job={item} />
           </View>
-          {item.ready ? (
-            <IconText icon={Check} color={colors.green} style={[s.muted, { color: colors.green }]}>
-              {t('kitReady')}
-            </IconText>
-          ) : (
-            <Text style={s.muted}>{t('kitWaiting')}</Text>
-          )}
+          <KitChip ready={item.ready} />
           {saved && (
             <Text accessibilityRole={saved === 'failed' ? 'alert' : 'text'} style={s.muted}>
               {saved === 'yes' ? t('downloaded') : t('downloadFailed')}
@@ -81,51 +103,97 @@ function QueueRow({
           )}
         </Pressable>
       </Tip>
-      <TipButton
-        label={t('download', { title: item.title })}
-        tip={item.ready ? t('downloadTip') : t('downloadNoKit')}
-        icon={Download}
-        disabled={!item.ready}
-        onPress={() => {
-          downloadPdfs([
-            { url: `${base}/resume.pdf`, name: 'resume.pdf' },
-            { url: `${base}/cover-letter.pdf`, name: 'cover-letter.pdf' },
-          ]).then(
-            (done) => {
-              setSaved(done ? 'yes' : null);
-            },
-            () => {
-              setSaved('failed');
-            },
-          );
-        }}
-      />
-      <TipButton
-        label={t('up', { title: item.title })}
-        tip={t('upTip')}
-        icon={ArrowUp}
-        disabled={first || busy}
-        onPress={() => {
-          onMove('UP');
-        }}
-      />
-      <TipButton
-        label={t('down', { title: item.title })}
-        tip={t('downTip')}
-        icon={ArrowDown}
-        disabled={last || busy}
-        onPress={() => {
-          onMove('DOWN');
-        }}
-      />
-      <TipButton
-        label={t('unqueue', { title: item.title })}
-        tip={t('unqueueTip')}
-        tone="no"
-        icon={X}
-        disabled={busy}
-        onPress={onRemove}
-      />
+      <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 6, width: '100%' }}>
+        <TipButton
+          label={t('cv', { title: item.title })}
+          tip={item.ready ? t('cvTip') : t('downloadNoKit')}
+          icon={FileText}
+          disabled={!item.ready}
+          onPress={() => {
+            save('resume');
+          }}
+        />
+        <TipButton
+          label={t('cl', { title: item.title })}
+          tip={item.ready ? t('clTip') : t('downloadNoKit')}
+          icon={Mail}
+          disabled={!item.ready}
+          onPress={() => {
+            save('cover-letter');
+          }}
+        />
+        {url && (
+          <TipButton
+            label={t('posting', { title: item.title })}
+            tip={t('postingTip')}
+            icon={ExternalLink}
+            onPress={() => {
+              void Linking.openURL(url);
+            }}
+          />
+        )}
+        <TipButton
+          label={t('applied', { title: item.title })}
+          tip={t('appliedTip')}
+          tone="yes"
+          icon={Check}
+          disabled={busy}
+          onPress={() => {
+            onAction('applied', item);
+          }}
+        />
+        <TipButton
+          label={t('hide', { title: item.title })}
+          tip={t('hideTip')}
+          icon={EyeOff}
+          disabled={busy}
+          onPress={() => {
+            onAction('hidden', item);
+          }}
+        />
+        <TipButton
+          label={t('unqueue', { title: item.title })}
+          tip={t('unqueueTip')}
+          tone="no"
+          icon={X}
+          disabled={busy}
+          onPress={() => {
+            onAction('removed', item);
+          }}
+        />
+      </View>
+    </View>
+  );
+}
+
+/** For five seconds after ✓, Hide or ✕: what happened, with Undo. */
+function UndoBar({ last, onUndo }: { last: QueueUndo; onUndo: () => void }) {
+  const t = useTranslations('Today');
+  return (
+    <View
+      accessibilityRole="alert"
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 8,
+        backgroundColor: colors.black,
+        borderRadius: 8,
+        paddingHorizontal: 12,
+        minHeight: 44,
+      }}
+    >
+      <Text style={{ flex: 1, color: '#fff' }} numberOfLines={2}>
+        {t(`undo.${last.action}`, { title: last.item.title })}
+      </Text>
+      <Tip text={t('undo.hint')}>
+        <Pressable
+          accessibilityRole="button"
+          onPress={onUndo}
+          style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 }}
+        >
+          <Text style={{ color: colors.gold, fontWeight: '700' }}>{t('undo.button')}</Text>
+        </Pressable>
+      </Tip>
     </View>
   );
 }
@@ -181,34 +249,29 @@ export function ApplyQueueCard() {
   const t = useTranslations('Today');
   const errorText = useErrorText();
   const queue = useApplyQueue();
-  const change = useChangeApplyQueue();
-  const move = useMoveInApplyQueue();
+  const actions = useQueueActions();
   const write = useWriteApplyQueueKits();
   const run = useQueueKitRun();
   const items = queue.data ?? [];
-  const busy = change.isPending || move.isPending;
+  const busy = actions.busy;
   const waiting = items.filter((item) => !item.ready).length;
   const reason = write.data?.reason ?? (run && !run.running ? run.reason : null);
-  const error = queue.error ?? change.error ?? move.error ?? write.error;
+  const error = queue.error ?? actions.error ?? write.error;
   return (
     <Card title={t('queueTitle', { count: items.length })} guide="applyQueue">
       {queue.isPending && <Text style={s.muted}>{t('loading')}</Text>}
       {queue.data && items.length === 0 && <Text style={s.muted}>{t('queueEmpty')}</Text>}
-      {items.map((item, i) => (
-        <QueueRow
-          key={item.jobId}
-          item={item}
-          first={i === 0}
-          last={i === items.length - 1}
-          busy={busy}
-          onMove={(direction) => {
-            move.mutate({ jobId: item.jobId, direction });
-          }}
-          onRemove={() => {
-            change.mutate({ jobIds: [item.jobId], remove: true });
+      {items.map((item) => (
+        <QueueRow key={item.jobId} item={item} busy={busy} onAction={actions.run} />
+      ))}
+      {actions.last && (
+        <UndoBar
+          last={actions.last}
+          onUndo={() => {
+            void actions.undo();
           }}
         />
-      ))}
+      )}
       {waiting > 0 && (
         <>
           <TipButton

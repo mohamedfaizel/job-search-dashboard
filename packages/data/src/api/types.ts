@@ -879,6 +879,8 @@ export interface ApplyQueueItem {
   number: number;
   /** active, or expired/closed when the ad is gone. */
   postingStatus: string;
+  /** Your tracker status for the job (NONE when not tracked), so Undo can put it back. */
+  applicationStatus: ApplicationStatus;
 }
 
 /** How your resume and cover letter PDFs look. */

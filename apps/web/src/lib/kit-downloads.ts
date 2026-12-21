@@ -55,7 +55,7 @@ export function downloadKitPdfs(jobId: string): Promise<number> {
 }
 
 /**
- * Every queued job's resume and cover letter as one ZIP file (a folder per job). Loaded first,
+ * Every queued job's resume and cover letter as one ZIP file (no folders). Loaded first,
  * so the page can say "Making the ZIP…" while the PDFs are made. Resolves true when it saved.
  */
 export async function downloadQueueZip(): Promise<boolean> {

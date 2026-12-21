@@ -839,7 +839,7 @@ export class InsightsService implements OnApplicationBootstrap {
     });
   }
 
-  /** Your Apply queue in your order (oldest first until you move a job), numbered from 1. */
+  /** Your Apply queue in your order (oldest first), numbered from 1. */
   async applyQueue(userId: number): Promise<ApplyQueueItemModel[]> {
     const rows = await this.prisma.applyQueueItem.findMany({
       where: { userId },
@@ -854,6 +854,7 @@ export class InsightsService implements OnApplicationBootstrap {
             postingStatus: true,
             company: { select: { name: true } },
             jobResumes: { where: { userId }, select: { coverLetter: true, formAnswers: true } },
+            applications: { where: { userId }, select: { status: true } },
           },
         },
       },
@@ -869,6 +870,7 @@ export class InsightsService implements OnApplicationBootstrap {
         ready: !!reply && (reply.coverLetter !== '' || reply.formAnswers !== ''),
         addedAt,
         postingStatus: job.postingStatus,
+        applicationStatus: job.applications[0]?.status ?? 'NONE',
       };
     });
   }

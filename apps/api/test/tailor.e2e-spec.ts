@@ -150,9 +150,10 @@ describe('tailoring your resume to a job', () => {
 
     const resume = await download('resume.pdf').expect(200);
     expect(resume.headers['content-type']).toBe('application/pdf');
-    expect(resume.headers['content-disposition']).toContain('tailored-resume.pdf');
+    expect(resume.headers['content-disposition']).toContain('CV_Acme_Frontend_Engineer.pdf');
     expect(new Uint8Array(resume.body as Buffer)).toEqual(PDF);
-    await download('cover-letter.pdf').expect(200);
+    const letter = await download('cover-letter.pdf').expect(200);
+    expect(letter.headers['content-disposition']).toContain('CL_Acme.pdf');
     await download('resume.pdf', t.cookieFor('ADMIN')).expect(404);
     await request(t.server).get(`/tailored/${jobId}/resume.pdf`).expect(401);
   });

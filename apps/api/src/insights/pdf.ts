@@ -126,3 +126,27 @@ export function pdfFileName(name: string | null, kind: string, company: string) 
     .replace(/[^\p{L}\p{N}]/gu, '');
   return [person, kind, firm].filter(Boolean).join('-') + '.pdf';
 }
+
+/** Company names that mean "we don't know", which a file name should not carry. */
+const NO_COMPANY = /^(not disclosed|unknown|confidential|n\/?a|none|-+)$/i;
+
+/** One part of a file name: letters, digits and dashes only, words joined with "_". */
+function namePart(text: string): string {
+  return text
+    .replace(/[^\p{L}\p{N}-]+/gu, '_')
+    .replace(/_+/g, '_')
+    .replace(/^_|_$/g, '');
+}
+
+/**
+ * The name of a kit file you upload to an employer: "CV_Acme_Senior_Developer.pdf" and
+ * "CL_Acme.pdf". Only the company's first word is used. Without a company name the job title
+ * takes its place: "CV_Senior_Developer.pdf", "CL_Senior_Developer.pdf".
+ */
+export function kitFileName(kind: 'CV' | 'CL', company: string, title: string, ext = 'pdf') {
+  const name = company.trim();
+  const firm = NO_COMPANY.test(name) ? '' : namePart(name.split(/\s+/)[0] ?? '');
+  const job = namePart(title).slice(0, 60).replace(/_$/, '');
+  const parts = kind === 'CV' ? [kind, firm, job] : [kind, firm || job];
+  return `${parts.filter(Boolean).join('_')}.${ext}`;
+}

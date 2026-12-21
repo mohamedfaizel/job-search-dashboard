@@ -11,6 +11,7 @@ import { Prisma } from '../generated/prisma/client';
 import { factCheck } from '../insights/fact-check';
 import { FitService } from '../insights/fit.service';
 import { InsightsService } from '../insights/insights.service';
+import { kitFileName } from '../insights/pdf';
 import { achievementLines } from '../insights/prompt';
 import { mentions } from '../insights/skills';
 import { listedFor } from '../jobs/listed-for';
@@ -563,7 +564,8 @@ export class ResumeBuilderService {
     const text = toMarkdown(lockLanguages(read(doc), me.languages));
     const file = await this.documents.resumePdf(userId, text, language);
     const pages = (await PDFDocument.load(file.bytes, { updateMetadata: false })).getPageCount();
-    return { ...file, pages };
+    const job = await this.job(userId, jobId);
+    return { ...file, name: kitFileName('CV', job.company.name, job.title), pages };
   }
 
   /** A job on your list; someone else's job is "not found", like a wrong id. */

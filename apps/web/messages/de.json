@@ -1612,14 +1612,9 @@
       "showInTable": "Nur diese in der Tabelle zeigen",
       "openPage": "Listenseite öffnen",
       "markAll": "Alle als Beworben markieren",
-      "moveUp": "{title} nach oben",
-      "moveUpHint": "Nach oben: früher bewerben",
-      "moveDown": "{title} nach unten",
-      "moveDownHint": "Nach unten: später bewerben",
       "openJob": "Das Bewerbungsset dieses Jobs öffnen",
       "ready": "Bereit",
       "needsReply": "Braucht {ai}s Antwort",
-      "posting": "Anzeige",
       "postingLabel": "Anzeige für {title}",
       "appliedLabel": "{title} als Beworben markieren",
       "remove": "{title} aus der Liste nehmen",
@@ -1687,7 +1682,15 @@
       "appliedHint": "Ich habe mich beworben: als beworben markieren",
       "removeHint": "Aus der Warteschlange nehmen",
       "hideLabel": "{title} ausblenden",
-      "hideHint": "Ausblenden: Die Anzeige öffnet sich nicht oder passt nicht"
+      "hideHint": "Ausblenden: Die Anzeige öffnet sich nicht oder passt nicht",
+      "undo": {
+        "applied": "„{title}“ als beworben markiert",
+        "hidden": "„{title}“ ausgeblendet",
+        "removed": "„{title}“ aus der Warteschlange genommen",
+        "button": "Rückgängig",
+        "hint": "So zurücksetzen, wie es war",
+        "close": "Schließen"
+      }
     },
     "copy": {
       "copied": "Kopiert. {hint}",
@@ -2911,7 +2914,7 @@
     "download": {
       "also": "Auch Lebenslauf + Anschreiben herunterladen (PDF)",
       "alsoHint": "Angehakt: Beide PDFs werden beim Kopieren heruntergeladen, bereit zum Anhängen. Deine Wahl bleibt auf diesem Gerät gespeichert.",
-      "alsoQueueHint": "Angehakt: Prompt kopieren lädt auch eine ZIP-Datei mit Lebenslauf und Anschreiben jedes Jobs mit Bewerbungsset herunter, ein Ordner pro Job.",
+      "alsoQueueHint": "Angehakt: Prompt kopieren lädt auch eine ZIP-Datei mit Lebenslauf und Anschreiben jedes Jobs mit Bewerbungsset herunter (AQ-Dec-21.zip), benannt CV_Firma_Jobtitel.pdf und CL_Firma.pdf, ohne Ordner.",
       "queueNote": "{count, plural, =0 {Noch kein Job hat ein Bewerbungsset, daher wurde nichts heruntergeladen.} one {Die PDFs von # Job werden heruntergeladen.} other {Die PDFs von # Jobs werden heruntergeladen.}}{skipped, plural, =0 {} one { 1 Job ohne Bewerbungsset wurde übersprungen.} other { # Jobs ohne Bewerbungsset wurden übersprungen.}}",
       "noKit": "Noch kein Bewerbungsset: zuerst schreiben (Schritt 1)",
       "resume": "Lebenslauf herunterladen (PDF)",
