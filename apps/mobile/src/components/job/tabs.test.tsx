@@ -5,9 +5,7 @@ import { fakeApi, job, user } from '../../test/fakeApi';
 import { renderApp } from '../../test/render';
 import { AiScoreTab, verdict } from './AiScoreTab';
 import { FitTab } from './FitTab';
-import { InterviewTab } from './InterviewTab';
 import { MessagesTab } from './MessagesTab';
-import { SalaryTab } from './SalaryTab';
 
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
 jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn(() => Promise.resolve(true)) }));
@@ -176,101 +174,6 @@ describe('AiScoreTab', () => {
   });
 });
 
-describe('InterviewTab', () => {
-  it('shows the date and prep, and saves a pasted answer', async () => {
-    const calls = fakeApi({
-      JobInsights: () => ({
-        data: {
-          jobInsights: insights({
-            interviewAt: '2026-12-18T09:00:00.000Z',
-            interviewPrep: { text: 'Tell me about Kafka', updatedAt: '2026-12-10T09:00:00.000Z' },
-          }),
-        },
-      }),
-      SaveInterviewPrep: () => ({ data: { saveInterviewPrep: insights() } }),
-    });
-    await renderApp(<InterviewTab jobId="7" />);
-    expect(await screen.findByText(/^Your interview: Dec 18, 2026/)).toBeOnTheScreen();
-    expect(screen.getByText('Tell me about Kafka')).toBeOnTheScreen();
-    const save = screen.getByRole('button', { name: 'Save prep' });
-    expect(save).toBeDisabled();
-    await fireEvent.changeText(screen.getByLabelText("Paste the chat's answer"), ' My answer ');
-    await fireEvent.press(save);
-    await waitFor(() => {
-      expect(calls).toContainEqual({
-        operation: 'SaveInterviewPrep',
-        variables: { jobId: '7', text: 'My answer' },
-      });
-    });
-    await waitFor(() => {
-      expect(screen.getByLabelText("Paste the chat's answer")).toHaveDisplayValue('');
-    });
-  });
-
-  it('copies the prep prompt and says when saving failed', async () => {
-    fakeApi({
-      JobInsights: () => ({ data: { jobInsights: insights() } }),
-      SaveInterviewPrep: () => ({ errors: [{ message: 'Too long.' }] }),
-    });
-    await renderApp(<InterviewTab jobId="7" />);
-    expect(await screen.findByText(/No interview date yet/)).toBeOnTheScreen();
-    await fireEvent.press(screen.getByRole('button', { name: 'Copy' }));
-    await waitFor(() => {
-      expect(Clipboard.setStringAsync).toHaveBeenCalledWith('Prep me for Data Engineer');
-    });
-    await fireEvent.changeText(screen.getByLabelText("Paste the chat's answer"), 'x');
-    await fireEvent.press(screen.getByRole('button', { name: 'Save prep' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent(/Too long/);
-  });
-});
-
-const RESEARCH = {
-  currency: 'EUR',
-  basis: 'TITLE',
-  sampleSize: 12,
-  estimatedCount: 0,
-  low: 58000,
-  median: 66000,
-  high: 74000,
-  jobMin: null,
-  jobMax: null,
-  ask: 74000,
-  examples: [],
-  expectation: '',
-  prompt: 'Help me negotiate',
-};
-
-describe('SalaryTab', () => {
-  it('shows what similar jobs pay and scripts for your ask', async () => {
-    fakeApi({ SalaryResearch: () => ({ data: { salaryResearch: RESEARCH } }) });
-    await renderApp(<SalaryTab job={ad} />);
-    expect(await screen.findByText('Yearly pay in 12 similar ads.')).toBeOnTheScreen();
-    expect(screen.getByText(/^Low €58,000 · typical €66,000 · high €74,000$/)).toBeOnTheScreen();
-    expect(screen.getByLabelText('Your ask, yearly (EUR)')).toHaveDisplayValue('74000');
-    expect(screen.getByText('When they ask your salary expectation')).toBeOnTheScreen();
-  });
-
-  it('waits for an ask, and takes their offer', async () => {
-    fakeApi({
-      SalaryResearch: () => ({
-        data: { salaryResearch: { ...RESEARCH, basis: 'NONE', low: null, ask: null } },
-      }),
-    });
-    await renderApp(<SalaryTab job={ad} />);
-    expect(await screen.findByText(/No salaries for similar jobs/)).toBeOnTheScreen();
-    expect(screen.getByText(/Type the yearly amount you want/)).toBeOnTheScreen();
-    await fireEvent.changeText(screen.getByLabelText('Your ask, yearly (EUR)'), '70k');
-    await fireEvent.changeText(screen.getByLabelText('Their offer, if you have one'), '65000');
-    expect(await screen.findByText('When the offer is below your ask')).toBeOnTheScreen();
-  });
-
-  it('shows the error when salaries could not load', async () => {
-    fakeApi({ SalaryResearch: () => ({ errors: [{ message: 'Salaries are down.' }] }) });
-    await renderApp(<SalaryTab job={ad} />);
-    expect(await screen.findByRole('alert')).toHaveTextContent(/Salaries are down/);
-  });
-});
-
 describe('MessagesTab', () => {
   const profile = {
     firstName: 'Ada',
@@ -303,89 +206,5 @@ describe('MessagesTab', () => {
     });
     await renderApp(<MessagesTab job={ad} />);
     expect(await screen.findByText(/^In German/)).toBeOnTheScreen();
-  });
-});
-
-describe('Offer helper on the Salary tab', () => {
-  const offerJob = { ...ad, applicationStatus: 'OFFER' as const };
-  const NOTE = {
-    jobId: '7',
-    notes: '## Your numbers\nAsk for about 74,000 EUR.',
-    aiWritten: false,
-    offerAmount: null,
-    place: null,
-    writtenAt: '2026-12-13T10:00:00Z',
-  };
-
-  it('says the notes are being written', async () => {
-    fakeApi({
-      SalaryResearch: () => ({ data: { salaryResearch: RESEARCH } }),
-      OfferNote: () => ({ data: { offerNote: null } }),
-    });
-    await renderApp(<SalaryTab job={offerJob} />);
-    expect(await screen.findByText(/Writing your offer notes/)).toBeOnTheScreen();
-  });
-
-  it('shows the notes, saves their offer and writes again', async () => {
-    const calls = fakeApi({
-      SalaryResearch: () => ({ data: { salaryResearch: RESEARCH } }),
-      OfferNote: () => ({ data: { offerNote: NOTE } }),
-      SetOfferAmount: (v) => ({
-        data: {
-          setOfferAmount: {
-            ...NOTE,
-            offerAmount: v['amount'],
-            place: v['amount'] === null ? null : 'BELOW_MIDDLE',
-          },
-        },
-      }),
-      RewriteOfferNotes: () => ({
-        data: { rewriteOfferNotes: { ...NOTE, aiWritten: true, notes: 'New AI notes' } },
-      }),
-    });
-    await renderApp(<SalaryTab job={offerJob} />);
-    expect(await screen.findByText('Standard tips (no AI key).')).toBeOnTheScreen();
-    const input = screen.getByLabelText('Their offer, a year (EUR)');
-    await fireEvent.changeText(input, 'abc');
-    expect(screen.getByRole('button', { name: 'Save offer' })).toBeDisabled();
-    await fireEvent.changeText(input, '60000');
-    await fireEvent.press(screen.getByRole('button', { name: 'Save offer' }));
-    expect(await screen.findByText(/is below the middle of the market/)).toBeOnTheScreen();
-    expect(calls).toContainEqual({
-      operation: 'SetOfferAmount',
-      variables: { jobId: '7', amount: 60000 },
-    });
-    await fireEvent.changeText(input, '');
-    await fireEvent.press(screen.getByRole('button', { name: 'Save offer' }));
-    await waitFor(() => {
-      expect(calls).toContainEqual({
-        operation: 'SetOfferAmount',
-        variables: { jobId: '7', amount: null },
-      });
-    });
-
-    await fireEvent.press(screen.getByRole('button', { name: 'Write the notes again now' }));
-    expect(await screen.findByText('Your AI wrote these notes.')).toBeOnTheScreen();
-    expect(screen.getByText('New AI notes')).toBeOnTheScreen();
-  });
-
-  it('shows errors from reading and from writing again', async () => {
-    fakeApi({
-      SalaryResearch: () => ({ data: { salaryResearch: RESEARCH } }),
-      OfferNote: () => ({ errors: [{ message: 'Notes are down.' }] }),
-    });
-    await renderApp(<SalaryTab job={offerJob} />);
-    expect(await screen.findByText(/Notes are down/)).toBeOnTheScreen();
-  });
-
-  it('shows the error when writing again fails', async () => {
-    fakeApi({
-      SalaryResearch: () => ({ data: { salaryResearch: RESEARCH } }),
-      OfferNote: () => ({ data: { offerNote: NOTE } }),
-      RewriteOfferNotes: () => ({ errors: [{ message: 'AI is down.' }] }),
-    });
-    await renderApp(<SalaryTab job={offerJob} />);
-    await fireEvent.press(await screen.findByRole('button', { name: 'Write the notes again now' }));
-    expect(await screen.findByText(/AI is down/)).toBeOnTheScreen();
   });
 });

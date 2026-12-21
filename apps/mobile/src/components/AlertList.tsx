@@ -134,7 +134,7 @@ function Alert({ item, unread }: { item: AppNotification; unread: boolean }) {
         {unread && <View accessibilityLabel={t('unread')} style={styles.dot} />}
         {infoOnly && (
           <View accessible accessibilityLabel={t('infoOnly')}>
-            <Icon icon={Info} size="sm" color={colors.muted} />
+            <Icon icon={Info} size="sm" color={colors.orange} />
           </View>
         )}
         <Text style={styles.headline}>{headline(item)}</Text>

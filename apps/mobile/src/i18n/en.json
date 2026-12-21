@@ -907,12 +907,9 @@
   },
   "JobTabs": {
     "tabs": {
-      "ad": "Ad",
+      "ad": "Job ad",
       "fit": "Fit",
-      "kit": "Apply kit",
-      "interview": "Interview",
-      "salary": "Salary",
-      "messages": "Messages",
+      "kit": "Apply",
       "score": "AI score",
       "people": "People"
     },
@@ -920,9 +917,6 @@
       "ad": "The job ad, your tracker status and the link",
       "fit": "How well your resume fits, checked without AI",
       "kit": "Resume, cover letter and form answers for this job",
-      "interview": "Your interview date and prep",
-      "salary": "What similar jobs pay and what to say",
-      "messages": "Messages to the recruiter, ready to copy",
       "score": "Resume-Matcher scores your resume with your own AI key. Costs a few cents.",
       "people": "Who is named in the ad and on the company pages, with proof"
     },
@@ -1385,59 +1379,7 @@
     "saveNumberTip": "Saves the number; it works at once"
   },
   "Welcome": {
-    "screenTitle": "Welcome",
-    "title": "Welcome, {name}!",
-    "intro": "Three quick steps and the app is ready. You can skip them all and do them later.",
-    "skipAll": "Skip setup",
-    "skipAllTip": "Go straight to your jobs. You can do all of this later in Settings.",
-    "stepOf": "Step {step} of {total}: {name}",
-    "steps": {
-      "key": "Job data key",
-      "ai": "AI key",
-      "resume": "Your resume",
-      "done": "Done"
-    },
-    "next": "Next",
-    "nextTip": "Go to the next step",
-    "skip": "Skip for now",
-    "skipTip": "Leave this step for later",
-    "back": "Back",
-    "backTip": "Go to the step before",
-    "key": {
-      "title": "1. Your job data key",
-      "where": "No token yet? Sign up at JobsPipe with your own email, then copy your API key (it starts with jp_).",
-      "whereLink": "Get your token here"
-    },
-    "ai": {
-      "title": "2. Your AI key (optional)",
-      "intro": "Pick Claude, OpenAI, Gemini or Amazon Nova and paste its key. It is used for the AI score, the ready apply kits from Autopilot and \"Write with my key\". You pay your own AI costs, and the bell shows the cost.",
-      "noKey": "No key? The copy-and-open buttons still work in the AI chat, at no cost."
-    },
-    "resume": {
-      "title": "3. Your resume",
-      "intro": "Upload your resume as a PDF or Word file. It becomes your resume, and your name, phone and links go to your profile."
-    },
-    "done": {
-      "title": "You are all set",
-      "key": "Job data key saved",
-      "noKey": "No job data key yet: add it in Settings, API keys",
-      "poolKey": "Job data key set (from the pool, {limit} credits)",
-      "aiKey": "AI key saved",
-      "noAiKey": "No AI key yet: add it in Settings, API keys",
-      "resume": "Resume uploaded",
-      "noResume": "No resume yet: upload it in Me, Resume",
-      "later": "You can change all of this later in Settings and Profile.",
-      "find": "Find my first jobs",
-      "findTip": "Opens Find, with your saved searches",
-      "jobs": "Go to my jobs",
-      "jobsTip": "Opens your job list"
-    },
-    "whatsNext": "What’s next",
-    "nextUp": {
-      "find": "Find: run your saved searches and turn on Autopilot.",
-      "today": "Today: jobs that need one click, and your Apply queue.",
-      "me": "Me: your profile, resume and settings. It never applies or sends anything for you."
-    }
+    "screenTitle": "Set-up"
   },
   "Menu": {
     "button": "{title}: {current}",
@@ -1980,7 +1922,9 @@
       "sources": "Job sources",
       "autopilot": "Autopilot",
       "people": "People finder",
-      "google": "Google"
+      "google": "Google",
+      "stories": "Story bank",
+      "templates": "Message templates"
     },
     "hints": {
       "resume": "Upload your master resume (PDF or Word).",
@@ -1990,7 +1934,9 @@
       "sources": "A JobsPipe key, or a saved search with free sources.",
       "autopilot": "Let one saved search queue good jobs by itself.",
       "people": "Add a Hunter or Brave key to find recruiters and team leads.",
-      "google": "Connect Google once: Gmail replies, drafts and interview dates."
+      "google": "Connect Google once: Gmail replies, drafts and interview dates.",
+      "stories": "Save at least 1 story for interviews and messages.",
+      "templates": "Save your own connect, recruiter and thank-you messages."
     },
     "offer": {
       "title": "Save these to your achievements?",
@@ -2011,7 +1957,8 @@
       "address": "address",
       "workPermit": "work permit",
       "languages": "a language"
-    }
+    },
+    "nextStep": "Next step"
   },
   "Update": {
     "readyTitle": "Update ready",
@@ -2040,5 +1987,58 @@
     "savedSearches": "Quick panel › Saved searches",
     "applyQueue": "My Jobs › Apply queue",
     "welcome": "Set-up"
+  },
+  "SetupFlow": {
+    "screenTitle": "Set-up",
+    "title": "Welcome, {name}! Set up your account",
+    "stepOf": "Step {step} of {total}",
+    "steps": {
+      "resume": "Resume",
+      "personal": "Details",
+      "ai": "AI key"
+    },
+    "back": "Back",
+    "backTip": "Go to the step before",
+    "next": "Next",
+    "nextTip": "Go to the next step",
+    "resume": {
+      "title": "Upload your resume",
+      "intro": "We read it and fill your details for you. Everything else in the app starts from it.",
+      "hint": "PDF or Word, up to 5 MB. Scanned images can't be read.",
+      "needFile": "Upload your resume first"
+    },
+    "details": {
+      "title": "Check my details",
+      "intro": "We filled these from your resume. Fill in the gold boxes; forms ask for them.",
+      "left": "{count, plural, one {1 gold box left} other {# gold boxes left}}",
+      "fillGold": "Fill in the gold boxes first",
+      "fields": {
+        "firstName": "First name",
+        "lastName": "Last name",
+        "targetRole": "Job title I want",
+        "address": "Address",
+        "phone": "Phone",
+        "workPermit": "Work permit",
+        "languages": "Languages, with your level"
+      },
+      "placeholders": {
+        "firstName": "Ada",
+        "lastName": "Lovelace",
+        "targetRole": "Frontend Developer",
+        "address": "Berlin, Germany",
+        "phone": "+49 151 …",
+        "workPermit": "EU citizen",
+        "languages": "English C1, German A2"
+      }
+    },
+    "ai": {
+      "title": "Add your AI key",
+      "intro": "Your AI writes your apply kits and checks how well you fit each job. Gemini is the easiest start: get a key with your Google account.",
+      "why": "Only the last 4 characters are ever shown. Change it any time in Settings › API keys.",
+      "skip": "Skip for now",
+      "skipTip": "The app works without AI. The set-up ring on the Me tab reminds you later.",
+      "finish": "Open my jobs",
+      "finishTip": "Done: open your jobs"
+    }
   }
 }

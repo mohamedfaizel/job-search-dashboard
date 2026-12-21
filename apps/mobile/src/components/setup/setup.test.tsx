@@ -22,6 +22,18 @@ const RESUME = [
 
 const search = { id: 7, name: 'Frontend Berlin', autopilot: false } as SavedSearch;
 
+const STORY = {
+  id: 1,
+  title: 'Cut costs',
+  situation: 'S',
+  task: 'T',
+  action: 'A',
+  result: 'R',
+  reflection: '',
+  tags: [],
+  updatedAt: '2026-12-01T08:00:00.000Z',
+};
+
 function api({
   keys = [] as Pick<ApiKey, 'kind'>[],
   searches = [] as SavedSearch[],
@@ -43,6 +55,12 @@ function api({
       data: { gmailStatus: { configured: true, accounts: google ? [{ id: 1 }] : [] } },
     }),
     SavedSearches: () => ({ data: { savedSearches: searches } }),
+    Stories: () => ({ data: { stories: full ? [STORY] : [] } }),
+    MessageTemplates: () => ({
+      data: {
+        messageTemplates: full ? [{ kind: 'connect', language: 'en', body: 'Hi {name}' }] : [],
+      },
+    }),
     UpdateProfile: (vars) => ({
       data: {
         updateProfile: {
@@ -58,27 +76,35 @@ function api({
 }
 
 describe('SetupCard', () => {
-  it('shows the ring, ✓ and ✕ per step, and Do it opens the right screen', async () => {
+  it('shows the ring, a green Done per finished step, and Do it opens the right screen', async () => {
     api();
     await renderApp(<SetupCard />);
-    expect(await screen.findByText('14%')).toBeOnTheScreen();
-    expect(screen.getByText('1 of 7 done')).toBeOnTheScreen();
+    expect(await screen.findByText('11%')).toBeOnTheScreen();
+    expect(screen.getByText('1 of 9 done')).toBeOnTheScreen();
+    expect(screen.getByText('Done')).toBeOnTheScreen();
+    // The first open step is marked as the next one.
+    expect(screen.getByText('Next step')).toBeOnTheScreen();
     expect(screen.getByLabelText('Resume: Done')).toBeOnTheScreen();
     expect(screen.getByLabelText('AI: Not done yet')).toBeOnTheScreen();
     expect(screen.getByText('(0 of 3)')).toBeOnTheScreen();
     const doIt = screen.getAllByRole('button', { name: 'Do it' });
-    // Personal details, AI, job sources (My Jobs' search line), Autopilot (saved searches).
-    await fireEvent.press(doIt[1]!);
+    // Personal details, AI, job sources (My Jobs' search line), achievements, story bank,
+    // message templates, Autopilot (saved searches), people, Google.
+    await fireEvent.press(doIt[0]!);
     expect(router.push).toHaveBeenCalledWith('/profile');
-    await fireEvent.press(doIt[2]!);
+    await fireEvent.press(doIt[1]!);
     expect(router.push).toHaveBeenCalledWith('/settings');
-    await fireEvent.press(doIt[3]!);
+    await fireEvent.press(doIt[2]!);
     expect(router.push).toHaveBeenCalledWith('/');
     await fireEvent.press(doIt[4]!);
+    expect(router.push).toHaveBeenLastCalledWith('/profile');
+    await fireEvent.press(doIt[5]!);
+    expect(router.push).toHaveBeenLastCalledWith('/profile');
+    await fireEvent.press(doIt[6]!);
     expect(router.push).toHaveBeenLastCalledWith('/quick?panel=searches');
     // Google: straight to its own screen, where the permission card is.
     expect(screen.getByLabelText('Google: Not done yet')).toBeOnTheScreen();
-    await fireEvent.press(doIt[5]!);
+    await fireEvent.press(doIt[7]!);
     expect(router.push).toHaveBeenLastCalledWith('/google');
     // Personal details say what is still empty, and how many are filled.
     expect(screen.getByText(/^Still empty: /)).toBeOnTheScreen();
@@ -89,7 +115,7 @@ describe('SetupCard', () => {
     const calls = api();
     await renderApp(<SetupCard />);
     const doIt = await screen.findAllByRole('button', { name: 'Do it' });
-    await fireEvent.press(doIt[0]!);
+    await fireEvent.press(doIt[3]!);
     expect(await screen.findByText('Save these to your achievements?')).toBeOnTheScreen();
     const second = screen.getByRole('checkbox', { name: /Grew test coverage/ });
     await fireEvent.press(second);
@@ -107,7 +133,7 @@ describe('SetupCard', () => {
     await renderApp(<SetupCard />);
     const doIt = await screen.findAllByRole('button', { name: 'Do it' });
     // No resume: Resume is the first open step, achievements the second.
-    await fireEvent.press(doIt[0]!);
+    await fireEvent.press(doIt[3]!);
     expect(router.push).toHaveBeenCalledWith('/resume');
     await fireEvent.press(doIt[1]!);
     expect(router.push).toHaveBeenCalledTimes(2);
@@ -117,7 +143,7 @@ describe('SetupCard', () => {
     api({ resumeText: 'Ada Lovelace\nBerlin' });
     await renderApp(<SetupCard />);
     const doIt = await screen.findAllByRole('button', { name: 'Do it' });
-    await fireEvent.press(doIt[0]!);
+    await fireEvent.press(doIt[3]!);
     expect(await screen.findByText(/No new lines with numbers/)).toBeOnTheScreen();
   });
 
