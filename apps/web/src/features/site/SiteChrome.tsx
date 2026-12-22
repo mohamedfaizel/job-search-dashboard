@@ -196,19 +196,39 @@ function Bismillah() {
   );
 }
 
-/** The maker's dedication, under the buttons: to their parents and their wife. */
+/** The maker's dedication, under the buttons: their parents on the left, their wife on the right. */
 function Dedication() {
   const t = useTranslations('Site.message');
   return (
-    <figure className="mt-7 border-l-4 border-brand-400 pl-4">
-      <figcaption className="flex items-center gap-1.5 text-xs font-extrabold tracking-widest text-amber-700 uppercase">
+    <figure className="mt-7 rounded-b-xl border-t-[3px] border-brand-400 bg-white px-5 pt-3 pb-4 shadow-sm">
+      <figcaption className="flex items-center justify-center gap-1.5 text-xs font-extrabold tracking-widest text-amber-700 uppercase">
         <Icon icon={Heart} size="xs" filled className="text-red-600" />
         {t('dedicatedTo')}
       </figcaption>
-      <blockquote className="mt-1 font-serif text-lg leading-relaxed text-slate-900 italic sm:text-xl">
-        {t('dedication')}
-      </blockquote>
+      {/* Side by side with a gold line and a heart between them; very narrow screens stack them. */}
+      <div className="mt-2 grid gap-2 text-center font-serif text-slate-900 italic min-[400px]:grid-cols-[1fr_auto_1fr] min-[400px]:gap-4">
+        <DedicationHalf to={t('dedicationParents')} why={t('dedicationParentsWhy')} />
+        <div
+          aria-hidden="true"
+          className="flex items-center justify-center gap-1.5 min-[400px]:flex-col"
+        >
+          <span className="h-0.5 w-8 rounded bg-brand-400 min-[400px]:h-4 min-[400px]:w-0.5" />
+          <Icon icon={Heart} size="xs" filled className="text-red-600" />
+          <span className="h-0.5 w-8 rounded bg-brand-400 min-[400px]:h-4 min-[400px]:w-0.5" />
+        </div>
+        <DedicationHalf to={t('dedicationWife')} why={t('dedicationWifeWhy')} />
+      </div>
     </figure>
+  );
+}
+
+/** One half of the dedication: who it is for in bold, then why. */
+function DedicationHalf({ to, why }: { to: string; why: string }) {
+  return (
+    <p>
+      <span className="block text-lg font-bold sm:text-xl">{to}</span>
+      <span className="block leading-relaxed text-slate-800 sm:text-lg">{why}</span>
+    </p>
   );
 }
 

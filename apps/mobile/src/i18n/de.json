@@ -831,7 +831,10 @@
   "Me": {
     "bismillahMeaning": "Im Namen Allahs, des Allerbarmers, des Barmherzigen",
     "dedicatedTo": "Gewidmet",
-    "dedication": "Für meine Eltern, die mir beigebracht haben, nicht aufzugeben, und für meine Frau, die jeden Schritt mit mir gegangen ist.",
+    "dedicationParents": "Für meine Eltern,",
+    "dedicationParentsWhy": "die mir beigebracht haben, nicht aufzugeben.",
+    "dedicationWife": "Für meine Frau,",
+    "dedicationWifeWhy": "die jeden Schritt mit mir gegangen ist.",
     "account": "Konto",
     "accountHint": "Deine Daten herunterladen oder dein Konto löschen",
     "help": "Fragen und Vorschläge",

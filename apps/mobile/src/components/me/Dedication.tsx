@@ -22,8 +22,27 @@ export function Dedication() {
           <Heart size={12} color={colors.red} fill={colors.red} />
           <Text style={styles.tag}>{t('dedicatedTo')}</Text>
         </View>
-        <Text style={styles.text}>{t('dedication')}</Text>
+        {/* Parents on the left, wife on the right, a gold line with a heart between them. */}
+        <View style={styles.halves}>
+          <Half to={t('dedicationParents')} why={t('dedicationParentsWhy')} />
+          <View style={styles.divider} accessible={false} importantForAccessibility="no">
+            <View style={styles.dividerLine} />
+            <Heart size={12} color={colors.red} fill={colors.red} />
+            <View style={styles.dividerLine} />
+          </View>
+          <Half to={t('dedicationWife')} why={t('dedicationWifeWhy')} />
+        </View>
       </View>
+    </View>
+  );
+}
+
+/** One half of the dedication: who it is for in bold, then why. */
+function Half({ to, why }: { to: string; why: string }) {
+  return (
+    <View style={styles.half}>
+      <Text style={styles.to}>{to}</Text>
+      <Text style={styles.why}>{why}</Text>
     </View>
   );
 }
@@ -42,11 +61,11 @@ const styles = StyleSheet.create({
   quote: {
     alignSelf: 'stretch',
     marginTop: 14,
-    borderLeftWidth: 4,
-    borderLeftColor: colors.gold,
-    paddingLeft: 12,
+    borderTopWidth: 3,
+    borderTopColor: colors.gold,
+    paddingTop: 10,
   },
-  tagRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  tagRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
   tag: {
     fontSize: 11,
     fontWeight: '800',
@@ -54,5 +73,23 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
     color: colors.orange,
   },
-  text: { marginTop: 4, fontSize: 16, lineHeight: 23, fontStyle: 'italic', color: colors.text },
+  halves: { flexDirection: 'row', alignItems: 'stretch', gap: 8, marginTop: 8 },
+  half: { flex: 1, alignItems: 'center' },
+  to: {
+    fontSize: 16,
+    fontWeight: '700',
+    fontStyle: 'italic',
+    color: colors.text,
+    textAlign: 'center',
+  },
+  why: {
+    marginTop: 2,
+    fontSize: 14,
+    lineHeight: 20,
+    fontStyle: 'italic',
+    color: colors.text,
+    textAlign: 'center',
+  },
+  divider: { alignItems: 'center', justifyContent: 'center', gap: 4 },
+  dividerLine: { width: 2, height: 14, borderRadius: 1, backgroundColor: colors.gold },
 });
