@@ -170,6 +170,15 @@ export function useSaveAchievements() {
   });
 }
 
+/** Saves the whole achievements bank text (the Achievements list changes one line at a time). */
+export function useSetAchievements() {
+  const update = useUpdateProfile();
+  return useMutation({
+    mutationFn: ({ profile, achievements }: { profile: Profile; achievements: string }) =>
+      update.mutateAsync({ ...profileToInput(profile), achievements }),
+  });
+}
+
 /** A saved search's Autopilot rules as they are, with Autopilot switched on. */
 export function autopilotOn(search: SavedSearch): AutopilotRules & { id: number } {
   return {

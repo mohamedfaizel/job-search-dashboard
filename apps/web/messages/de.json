@@ -309,7 +309,20 @@
       "deleteFor": "Geschichte {title} löschen",
       "deleteConfirm": "Diese Geschichte löschen?",
       "deleteYes": "Ja, {title} löschen",
-      "deleteYesShort": "Ja, löschen"
+      "deleteYesShort": "Ja, löschen",
+      "suggest": {
+        "title": "Vorgeschlagene Geschichten ({count})",
+        "from": "aus deinen Erfolgen und deinem Lebenslauf",
+        "add": "{part}: bitte ergänzen",
+        "pleaseAdd": "Bitte ergänzen",
+        "use": "Geschichte aus {title} schreiben",
+        "useTip": "Im Formular öffnen. Mit deinem KI-Schlüssel füllt die KI die Teile, die dein eigener Text hergibt.",
+        "hide": "{title} ausblenden",
+        "hideTip": "Keine Geschichte: ausblenden",
+        "writing": "Entwurf aus deinem eigenen Text wird geschrieben…",
+        "aiNote": "Deine KI hat das nur aus deinem Lebenslauf und deinen Erfolgen geschrieben. Teile ohne Beleg sind leer und rot markiert. Prüfe jedes Wort, dann speichern.",
+        "freeNote": "Aus deiner Zeile begonnen. Fülle die rot markierten Teile, dann speichern."
+      }
     },
     "never": {
       "loading": "Wird geladen…",
@@ -373,6 +386,43 @@
       "saveTip": "Diese Vorlage speichern",
       "reset": "Zurücksetzen",
       "resetTip": "Zurück zum Text der App"
+    },
+    "achievementList": {
+      "title": "Erfolge",
+      "counts": "{count, plural, one {# Erfolg} other {# Erfolge}} · {numbers} mit Zahl · {stories} schon als Geschichte",
+      "intro": "Wahre Fakten mit echten Zahlen, einer pro Zeile. Die KI darf sie in einem angepassten Lebenslauf nutzen, der Faktencheck vertraut ihnen, und Job-Match bietet sie als Stichpunkte an. Änderungen speichern sich selbst.",
+      "add": "Neuer Erfolg",
+      "placeholder": "Wahren Fakt mit Zahl hinzufügen, z. B. Ladezeit bei Acme um 40 % gesenkt (2023)",
+      "addButton": "Erfolg hinzufügen",
+      "addTip": "Diesen Fakt hinzufügen. Füge viele Zeilen auf einmal ein: jede Zeile wird ein Fakt.",
+      "filter": "Zeigen",
+      "filters": {
+        "all": "Alle {count}",
+        "noNumber": "Ohne Zahl {count}",
+        "noStory": "Noch keine Geschichte {count}"
+      },
+      "pasteHint": "Viele Zeilen auf einmal einfügen: jede Zeile wird ein Fakt",
+      "empty": "Noch keine Erfolge. Füge oben einen wahren Fakt mit Zahl hinzu.",
+      "editFor": "{line} bearbeiten",
+      "editText": "Text des Erfolgs",
+      "saveEdit": "Änderung speichern",
+      "saveTip": "Diese Änderung speichern",
+      "cancel": "Abbrechen",
+      "move": "{line} verschieben",
+      "moveTip": "Ziehen zum Sortieren, oder Pfeiltasten nutzen",
+      "numberTip": "Die Zahl in dieser Zeile",
+      "noNumber": "Zahl ergänzen",
+      "noNumberTip": "Wie viel, wie viele, wie schnell? Eine Zahl macht den Fakt stärker.",
+      "isStory": "Geschichte",
+      "storyTip": "Eine Geschichte in deiner Story-Bank erzählt diesen Fakt schon",
+      "makeStory": "Geschichte machen",
+      "makeStoryTip": "Einen Story-Bank-Entwurf aus diesem Fakt öffnen. Du prüfst ihn vor dem Speichern.",
+      "edit": "Bearbeiten",
+      "delete": "Löschen",
+      "deleteFor": "{line} löschen",
+      "removed": "Erfolg entfernt.",
+      "undo": "Rückgängig",
+      "saveFailed": "Speichern fehlgeschlagen: {error}"
     }
   },
   "Settings": {
@@ -2306,8 +2356,6 @@
     "infoLabel": "Über diese Seite",
     "oneClick": {
       "title": "Jobs, die einen Klick brauchen",
-      "badge": "{count, plural, one {# Job braucht} other {# Jobs brauchen}} einen Klick",
-      "hint": "Diese Alert-Jobs haben nur den Link aus der E-Mail: Keine kostenlose Quelle hatte die volle Anzeige, und ihre Jobbörsen erlauben Apps nicht, sie zu lesen. Drücke Jetzt holen und dann + Job Hunter auf der Anzeige. Die App öffnet diese Seiten nie selbst.",
       "get": "Jetzt holen",
       "getTip": "Öffnet die Anzeige in einem neuen Tab. Drücke dann + Job Hunter in deiner Lesezeichenleiste, um die volle Anzeige hinzuzufügen.",
       "more": "+ {count} weitere danach",
@@ -2930,6 +2978,15 @@
       "s2": "Geh zu API keys und kopiere deinen.",
       "s3": "Füge ihn hier ein.",
       "stillWorks": "Bis dahin gehen „LinkedIn suchen“ und „Google suchen“ auch ohne Schlüssel."
+    },
+    "stories": {
+      "title": "Deine Geschichten für diesen Job",
+      "picked": "Nach den Skills des Jobs gewählt",
+      "pickedTip": "Die Geschichten aus deiner Story-Bank, die die meisten Skills dieses Jobs zeigen. Kostenlos, ohne KI.",
+      "open": "Story-Bank",
+      "matches": "passt zu {terms}",
+      "letter": "Im Anschreiben nutzen",
+      "letterTip": "An: das Anschreiben darf ein oder zwei dieser Ergebnisse als Beleg nutzen, mit den echten Zahlen. Aus: deine Geschichten bleiben für diesen Job weg."
     }
   },
   "Tracker": {

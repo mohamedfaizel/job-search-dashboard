@@ -779,6 +779,17 @@ export interface JobInsights {
   /** True when that interview is in your connected Google Calendar. */
   interviewInCalendar: boolean;
   interviewPrep: InterviewPrep | null;
+  /** Your best stories for this job (at most 3), with the job terms each shows. */
+  stories: JobStory[];
+  /** True when the cover letter prompts may use these stories (the default). */
+  storiesInLetter: boolean;
+}
+
+/** One of your stories that fits a job. */
+export interface JobStory {
+  id: number;
+  title: string;
+  matches: string[];
 }
 
 /** Claude's interview prep for one job, as pasted back. */
@@ -1321,6 +1332,26 @@ export interface Story {
   /** Skills or themes it shows, e.g. "leadership". */
   tags: string[];
   updatedAt: string;
+}
+
+/** The STAR parts a story draft can leave empty. */
+export type StoryPart = 'situation' | 'task' | 'action' | 'result';
+
+/** A story the app drafted for you to check. It is not saved until you press ✓. */
+export interface StoryDraft {
+  /** The true line it comes from: an achievement or a resume line with a number. */
+  line: string;
+  title: string;
+  situation: string;
+  task: string;
+  action: string;
+  result: string;
+  reflection: string;
+  tags: string[];
+  /** The STAR parts still empty, so the form can ask you to fill them. */
+  missing: StoryPart[];
+  /** True when your AI wrote it; false for the free draft. */
+  ai: boolean;
 }
 
 /** A new story (no id) or a change to one of yours (with its id). */

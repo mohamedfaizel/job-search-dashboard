@@ -743,11 +743,14 @@ model ApplicationEvent {
 /// A job on one user's Job posts list. A job imported by two users is saved once and listed
 /// for both, so one user's paid imports never show up for anyone else.
 model UserJob {
-  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  userId  Int
-  job     Job      @relation(fields: [jobId], references: [id], onDelete: Cascade)
-  jobId   String
-  addedAt DateTime @default(now())
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId     Int
+  job        Job      @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  jobId      String
+  addedAt    DateTime @default(now())
+  /// True when you turned off "Use my stories in the cover letter" for this job. By default the
+  /// letter may use your 3 best matching Story bank stories.
+  storiesOff Boolean  @default(false)
 
   @@id([userId, jobId])
   @@index([jobId])

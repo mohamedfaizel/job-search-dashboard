@@ -25,7 +25,14 @@ export function addLinkFor(origin: string, jobId?: string): string {
  * ad, reads it and saves it with Add a job by hand. It uses the user's Claude plan, no AI key.
  * The prompt always says never to apply, sign in or send anything.
  */
-export function ClaudeChromePrompt({ jobs }: { jobs: PromptJob[] }) {
+export function ClaudeChromePrompt({
+  jobs,
+  about = true,
+}: {
+  jobs: PromptJob[];
+  /** Show the ⓘ that explains the button. Off where a guide ⓘ already sits next to it. */
+  about?: boolean;
+}) {
   const t = useTranslations('ChromePrompt');
   const tf = useTranslations('AddJobs.form');
   const [copied, setCopied] = useState<'yes' | 'blocked' | null>(null);
@@ -79,7 +86,7 @@ export function ClaudeChromePrompt({ jobs }: { jobs: PromptJob[] }) {
         >
           {label}
         </button>
-        <InfoTip label={t('about')} text={t('tip')} />
+        {about && <InfoTip label={t('about')} text={t('tip')} />}
         <GuideTip id="claudeChrome" />
       </div>
       {copied === 'yes' && (

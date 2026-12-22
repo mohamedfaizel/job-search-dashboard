@@ -39,6 +39,8 @@ function insights(over: Partial<JobInsights> = {}) {
     jobResume: null,
     interviewAt: null,
     interviewPrep: null,
+    stories: [],
+    storiesInLetter: true,
     interviewPrompt: 'Prep me for Data Engineer',
     ...over,
   };

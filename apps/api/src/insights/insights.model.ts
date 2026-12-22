@@ -321,6 +321,30 @@ export class JobInsightsModel {
     description: 'Claude’s interview prep for this job, if you pasted it back',
   })
   interviewPrep!: InterviewPrepModel | null;
+
+  @Field(() => [JobStoryModel], {
+    description:
+      'Your best Story bank stories for this job (at most 3), each with the job terms it shows. Free, no AI',
+  })
+  stories!: JobStoryModel[];
+
+  @Field({
+    description:
+      'True when the cover letter prompts may use these stories (the default); false when you turned it off for this job',
+  })
+  storiesInLetter!: boolean;
+}
+
+@ObjectType('JobStory', { description: 'One of your stories that fits a job' })
+export class JobStoryModel {
+  @Field(() => Int)
+  id!: number;
+
+  @Field()
+  title!: string;
+
+  @Field(() => [String], { description: 'The job skills or keywords the story shows' })
+  matches!: string[];
 }
 
 @ObjectType('PdfCheckItem', {

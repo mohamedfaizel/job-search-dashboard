@@ -1,6 +1,7 @@
-import type { Profile } from '@jobsearch/data';
+import type { Profile, StoryDraft } from '@jobsearch/data';
 import {
   profileToInput,
+  useDraftStory,
   useMyProfile,
   useSetSkipRules,
   useSkipRules,
@@ -15,6 +16,7 @@ import { chipStyles } from '../find/chips';
 import { Card, TabState, tabStyles as s } from '../job/parts';
 import { TipButton } from '../ui/TipButton';
 import { ErrorLine, Field, splitList, SwitchRow } from './form';
+import { AchievementsCard, StoryBankCard } from './StoryCards';
 
 /** The fields the phone shows, as text: lists are "a, b, c". */
 function formFrom(profile: Profile) {
@@ -31,7 +33,7 @@ function formFrom(profile: Profile) {
 }
 type ProfileForm = ReturnType<typeof formFrom>;
 
-/** Your main profile fields. The rest (application answers, story bank...) stays on the web. */
+/** Your main profile fields. Application answers and message templates stay on the web. */
 function ProfileCard({ profile }: { profile: Profile }) {
   const t = useTranslations('Profile');
   const errorText = useErrorText();
@@ -189,17 +191,38 @@ export function NeverWantCard() {
   );
 }
 
-/** Me > Profile: your main fields, then Jobs I never want. */
+/**
+ * Me > Profile: your main fields, your achievements, your story bank (with suggested stories),
+ * then Jobs I never want. "Make story" on an achievement opens its draft in the Story bank.
+ */
 export function ProfileScreen() {
   const t = useTranslations('Profile');
   const profile = useMyProfile();
+  const draft = useDraftStory();
+  const [opened, setOpened] = useState<StoryDraft | null>(null);
+  const openLine = (line: string) => {
+    setOpened(null);
+    draft.mutate(line, { onSuccess: setOpened });
+  };
   return (
     <ScrollView
       contentContainerStyle={{ padding: 12, gap: 12 }}
       keyboardShouldPersistTaps="handled"
     >
       {profile.data ? (
-        <ProfileCard profile={profile.data} />
+        <>
+          <ProfileCard profile={profile.data} />
+          <AchievementsCard profile={profile.data} onMakeStory={openLine} />
+          <StoryBankCard
+            opened={opened}
+            writing={draft.isPending}
+            error={draft.error}
+            onOpen={openLine}
+            onClose={() => {
+              setOpened(null);
+            }}
+          />
+        </>
       ) : (
         <TabState error={profile.error} loadingLabel={t('loading')} />
       )}

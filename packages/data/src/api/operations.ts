@@ -853,6 +853,12 @@ const JOB_INSIGHTS_FIELDS = /* GraphQL */ `
       text
       updatedAt
     }
+    stories {
+      id
+      title
+      matches
+    }
+    storiesInLetter
   }
 `;
 
@@ -1686,6 +1692,33 @@ export const SAVE_STORY = /* GraphQL */ `
   mutation SaveStory($input: StoryInput!) {
     saveStory(input: $input) {
       ${STORY_FIELDS}
+    }
+  }
+`;
+
+const STORY_DRAFT_FIELDS = `line title situation task action result reflection tags missing ai`;
+
+export const STORY_DRAFTS = /* GraphQL */ `
+  query StoryDrafts($dismissed: [String!]) {
+    storyDrafts(dismissed: $dismissed) {
+      ${STORY_DRAFT_FIELDS}
+    }
+  }
+`;
+
+export const DRAFT_STORY = /* GraphQL */ `
+  mutation DraftStory($line: String!) {
+    draftStory(line: $line) {
+      ${STORY_DRAFT_FIELDS}
+    }
+  }
+`;
+
+export const SET_JOB_STORIES = /* GraphQL */ `
+  ${JOB_INSIGHTS_FIELDS}
+  mutation SetJobStories($jobId: ID!, $on: Boolean!) {
+    setJobStories(jobId: $jobId, on: $on) {
+      ...JobInsightsFields
     }
   }
 `;

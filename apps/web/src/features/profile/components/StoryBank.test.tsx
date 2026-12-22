@@ -1,8 +1,8 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithData } from '../test/render';
-import { requests, stories } from '../test/server';
-import { splitTags, StoryBank } from './StoryBank';
+import { freeStoryDraft, requests, stories, storyDrafts } from '../test/server';
+import { dismissedKey, splitTags, StoryBank } from './StoryBank';
 
 const STORY = {
   id: 7,
@@ -99,5 +99,56 @@ describe('Story bank', () => {
 
   it('splits tags by comma, once each', () => {
     expect(splitTags(' SQL, , sql ,Airflow')).toEqual(['sql', 'Airflow']);
+  });
+
+  it('suggests stories: ✓ opens a draft with the missing parts in red, ✕ hides one for good', async () => {
+    const user = userEvent.setup();
+    storyDrafts.push(
+      { ...freeStoryDraft('Led 12 reports to Power BI'), tags: ['Power BI'] },
+      freeStoryDraft('Trained 5 people'),
+    );
+    renderWithData(<StoryBank />);
+    const ideas = await screen.findByRole('region', { name: /Suggested stories \(2\)/ });
+    expect(within(ideas).getByText('Power BI')).toBeInTheDocument();
+    expect(within(ideas).getAllByText('Situation: please add')).toHaveLength(2);
+
+    await user.click(screen.getByRole('button', { name: 'Hide Trained 5 people' }));
+    await waitFor(() => {
+      expect(screen.queryByText('Trained 5 people')).toBeNull();
+    });
+    expect(localStorage.getItem(dismissedKey('u1' as unknown as number))).toBe(
+      JSON.stringify(['trained 5 people']),
+    );
+
+    await user.click(
+      screen.getByRole('button', { name: 'Write a story from Led 12 reports to Power BI' }),
+    );
+    const form = await screen.findByRole('form', { name: 'Add story' });
+    expect(within(form).getByText(/Started from your line/)).toBeInTheDocument();
+    expect(within(form).getByRole('textbox', { name: /^Result/ })).toHaveValue(
+      'Led 12 reports to Power BI',
+    );
+    const situation = within(form).getByRole('textbox', { name: /^Situation/ });
+    expect(situation).toHaveAttribute('aria-invalid', 'true');
+    await user.type(situation, 'Sales used Excel.');
+    expect(situation).not.toHaveAttribute('aria-invalid');
+    expect(requests.find((r) => r.operation === 'DraftStory')?.variables).toEqual({
+      line: 'Led 12 reports to Power BI',
+    });
+  });
+
+  it('opens a draft at once for a line from Achievements', async () => {
+    const started = vi.fn();
+    renderWithData(<StoryBank startLine="Cut costs by 20%" onStarted={started} />);
+    const form = await screen.findByRole('form', { name: 'Add story' });
+    expect(within(form).getByRole('textbox', { name: 'Title' })).toHaveValue('Cut costs by 20%');
+    expect(started).toHaveBeenCalledOnce();
+  });
+
+  it('keeps nothing when storage is broken', async () => {
+    localStorage.setItem(dismissedKey('u1' as unknown as number), '{bad');
+    storyDrafts.push(freeStoryDraft('Shipped 3 apps'));
+    renderWithData(<StoryBank />);
+    expect(await screen.findByText('Shipped 3 apps')).toBeInTheDocument();
   });
 });

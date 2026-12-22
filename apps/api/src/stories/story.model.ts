@@ -58,3 +58,40 @@ export class StoryInput {
   @Field(() => [String], { defaultValue: [] })
   tags!: string[];
 }
+
+@ObjectType('StoryDraft', {
+  description: 'A story the app drafted for you to check. Not saved until you press ✓',
+})
+export class StoryDraftModel {
+  @Field({ description: 'The true line it comes from: an achievement or a resume line' })
+  line!: string;
+
+  @Field()
+  title!: string;
+
+  @Field()
+  situation!: string;
+
+  @Field()
+  task!: string;
+
+  @Field()
+  action!: string;
+
+  @Field()
+  result!: string;
+
+  @Field()
+  reflection!: string;
+
+  @Field(() => [String])
+  tags!: string[];
+
+  @Field(() => [String], {
+    description: 'STAR parts still empty: situation, task, action or result',
+  })
+  missing!: string[];
+
+  @Field({ description: 'True when your AI wrote it; false for the free draft' })
+  ai!: boolean;
+}

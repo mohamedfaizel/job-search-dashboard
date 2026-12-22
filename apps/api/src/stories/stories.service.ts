@@ -1,6 +1,11 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { completeWithBackup } from '../api-keys/ai-backup';
+import { ApiKeysService } from '../api-keys/api-keys.service';
 import { apiError } from '../common/api-error';
+import { getErrorMessage } from '../common/errors';
 import { PrismaService } from '../prisma/prisma.service';
+import type { StoryDraft } from './story-drafts';
+import { freeDraft, readAiDraft, storyDraftPrompt, storyDrafts } from './story-drafts';
 import type { StoryInput, StoryModel } from './story.model';
 
 /** Longest title, and longest part (situation, task, action, result, reflection). */
@@ -51,7 +56,69 @@ export function cleanStory(input: StoryInput): Omit<StoryModel, 'id' | 'updatedA
 /** Your story bank: true stories in STAR form, for interview answers. */
 @Injectable()
 export class StoriesService {
-  constructor(private readonly prisma: PrismaService) {}
+  private readonly logger = new Logger(StoriesService.name);
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly keys: ApiKeysService,
+  ) {}
+
+  /**
+   * Story ideas from your achievements and resume lines with numbers, that no story tells yet
+   * and you did not dismiss. Free, no AI; nothing is saved.
+   */
+  async drafts(userId: number, dismissed: string[]): Promise<StoryDraft[]> {
+    const [profile, stories] = await Promise.all([this.facts(userId), this.list(userId)]);
+    return storyDrafts(
+      {
+        achievements: profile?.achievements ?? '',
+        resumeText: profile?.resumeText ?? '',
+        skills: profile?.skills ?? [],
+        stories,
+      },
+      dismissed.slice(0, MAX_STORIES * 2).map((line) => line.slice(0, MAX_PART)),
+    );
+  }
+
+  /**
+   * A full draft for one line, to open in the story form. With your AI key the AI fills the
+   * STAR parts from your own text, and parts with a made-up number are emptied; without a key,
+   * or when the AI fails, the free draft (the line as the result). Nothing is saved.
+   */
+  async draft(userId: number, line: string): Promise<StoryDraft> {
+    const clean = line.trim().slice(0, MAX_PART);
+    if (!clean) {
+      throw apiError(BadRequestException, 'STORY_INVALID', 'A draft needs a line to start from');
+    }
+    const [profile, ai] = await Promise.all([this.facts(userId), this.keys.aiChoices(userId)]);
+    const resumeText = profile?.resumeText ?? '';
+    const achievements = profile?.achievements ?? '';
+    const skills = profile?.skills ?? [];
+    if (!ai) return freeDraft(clean, skills);
+    try {
+      const answer = await completeWithBackup(
+        ai,
+        storyDraftPrompt(clean, resumeText, achievements),
+        { maxTokens: 1200 },
+      );
+      return (
+        readAiDraft(answer.text, clean, [clean, resumeText, achievements], skills) ??
+        freeDraft(clean, skills)
+      );
+    } catch (error) {
+      this.logger.warn(
+        `Story draft AI failed for user ${String(userId)}: ${getErrorMessage(error)}`,
+      );
+      return freeDraft(clean, skills);
+    }
+  }
+
+  private facts(userId: number) {
+    return this.prisma.profile.findUnique({
+      where: { userId },
+      select: { achievements: true, resumeText: true, skills: true },
+    });
+  }
 
   /** Your stories, the one changed last first. */
   list(userId: number): Promise<StoryModel[]> {

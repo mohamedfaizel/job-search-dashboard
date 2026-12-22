@@ -1033,7 +1033,9 @@ describe('JobsDashboard', () => {
       await screen.findByRole('button', { name: 'Open the Quick panel, 12 things to do' }),
     );
     const panel = screen.getByRole('tabpanel', { name: 'One click' });
-    expect(within(panel).getByText('12 jobs need one click')).toBeVisible();
+    // No count badge and no extra ⓘ: the tab shows the count, the guide ⓘ explains the button.
+    expect(within(panel).queryByText('12 jobs need one click')).toBeNull();
+    expect(within(panel).queryByRole('button', { name: 'About Claude in Chrome' })).toBeNull();
     const links = within(panel).getAllByRole('link', { name: /^Get it now/ });
     expect(links).toHaveLength(10);
     expect(links[0]).toHaveAttribute('href', 'https://click.stepstone.de/0');
