@@ -2320,7 +2320,10 @@
       "ruleAddHint": "Add this word to Profile › Jobs I never want: alert jobs with it in the title are skipped from now on",
       "ruleAdded": "Added. Titles with “{word}” are skipped from now on.",
       "ruleEdit": "Edit in Profile",
-      "ruleClose": "Close"
+      "ruleClose": "Close",
+      "skip": "Skip title",
+      "skipTip": "Skip jobs with a word in the title from now on",
+      "skipIntro": "Alert jobs with this word in the title are skipped from now on."
     },
     "watch": {
       "title": "Suggestions",

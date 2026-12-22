@@ -236,6 +236,42 @@ describe('QuickPanel', () => {
     expect(within(tab).queryByRole('status')).not.toBeInTheDocument();
   });
 
+  it('opens the skip box from Skip title, above the job list, and closes it again', async () => {
+    chromeJobs.push({
+      ref: 'js-1',
+      jobId: 'job-9',
+      url: 'https://click.stepstone.de/1',
+      title: 'Developer',
+      company: 'Acme',
+    });
+    skipRules.words = [];
+    const user = userEvent.setup();
+    renderPanel();
+    await user.click(await screen.findByRole('button', { name: /^Open the Quick panel, 1/ }));
+    const tab = screen.getByRole('tabpanel', { name: 'One click' });
+    const skip = within(tab).getByRole('button', { name: 'Skip title' });
+    expect(skip).toHaveAttribute('aria-expanded', 'false');
+    expect(within(tab).queryByRole('status')).not.toBeInTheDocument();
+
+    await user.click(skip);
+    expect(skip).toHaveAttribute('aria-expanded', 'true');
+    const offer = within(tab).getByRole('status');
+    expect(offer).toHaveTextContent('Alert jobs with this word in the title are skipped');
+    const box = within(offer).getByRole('textbox', { name: 'Skip titles with' });
+    expect(box).toHaveFocus();
+    // The box sits before the job list, so it is easy to find.
+    const firstJob = within(tab).getByRole('link', { name: /Get it now/ });
+    expect(offer.compareDocumentPosition(firstJob) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    await user.type(box, 'werkstudent{Enter}');
+    expect(await within(offer).findByText(/Titles with “werkstudent” are skipped/)).toBeVisible();
+    expect(skipRules.words).toEqual(['werkstudent']);
+
+    await user.click(skip);
+    expect(within(tab).queryByRole('status')).not.toBeInTheDocument();
+    expect(skip).toHaveAttribute('aria-expanded', 'false');
+  });
+
   it('says when a one-click job could not be removed', async () => {
     chromeJobs.push({
       ref: 'js-1',

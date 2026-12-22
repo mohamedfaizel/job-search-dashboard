@@ -135,6 +135,34 @@ describe('One click', () => {
     expect(screen.queryByText(/Added\. Titles/)).not.toBeOnTheScreen();
   });
 
+  it('opens the skip box from Skip title and closes it again', async () => {
+    const calls = today({
+      ChromeJobs: () => ({ data: { chromeJobs: { total: 1, batch: [chromeJob] } } }),
+      SkipRules: () => ({ data: { skipRules: { words: [], skipGerman: false } } }),
+      SetSkipRules: () => ({
+        data: { setSkipRules: { words: ['intern'], skipGerman: false } },
+      }),
+    });
+    await renderApp(<TodayScreen />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Skip title' }));
+    expect(
+      screen.getByText('Alert jobs with this word in the title are skipped from now on.'),
+    ).toBeOnTheScreen();
+    await fireEvent.changeText(screen.getByLabelText('Skip titles with'), 'intern');
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Add rule' })).toBeEnabled();
+    });
+    await fireEvent.press(screen.getByRole('button', { name: 'Add rule' }));
+    expect(await screen.findByText(/Titles with “intern” are skipped/)).toBeOnTheScreen();
+    expect(calls).toContainEqual({
+      operation: 'SetSkipRules',
+      variables: { input: { words: ['intern'], skipGerman: false } },
+    });
+    await fireEvent.press(screen.getByRole('button', { name: 'Skip title' }));
+    expect(screen.queryByLabelText('Skip titles with')).not.toBeOnTheScreen();
+    expect(screen.queryByText(/Titles with “intern”/)).not.toBeOnTheScreen();
+  });
+
   it('shows the error when a rule could not be saved', async () => {
     today({
       ChromeJobs: () => ({ data: { chromeJobs: { total: 1, batch: [chromeJob] } } }),
