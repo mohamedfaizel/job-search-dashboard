@@ -1,4 +1,4 @@
-import { useChromeJobs, useDeleteJobs, useSetSkipRules, useSkipRules } from '@jobsearch/data';
+import { useOneClick, useSetSkipRules, useSkipRules } from '@jobsearch/data';
 import { Ban, Check, ExternalLink, X } from 'lucide-react-native';
 import { useState } from 'react';
 import { Linking, Text, TextInput, View } from 'react-native';
@@ -80,17 +80,9 @@ function SkipRuleOffer({ title, onClose }: { title: string | null; onClose: () =
 export function OneClickCard() {
   const t = useTranslations('Today');
   const errorText = useErrorText();
-  const jobs = useChromeJobs();
-  const remove = useDeleteJobs();
-  const [removed, setRemoved] = useState<string | null>(null);
-  const [skipOpen, setSkipOpen] = useState(false);
-  const total = jobs.data?.total ?? 0;
-  if (total === 0 && !jobs.error && !removed) return null;
-  const list = jobs.data?.batch ?? [];
-  const closeSkip = () => {
-    setSkipOpen(false);
-    setRemoved(null);
-  };
+  const { jobs, remove, total, list, hidden, removed, skipOpen, closeSkip, toggleSkip, removeJob } =
+    useOneClick();
+  if (hidden) return null;
   return (
     <Card
       title={t('oneClickTitle', { count: total })}
@@ -100,10 +92,7 @@ export function OneClickCard() {
           tip={t('skipTip')}
           tone={skipOpen ? 'gold' : 'outline'}
           lead={Ban}
-          onPress={() => {
-            if (skipOpen) closeSkip();
-            else setSkipOpen(true);
-          }}
+          onPress={toggleSkip}
         />
       }
     >
@@ -129,12 +118,7 @@ export function OneClickCard() {
             icon={X}
             disabled={remove.isPending}
             onPress={() => {
-              remove.mutate([job.jobId], {
-                onSuccess: () => {
-                  setRemoved(job.title);
-                  setSkipOpen(true);
-                },
-              });
+              removeJob(job);
             }}
           />
         </View>

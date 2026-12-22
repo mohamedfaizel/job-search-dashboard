@@ -178,6 +178,7 @@ export {
   useJobCleanup,
   useSetJobCleanup,
 } from './api/jobDelete';
+export { useOneClick } from './api/oneClick';
 export type { JobPageDraft } from './api/jobPage';
 export { useReadJobPage, useUndoAddJob } from './api/jobPage';
 export type {

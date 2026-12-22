@@ -1,4 +1,4 @@
-import { useChromeJobs, useDeleteJobs, useSetSkipRules, useSkipRules } from '@jobsearch/data';
+import { useOneClick, useSetSkipRules, useSkipRules } from '@jobsearch/data';
 import { Ban, Check, ExternalLink, X } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
@@ -22,26 +22,15 @@ import { rememberGetItNow } from '../../../lib/jobHunterButton';
 export function OneClickPanel() {
   const t = useTranslations('Jobs.oneClick');
   const errorText = useErrorText();
-  const jobs = useChromeJobs();
-  const remove = useDeleteJobs();
-  const [removed, setRemoved] = useState<string | null>(null);
-  const [skipOpen, setSkipOpen] = useState(false);
-  const total = jobs.data?.total ?? 0;
-  if (total === 0 && !jobs.error && !removed) return null;
-  const list = jobs.data?.batch ?? [];
-  const closeSkip = () => {
-    setSkipOpen(false);
-    setRemoved(null);
-  };
+  const { jobs, remove, total, list, hidden, removed, skipOpen, closeSkip, toggleSkip, removeJob } =
+    useOneClick();
+  if (hidden) return null;
   const skipButton = (
     <Tip text={t('skipTip')}>
       <button
         type="button"
         aria-expanded={skipOpen}
-        onClick={() => {
-          if (skipOpen) closeSkip();
-          else setSkipOpen(true);
-        }}
+        onClick={toggleSkip}
         className={`inline-flex shrink-0 items-center gap-1 rounded-md border border-brand-400 px-2.5 py-1 text-xs font-semibold ${
           skipOpen ? 'bg-brand-400 text-slate-900' : 'bg-brand-50 text-brand-900 hover:bg-brand-100'
         }`}
@@ -97,12 +86,7 @@ export function OneClickPanel() {
                 tone="no"
                 disabled={remove.isPending}
                 onClick={() => {
-                  remove.mutate([job.jobId], {
-                    onSuccess: () => {
-                      setRemoved(job.title);
-                      setSkipOpen(true);
-                    },
-                  });
+                  removeJob(job);
                 }}
               >
                 <Icon icon={X} />
