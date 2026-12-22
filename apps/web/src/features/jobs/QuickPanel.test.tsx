@@ -130,13 +130,7 @@ describe('QuickPanel', () => {
   });
 
   it('counts one-click jobs and queued jobs together, in German too', async () => {
-    chromeJobs.push({
-      ref: 'js-1',
-      jobId: 'job-9',
-      url: 'https://click.stepstone.de/1',
-      title: 'Developer',
-      company: 'Acme',
-    });
+    chromeJobs.push(chromeJob(1, 'job-9', 'Developer', 'Acme'));
     applyQueue.push(queued('job-1', 'Senior Frontend Engineer'));
     renderPanel('de');
     const button = await screen.findByRole('button', {
@@ -189,20 +183,8 @@ describe('QuickPanel', () => {
 
   it('removes a one-click job with ✕, then offers to skip such titles from now on', async () => {
     chromeJobs.push(
-      {
-        ref: 'js-1',
-        jobId: 'job-9',
-        url: 'https://click.stepstone.de/1',
-        title: 'Werkstudent Web',
-        company: 'Acme',
-      },
-      {
-        ref: 'js-2',
-        jobId: 'job-8',
-        url: 'https://click.stepstone.de/2',
-        title: 'Developer',
-        company: 'Beta',
-      },
+      chromeJob(1, 'job-9', 'Werkstudent Web', 'Acme'),
+      chromeJob(2, 'job-8', 'Developer', 'Beta'),
     );
     skipRules.words = ['senior'];
     const user = userEvent.setup();
@@ -237,13 +219,7 @@ describe('QuickPanel', () => {
   });
 
   it('opens the skip box from Skip title, above the job list, and closes it again', async () => {
-    chromeJobs.push({
-      ref: 'js-1',
-      jobId: 'job-9',
-      url: 'https://click.stepstone.de/1',
-      title: 'Developer',
-      company: 'Acme',
-    });
+    chromeJobs.push(chromeJob(1, 'job-9', 'Developer', 'Acme'));
     skipRules.words = [];
     const user = userEvent.setup();
     renderPanel();
@@ -273,13 +249,7 @@ describe('QuickPanel', () => {
   });
 
   it('says when a one-click job could not be removed', async () => {
-    chromeJobs.push({
-      ref: 'js-1',
-      jobId: 'job-9',
-      url: 'https://click.stepstone.de/1',
-      title: 'Developer',
-      company: 'Acme',
-    });
+    chromeJobs.push(chromeJob(1, 'job-9', 'Developer', 'Acme'));
     server.use(
       api.mutation('DeleteJobs', () => HttpResponse.json({ errors: [{ message: 'boom' }] })),
     );
@@ -303,20 +273,8 @@ describe('QuickPanel', () => {
 
   it('says when the skip rule could not be saved', async () => {
     chromeJobs.push(
-      {
-        ref: 'js-1',
-        jobId: 'job-9',
-        url: 'https://click.stepstone.de/1',
-        title: 'Developer',
-        company: 'Acme',
-      },
-      {
-        ref: 'js-2',
-        jobId: 'job-8',
-        url: 'https://click.stepstone.de/2',
-        title: 'Tester',
-        company: 'Beta',
-      },
+      chromeJob(1, 'job-9', 'Developer', 'Acme'),
+      chromeJob(2, 'job-8', 'Tester', 'Beta'),
     );
     server.use(
       api.mutation('SetSkipRules', () => HttpResponse.json({ errors: [{ message: 'boom' }] })),
@@ -330,6 +288,11 @@ describe('QuickPanel', () => {
     expect(await within(offer).findByRole('alert')).toBeInTheDocument();
   });
 });
+
+/** A one-click job: alert job n, with its email link. */
+function chromeJob(n: number, jobId: string, title: string, company: string) {
+  return { ref: `js-${n}`, jobId, url: `https://click.stepstone.de/${n}`, title, company };
+}
 
 /** The saved-search count arrives with the button's hint. */
 async function waitForSaved(button: HTMLElement) {

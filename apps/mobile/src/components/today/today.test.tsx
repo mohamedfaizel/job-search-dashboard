@@ -118,11 +118,7 @@ describe('One click', () => {
     expect(await screen.findByText('Removed “Werkstudent Data”.')).toBeOnTheScreen();
     expect(calls).toContainEqual({ operation: 'DeleteJobs', variables: { ids: ['11'] } });
 
-    await fireEvent.changeText(screen.getByLabelText('Skip titles with'), ' werkstudent ');
-    await waitFor(() => {
-      expect(screen.getByRole('button', { name: 'Add rule' })).toBeEnabled();
-    });
-    await fireEvent.press(screen.getByRole('button', { name: 'Add rule' }));
+    await addRule(' werkstudent ');
     expect(
       await screen.findByText('Added. Titles with “werkstudent” are skipped from now on.'),
     ).toBeOnTheScreen();
@@ -148,11 +144,7 @@ describe('One click', () => {
     expect(
       screen.getByText('Alert jobs with this word in the title are skipped from now on.'),
     ).toBeOnTheScreen();
-    await fireEvent.changeText(screen.getByLabelText('Skip titles with'), 'intern');
-    await waitFor(() => {
-      expect(screen.getByRole('button', { name: 'Add rule' })).toBeEnabled();
-    });
-    await fireEvent.press(screen.getByRole('button', { name: 'Add rule' }));
+    await addRule('intern');
     expect(await screen.findByText(/Titles with “intern” are skipped/)).toBeOnTheScreen();
     expect(calls).toContainEqual({
       operation: 'SetSkipRules',
@@ -174,11 +166,7 @@ describe('One click', () => {
     await fireEvent.press(
       await screen.findByRole('button', { name: 'Remove Werkstudent Data. It won’t come back.' }),
     );
-    await fireEvent.changeText(await screen.findByLabelText('Skip titles with'), 'werkstudent');
-    await waitFor(() => {
-      expect(screen.getByRole('button', { name: 'Add rule' })).toBeEnabled();
-    });
-    await fireEvent.press(screen.getByRole('button', { name: 'Add rule' }));
+    await addRule('werkstudent');
     expect(await screen.findByRole('alert')).toHaveTextContent(/Too many words/);
   });
 
@@ -345,3 +333,12 @@ describe('Apply queue', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(/No kit found/);
   });
 });
+
+/** Types a word into "Skip titles with" and presses Add rule once it is enabled. */
+async function addRule(word: string) {
+  await fireEvent.changeText(await screen.findByLabelText('Skip titles with'), word);
+  await waitFor(() => {
+    expect(screen.getByRole('button', { name: 'Add rule' })).toBeEnabled();
+  });
+  await fireEvent.press(screen.getByRole('button', { name: 'Add rule' }));
+}
