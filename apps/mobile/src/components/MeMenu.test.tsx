@@ -40,11 +40,10 @@ describe('MeMenu', () => {
       screen.getByText('In the name of Allah, the Most Gracious, the Most Merciful'),
     ).toBeOnTheScreen();
     expect(screen.getByText('Dedicated to')).toBeOnTheScreen();
-    expect(
-      screen.getByText(
-        'For my parents, who taught me to keep going, and for my wife, who walked every step with me.',
-      ),
-    ).toBeOnTheScreen();
+    expect(screen.getByText('For my parents,')).toBeOnTheScreen();
+    expect(screen.getByText('who taught me to keep going.')).toBeOnTheScreen();
+    expect(screen.getByText('For my wife,')).toBeOnTheScreen();
+    expect(screen.getByText('who walked every step with me.')).toBeOnTheScreen();
   });
 
   it('lists the video guides under the dedication and opens one in YouTube', async () => {

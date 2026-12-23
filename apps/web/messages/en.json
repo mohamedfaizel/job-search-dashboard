@@ -4304,7 +4304,10 @@
       "photoAlt": "Mohamed Faizel at his desk with a laptop",
       "bismillahMeaning": "In the name of Allah, the Most Gracious, the Most Merciful",
       "dedicatedTo": "Dedicated to",
-      "dedication": "For my parents, who taught me to keep going, and for my wife, who walked every step with me."
+      "dedicationParents": "For my parents,",
+      "dedicationParentsWhy": "who taught me to keep going.",
+      "dedicationWife": "For my wife,",
+      "dedicationWifeWhy": "who walked every step with me."
     },
     "hero": {
       "cta": "Create my account"
