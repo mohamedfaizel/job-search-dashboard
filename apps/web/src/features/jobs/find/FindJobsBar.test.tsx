@@ -51,6 +51,8 @@ describe('Find jobs on My Jobs', () => {
     const user = userEvent.setup();
     renderBar();
     await typeTitle(user, 'Frontend developer');
+    // Skills sit under Advanced › Filters.
+    await user.click(screen.getByRole('button', { name: 'Advanced' }));
     await user.type(screen.getByRole('textbox', { name: 'Skills' }), 'React{Enter}');
     await user.click(screen.getByRole('button', { name: 'Find jobs' }));
 
@@ -64,7 +66,7 @@ describe('Find jobs on My Jobs', () => {
       maxPages: 4,
       onlyNew: true,
     });
-    // The free boards look in Germany by themselves, so no country or skills are sent.
+    // No country picked and no JobsPipe: no country or skills are sent.
     expect(lastSearch()).not.toHaveProperty('countryCodes');
     expect(screen.getByText(/Stripe/)).toBeVisible();
 
@@ -79,6 +81,7 @@ describe('Find jobs on My Jobs', () => {
     const user = userEvent.setup();
     renderBar();
     await typeTitle(user, 'Developer');
+    await user.click(screen.getByRole('button', { name: 'Advanced' }));
     await user.type(
       screen.getByRole('textbox', { name: 'Skills' }),
       'react,vue,angular,svelte,ember,',
@@ -92,7 +95,7 @@ describe('Find jobs on My Jobs', () => {
     expect(within(all).queryByText('ember')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: '1 more: show all' })).toHaveTextContent('+1');
     // A click outside closes the list.
-    await user.click(screen.getByRole('button', { name: 'Advanced' }));
+    await user.click(screen.getByRole('tab', { name: 'By company' }));
     expect(screen.queryByRole('group', { name: 'Skills' })).not.toBeInTheDocument();
   });
 
@@ -130,6 +133,114 @@ describe('Find jobs on My Jobs', () => {
     expect(screen.queryByText('Cypress')).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Find jobs' }));
     expect(await screen.findByText(/The search failed/)).toBeVisible();
+  });
+
+  it('has Posted on the search line and keeps it when the filters are reset', async () => {
+    const user = userEvent.setup();
+    renderBar();
+    await typeTitle(user, 'Tester');
+    // Posted is on the line itself, not under Advanced.
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Posted' }), '30');
+    await user.click(screen.getByRole('button', { name: 'Advanced' }));
+    await user.click(screen.getByRole('button', { name: 'Reset the filters' }));
+    expect(screen.getByRole('combobox', { name: 'Posted' })).toHaveValue('30');
+    await user.click(screen.getByRole('button', { name: 'Find jobs' }));
+    await waitFor(() => {
+      expect(lastSearch()).toMatchObject({ maxAgeDays: 30 });
+    });
+  });
+
+  it('gets more jobs from the board that had more, and says when no-key boards were left out', async () => {
+    const result = (over: Record<string, unknown>) => ({
+      pages: 4,
+      fetched: 100,
+      created: 60,
+      updated: 0,
+      totalAvailable: null,
+      hasMore: true,
+      creditsRemaining: null,
+      creditsCharged: 0,
+      jobsAlreadyPaid: 0,
+      newSince: null,
+      resumed: false,
+      merged: 0,
+      warnings: [],
+      bySource: null,
+      ...over,
+    });
+    let calls = 0;
+    server.use(
+      api.mutation('SyncJobs', ({ variables }) => {
+        requests.push({ operation: 'SyncJobs', variables });
+        calls += 1;
+        return HttpResponse.json({
+          data: {
+            syncJobs:
+              calls === 1
+                ? result({
+                    warnings: ['Searching without a key only covers Germany and nearby countries.'],
+                    bySource: [
+                      {
+                        source: 'JOBHUNTER',
+                        fetched: 100,
+                        created: 60,
+                        merged: 0,
+                        skipped: null,
+                        hasMore: true,
+                      },
+                    ],
+                  })
+                : calls === 2
+                  ? result({ fetched: 40, created: 30, resumed: true })
+                  : result({ fetched: 5, created: 5, hasMore: false, resumed: true }),
+          },
+        });
+      }),
+    );
+    const user = userEvent.setup();
+    renderBar();
+    await typeTitle(user, 'Developer');
+    await user.click(screen.getByRole('button', { name: 'Find jobs' }));
+    expect(
+      await screen.findByText('Searching without a key only covers Germany and nearby countries.'),
+    ).toBeVisible();
+    expect(screen.getByText(/next 100 from JobsPipe · up to 100 credits/)).toBeVisible();
+
+    await user.click(screen.getByRole('button', { name: 'More jobs' }));
+    expect(await screen.findByText('40 jobs found, 30 new in your list.')).toBeVisible();
+    expect(lastSearch()).toMatchObject({ source: 'JOBHUNTER', resume: true });
+    expect(lastSearch()).not.toHaveProperty('extraSources');
+
+    // The resumed run still had more; after the last one the button goes.
+    await user.click(screen.getByRole('button', { name: 'More jobs' }));
+    expect(await screen.findByText('5 jobs found, 5 new in your list.')).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'More jobs' })).not.toBeInTheDocument();
+  });
+
+  it('says when no board covers the country, and Add key opens Extend job search', async () => {
+    server.use(
+      api.mutation('SyncJobs', () =>
+        HttpResponse.json({
+          errors: [
+            {
+              message: 'None of your job boards covers this country.',
+              extensions: { apiCode: 'NO_BOARD_FOR_COUNTRY' },
+            },
+          ],
+        }),
+      ),
+    );
+    const user = userEvent.setup();
+    renderBar();
+    await typeTitle(user, 'Developer');
+    await user.click(screen.getByRole('button', { name: 'Find jobs' }));
+    expect(await screen.findByText('None of your job boards covers this country.')).toBeVisible();
+    expect(screen.queryByText(/The search failed/)).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Add key' }));
+    expect(screen.getByRole('tab', { name: 'Extend job search' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
   });
 
   it('takes a city only when one country is ticked', async () => {

@@ -383,7 +383,7 @@ describe('NotificationBell', () => {
     expect(within(list).getByText('2 jobs at 90% or more')).toBeInTheDocument();
     expect(within(list).getByText('Senior Backend Engineer')).toBeInTheDocument();
     expect(
-      within(list).getByText('5 jobs need one click: Get it now on Job posts'),
+      within(list).getByText('5 jobs need one click: open them (↗) in Quick panel › One click'),
     ).toBeInTheDocument();
     expect(within(list).getByText(/Watch Zalando's career page\? It came up in 5/)).toBeVisible();
     expect(within(list).getByRole('link', { name: 'Open suggestions' })).toHaveAttribute(
@@ -409,7 +409,7 @@ describe('NotificationBell', () => {
     expect(within(list).getByText('Claude in Chrome completed 6 jobs')).toBeInTheDocument();
     expect(within(list).getByText(/1 closed · 1 skipped by your rules/)).toBeInTheDocument();
     expect(within(list).getByText('23 jobs need one click')).toBeInTheDocument();
-    expect(within(list).getByText(/Get it now on Job posts/)).toBeInTheDocument();
+    expect(within(list).getByText(/open them \(↗\) in Quick panel/i)).toBeInTheDocument();
   });
 
   it('shows the morning briefing', async () => {

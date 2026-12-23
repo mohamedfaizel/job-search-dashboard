@@ -10,7 +10,8 @@
   "ImportWarnings": {
     "boardNotFound": "{company} ({tool}): no career page found under this name. Check the spelling.",
     "boardDown": "{company} ({tool}): the career page isn’t answering right now. Try again later.",
-    "tooMany": "{fit} jobs fit; only the newest {saved} were saved. Narrow the job title or places."
+    "tooMany": "{fit} jobs fit; only the newest {saved} were saved. Narrow the job title or places.",
+    "nearbyOnly": "Searching without a key only covers Germany and nearby countries."
   },
   "ServerDown": {
     "title": "Can’t connect right now",
@@ -639,7 +640,7 @@
       "alertsLastChecked": "Last read {date}",
       "alertsReadOnly": "Read-only, like the rest: no new permission, and no email is marked, moved or deleted. The app never opens the board pages the emails link to.",
       "chromeReminder": "Remind me at 8:00 about jobs that need one click",
-      "chromeReminderHint": "Jobs no free source had wait on Job posts with a Get it now button. The bell reminds you once a morning while some are left.",
+      "chromeReminderHint": "Jobs no free source had wait in the Quick panel › One click, each with an open button (↗). The bell reminds you once a morning while some are left.",
       "send": {
         "allowedBadge": "Sending allowed",
         "readingOnly": "Reading only",
@@ -2307,7 +2308,7 @@
     "oneClick": {
       "title": "Jobs that need one click",
       "badge": "{count, plural, one {# job needs} other {# jobs need}} one click",
-      "hint": "These alert jobs have only the email's link: no free source had the full ad, and their job sites don't allow apps to read them. Press Get it now, then + Job Hunter on the ad. The app never opens these pages itself.",
+      "hint": "These alert jobs have only the email's link: no free source had the full ad, and their job sites don't allow apps to read them. Press the open button (↗), then + Job Hunter on the ad. The app never opens these pages itself.",
       "get": "Get it now",
       "getTip": "Opens the ad in a new tab. Then press + Job Hunter on your bookmark bar to add the full ad.",
       "more": "+ {count} more after these",
@@ -2848,7 +2849,7 @@
       "titlesPlaceholder": "e.g. Frontend developer",
       "skills": "Skills",
       "skillsPlaceholder": "Only to find jobs, e.g. React",
-      "more": "+ add",
+      "more": "More jobs",
       "country": "Country",
       "countryAll": "Worldwide",
       "countryCount": "{count, plural, one {# country} other {# countries}}",
@@ -2912,7 +2913,7 @@
       "switchLabel": "Use {name} in Find jobs",
       "switchTip": "Switch {name} off to skip it in Find jobs. Your key stays saved.",
       "failed": "The search failed: {error}",
-      "noNew": "No new jobs this time. Try more days under Advanced › Filters, or another title.",
+      "noNew": "No new jobs this time. Try more days under Posted, or another title.",
       "found": "{fetched, plural, one {# job found} other {# jobs found}}, {created} new in your list.",
       "mySearches": "My searches",
       "regions": "Regions",
@@ -2922,7 +2923,15 @@
       "savedTip": "My saved searches: pick one to put it into the search line",
       "savedLabel": "My saved searches ({count})",
       "savedPick": "Click to load into the search line",
-      "savedManage": "Manage saved searches"
+      "savedManage": "Manage saved searches",
+      "moreTip": "Get the next jobs of this search from where it stopped.",
+      "moreHint": "next {count} from {source}",
+      "moreCredits": "up to {count} credits",
+      "moreCreditsTip": "Get the next jobs of this search. JobsPipe charges up to 1 credit a job; jobs you already paid for cost nothing.",
+      "moreLoading": "Getting more jobs…",
+      "noBoard": "None of your job boards covers this country.",
+      "noBoardAddKey": "Add key",
+      "noBoardAddKeyTip": "Opens Extend job search to add a JSearch or JobsPipe key"
     },
     "peopleGuide": {
       "title": "Find the hiring manager by itself",
@@ -3662,7 +3671,8 @@
     "VIDEO_TITLE": "YouTube did not give a title. Type one in.",
     "VIDEO_NOT_FOUND": "This video is gone. Reload the page.",
     "VIDEO_LIST_FULL": "The list holds {max} videos. Delete one first.",
-    "VIDEO_ORDER": "The list changed. Reload the page and try again."
+    "VIDEO_ORDER": "The list changed. Reload the page and try again.",
+    "NO_BOARD_FOR_COUNTRY": "None of your job boards covers this country. Searching without a key only covers Germany and nearby countries. Add a JSearch or JobsPipe key to search there."
   },
   "Notifications": {
     "infoOnly": "Just for your information: nothing to open",
@@ -3745,9 +3755,9 @@
     "chromeDone": "Claude in Chrome completed {count, plural, one {# job} other {# jobs}}",
     "chromeDoneHint": "{kept} closed · {hidden} skipped by your rules",
     "chromeReminder": "{count, plural, one {# job needs} other {# jobs need}} one click",
-    "chromeReminderHint": "Get it now on Job posts",
+    "chromeReminderHint": "Open them (↗) in Quick panel › One click",
     "alertGood": "{count, plural, one {# job} other {# jobs}} at {fit}% or more",
-    "alertChrome": "{count, plural, one {# job needs} other {# jobs need}} one click: Get it now on Job posts",
+    "alertChrome": "{count, plural, one {# job needs} other {# jobs need}} one click: open them (↗) in Quick panel › One click",
     "alertWatch": "Watch {company}'s career page? It came up in {count} of your alerts.",
     "alertWatchLink": "Open suggestions",
     "weeklyAlerts": "Alerts: {count, plural, one {# job} other {# jobs}} from your job alert emails",

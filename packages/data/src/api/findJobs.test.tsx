@@ -13,10 +13,13 @@ import {
   findSavedInput,
   findSources,
   keyedBoards,
+  moreCount,
+  moreInput,
+  moreSource,
   savedSearchToFind,
 } from './findJobs';
 import { apiKeysKey, useSetApiKeyPaused } from './settings';
-import type { ApiKey, SavedSearch } from './types';
+import type { ApiKey, SavedSearch, SourceCount, SyncJobsResult } from './types';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -80,7 +83,7 @@ describe('Find jobs', () => {
     });
   });
 
-  it('keeps the free boards to what they read, and JSearch and Adzuna to one country', () => {
+  it('keeps the no-key boards to what they read, and JSearch and Adzuna to one country', () => {
     const form = {
       ...emptyFind(false),
       titles: ['Dev'],
@@ -95,7 +98,8 @@ describe('Find jobs', () => {
       extraSources: ['ARBEITSAGENTUR', 'COMPANY_BOARDS', 'ARBEITNOW'],
       boards: ['lever:n26'],
       titles: ['Dev'],
-      countryCodes: ['AT'],
+      // Every country you picked: the API leaves out the boards with no jobs there.
+      countryCodes: ['AT', 'CH'],
       maxAgeDays: 3,
       pageSize: 25,
       maxPages: 4,
@@ -110,6 +114,51 @@ describe('Find jobs', () => {
     });
     // Nothing picked: the Arbeitsagentur.
     expect(findInput(form, [])).toMatchObject({ source: 'ARBEITSAGENTUR' });
+  });
+
+  it('sends the countries you picked to the no-key boards too, so Bahrain skips them', () => {
+    const form = { ...emptyFind(false), titles: ['Dev'], countries: ['BH'] };
+    expect(findInput(form, findSources([]))).toMatchObject({
+      source: 'ARBEITSAGENTUR',
+      extraSources: ['ARBEITNOW'],
+      countryCodes: ['BH'],
+    });
+  });
+
+  it('knows which board "More jobs" goes on with, and how many it asks for', () => {
+    const count = (source: SourceCount['source'], hasMore: boolean): SourceCount => ({
+      source,
+      fetched: 100,
+      created: 10,
+      merged: 0,
+      skipped: null,
+      hasMore,
+    });
+    const result = (over: Partial<SyncJobsResult>) =>
+      ({ hasMore: false, ...over }) as SyncJobsResult;
+    const last = findInput(
+      { ...emptyFind(false), titles: ['Dev'] },
+      ['JOBHUNTER', 'ARBEITNOW'],
+      [],
+    );
+
+    // Arbeitnow reads everything in one go; JobsPipe had more.
+    expect(
+      moreSource(result({ bySource: [count('ARBEITNOW', true), count('JOBHUNTER', true)] }), last),
+    ).toBe('JOBHUNTER');
+    expect(moreSource(result({ bySource: [count('JOBHUNTER', false)] }), last)).toBeNull();
+    // After "More jobs" there is one board and no counts.
+    expect(moreSource(result({ hasMore: true }), last)).toBe('JOBHUNTER');
+    expect(moreSource(result({ hasMore: true }), { ...last, source: 'ADZUNA' })).toBeNull();
+    expect(moreSource(result({ hasMore: false }), last)).toBeNull();
+
+    const more = moreInput({ ...last, boards: ['lever:n26'] }, 'JOBHUNTER');
+    expect(more).toMatchObject({ source: 'JOBHUNTER', resume: true, titles: ['Dev'] });
+    expect(more).not.toHaveProperty('extraSources');
+    expect(more).not.toHaveProperty('boards');
+    expect(moreCount(last)).toBe(100);
+    expect(moreCount({ titles: ['Dev'], pageSize: 10, maxPages: 1 })).toBe(10);
+    expect(moreCount({ titles: ['Dev'] })).toBe(100);
   });
 
   it('saves a search by name and loads it back', () => {

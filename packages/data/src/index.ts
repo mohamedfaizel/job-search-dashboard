@@ -479,6 +479,11 @@ export {
   findSavedInput,
   findSources,
   keyedBoards,
+  moreCount,
+  moreInput,
+  moreSource,
+  NEARBY_ONLY_WARNING,
+  NO_BOARD_FOR_COUNTRY,
   savedSearchToFind,
 } from './api/findJobs';
 export type { CatalogCompany, CatalogGroup } from './catalog/companies';

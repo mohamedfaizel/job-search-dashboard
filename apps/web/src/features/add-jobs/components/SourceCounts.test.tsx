@@ -9,6 +9,7 @@ const skipped = (source: SourceCount['source'], code: string): SourceCount => ({
   created: 0,
   merged: 0,
   skipped: code,
+  hasMore: false,
 });
 
 describe('SourceCounts', () => {
@@ -28,7 +29,7 @@ describe('SourceCounts', () => {
     renderWithData(
       <SourceCounts
         counts={[
-          { source: 'ARBEITNOW', fetched: 5, created: 2, merged: 0, skipped: null },
+          { source: 'ARBEITNOW', fetched: 5, created: 2, merged: 0, skipped: null, hasMore: false },
           skipped('ADZUNA', 'ADZUNA_BUSY'),
           // Needs {entry}, which a skipped source doesn't send: show the code, never a broken sentence.
           skipped('COMPANY_BOARDS', 'INVALID_BOARD'),
