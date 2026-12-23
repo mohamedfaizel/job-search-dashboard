@@ -6,6 +6,7 @@ import type { BoardPosting } from '../company-boards/company-boards.types';
 import { ImportSource, JobSource } from '../generated/prisma/enums';
 import { JobsService } from '../jobs/jobs.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { adzunaCode } from '../sync/coverage';
 import { doneResult, recordRun } from '../sync/record-run';
 import type { SyncJobsInput, SyncJobsResult } from '../sync/sync.input';
 import { ADZUNA_COUNTRIES, fromAdzuna } from './adzuna';
@@ -16,9 +17,10 @@ export const ADZUNA_MAX_CALLS = 10;
 
 /** Adzuna searches one country; Germany unless the search names another it has. */
 export function adzunaCountry(input: SyncJobsInput): string {
-  const code = (input.countryCodes?.[0] ?? 'de').toLowerCase();
-  const known = ADZUNA_COUNTRIES.find((c) => c === (code === 'uk' ? 'gb' : code));
-  return known ?? 'de';
+  // The first of your countries that Adzuna has; never Germany in place of a country it lacks
+  // (the search leaves Adzuna out then, see sync/coverage.ts).
+  const codes = (input.countryCodes ?? []).map(adzunaCode);
+  return codes.find((code) => (ADZUNA_COUNTRIES as readonly string[]).includes(code)) ?? 'de';
 }
 
 interface AdzunaCall {

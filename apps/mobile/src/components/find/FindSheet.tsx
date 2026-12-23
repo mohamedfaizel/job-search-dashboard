@@ -3,8 +3,10 @@ import type {
   CatalogGroup,
   EmploymentType,
   FindForm,
+  ImportSource,
   KeyedBoard,
   SavedSearch,
+  SyncJobsInput,
   SyncJobsResult,
 } from '@jobsearch/data';
 import {
@@ -21,8 +23,14 @@ import {
   findProblem,
   findSavedInput,
   findSources,
+  getErrorCode,
   keyedBoards,
   MAX_TITLES,
+  moreCount,
+  moreInput,
+  moreSource,
+  NEARBY_ONLY_WARNING,
+  NO_BOARD_FOR_COUNTRY,
   savedSearchToFind,
   useMyApiKeys,
   useMyProfile,
@@ -33,7 +41,16 @@ import {
   useSyncJobs,
   useSyncRuns,
 } from '@jobsearch/data';
-import { Check, ChevronDown, Link, Save, Search, Settings } from 'lucide-react-native';
+import {
+  Check,
+  ChevronDown,
+  Download,
+  Link,
+  Plus,
+  Save,
+  Search,
+  Settings,
+} from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { useLocale, useTranslations } from 'use-intl';
@@ -110,16 +127,49 @@ function Dropdown({
 }
 
 /** "Found 12 jobs, 5 new." after a search, and anything that went wrong. */
-function SearchResult({ result }: { result: SyncJobsResult }) {
+function SearchResult({
+  result,
+  last,
+  busy,
+  onMore,
+}: {
+  result: SyncJobsResult;
+  last: SyncJobsInput | null;
+  busy: boolean;
+  onMore: (source: ImportSource) => void;
+}) {
   const t = useTranslations('Market');
+  const tSource = useTranslations('Find.sources');
+  const source = last ? moreSource(result, last) : null;
+  const count = last ? moreCount(last) : 0;
   return (
     <View style={styles.result} accessibilityLiveRegion="polite">
       <Text style={s.text}>{t('found', { fetched: result.fetched, created: result.created })}</Text>
       {result.warnings.map((warning) => (
         <Text key={warning} style={s.muted}>
-          {warning}
+          {warning === NEARBY_ONLY_WARNING ? t('nearbyOnly') : warning}
         </Text>
       ))}
+      {source && (
+        <View style={s.row}>
+          <TipButton
+            label={busy ? t('moreLoading') : t('more')}
+            tip={source === 'JOBHUNTER' ? t('moreCreditsTip') : t('moreTip')}
+            lead={Download}
+            tone="dark"
+            disabled={busy}
+            onPress={() => {
+              onMore(source);
+            }}
+          />
+          <Text style={[s.muted, styles.grow]}>
+            {[
+              t('moreHint', { count, source: tSource(source) }),
+              ...(source === 'JOBHUNTER' ? [t('moreCredits', { count })] : []),
+            ].join(' · ')}
+          </Text>
+        </View>
+      )}
     </View>
   );
 }
@@ -274,6 +324,12 @@ export function FindSheet({ open, onClose }: { open: boolean; onClose: () => voi
   const [countryQuery, setCountryQuery] = useState('');
   const [name, setName] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  // The search last sent, so "More jobs" can go on with it.
+  const [lastInput, setLastInput] = useState<SyncJobsInput | null>(null);
+  const run = (input: SyncJobsInput) => {
+    setLastInput(input);
+    sync.mutate(input);
+  };
   // Once each, while rendering: the profile's job titles fill an empty search (not its skills:
   // those tune your resume), and the first search looks back a week.
   const [filled, setFilled] = useState(false);
@@ -367,14 +423,6 @@ export function FindSheet({ open, onClose }: { open: boolean; onClose: () => voi
             set('titles', titles);
           }}
         />
-        <ChipInput
-          label={t('skills')}
-          placeholder={t('skillsPlaceholder')}
-          values={form.skills}
-          onChange={(skills) => {
-            set('skills', skills);
-          }}
-        />
         <Dropdown label={t('country')} summary={countrySummary}>
           <TextInput
             accessibilityLabel={t('countrySearch')}
@@ -407,6 +455,15 @@ export function FindSheet({ open, onClose }: { open: boolean; onClose: () => voi
             style={[s.input, !oneCountry && styles.off]}
           />
         </Dropdown>
+        <Text style={s.label}>{t('age')}</Text>
+        <ChoiceChips
+          options={FIND_DAY_STEPS}
+          value={form.maxAgeDays as (typeof FIND_DAY_STEPS)[number]}
+          label={(days) => t('ageDays', { days })}
+          onPick={(days) => {
+            set('maxAgeDays', days);
+          }}
+        />
         <Dropdown label={t('jobType')} summary={typeSummary}>
           {[...EMPLOYMENT_TYPES, REMOTE].map((type) => (
             <TickRow
@@ -456,6 +513,14 @@ export function FindSheet({ open, onClose }: { open: boolean; onClose: () => voi
 
         {tab === 'filters' && (
           <View style={styles.section}>
+            <ChipInput
+              label={t('skills')}
+              placeholder={t('skillsPlaceholder')}
+              values={form.skills}
+              onChange={(skills) => {
+                set('skills', skills);
+              }}
+            />
             <Text style={s.label}>{t('minSalary')}</Text>
             <TextInput
               accessibilityLabel={t('minSalary')}
@@ -466,15 +531,6 @@ export function FindSheet({ open, onClose }: { open: boolean; onClose: () => voi
                 set('minSalaryEur', value > 0 ? value : null);
               }}
               style={s.input}
-            />
-            <Text style={s.label}>{t('age')}</Text>
-            <ChoiceChips
-              options={FIND_DAY_STEPS}
-              value={form.maxAgeDays as (typeof FIND_DAY_STEPS)[number]}
-              label={(days) => t('ageDays', { days })}
-              onPick={(days) => {
-                set('maxAgeDays', days);
-              }}
             />
             <ChipInput
               label={t('leaveOut')}
@@ -553,13 +609,38 @@ export function FindSheet({ open, onClose }: { open: boolean; onClose: () => voi
               tone="gold"
               disabled={problem !== null || sync.isPending}
               onPress={() => {
-                sync.mutate(findInput(form, sources, companyBoards));
+                run(findInput(form, sources, companyBoards));
               }}
             />
           </View>
         )}
-        {sync.data && <SearchResult result={sync.data} />}
-        {sync.isError && (
+        {sync.data && (
+          <SearchResult
+            result={sync.data}
+            last={lastInput}
+            busy={sync.isPending}
+            onMore={(source) => {
+              if (lastInput) run(moreInput(lastInput, source));
+            }}
+          />
+        )}
+        {sync.isError && getErrorCode(sync.error)?.code === NO_BOARD_FOR_COUNTRY && (
+          <View style={styles.noBoard} accessibilityRole="alert">
+            <Text style={s.text}>
+              <Text style={styles.bold}>{t('noBoard')}</Text> {t('nearbyOnly')}
+            </Text>
+            <TipButton
+              label={t('noBoardAddKey')}
+              tip={t('noBoardAddKeyTip')}
+              lead={Plus}
+              tone="gold"
+              onPress={() => {
+                setTab('extend');
+              }}
+            />
+          </View>
+        )}
+        {sync.isError && getErrorCode(sync.error)?.code !== NO_BOARD_FOR_COUNTRY && (
           <Text accessibilityRole="alert" style={s.error}>
             {errorText(sync.error)}
           </Text>
@@ -573,6 +654,15 @@ const styles = StyleSheet.create({
   section: { gap: 10, paddingBottom: 8 },
   grow: { flex: 1 },
   result: { gap: 6 },
+  bold: { fontWeight: '700' },
+  noBoard: {
+    gap: 8,
+    borderWidth: 1,
+    borderColor: colors.gold,
+    borderRadius: 10,
+    padding: 10,
+    backgroundColor: '#FFF8D6',
+  },
   dropdown: { gap: 6 },
   dropButton: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   dropList: {

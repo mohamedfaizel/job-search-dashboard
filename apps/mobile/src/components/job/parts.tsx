@@ -16,10 +16,13 @@ import { TipButton } from '../ui/TipButton';
 export function Card({
   title,
   guide,
+  action,
   children,
 }: {
   title?: string;
   guide?: GuideId | undefined;
+  /** A button on the right of the title line. */
+  action?: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -30,6 +33,7 @@ export function Card({
             {title}
           </Text>
           {guide && <GuideButton id={guide} />}
+          {action}
         </View>
       )}
       {children}

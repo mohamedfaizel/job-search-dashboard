@@ -1,6 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { GuideTip } from './GuideTip';
 import { InfoTip } from './InfoTip';
@@ -24,14 +25,17 @@ export function addLinkFor(origin: string, jobId?: string): string {
  * "Copy prompt for Claude in Chrome": a prompt for the Claude browser extension. It opens each
  * ad, reads it and saves it with Add a job by hand. It uses the user's Claude plan, no AI key.
  * The prompt always says never to apply, sign in or send anything.
+ * `aside` sits on the right of the "See the prompt" line (the One click tab's Skip title button).
  */
 export function ClaudeChromePrompt({
   jobs,
   about = true,
+  aside,
 }: {
   jobs: PromptJob[];
   /** Show the ⓘ that explains the button. Off where a guide ⓘ already sits next to it. */
   about?: boolean;
+  aside?: ReactNode;
 }) {
   const t = useTranslations('ChromePrompt');
   const tf = useTranslations('AddJobs.form');
@@ -99,18 +103,21 @@ export function ClaudeChromePrompt({
           {t('blocked')}
         </p>
       )}
-      <details
-        className="text-xs"
-        open={copied === 'blocked' || undefined}
-        onToggle={(e) => {
-          if (e.currentTarget.open) setShown(prompt());
-        }}
-      >
-        <summary className="cursor-pointer text-slate-700 underline">{t('show')}</summary>
-        <pre className="mt-1 max-h-48 overflow-auto rounded-md bg-slate-50 p-2 whitespace-pre-wrap text-slate-700 select-all">
-          {shown}
-        </pre>
-      </details>
+      <div className="flex items-start gap-2">
+        <details
+          className="min-w-0 flex-1 text-xs"
+          open={copied === 'blocked' || undefined}
+          onToggle={(e) => {
+            if (e.currentTarget.open) setShown(prompt());
+          }}
+        >
+          <summary className="cursor-pointer text-slate-700 underline">{t('show')}</summary>
+          <pre className="mt-1 max-h-48 overflow-auto rounded-md bg-slate-50 p-2 whitespace-pre-wrap text-slate-700 select-all">
+            {shown}
+          </pre>
+        </details>
+        {aside}
+      </div>
     </div>
   );
 }

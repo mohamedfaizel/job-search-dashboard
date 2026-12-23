@@ -7,6 +7,7 @@ import type {
   SavedSearch,
   SavedSearchInput,
   SyncJobsInput,
+  SyncJobsResult,
 } from './types';
 
 /**
@@ -106,8 +107,8 @@ function orderSources(sources: readonly ImportSource[]): ImportSource[] {
 }
 
 /**
- * The search as the API's input, by the same rules as the old Job Market: the free boards get
- * no skills, salary or countries (they look in Germany), JSearch and Adzuna one country, and
+ * The search as the API's input, by the same rules as the old Job Market: the no-key boards get
+ * no skills or salary (they look in Germany and nearby), JSearch and Adzuna one country, and
  * JSearch alone one page of 10 jobs. `boards` ("greenhouse:n26") adds the company career pages.
  */
 export function findInput(
@@ -128,10 +129,12 @@ export function findInput(
     ...(picked.includes('COMPANY_BOARDS') ? { boards: [...boards] } : {}),
     titles: form.titles,
     ...(form.skills.length && !free ? { skills: form.skills } : {}),
-    ...(form.countries.length && !free ? { countryCodes: form.countries } : {}),
-    ...(free && picked.some((s) => ONE_COUNTRY.includes(s))
-      ? { countryCodes: [form.countries[0] ?? 'DE'] }
-      : {}),
+    // Always the countries you picked: the API leaves out the boards that have no jobs there.
+    ...(form.countries.length
+      ? { countryCodes: form.countries }
+      : free && picked.some((s) => ONE_COUNTRY.includes(s))
+        ? { countryCodes: ['DE'] }
+        : {}),
     ...(city ? { locations: [city] } : {}),
     ...(form.remote ? { remoteOnly: true } : {}),
     ...(excludeTitles.length ? { excludeTitles } : {}),
@@ -175,4 +178,42 @@ export function savedSearchToFind(search: SavedSearch): { form: FindForm; boards
 /** What still stops a search: it needs at least one job title. */
 export function findProblem(form: FindForm): 'titles' | null {
   return form.titles.some((title) => title.trim()) ? null : 'titles';
+}
+
+/** The API's warning when a no-key board was left out because of the countries you picked. */
+export const NEARBY_ONLY_WARNING =
+  'Searching without a key only covers Germany and nearby countries.';
+
+/** The API's error code when no board you can use has jobs in the countries you picked. */
+export const NO_BOARD_FOR_COUNTRY = 'NO_BOARD_FOR_COUNTRY';
+
+/** The boards a search can go on with from where it stopped ("More jobs"). */
+const CONTINUES: readonly ImportSource[] = ['JOBHUNTER', 'JSEARCH', 'ARBEITSAGENTUR'];
+
+/**
+ * The board "More jobs" goes on with after a search: the first one that had more jobs than one
+ * search fetches. Null when every board gave all it had.
+ */
+export function moreSource(result: SyncJobsResult, last: SyncJobsInput): ImportSource | null {
+  if (result.bySource?.length) {
+    return (
+      result.bySource.find((count) => count.hasMore && CONTINUES.includes(count.source))?.source ??
+      null
+    );
+  }
+  const source = last.source ?? 'JOBHUNTER';
+  return result.hasMore && CONTINUES.includes(source) ? source : null;
+}
+
+/** "More jobs": the same search on one board, from where the last one stopped. */
+export function moreInput(last: SyncJobsInput, source: ImportSource): SyncJobsInput {
+  const search = { ...last, source, resume: true };
+  delete search.extraSources;
+  delete search.boards;
+  return search;
+}
+
+/** How many jobs "More jobs" asks for: one search's worth on that board. */
+export function moreCount(last: SyncJobsInput): number {
+  return (last.pageSize ?? FIND_PAGE_SIZE) * (last.maxPages ?? FIND_PAGES);
 }

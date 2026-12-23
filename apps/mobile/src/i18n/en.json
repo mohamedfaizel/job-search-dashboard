@@ -267,7 +267,8 @@
     "GOOGLE_UNVERIFIED": "Google has not confirmed this email address, so we cannot use it.",
     "NO_AD_TEXT": "This job has no ad text to translate.",
     "TRANSLATE_LIMIT": "You translated {max} ads with your AI today. Try again tomorrow, or use Google Translate.",
-    "LANGUAGE_INVALID": "Pick English or German."
+    "LANGUAGE_INVALID": "Pick English or German.",
+    "NO_BOARD_FOR_COUNTRY": "None of your job boards covers this country. Searching without a key only covers Germany and nearby countries. Add a JSearch or JobsPipe key to search there."
   },
   "Account": {
     "title": "Account",
@@ -831,7 +832,10 @@
   "Me": {
     "bismillahMeaning": "In the name of Allah, the Most Gracious, the Most Merciful",
     "dedicatedTo": "Dedicated to",
-    "dedication": "For my parents, who taught me to keep going, and for my wife, who walked every step with me.",
+    "dedicationParents": "For my parents,",
+    "dedicationParentsWhy": "who taught me to keep going.",
+    "dedicationWife": "For my wife,",
+    "dedicationWifeWhy": "who walked every step with me.",
     "account": "Account",
     "accountHint": "Download your data or delete your account",
     "help": "Questions and suggestions",
@@ -1087,7 +1091,7 @@
   },
   "Today": {
     "oneClickTitle": "Jobs that need one click ({count})",
-    "oneClickHint": "These alert jobs have only the email link. Press Get it now, then share the page to Job Hunter to add the full ad.",
+    "oneClickHint": "These alert jobs have only the email link. Press the open button (↗), then share the page to Job Hunter to add the full ad.",
     "get": "Get it now",
     "getTip": "Opens the ad in your browser",
     "remove": "Remove {title}. It won’t come back.",
@@ -1096,6 +1100,9 @@
     "ruleAdded": "Added. Titles with “{word}” are skipped from now on.",
     "ruleClose": "Close",
     "ruleAsk": "Skip titles with",
+    "skip": "Skip title",
+    "skipTip": "Skip jobs with a word in the title from now on",
+    "skipIntro": "Alert jobs with this word in the title are skipped from now on.",
     "rulePlaceholder": "a word, e.g. werkstudent",
     "ruleAdd": "Add rule",
     "ruleAddTip": "Add this word to Jobs I never want. Alert jobs with it in the title are skipped from now on.",
@@ -1608,7 +1615,17 @@
       "JSEARCH": "JSearch",
       "ADZUNA": "Adzuna"
     },
-    "loadTip": "Puts this saved search into Find jobs"
+    "loadTip": "Puts this saved search into Find jobs",
+    "nearbyOnly": "Searching without a key only covers Germany and nearby countries.",
+    "more": "More jobs",
+    "moreTip": "Get the next jobs of this search from where it stopped.",
+    "moreHint": "next {count} from {source}",
+    "moreCredits": "up to {count} credits",
+    "moreCreditsTip": "Get the next jobs of this search. JobsPipe charges up to 1 credit a job; jobs you already paid for cost nothing.",
+    "moreLoading": "Getting more jobs…",
+    "noBoard": "None of your job boards covers this country.",
+    "noBoardAddKey": "Add key",
+    "noBoardAddKeyTip": "Opens Extend job search to add a JSearch or JobsPipe key"
   },
   "Kit": {
     "loading": "Loading…",

@@ -178,6 +178,7 @@ export {
   useJobCleanup,
   useSetJobCleanup,
 } from './api/jobDelete';
+export { useOneClick } from './api/oneClick';
 export type { JobPageDraft } from './api/jobPage';
 export { useReadJobPage, useUndoAddJob } from './api/jobPage';
 export type {
@@ -488,6 +489,11 @@ export {
   findSavedInput,
   findSources,
   keyedBoards,
+  moreCount,
+  moreInput,
+  moreSource,
+  NEARBY_ONLY_WARNING,
+  NO_BOARD_FOR_COUNTRY,
   savedSearchToFind,
 } from './api/findJobs';
 export type { CatalogCompany, CatalogGroup } from './catalog/companies';

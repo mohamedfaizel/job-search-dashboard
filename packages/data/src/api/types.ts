@@ -274,6 +274,8 @@ export interface SourceCount {
   created: number;
   merged: number;
   skipped: string | null;
+  /** This board had more jobs than one search fetches: "More jobs" continues it. */
+  hasMore: boolean;
 }
 
 /** A search to save: a name plus the import fields (everything but `resume`). */

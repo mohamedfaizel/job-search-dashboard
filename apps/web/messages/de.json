@@ -10,7 +10,8 @@
   "ImportWarnings": {
     "boardNotFound": "{company} ({tool}): unter diesem Namen gibt es keine Karriereseite. Prüfe die Schreibweise.",
     "boardDown": "{company} ({tool}): die Karriereseite antwortet gerade nicht. Versuche es später erneut.",
-    "tooMany": "{fit} Jobs passen; nur die neuesten {saved} wurden gespeichert. Grenze den Jobtitel oder die Orte ein."
+    "tooMany": "{fit} Jobs passen; nur die neuesten {saved} wurden gespeichert. Grenze den Jobtitel oder die Orte ein.",
+    "nearbyOnly": "Die Suche ohne Schlüssel deckt nur Deutschland und Nachbarländer ab."
   },
   "ServerDown": {
     "title": "Gerade keine Verbindung",
@@ -689,7 +690,7 @@
       "alertsLastChecked": "Zuletzt gelesen {date}",
       "alertsReadOnly": "Nur lesen, wie alles hier: keine neue Berechtigung, und keine E-Mail wird markiert, verschoben oder gelöscht. Die App öffnet nie die Seiten der Jobbörsen, auf die die E-Mails verlinken.",
       "chromeReminder": "Erinnere mich um 8:00 an Jobs, die einen Klick brauchen",
-      "chromeReminderHint": "Jobs, die keine kostenlose Quelle hatte, warten in den Jobanzeigen mit einem Jetzt-holen-Knopf. Die Glocke erinnert dich einmal am Morgen, solange welche übrig sind.",
+      "chromeReminderHint": "Jobs, die keine kostenlose Quelle hatte, warten in der Schnellleiste › Ein Klick, jeder mit einem Öffnen-Knopf (↗). Die Glocke erinnert dich einmal am Morgen, solange welche übrig sind.",
       "send": {
         "allowedBadge": "Senden erlaubt",
         "readingOnly": "Nur lesen",
@@ -2368,7 +2369,10 @@
       "ruleAddHint": "Dieses Wort zu Profil › Jobs, die ich nie will hinzufügen: Alert-Jobs mit ihm im Titel werden ab jetzt übersprungen",
       "ruleAdded": "Hinzugefügt. Titel mit „{word}“ werden ab jetzt übersprungen.",
       "ruleEdit": "Im Profil bearbeiten",
-      "ruleClose": "Schließen"
+      "ruleClose": "Schließen",
+      "skip": "Titel überspringen",
+      "skipTip": "Jobs mit einem Wort im Titel ab jetzt überspringen",
+      "skipIntro": "Alert-Jobs mit diesem Wort im Titel werden ab jetzt übersprungen."
     },
     "watch": {
       "title": "Vorschläge",
@@ -2896,7 +2900,7 @@
       "titlesPlaceholder": "z. B. Frontend-Entwickler",
       "skills": "Kenntnisse",
       "skillsPlaceholder": "Nur für die Jobsuche, z. B. React",
-      "more": "+ hinzufügen",
+      "more": "Mehr Jobs",
       "country": "Land",
       "countryAll": "Weltweit",
       "countryCount": "{count, plural, one {# Land} other {# Länder}}",
@@ -2960,7 +2964,7 @@
       "switchLabel": "{name} bei Jobs finden nutzen",
       "switchTip": "Schalte {name} aus, um es bei Jobs finden zu überspringen. Dein Schlüssel bleibt gespeichert.",
       "failed": "Die Suche ist fehlgeschlagen: {error}",
-      "noNew": "Diesmal keine neuen Jobs. Versuche mehr Tage unter Erweitert › Filter oder einen anderen Titel.",
+      "noNew": "Diesmal keine neuen Jobs. Versuche mehr Tage unter Veröffentlicht oder einen anderen Titel.",
       "found": "{fetched, plural, one {# Job gefunden} other {# Jobs gefunden}}, {created} neu in deiner Liste.",
       "mySearches": "Meine Suchen",
       "regions": "Regionen",
@@ -2970,7 +2974,15 @@
       "savedTip": "Meine gespeicherten Suchen: Wähle eine, um sie in die Suchzeile zu holen",
       "savedLabel": "Meine gespeicherten Suchen ({count})",
       "savedPick": "Klicken, um sie in die Suchzeile zu laden",
-      "savedManage": "Gespeicherte Suchen verwalten"
+      "savedManage": "Gespeicherte Suchen verwalten",
+      "moreTip": "Holt die nächsten Jobs dieser Suche, dort wo sie aufgehört hat.",
+      "moreHint": "die nächsten {count} von {source}",
+      "moreCredits": "bis zu {count} Credits",
+      "moreCreditsTip": "Holt die nächsten Jobs dieser Suche. JobsPipe berechnet bis zu 1 Credit pro Job; schon bezahlte Jobs kosten nichts.",
+      "moreLoading": "Hole mehr Jobs…",
+      "noBoard": "Keine deiner Jobbörsen deckt dieses Land ab.",
+      "noBoardAddKey": "Schlüssel hinzufügen",
+      "noBoardAddKeyTip": "Öffnet „Jobsuche erweitern“, um einen JSearch- oder JobsPipe-Schlüssel hinzuzufügen"
     },
     "peopleGuide": {
       "title": "Die Führungskraft von selbst finden",
@@ -3719,7 +3731,8 @@
     "VIDEO_TITLE": "YouTube hat keinen Titel geliefert. Bitte selbst eingeben.",
     "VIDEO_NOT_FOUND": "Dieses Video gibt es nicht mehr. Seite neu laden.",
     "VIDEO_LIST_FULL": "Die Liste fasst {max} Videos. Löschen Sie zuerst eins.",
-    "VIDEO_ORDER": "Die Liste hat sich geändert. Seite neu laden und erneut versuchen."
+    "VIDEO_ORDER": "Die Liste hat sich geändert. Seite neu laden und erneut versuchen.",
+    "NO_BOARD_FOR_COUNTRY": "Keine deiner Jobbörsen deckt dieses Land ab. Die Suche ohne Schlüssel deckt nur Deutschland und Nachbarländer ab. Füge einen JSearch- oder JobsPipe-Schlüssel hinzu, um dort zu suchen."
   },
   "Notifications": {
     "infoOnly": "Nur zur Info: nichts zu öffnen",
@@ -3802,9 +3815,9 @@
     "chromeDone": "Claude in Chrome hat {count, plural, one {# Job} other {# Jobs}} vervollständigt",
     "chromeDoneHint": "{kept} geschlossen · {hidden} von deinen Regeln übersprungen",
     "chromeReminder": "{count, plural, one {# Job braucht} other {# Jobs brauchen}} einen Klick",
-    "chromeReminderHint": "Jetzt holen in den Jobanzeigen",
+    "chromeReminderHint": "Öffne sie (↗) im Schnellleiste › Ein Klick",
     "alertGood": "{count, plural, one {# Job} other {# Jobs}} mit {fit} % oder mehr",
-    "alertChrome": "{count, plural, one {# Job braucht} other {# Jobs brauchen}} einen Klick: Jetzt holen in den Jobanzeigen",
+    "alertChrome": "{count, plural, one {# Job braucht} other {# Jobs brauchen}} einen Klick: öffne sie (↗) im Schnellleiste › Ein Klick",
     "alertWatch": "Die Karriereseite von {company} beobachten? Sie kam in {count} deiner Alerts vor.",
     "alertWatchLink": "Vorschläge öffnen",
     "weeklyAlerts": "Alerts: {count, plural, one {# Job} other {# Jobs}} aus deinen Job-Alert-E-Mails",
@@ -4351,7 +4364,10 @@
       "photoAlt": "Mohamed Faizel an seinem Schreibtisch mit Laptop",
       "bismillahMeaning": "Im Namen Allahs, des Allerbarmers, des Barmherzigen",
       "dedicatedTo": "Gewidmet",
-      "dedication": "Für meine Eltern, die mir beigebracht haben, nicht aufzugeben, und für meine Frau, die jeden Schritt mit mir gegangen ist."
+      "dedicationParents": "Für meine Eltern,",
+      "dedicationParentsWhy": "die mir beigebracht haben, nicht aufzugeben.",
+      "dedicationWife": "Für meine Frau,",
+      "dedicationWifeWhy": "die jeden Schritt mit mir gegangen ist."
     },
     "hero": {
       "cta": "Konto erstellen"

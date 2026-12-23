@@ -198,6 +198,13 @@ export class SourceCount {
     description: 'Why this place was skipped, as an error code, e.g. ADZUNA_KEY_MISSING',
   })
   skipped!: string | null;
+
+  @Field({
+    defaultValue: false,
+    description:
+      'True when this place had more jobs than one search fetches; continue it with resume',
+  })
+  hasMore!: boolean;
 }
 
 @ObjectType()

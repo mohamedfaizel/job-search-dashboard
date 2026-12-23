@@ -267,7 +267,8 @@
     "GOOGLE_UNVERIFIED": "Google hat diese E-Mail-Adresse nicht bestätigt, daher können wir sie nicht nutzen.",
     "NO_AD_TEXT": "Dieser Job hat keinen Anzeigentext zum Übersetzen.",
     "TRANSLATE_LIMIT": "Du hast heute {max} Anzeigen mit deiner KI übersetzt. Versuch es morgen wieder oder nutze Google Übersetzer.",
-    "LANGUAGE_INVALID": "Wähle Englisch oder Deutsch."
+    "LANGUAGE_INVALID": "Wähle Englisch oder Deutsch.",
+    "NO_BOARD_FOR_COUNTRY": "Keine deiner Jobbörsen deckt dieses Land ab. Die Suche ohne Schlüssel deckt nur Deutschland und Nachbarländer ab. Füge einen JSearch- oder JobsPipe-Schlüssel hinzu, um dort zu suchen."
   },
   "Account": {
     "title": "Konto",
@@ -831,7 +832,10 @@
   "Me": {
     "bismillahMeaning": "Im Namen Allahs, des Allerbarmers, des Barmherzigen",
     "dedicatedTo": "Gewidmet",
-    "dedication": "Für meine Eltern, die mir beigebracht haben, nicht aufzugeben, und für meine Frau, die jeden Schritt mit mir gegangen ist.",
+    "dedicationParents": "Für meine Eltern,",
+    "dedicationParentsWhy": "die mir beigebracht haben, nicht aufzugeben.",
+    "dedicationWife": "Für meine Frau,",
+    "dedicationWifeWhy": "die jeden Schritt mit mir gegangen ist.",
     "account": "Konto",
     "accountHint": "Deine Daten herunterladen oder dein Konto löschen",
     "help": "Fragen und Vorschläge",
@@ -1087,7 +1091,7 @@
   },
   "Today": {
     "oneClickTitle": "Jobs, die einen Klick brauchen ({count})",
-    "oneClickHint": "Diese Alert-Jobs haben nur den Link aus der E-Mail. Drücke Jetzt holen und teile die Seite dann mit Job Hunter, um die volle Anzeige hinzuzufügen.",
+    "oneClickHint": "Diese Alert-Jobs haben nur den Link aus der E-Mail. Drücke den Öffnen-Knopf (↗) und teile die Seite dann mit Job Hunter, um die volle Anzeige hinzuzufügen.",
     "get": "Jetzt holen",
     "getTip": "Öffnet die Anzeige in deinem Browser",
     "remove": "{title} entfernen. Er kommt nicht wieder.",
@@ -1096,6 +1100,9 @@
     "ruleAdded": "Hinzugefügt. Titel mit „{word}“ werden ab jetzt übersprungen.",
     "ruleClose": "Schließen",
     "ruleAsk": "Titel überspringen mit",
+    "skip": "Titel überspringen",
+    "skipTip": "Jobs mit einem Wort im Titel ab jetzt überspringen",
+    "skipIntro": "Alert-Jobs mit diesem Wort im Titel werden ab jetzt übersprungen.",
     "rulePlaceholder": "ein Wort, z. B. werkstudent",
     "ruleAdd": "Regel hinzufügen",
     "ruleAddTip": "Dieses Wort zu Jobs, die ich nie will hinzufügen. Alert-Jobs mit ihm im Titel werden ab jetzt übersprungen.",
@@ -1608,7 +1615,17 @@
       "JSEARCH": "JSearch",
       "ADZUNA": "Adzuna"
     },
-    "loadTip": "Übernimmt diese gespeicherte Suche in Jobs finden"
+    "loadTip": "Übernimmt diese gespeicherte Suche in Jobs finden",
+    "nearbyOnly": "Die Suche ohne Schlüssel deckt nur Deutschland und Nachbarländer ab.",
+    "more": "Mehr Jobs",
+    "moreTip": "Holt die nächsten Jobs dieser Suche, dort wo sie aufgehört hat.",
+    "moreHint": "die nächsten {count} von {source}",
+    "moreCredits": "bis zu {count} Credits",
+    "moreCreditsTip": "Holt die nächsten Jobs dieser Suche. JobsPipe berechnet bis zu 1 Credit pro Job; schon bezahlte Jobs kosten nichts.",
+    "moreLoading": "Hole mehr Jobs…",
+    "noBoard": "Keine deiner Jobbörsen deckt dieses Land ab.",
+    "noBoardAddKey": "Schlüssel hinzufügen",
+    "noBoardAddKeyTip": "Öffnet „Jobsuche erweitern“, um einen JSearch- oder JobsPipe-Schlüssel hinzuzufügen"
   },
   "Kit": {
     "loading": "Wird geladen…",
