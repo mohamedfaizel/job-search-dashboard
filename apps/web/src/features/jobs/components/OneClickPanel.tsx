@@ -1,5 +1,5 @@
-import { useChromeJobs, useDeleteJobs, useSetSkipRules, useSkipRules } from '@jobsearch/data';
-import { Check, ExternalLink, X } from 'lucide-react';
+import { useOneClick, useSetSkipRules, useSkipRules } from '@jobsearch/data';
+import { Ban, Check, ExternalLink, X } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
@@ -16,16 +16,30 @@ import { rememberGetItNow } from '../../../lib/jobHunterButton';
  * Job posts: alert jobs no free source had. Each has "Get it now": it opens the ad in a new tab,
  * where one press of "+ Job Hunter" adds the full ad. The app never opens these pages itself.
  * ✕ removes a job in one click (searches don't bring it back), then offers a skip rule.
+ * "Skip title" opens the same skip-rule box any time. The box sits above the job list, so it is
+ * easy to find.
  */
 export function OneClickPanel() {
   const t = useTranslations('Jobs.oneClick');
   const errorText = useErrorText();
-  const jobs = useChromeJobs();
-  const remove = useDeleteJobs();
-  const [removed, setRemoved] = useState<string | null>(null);
-  const total = jobs.data?.total ?? 0;
-  if (total === 0 && !jobs.error && !removed) return null;
-  const list = jobs.data?.batch ?? [];
+  const { jobs, remove, total, list, hidden, removed, skipOpen, closeSkip, toggleSkip, removeJob } =
+    useOneClick();
+  if (hidden) return null;
+  const skipButton = (
+    <Tip text={t('skipTip')}>
+      <button
+        type="button"
+        aria-expanded={skipOpen}
+        onClick={toggleSkip}
+        className={`inline-flex shrink-0 items-center gap-1 rounded-md border border-brand-400 px-2.5 py-1 text-xs font-semibold ${
+          skipOpen ? 'bg-brand-400 text-slate-900' : 'bg-brand-50 text-brand-900 hover:bg-brand-100'
+        }`}
+      >
+        <Icon icon={Ban} size="xs" />
+        {t('skip')}
+      </button>
+    </Tip>
+  );
 
   return (
     <section aria-label={t('title')} className="space-y-2 text-sm">
@@ -42,7 +56,9 @@ export function OneClickPanel() {
           company: job.company,
           jobId: job.jobId,
         }))}
+        aside={skipButton}
       />
+      {skipOpen && <SkipRuleOffer key={removed ?? ''} title={removed} onClose={closeSkip} />}
       {list.length > 0 && (
         <ul className="divide-y divide-slate-100 rounded-md border border-slate-200">
           {list.map((job) => (
@@ -70,11 +86,7 @@ export function OneClickPanel() {
                 tone="no"
                 disabled={remove.isPending}
                 onClick={() => {
-                  remove.mutate([job.jobId], {
-                    onSuccess: () => {
-                      setRemoved(job.title);
-                    },
-                  });
+                  removeJob(job);
                 }}
               >
                 <Icon icon={X} />
@@ -82,14 +94,6 @@ export function OneClickPanel() {
             </li>
           ))}
         </ul>
-      )}
-      {removed && (
-        <SkipRuleOffer
-          title={removed}
-          onClose={() => {
-            setRemoved(null);
-          }}
-        />
       )}
       {remove.isError && (
         <p role="alert" className="text-xs text-red-700">
@@ -115,10 +119,10 @@ export function OneClickPanel() {
 }
 
 /**
- * After a ✕: "Skip titles with … from now on?" adds a word to Profile › Jobs I never want, so
- * the next alert emails skip such jobs by themselves.
+ * "Skip titles with …": adds a word to Profile › Jobs I never want, so the next alert emails
+ * skip such jobs by themselves. After a ✕ it also names the job that was removed.
  */
-function SkipRuleOffer({ title, onClose }: { title: string; onClose: () => void }) {
+function SkipRuleOffer({ title, onClose }: { title: string | null; onClose: () => void }) {
   const t = useTranslations('Jobs.oneClick');
   const errorText = useErrorText();
   const rules = useSkipRules();
@@ -134,7 +138,11 @@ function SkipRuleOffer({ title, onClose }: { title: string; onClose: () => void 
     >
       <div className="flex items-start gap-2">
         <p className="min-w-0 flex-1 text-slate-800">
-          {added ? t('ruleAdded', { word: added }) : t('removed', { title })}{' '}
+          {added
+            ? t('ruleAdded', { word: added })
+            : title
+              ? t('removed', { title })
+              : t('skipIntro')}{' '}
           {added && (
             <Link href="/profile?tab=never" className="text-brand-800 underline">
               {t('ruleEdit')}
@@ -178,6 +186,8 @@ function SkipRuleOffer({ title, onClose }: { title: string; onClose: () => void 
               setWord(e.target.value);
             }}
             maxLength={60}
+            // eslint-disable-next-line jsx-a11y/no-autofocus -- opened by pressing Skip title or ✕
+            autoFocus
             placeholder={t('rulePlaceholder')}
             className="h-7 min-w-0 flex-1 rounded border border-slate-300 bg-white px-2"
           />

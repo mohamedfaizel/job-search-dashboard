@@ -2321,7 +2321,10 @@
       "ruleAddHint": "Dieses Wort zu Profil › Jobs, die ich nie will hinzufügen: Alert-Jobs mit ihm im Titel werden ab jetzt übersprungen",
       "ruleAdded": "Hinzugefügt. Titel mit „{word}“ werden ab jetzt übersprungen.",
       "ruleEdit": "Im Profil bearbeiten",
-      "ruleClose": "Schließen"
+      "ruleClose": "Schließen",
+      "skip": "Titel überspringen",
+      "skipTip": "Jobs mit einem Wort im Titel ab jetzt überspringen",
+      "skipIntro": "Alert-Jobs mit diesem Wort im Titel werden ab jetzt übersprungen."
     },
     "watch": {
       "title": "Vorschläge",
