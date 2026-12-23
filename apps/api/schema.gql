@@ -365,6 +365,11 @@ enum ApplicationStatus {
 """A job you lined up to apply for"""
 type ApplyQueueItem {
   addedAt: DateTime!
+
+  """
+  Your tracker status for the job (NONE when not tracked), so Undo can put it back after Applied
+  """
+  applicationStatus: String!
   company: String!
   jobId: ID!
 
@@ -1578,6 +1583,16 @@ type JobInsights {
   """Percent of the skills in your resume"""
   skillsCoverage: Int
 
+  """
+  Your best Story bank stories for this job (at most 3), each with the job terms it shows. Free, no AI
+  """
+  stories: [JobStory!]!
+
+  """
+  True when the cover letter prompts may use these stories (the default); false when you turned it off for this job
+  """
+  storiesInLetter: Boolean!
+
   """The title as posted"""
   title: String!
 
@@ -1857,6 +1872,15 @@ enum JobSource {
   MANUAL
 }
 
+"""One of your stories that fits a job"""
+type JobStory {
+  id: Int!
+
+  """The job skills or keywords the story shows"""
+  matches: [String!]!
+  title: String!
+}
+
 """A job ad translated into one app language by your AI"""
 type JobTranslationModel {
   jobId: ID!
@@ -2107,6 +2131,30 @@ type Message {
   topic: MessageTopic
 }
 
+"""Your own text for one message the People tab fills for each job"""
+type MessageTemplate {
+  """The text, with placeholders like {company} and {title}"""
+  body: String!
+
+  """
+  "connect" (LinkedIn note), "recruiter" or "thanks"
+  """
+  kind: String!
+
+  """
+  "en" or "de"
+  """
+  language: String!
+  updatedAt: DateTime!
+}
+
+"""Saves one template. An empty body goes back to the app’s own wording"""
+input MessageTemplateInput {
+  body: String!
+  kind: String!
+  language: String!
+}
+
 """
 What a message is about: a question, a suggestion, or something that is broken
 """
@@ -2267,6 +2315,11 @@ type Mutation {
 
   """Don't suggest this company's career page again"""
   dismissWatchSuggestion(companyId: Int!): Boolean!
+
+  """
+  A full STAR draft for one line: by your AI when you have a key, else the free draft. Not saved
+  """
+  draftStory(line: String!): StoryDraft!
 
   """
   Saves your edits to the resume, cover letter and form answers you saved for this job, and scores the resume again
@@ -2490,6 +2543,11 @@ type Mutation {
   saveLanguageResume(language: String!, text: String!): Profile!
 
   """
+  Saves one message template (empty text = the app’s own wording). Returns all
+  """
+  saveMessageTemplate(input: MessageTemplateInput!): [MessageTemplate!]!
+
+  """
   Saves Claude’s reply to the design prompt as My design and makes it your default template
   """
   saveMyDesign(reply: String!): DocumentStyle!
@@ -2581,6 +2639,11 @@ type Mutation {
   Edits the languages line of this job’s Apply kit prompt. Empty = your profile’s Languages again
   """
   setJobLanguages(jobId: ID!, languages: String): JobInsights!
+
+  """
+  Turns "Use my stories in the cover letter" on or off for this job. On by default
+  """
+  setJobStories(jobId: ID!, on: Boolean!): JobInsights!
 
   """
   Show the app in this language: "en" or "de"
@@ -3752,6 +3815,9 @@ type Query {
   """Who is logged in, or null"""
   me: User
 
+  """Your saved message templates"""
+  messageTemplates: [MessageTemplate!]!
+
   """Your saved keys (only their last 4 characters)."""
   myApiKeys: [ApiKey!]!
 
@@ -3863,6 +3929,11 @@ type Query {
 
   """Your story bank, the story changed last first"""
   stories: [Story!]!
+
+  """
+  Story ideas from your achievements and resume lines with numbers that no story tells yet. Free, nothing saved
+  """
+  storyDrafts(dismissed: [String!]! = []): [StoryDraft!]!
 
   """Past imports, newest first"""
   syncRuns(limit: Int! = 20, savedSearchId: Int): [SyncRunModel!]!
@@ -4527,6 +4598,26 @@ type Story {
   """
   title: String!
   updatedAt: DateTime!
+}
+
+"""A story the app drafted for you to check. Not saved until you press ✓"""
+type StoryDraft {
+  action: String!
+
+  """True when your AI wrote it; false for the free draft"""
+  ai: Boolean!
+
+  """The true line it comes from: an achievement or a resume line"""
+  line: String!
+
+  """STAR parts still empty: situation, task, action or result"""
+  missing: [String!]!
+  reflection: String!
+  result: String!
+  situation: String!
+  tags: [String!]!
+  task: String!
+  title: String!
 }
 
 """A new story (no id) or a change to one (with its id)"""

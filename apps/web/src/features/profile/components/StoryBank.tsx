@@ -1,9 +1,17 @@
 'use client';
 
-import type { Story, StoryInput } from '@jobsearch/data';
-import { useDeleteStory, useSaveStory, useStories } from '@jobsearch/data';
+import type { Story, StoryDraft, StoryInput, StoryPart } from '@jobsearch/data';
+import {
+  lineKey,
+  useDeleteStory,
+  useDraftStory,
+  useMe,
+  useSaveStory,
+  useStories,
+  useStoryDrafts,
+} from '@jobsearch/data';
 import { useTranslations } from 'next-intl';
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { Tip } from '../../../components/Tip';
 import { useErrorText } from '../../../i18n/useErrorText';
 import { PencilIcon, TickIcon, TrashIcon, XIcon } from '../../resume/components/icons';
@@ -35,15 +43,64 @@ export const splitTags = (text: string) => [
   ).values(),
 ];
 
+/** Where the lines you dismissed (✕) are kept, per user, so a shared browser keeps them apart. */
+export const dismissedKey = (userId: number) => `jobsearch.storyDismissed.u${String(userId)}`;
+
+function readDismissed(key: string | null): string[] {
+  if (!key) return [];
+  try {
+    const value: unknown = JSON.parse(localStorage.getItem(key) ?? '[]');
+    return Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+/** A draft as the form's starting story, with the parts still to fill. */
+const fromDraft = (draft: StoryDraft): StoryInput => ({
+  title: draft.title,
+  situation: draft.situation,
+  task: draft.task,
+  action: draft.action,
+  result: draft.result,
+  reflection: draft.reflection,
+  tags: draft.tags,
+});
+
 /**
  * My profile › Story bank: true stories for interviews, in STAR form (situation, task, action,
- * result). Interview prep gives Claude the ones that fit each job, for the behavioural answers.
+ * result). Interview prep gives Claude the ones that fit each job, for the behavioural answers,
+ * and cover letters use the best ones. Suggested stories come from your achievements and resume:
+ * ✓ opens one in the form (written by your AI when you have a key), ✕ hides it.
+ * `startLine` (from Achievements › Make story) opens a draft for that line at once.
  */
-export function StoryBank() {
+export function StoryBank({
+  startLine = null,
+  onStarted,
+}: {
+  startLine?: string | null;
+  onStarted?: () => void;
+} = {}) {
   const t = useTranslations('Profile.stories');
   const errorText = useErrorText();
   const stories = useStories();
+  const draft = useDraftStory();
   const [adding, setAdding] = useState(false);
+  const [fromLine, setFromLine] = useState<StoryDraft | null>(null);
+
+  const open = (line: string) => {
+    setAdding(false);
+    setFromLine(null);
+    draft.mutate(line, { onSuccess: setFromLine });
+  };
+  useEffect(() => {
+    if (!startLine) return;
+    // The form opens when the draft is back; the line is then done.
+    draft.mutate(startLine, { onSuccess: setFromLine });
+    onStarted?.();
+    // Only a new line from Achievements opens a draft.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [startLine]);
 
   return (
     <section
@@ -57,7 +114,7 @@ export function StoryBank() {
           </h2>
           <p className="text-sm text-slate-600">{t('intro')}</p>
         </div>
-        {!adding && (
+        {!adding && !fromLine && (
           <button
             type="button"
             onClick={() => {
@@ -69,6 +126,27 @@ export function StoryBank() {
           </button>
         )}
       </div>
+      {draft.isPending && (
+        <p role="status" className="text-sm text-slate-600">
+          {t('suggest.writing')}
+        </p>
+      )}
+      {draft.isError && (
+        <p role="alert" className="text-sm text-red-700">
+          {errorText(draft.error)}
+        </p>
+      )}
+      {fromLine && (
+        <StoryForm
+          key={fromLine.line}
+          initial={fromDraft(fromLine)}
+          missing={fromLine.missing}
+          note={fromLine.ai ? t('suggest.aiNote') : t('suggest.freeNote')}
+          onDone={() => {
+            setFromLine(null);
+          }}
+        />
+      )}
       {adding && (
         <StoryForm
           initial={EMPTY}
@@ -77,6 +155,7 @@ export function StoryBank() {
           }}
         />
       )}
+      {!fromLine && !draft.isPending && <Suggestions onOpen={open} />}
       {stories.isPending && <p className="text-sm text-slate-600">{t('loading')}</p>}
       {stories.isError && (
         <p role="alert" className="text-sm text-red-700">
@@ -93,6 +172,94 @@ export function StoryBank() {
           ))}
         </ul>
       )}
+    </section>
+  );
+}
+
+/** Story ideas from your achievements and resume, each with ✓ (open in the form) and ✕ (hide). */
+function Suggestions({ onOpen }: { onOpen: (line: string) => void }) {
+  const t = useTranslations('Profile.stories');
+  const { data: me } = useMe();
+  const key = me ? dismissedKey(me.id) : null;
+  const [dismissed, setDismissed] = useState<string[]>(() => readDismissed(key));
+  // The user loads after the first render: read their list then.
+  const [readFor, setReadFor] = useState(key);
+  if (readFor !== key) {
+    setReadFor(key);
+    setDismissed(readDismissed(key));
+  }
+  const drafts = useStoryDrafts(dismissed, Boolean(me));
+  const hide = (line: string) => {
+    const next = [...dismissed, lineKey(line)];
+    setDismissed(next);
+    try {
+      if (key) localStorage.setItem(key, JSON.stringify(next));
+    } catch {
+      // Private windows can block storage; the line comes back next time.
+    }
+  };
+  const list = drafts.data ?? [];
+  if (!list.length) return null;
+  return (
+    <section
+      aria-labelledby="story-ideas"
+      className="space-y-2 rounded-lg border border-amber-300 bg-amber-50/50 p-3"
+    >
+      <h3 id="story-ideas" className="flex flex-wrap items-baseline gap-2 text-sm font-semibold">
+        {t('suggest.title', { count: list.length })}
+        <span className="text-xs font-normal text-slate-600">{t('suggest.from')}</span>
+      </h3>
+      <ul className="divide-y divide-amber-200">
+        {list.map((idea) => (
+          <li key={idea.line} className="flex items-center gap-2 py-1.5 text-sm">
+            <div className="min-w-0 flex-1">
+              <p className="font-medium text-slate-900">{idea.title}</p>
+              <p className="mt-0.5 flex flex-wrap gap-1">
+                {idea.tags.map((tag) => (
+                  <span
+                    key={tag}
+                    className="rounded-full border border-amber-300 bg-amber-100 px-2 text-xs text-amber-900"
+                  >
+                    {tag}
+                  </span>
+                ))}
+                {idea.missing.map((part) => (
+                  <span
+                    key={part}
+                    className="rounded-full border border-dashed border-red-400 px-2 text-xs text-red-700"
+                  >
+                    {t('suggest.add', { part: t(`parts.${part}`) })}
+                  </span>
+                ))}
+              </p>
+            </div>
+            <Tip text={t('suggest.useTip')}>
+              <button
+                type="button"
+                aria-label={t('suggest.use', { title: idea.title })}
+                onClick={() => {
+                  onOpen(idea.line);
+                }}
+                className={`${ICON_BUTTON} bg-slate-900 text-amber-400 hover:bg-slate-700`}
+              >
+                <TickIcon />
+              </button>
+            </Tip>
+            <Tip text={t('suggest.hideTip')}>
+              <button
+                type="button"
+                aria-label={t('suggest.hide', { title: idea.title })}
+                onClick={() => {
+                  hide(idea.line);
+                }}
+                className={ICON_BUTTON}
+              >
+                <XIcon />
+              </button>
+            </Tip>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
@@ -213,7 +380,19 @@ function StoryRow({ story }: { story: Story }) {
 }
 
 /** Adds a story, or changes one: a title, the four STAR parts, a reflection and tags. */
-function StoryForm({ initial, onDone }: { initial: StoryInput; onDone: () => void }) {
+function StoryForm({
+  initial,
+  onDone,
+  missing = [],
+  note,
+}: {
+  initial: StoryInput;
+  onDone: () => void;
+  /** Parts the draft could not fill from your own text: marked red until you write them. */
+  missing?: StoryPart[];
+  /** Where a draft came from, shown on top. */
+  note?: string;
+}) {
   const t = useTranslations('Profile.stories');
   const errorText = useErrorText();
   const save = useSaveStory();
@@ -233,6 +412,7 @@ function StoryForm({ initial, onDone }: { initial: StoryInput; onDone: () => voi
       }}
       className="space-y-3 rounded-lg border border-amber-300 bg-amber-50/40 p-3"
     >
+      {note && <p className="text-sm text-slate-700">{note}</p>}
       <label className="block space-y-1 text-sm">
         <span className="font-medium text-slate-700">{t('storyTitle')}</span>
         <input
@@ -246,23 +426,35 @@ function StoryForm({ initial, onDone }: { initial: StoryInput; onDone: () => voi
           className={inputClass}
         />
       </label>
-      {PARTS.map((part) => (
-        <label key={part} className="block space-y-1 text-sm">
-          <span className="font-medium text-slate-700">
-            {t(`parts.${part}`)}
-            <span className="ml-2 font-normal text-slate-600">{t(`hints.${part}`)}</span>
-          </span>
-          <textarea
-            rows={2}
-            maxLength={2000}
-            value={story[part]}
-            onChange={(event) => {
-              set(part, event.target.value);
-            }}
-            className={inputClass}
-          />
-        </label>
-      ))}
+      {PARTS.map((part) => {
+        // Red until you write it: the draft found nothing true for this part.
+        const ask = part !== 'reflection' && missing.includes(part) && !story[part].trim();
+        return (
+          <label key={part} className="block space-y-1 text-sm">
+            <span className="font-medium text-slate-700">
+              {t(`parts.${part}`)}
+              {ask && (
+                <span className="ml-2 rounded-full border border-dashed border-red-400 px-2 text-xs font-normal text-red-700">
+                  {t('suggest.pleaseAdd')}
+                </span>
+              )}
+              <span className={`ml-2 font-normal ${ask ? 'text-red-700' : 'text-slate-600'}`}>
+                {t(`hints.${part}`)}
+              </span>
+            </span>
+            <textarea
+              rows={2}
+              maxLength={2000}
+              value={story[part]}
+              aria-invalid={ask || undefined}
+              onChange={(event) => {
+                set(part, event.target.value);
+              }}
+              className={`${inputClass} ${ask ? 'border-red-400' : ''}`}
+            />
+          </label>
+        );
+      })}
       <label className="block space-y-1 text-sm" htmlFor={`${id}-tags`}>
         <span className="font-medium text-slate-700">{t('tags')}</span>
         <input

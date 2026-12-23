@@ -336,7 +336,16 @@ export {
   useSaveClaudeAnswers,
   useSavedAnswers,
 } from './api/answers';
-export { storiesKey, useDeleteStory, useSaveStory, useStories } from './api/stories';
+export {
+  storiesKey,
+  storyDraftsKey,
+  useDeleteStory,
+  useDraftStory,
+  useSaveStory,
+  useSetJobStories,
+  useStories,
+  useStoryDrafts,
+} from './api/stories';
 export type { MessageTemplate } from './api/messageTemplates';
 export {
   messageTemplatesKey,
@@ -501,6 +510,15 @@ export {
   bankLines,
   withAchievements,
 } from './text/achievementIdeas';
+export {
+  addLines,
+  lineKey,
+  moveLine,
+  numbersIn,
+  pastedLines,
+  setLine,
+  toldByStory,
+} from './text/achievementRows';
 export type {
   PersonalField,
   SetupInput,
@@ -515,6 +533,7 @@ export {
   SETUP_STEPS,
   setupProgress,
   useSaveAchievements,
+  useSetAchievements,
   useSetupProgress,
 } from './api/setupProgress';
 export type { AppPlace, Guide, GuideGroup, GuideId } from './guides/guides';

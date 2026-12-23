@@ -28,6 +28,7 @@ import { ApplyKitPanel, useApplyStep } from './ApplyKitPanel';
 import { BookmarkIcon, EyeIcon, EyeSlashIcon, TrashIcon } from './icons';
 import { InsightsPanel } from './InsightsPanel';
 import { JobAdPanel } from './JobAdPanel';
+import { JobStories } from './JobStories';
 import { JobTrust } from './JobTrust';
 import { MatchPanel, scoreTone } from './MatchPanel';
 import { PopupLayoutContext } from './popupLayout';
@@ -418,6 +419,7 @@ function JobDetails({
             <InsightsPanel jobId={job.id} />
           </TabPanel>
           <TabPanel id="apply" active={tab}>
+            <JobStories jobId={job.id} />
             <ApplyKitPanel
               steps={applySteps}
               job={job}
@@ -430,6 +432,7 @@ function JobDetails({
           {/* People: who to contact (when People is on for you), then messages to copy. */}
           <TabPanel id="people" active={tab}>
             <div className="space-y-6">
+              <JobStories jobId={job.id} />
               {locks.people && <HunterGuide />}
               {peopleOn && (
                 <PeoplePanel

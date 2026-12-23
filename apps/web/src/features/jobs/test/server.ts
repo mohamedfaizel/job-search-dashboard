@@ -184,6 +184,8 @@ export const INSIGHTS: JobInsights = {
   interviewAt: null,
   interviewInCalendar: false,
   interviewPrep: null,
+  stories: [],
+  storiesInLetter: true,
 };
 
 /** The resume the test user saved for job-1, once they upload or paste one. */

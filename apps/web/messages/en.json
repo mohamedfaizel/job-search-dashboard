@@ -310,7 +310,20 @@
       "deleteFor": "Delete story {title}",
       "deleteConfirm": "Delete this story?",
       "deleteYes": "Yes, delete {title}",
-      "deleteYesShort": "Yes, delete"
+      "deleteYesShort": "Yes, delete",
+      "suggest": {
+        "title": "Suggested stories ({count})",
+        "from": "from your achievements and resume",
+        "add": "{part}: please add",
+        "pleaseAdd": "Please add",
+        "use": "Write a story from {title}",
+        "useTip": "Open it in the story form. With your AI key, the AI fills the parts it can from your own text.",
+        "hide": "Hide {title}",
+        "hideTip": "Not a story: hide it",
+        "writing": "Writing a draft from your own text…",
+        "aiNote": "Your AI wrote this from your resume and achievements only. Parts it could not support are empty and marked red. Check every word, then save.",
+        "freeNote": "Started from your line. Fill the parts marked red, then save."
+      }
     },
     "never": {
       "loading": "Loading…",
@@ -374,6 +387,43 @@
       "saveTip": "Save this template",
       "reset": "Reset",
       "resetTip": "Go back to the app's wording"
+    },
+    "achievementList": {
+      "title": "Achievements",
+      "counts": "{count, plural, one {# fact} other {# facts}} · {numbers} with a number · {stories} already a story",
+      "intro": "True facts with real numbers, one per row. The AI may use them in a tailored resume, the fact check trusts them, and Job match offers them as bullets. Changes save by themselves.",
+      "add": "New achievement",
+      "placeholder": "Add a true fact with a number, e.g. Cut page load by 40% at Acme (2023)",
+      "addButton": "Add achievement",
+      "addTip": "Add this fact. Paste many lines at once: each line becomes one fact.",
+      "filter": "Show",
+      "filters": {
+        "all": "All {count}",
+        "noNumber": "No number {count}",
+        "noStory": "Not a story yet {count}"
+      },
+      "pasteHint": "Paste many lines at once: each line becomes one fact",
+      "empty": "No achievements yet. Add one true fact with a number above.",
+      "editFor": "Edit {line}",
+      "editText": "Achievement text",
+      "saveEdit": "Save change",
+      "saveTip": "Save this change",
+      "cancel": "Cancel",
+      "move": "Move {line}",
+      "moveTip": "Drag to reorder, or use the arrow keys",
+      "numberTip": "The number found in this line",
+      "noNumber": "add a number",
+      "noNumberTip": "How much, how many, how fast? A number makes the fact stronger.",
+      "isStory": "Story",
+      "storyTip": "A Story bank story already tells this fact",
+      "makeStory": "Make story",
+      "makeStoryTip": "Open a Story bank draft from this fact. You check it before it is saved.",
+      "edit": "Edit",
+      "delete": "Delete",
+      "deleteFor": "Delete {line}",
+      "removed": "Achievement removed.",
+      "undo": "Undo",
+      "saveFailed": "Could not save: {error}"
     }
   },
   "Settings": {
@@ -2307,8 +2357,6 @@
     "infoLabel": "About this page",
     "oneClick": {
       "title": "Jobs that need one click",
-      "badge": "{count, plural, one {# job needs} other {# jobs need}} one click",
-      "hint": "These alert jobs have only the email's link: no free source had the full ad, and their job sites don't allow apps to read them. Press the open button (↗), then + Job Hunter on the ad. The app never opens these pages itself.",
       "get": "Get it now",
       "getTip": "Opens the ad in a new tab. Then press + Job Hunter on your bookmark bar to add the full ad.",
       "more": "+ {count} more after these",
@@ -2942,6 +2990,15 @@
       "s2": "Go to API keys and copy yours.",
       "s3": "Paste it here.",
       "stillWorks": "Until then, Search LinkedIn and Search Google still work without a key."
+    },
+    "stories": {
+      "title": "Your stories for this job",
+      "picked": "Picked by the job's skills",
+      "pickedTip": "Your Story bank stories that show the most of this job's skills. Free, no AI.",
+      "open": "Story bank",
+      "matches": "matches {terms}",
+      "letter": "Use in cover letter",
+      "letterTip": "On: the cover letter may use one or two of these results as proof, with their real numbers. Off: it leaves your stories out for this job."
     }
   },
   "Tracker": {

@@ -1,4 +1,5 @@
 import { languageName } from '../profile/resumes';
+import { letterStoriesPart } from '../stories/story-prompt';
 
 export interface PromptInput {
   title: string;
@@ -31,6 +32,11 @@ export interface PromptInput {
   achievements: string[];
   /** Your story bank, the stories that fit this job best, as prompt text (see storyText). */
   stories: string[];
+  /**
+   * Your best stories for this job (at most 3, each showing one of its skills) for the cover
+   * letter. Empty when you turned stories off for this job.
+   */
+  letterStories?: string[];
   /** Your resume settings from My profile: page limit and whether to keep your sections. */
   settings: ResumeSettings;
 }
@@ -324,7 +330,7 @@ Job: ${input.title} at ${input.company}${where}
 The job ad:
 """
 ${input.description?.trim() || '(No description saved.)'}
-"""${savedAnswers}
+"""${savedAnswers}${parts.cover ? letterStoriesPart(input.letterStories ?? []) : ''}
 
 Write, ${sameLanguage}:
 ${others}`,
@@ -377,7 +383,7 @@ ${list(input.missingKeywords)}${mustAddPart(input.mustAdd)}
 The job ad:
 """
 ${input.description?.trim() || '(No description saved.)'}
-"""${savedAnswers}${then}`,
+"""${savedAnswers}${parts.cover ? letterStoriesPart(input.letterStories ?? []) : ''}${then}`,
   };
 }
 
@@ -594,7 +600,7 @@ ${list(job.missingKeywords)}${mustAddPart(job.mustAdd)}
 The job ad:
 """
 ${ad.length > QUEUE_AD_CHARS ? `${ad.slice(0, QUEUE_AD_CHARS)} […]` : ad}
-"""`;
+"""${letterStoriesPart(job.letterStories ?? [])}`;
     })
     .join('\n\n');
 

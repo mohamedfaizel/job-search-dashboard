@@ -5,7 +5,6 @@ import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { ClaudeChromePrompt } from '../../../components/ClaudeChromePrompt';
 import { Icon } from '../../../components/Icon';
-import { InfoTip } from '../../../components/InfoTip';
 import { JobHunterButton } from '../../../components/JobHunterButton';
 import { Tip } from '../../../components/Tip';
 import { TipButton } from '../../../components/TipButton';
@@ -43,13 +42,9 @@ export function OneClickPanel() {
 
   return (
     <section aria-label={t('title')} className="space-y-2 text-sm">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="rounded-full bg-slate-900 px-2.5 py-0.5 text-xs font-semibold text-brand-400">
-          {t('badge', { count: total })}
-        </span>
-        <InfoTip label={t('title')} text={t('hint')} />
-      </div>
+      {/* The tab already shows how many: no badge here, and one ⓘ (the guide) on the button. */}
       <ClaudeChromePrompt
+        about={false}
         jobs={list.map((job) => ({
           url: job.url,
           title: job.title,

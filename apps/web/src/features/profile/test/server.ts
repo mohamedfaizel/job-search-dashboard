@@ -10,6 +10,7 @@ import type {
   ResumeMatcherStatus,
   SavedAnswer,
   Story,
+  StoryDraft,
   WordTemplate,
 } from '@jobsearch/data';
 import { API_URL, RESUME_UPLOAD_URL } from '@jobsearch/data';
@@ -24,6 +25,23 @@ export const savedAnswers: SavedAnswer[] = [];
 
 /** The test user's story bank. Tests start with none. */
 export const stories: Story[] = [];
+
+/** Story ideas the app suggests. Tests start with none. */
+export const storyDrafts: StoryDraft[] = [];
+
+/** The free draft for a line: the line is the result. */
+export const freeStoryDraft = (line: string): StoryDraft => ({
+  line,
+  title: line,
+  situation: '',
+  task: '',
+  action: '',
+  result: line,
+  reflection: '',
+  tags: [],
+  missing: ['situation', 'task', 'action'],
+  ai: false,
+});
 
 /** Requests made in the current test, so tests can check what was sent. */
 export const requests: { operation: string; variables: Record<string, unknown> }[] = [];
@@ -565,6 +583,21 @@ export const server = setupServer(
     return HttpResponse.json({ data: { deleteSavedAnswer: variables['id'] } });
   }),
   api.query('Stories', () => HttpResponse.json({ data: { stories: [...stories] } })),
+  api.query('StoryDrafts', ({ variables }) => {
+    const dismissed = (variables['dismissed'] as string[] | undefined) ?? [];
+    const key = (line: string) =>
+      line
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, ' ')
+        .trim();
+    return HttpResponse.json({
+      data: { storyDrafts: storyDrafts.filter((d) => !dismissed.includes(key(d.line))) },
+    });
+  }),
+  api.mutation('DraftStory', ({ variables }) => {
+    requests.push({ operation: 'DraftStory', variables });
+    return HttpResponse.json({ data: { draftStory: freeStoryDraft(variables['line'] as string) } });
+  }),
   api.mutation('SaveStory', ({ variables }) => {
     requests.push({ operation: 'SaveStory', variables });
     const input = variables['input'] as Omit<Story, 'updatedAt' | 'id'> & { id?: number };

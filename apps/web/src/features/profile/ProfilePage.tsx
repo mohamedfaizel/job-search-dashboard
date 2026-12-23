@@ -58,6 +58,8 @@ export function ProfilePage() {
       : (tabFrom(new URLSearchParams(window.location.search)) ?? savedTab()),
   );
   useUrlTab(tabFrom, setTab);
+  // Achievements › Make story: the line the Story bank opens a draft for.
+  const [storyLine, setStoryLine] = useState<string | null>(null);
   // Email and Resume-Matcher moved to Settings, Design and Resume to the Resume page: an old
   // link (?tab=mail, ?gmail=..., ?tab=matcher, ?tab=design, ?tab=resume) goes there.
   useEffect(() => {
@@ -120,9 +122,23 @@ export function ProfilePage() {
                 onTab={selectTab}
               />
               {/* Facts about you, with numbers: Job match offers them as resume bullets. */}
-              {tab === 'achievements' && <AchievementsTab />}
+              {tab === 'achievements' && (
+                <AchievementsTab
+                  onMakeStory={(line) => {
+                    setStoryLine(line);
+                    selectTab('stories');
+                  }}
+                />
+              )}
               {/* True STAR stories: interview prep picks the ones that fit each job. */}
-              {tab === 'stories' && <StoryBank />}
+              {tab === 'stories' && (
+                <StoryBank
+                  startLine={storyLine}
+                  onStarted={() => {
+                    setStoryLine(null);
+                  }}
+                />
+              )}
               {/* Your own words for the People tab's messages. */}
               {tab === 'templates' && <MessageTemplates />}
               {/* Title words and the German switch that skip alert jobs (My Jobs › Skipped). */}

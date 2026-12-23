@@ -18,7 +18,7 @@ import { capLanguageLevels } from '../profile/resume-review';
 import { cleanResume, tidy } from '../profile/resume-text';
 import type { MasterResumes } from '../profile/resumes';
 import { resumeFor } from '../profile/resumes';
-import { pickStories, storyText } from '../stories/story-prompt';
+import { jobStories, pickStories, storyText } from '../stories/story-prompt';
 import { buildApplyKit } from './apply-kit';
 import type { ApplyQueueItemModel, ApplyQueuePromptModel } from './apply-queue';
 import { buildQueuePage } from './apply-queue';
@@ -108,6 +108,20 @@ export class InsightsService implements OnApplicationBootstrap {
     return rows.length;
   }
 
+  /**
+   * Turns "Use my stories in the cover letter" on or off for one of your jobs. Returns the job's
+   * insights, with the prompts built again.
+   */
+  async setJobStories(userId: number, jobId: string, on: boolean): Promise<JobInsightsModel> {
+    const { count } = await this.prisma.userJob.updateMany({
+      where: { userId, jobId },
+      data: { storiesOff: !on },
+    });
+    if (count === 0)
+      throw apiError(NotFoundException, 'JOB_NOT_FOUND', `Job ${jobId} not found`, { id: jobId });
+    return this.forJob(userId, jobId);
+  }
+
   async forJob(userId: number, jobId: string): Promise<JobInsightsModel> {
     const { insights } = await this.analyse(userId, jobId);
     // The Job posts table shows the Apply kit score, so it is kept on the row. It is worked out
@@ -161,6 +175,7 @@ export class InsightsService implements OnApplicationBootstrap {
       answerBank,
       application,
       storyRows,
+      userJob,
     ] = await Promise.all([
       this.prisma.job.findFirst({
         where: { id: jobId, ...listedFor(userId) },
@@ -237,6 +252,10 @@ export class InsightsService implements OnApplicationBootstrap {
         select: { interviewAt: true, calendarEventId: true },
       }),
       this.prisma.story.findMany({ where: { userId }, orderBy: { updatedAt: 'desc' } }),
+      this.prisma.userJob.findUnique({
+        where: { userId_jobId: { userId, jobId } },
+        select: { storiesOff: true },
+      }),
     ]);
     if (!job)
       throw apiError(NotFoundException, 'JOB_NOT_FOUND', `Job ${jobId} not found`, { id: jobId });
@@ -294,6 +313,10 @@ export class InsightsService implements OnApplicationBootstrap {
     const missing = (checks: TermCheckModel[]) =>
       checks.filter((t) => !t.youHave && (!hasResume || !t.inResume)).map((t) => t.term);
 
+    const jobTermList = [...terms.skills, ...terms.keywords];
+    // The stories shown on the job, and used in its cover letter unless you turned that off.
+    const bestStories = jobStories(storyRows, jobTermList);
+    const storiesInLetter = !userJob?.storiesOff;
     const promptInput: PromptInput = {
       title: job.title,
       company: job.company.name,
@@ -318,7 +341,8 @@ export class InsightsService implements OnApplicationBootstrap {
         job.description ?? '',
       ),
       achievements: achievementLines(profile?.achievements ?? ''),
-      stories: pickStories(storyRows, [...terms.skills, ...terms.keywords]).map(storyText),
+      stories: pickStories(storyRows, jobTermList).map(storyText),
+      letterStories: storiesInLetter ? bestStories.map((s) => storyText(s.story)) : [],
       settings: profile
         ? { maxPages: profile.resumeMaxPages, keepSections: profile.keepMySections }
         : DEFAULT_RESUME_SETTINGS,
@@ -379,6 +403,12 @@ export class InsightsService implements OnApplicationBootstrap {
       mockInterviewPrompt: buildMockInterviewPrompt(promptInput, 'en'),
       mockInterviewPromptDe: buildMockInterviewPrompt(promptInput, 'de'),
       interviewPrep,
+      stories: bestStories.map(({ story, matches }) => ({
+        id: story.id,
+        title: story.title,
+        matches,
+      })),
+      storiesInLetter,
     };
     return { insights, promptInput };
   }

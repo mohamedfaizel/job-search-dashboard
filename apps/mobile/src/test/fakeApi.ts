@@ -15,6 +15,7 @@ export interface Call {
  */
 const DEFAULTS: Record<string, Handler> = {
   Stories: () => ({ data: { stories: [] } }),
+  StoryDrafts: () => ({ data: { storyDrafts: [] } }),
   MessageTemplates: () => ({ data: { messageTemplates: [] } }),
 };
 

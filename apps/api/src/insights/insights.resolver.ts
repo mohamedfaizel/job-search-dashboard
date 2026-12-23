@@ -59,6 +59,17 @@ export class InsightsResolver {
   }
 
   @Mutation(() => JobInsightsModel, {
+    description: 'Turns "Use my stories in the cover letter" on or off for this job. On by default',
+  })
+  setJobStories(
+    @CurrentUser() user: SessionUser,
+    @Args('jobId', { type: () => ID }) jobId: string,
+    @Args('on') on: boolean,
+  ): Promise<JobInsightsModel> {
+    return this.insights.setJobStories(user.id, jobId, on);
+  }
+
+  @Mutation(() => JobInsightsModel, {
     description:
       'Removes a skill or keyword ("I don’t have it" or "not relevant") from this job, or from every job',
   })

@@ -27,7 +27,16 @@ export function addLinkFor(origin: string, jobId?: string): string {
  * The prompt always says never to apply, sign in or send anything.
  * `aside` sits on the right of the "See the prompt" line (the One click tab's Skip title button).
  */
-export function ClaudeChromePrompt({ jobs, aside }: { jobs: PromptJob[]; aside?: ReactNode }) {
+export function ClaudeChromePrompt({
+  jobs,
+  about = true,
+  aside,
+}: {
+  jobs: PromptJob[];
+  /** Show the ⓘ that explains the button. Off where a guide ⓘ already sits next to it. */
+  about?: boolean;
+  aside?: ReactNode;
+}) {
   const t = useTranslations('ChromePrompt');
   const tf = useTranslations('AddJobs.form');
   const [copied, setCopied] = useState<'yes' | 'blocked' | null>(null);
@@ -81,7 +90,7 @@ export function ClaudeChromePrompt({ jobs, aside }: { jobs: PromptJob[]; aside?:
         >
           {label}
         </button>
-        <InfoTip label={t('about')} text={t('tip')} />
+        {about && <InfoTip label={t('about')} text={t('tip')} />}
         <GuideTip id="claudeChrome" />
       </div>
       {copied === 'yes' && (

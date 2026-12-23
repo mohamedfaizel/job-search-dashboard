@@ -115,3 +115,139 @@ describe('Jobs I never want', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(/Too many words/);
   });
 });
+
+const idea = (line: string, over: Record<string, unknown> = {}) => ({
+  line,
+  title: line,
+  situation: '',
+  task: '',
+  action: '',
+  result: line,
+  reflection: '',
+  tags: [],
+  missing: ['situation', 'task', 'action'],
+  ai: false,
+  ...over,
+});
+
+describe('Achievements and Story bank on the phone', () => {
+  it('adds, edits, deletes with Undo, and makes a story from an achievement', async () => {
+    const calls = fakeApi({
+      MyProfile: () => ({
+        data: { myProfile: profile({ achievements: 'Led 12 reports\nTrained new people' }) },
+      }),
+      SkipRules: () => ({ data: { skipRules: RULES } }),
+      UpdateProfile: ({ input }) => ({
+        data: { updateProfile: profile(input as Partial<ReturnType<typeof profile>>) },
+      }),
+      DraftStory: ({ line }) => ({ data: { draftStory: idea(line as string) } }),
+      SaveStory: ({ input }) => ({
+        data: { saveStory: { ...(input as object), id: 5, updatedAt: '2026-12-22T00:00:00Z' } },
+      }),
+    });
+    const saved = () =>
+      (
+        calls.filter((c) => c.operation === 'UpdateProfile').at(-1)?.variables['input'] as {
+          achievements: string;
+        }
+      ).achievements;
+    await renderApp(<ProfileScreen />);
+    expect(await screen.findByText('12')).toBeOnTheScreen();
+    expect(screen.getByText('add a number')).toBeOnTheScreen();
+
+    await fireEvent.changeText(screen.getByLabelText('New achievement'), '- Cut costs by 20%');
+    await fireEvent.press(screen.getByRole('button', { name: 'Add achievement' }));
+    await waitFor(() => {
+      expect(saved()).toBe('Led 12 reports\nTrained new people\nCut costs by 20%');
+    });
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Edit Trained new people' }));
+    await fireEvent.changeText(screen.getByLabelText('Achievement text'), 'Trained 5 people');
+    await fireEvent.press(screen.getByRole('button', { name: 'Save change' }));
+    await waitFor(() => {
+      expect(saved()).toBe('Led 12 reports\nTrained 5 people\nCut costs by 20%');
+    });
+    await fireEvent.press(screen.getByRole('button', { name: 'Edit Led 12 reports' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Cancel' }));
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Delete Cut costs by 20%' }));
+    await waitFor(() => {
+      expect(saved()).toBe('Led 12 reports\nTrained 5 people');
+    });
+    await fireEvent.press(screen.getByRole('button', { name: 'Undo' }));
+    await waitFor(() => {
+      expect(saved()).toBe('Led 12 reports\nTrained 5 people\nCut costs by 20%');
+    });
+
+    await fireEvent.press(screen.getAllByRole('button', { name: 'Make story' })[0]!);
+    expect(await screen.findByText(/Started from your line/)).toBeOnTheScreen();
+    expect(screen.getAllByText('Please add')).toHaveLength(3);
+    await fireEvent.changeText(screen.getByLabelText('Situation'), 'Sales used Excel.');
+    expect(screen.getAllByText('Please add')).toHaveLength(2);
+    await fireEvent.press(screen.getByRole('button', { name: 'Save story' }));
+    await waitFor(() => {
+      expect(calls.find((c) => c.operation === 'SaveStory')?.variables['input']).toMatchObject({
+        title: 'Led 12 reports',
+        situation: 'Sales used Excel.',
+        result: 'Led 12 reports',
+      });
+    });
+  });
+
+  it('suggests stories, hides one, opens one written by AI, and deletes a saved story', async () => {
+    const calls = fakeApi({
+      MyProfile: () => ({ data: { myProfile: profile() } }),
+      SkipRules: () => ({ data: { skipRules: RULES } }),
+      Stories: () => ({
+        data: {
+          stories: [
+            {
+              id: 3,
+              title: 'Faster load',
+              situation: '',
+              task: '',
+              action: '',
+              result: 'It ran in 40 min.',
+              reflection: '',
+              tags: [],
+              updatedAt: '2026-12-22T00:00:00Z',
+            },
+          ],
+        },
+      }),
+      StoryDrafts: ({ dismissed }) => ({
+        data: {
+          storyDrafts: [idea('Shipped 3 apps'), idea('Led 4 people')].filter(
+            (d) => !(dismissed as string[]).includes(d.line.toLowerCase()),
+          ),
+        },
+      }),
+      DraftStory: ({ line }) => ({
+        data: { draftStory: idea(line as string, { ai: true, missing: [] }) },
+      }),
+      DeleteStory: ({ id }) => ({ data: { deleteStory: id } }),
+    });
+    await renderApp(<ProfileScreen />);
+    expect(await screen.findByText('Shipped 3 apps')).toBeOnTheScreen();
+    expect(screen.getByText('It ran in 40 min.')).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Hide Shipped 3 apps' }));
+    await waitFor(() => {
+      expect(screen.queryByText('Shipped 3 apps')).not.toBeOnTheScreen();
+    });
+
+    await fireEvent.press(
+      await screen.findByRole('button', { name: 'Write a story from Led 4 people' }),
+    );
+    expect(await screen.findByText(/Your AI wrote this/)).toBeOnTheScreen();
+    await fireEvent.press(screen.getAllByRole('button', { name: 'Cancel' }).at(-1)!);
+    await waitFor(() => {
+      expect(screen.queryByText(/Your AI wrote this/)).not.toBeOnTheScreen();
+    });
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Delete story Faster load' }));
+    await waitFor(() => {
+      expect(calls).toContainEqual({ operation: 'DeleteStory', variables: { id: 3 } });
+    });
+  });
+});

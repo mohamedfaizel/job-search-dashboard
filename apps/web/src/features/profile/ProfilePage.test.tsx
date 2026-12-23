@@ -320,10 +320,28 @@ describe('profile page', () => {
     );
     expect(localStorage.getItem('jobsearch.profile.tab')).toBe('achievements');
     // Achievements moved here from the Resume page.
-    expect(await screen.findByRole('textbox', { name: /Achievements bank/ })).toBeInTheDocument();
+    expect(await screen.findByRole('textbox', { name: 'New achievement' })).toBeInTheDocument();
     // Design and Resume moved to the Resume page: only one place has each.
     expect(screen.queryByRole('tab', { name: 'Design' })).not.toBeInTheDocument();
     expect(screen.queryByRole('tab', { name: 'Resume' })).not.toBeInTheDocument();
+  });
+
+  it('turns an achievement into a Story bank draft with Make story', async () => {
+    const user = userEvent.setup();
+    localStorage.setItem('jobsearch.profile.tab', 'achievements');
+    renderWithData(<ProfilePage />);
+    await user.type(
+      await screen.findByRole('textbox', { name: 'New achievement' }),
+      'Led 4 people',
+    );
+    await user.keyboard('{Enter}');
+    await user.click(await screen.findByRole('button', { name: 'Make story' }));
+    expect(screen.getByRole('tab', { name: 'Story bank' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    const form = await screen.findByRole('form', { name: 'Add story' });
+    expect(within(form).getByRole('textbox', { name: /^Result/ })).toHaveValue('Led 4 people');
   });
 
   it('keeps the jobs you never want: words for every search and the German switch', async () => {

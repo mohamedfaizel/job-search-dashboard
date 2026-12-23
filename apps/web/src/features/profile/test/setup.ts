@@ -13,6 +13,7 @@ import {
   server,
   skipRules,
   stories,
+  storyDrafts,
   syncs,
   wordTemplate,
 } from './server';
@@ -44,6 +45,7 @@ afterEach(() => {
   otherResumes.length = 0;
   savedAnswers.length = 0;
   stories.length = 0;
+  storyDrafts.length = 0;
   Object.assign(gmail, {
     configured: true,
     accounts: [],
