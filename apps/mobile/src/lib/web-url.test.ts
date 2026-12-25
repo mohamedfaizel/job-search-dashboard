@@ -7,10 +7,8 @@ describe('webUrlFrom', () => {
     );
   });
 
-  it('turns api. into app. on a server', () => {
-    expect(webUrlFrom('https://api.example.com/graphql', undefined)).toBe(
-      'https://app.example.com',
-    );
+  it('drops api. on a server, because the website is on the main domain', () => {
+    expect(webUrlFrom('https://api.example.com/graphql', undefined)).toBe('https://example.com');
   });
 
   it('uses the website port on your computer', () => {
