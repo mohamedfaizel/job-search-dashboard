@@ -887,6 +887,8 @@ export interface ApplyQueueItem {
   url: string | null;
   /** True once Claude's reply (resume, cover letter, form answers) is saved for the job. */
   ready: boolean;
+  /** True once the job has a cover letter; else the CL button writes one when you click it. */
+  hasCover: boolean;
   addedAt: string;
   /** Its number in your queue: 1 is applied for first. */
   number: number;

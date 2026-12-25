@@ -89,6 +89,34 @@ describe('ApplyKitPanel', () => {
     expect(currentStep()).toHaveTextContent('Save the reply');
   });
 
+  it('copies a prompt too long for the Gemini chat in parts, one per click', async () => {
+    me.aiProvider = 'GEMINI';
+    const before = INSIGHTS.prompt;
+    INSIGHTS.prompt = Array.from({ length: 50 }, (_, i) => `Rule ${String(i)} `.repeat(60)).join(
+      '\n\n',
+    );
+    try {
+      const { user, open } = renderKit(makeJob(), false, 'Gemini');
+      const first = await screen.findByRole('button', { name: /^Copy part 1 of 3/ });
+      expect(screen.getByText(/this prompt comes in 3 parts/)).toBeInTheDocument();
+      await user.click(first);
+      expect(await navigator.clipboard.readText()).toMatch(/^Part 1 of 3 of my request/);
+      expect(open).toHaveBeenCalledWith('https://gemini.google.com/app', '_blank', 'noopener');
+      // Still step 1 until the last part is copied; the chat opens only once.
+      expect(currentStep()).toHaveTextContent('Write with Gemini');
+      await user.click(screen.getByRole('button', { name: /^Copy part 2 of 3/ }));
+      await user.click(screen.getByRole('button', { name: /^Copy part 3 of 3/ }));
+      expect(await navigator.clipboard.readText()).toMatch(/^Part 3 of 3, the last part/);
+      expect(open).toHaveBeenCalledTimes(1);
+      expect(currentStep()).toHaveTextContent('Save the reply');
+      // Copy again goes back to step 1 to copy the parts again.
+      await user.click(screen.getByRole('button', { name: /Copy again/ }));
+      expect(currentStep()).toHaveTextContent('Write with Gemini');
+    } finally {
+      INSIGHTS.prompt = before;
+    }
+  });
+
   it('step 1 no longer repeats the keywords: they are ticked on the Fit tab', async () => {
     renderKit();
     await screen.findByRole('list', { name: 'What the prompt uses' });

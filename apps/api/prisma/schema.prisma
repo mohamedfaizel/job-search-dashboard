@@ -884,7 +884,8 @@ model SavedSearch {
   kitMasterMin       Int               @default(90)
   /// Which parts of each kit Claude writes. Without the resume, your master resume is used.
   kitWriteResume     Boolean           @default(true)
-  kitWriteCover      Boolean           @default(true)
+  /// Off for new searches: most jobs need no letter, and CL writes one when you click it.
+  kitWriteCover      Boolean           @default(false)
   kitWriteAnswers    Boolean           @default(true)
   /// The latest kits run of this search: { at, kits, costMicroUsd, savedMicroUsd }.
   lastKitRun         Json?

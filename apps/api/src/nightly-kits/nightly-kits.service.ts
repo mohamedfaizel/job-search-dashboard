@@ -34,8 +34,11 @@ export const KITS_READY = 'KITS_READY';
 export const APPLY_KITS_JOB = 'apply-kits';
 export const KITS_FAILED = 'KITS_FAILED';
 
-/** A whole kit (resume, cover letter, form answers, check) is long: room for all of it. */
-const KIT_MAX_TOKENS = 12_000;
+/**
+ * A whole kit (resume, cover letter, form answers, check) is long: room for all of it, also for
+ * the part Gemini spends thinking.
+ */
+const KIT_MAX_TOKENS = 16_000;
 /** Writing that much takes a while; one job may take up to this long. */
 const KIT_TIMEOUT_MS = 5 * 60 * 1000;
 /** An improve round replies with the resume only. */

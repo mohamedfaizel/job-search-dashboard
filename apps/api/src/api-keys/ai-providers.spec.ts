@@ -61,6 +61,35 @@ describe('completeWithKey', () => {
     );
   });
 
+  it('sends its size limit to every AI, with the name each one reads', async () => {
+    const spy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(() =>
+        Promise.resolve(
+          Response.json({ choices: [{ message: { content: 'Hi' }, finish_reason: 'stop' }] }),
+        ),
+      );
+    await completeWithKey(AiProvider.GEMINI, 'g', 'gemini-x', 'Hi', { maxTokens: 900 });
+    await completeWithKey(AiProvider.OPENAI, 'o', 'gpt-x', 'Hi', { maxTokens: 800 });
+    const bodies = spy.mock.calls.map(
+      ([, init]) => JSON.parse(init!.body as string) as Record<string, unknown>,
+    );
+    expect(bodies[0]).toMatchObject({ max_tokens: 900 });
+    expect(bodies[1]).toMatchObject({ max_completion_tokens: 800 });
+  });
+
+  it('refuses an answer cut off at the size limit, so half a kit is never saved', async () => {
+    answer(200, { choices: [{ message: { content: 'Half' }, finish_reason: 'length' }] });
+    await expect(completeWithKey(AiProvider.GEMINI, 'g', 'gemini-x', 'Hi')).rejects.toMatchObject({
+      cause: 'TRUNCATED',
+    });
+    vi.restoreAllMocks();
+    answer(200, { content: [{ type: 'text', text: 'Half' }], stop_reason: 'max_tokens' });
+    await expect(completeWithKey(AiProvider.ANTHROPIC, 'a', 'claude-x', 'Hi')).rejects.toThrow(
+      AiCallError,
+    );
+  });
+
   it('asks Gemini at its OpenAI-style address', async () => {
     const spy = answer(200, { choices: [{ message: { content: 'Hallo' } }] });
     await expect(completeWithKey(AiProvider.GEMINI, 'AIza1', 'gemini-x', 'Hi')).resolves.toBe(

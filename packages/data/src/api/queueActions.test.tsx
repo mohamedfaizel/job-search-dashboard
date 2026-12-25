@@ -19,6 +19,7 @@ const item: ApplyQueueItem = {
   company: 'Acme',
   url: null,
   ready: true,
+  hasCover: true,
   addedAt: '2026-12-20T10:00:00Z',
   number: 1,
   postingStatus: 'active',

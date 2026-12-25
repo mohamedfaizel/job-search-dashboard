@@ -54,6 +54,7 @@ const CHAT_URL: Record<AiProvider, string> = {
 const KEY_REFUSED = 'The key was refused (401): it is wrong, revoked or has no access.';
 const DAILY_LIMIT =
   'The AI said "too many requests": a free key has daily limits. Try again later or tomorrow.';
+const CUT_OFF = 'The AI answer stopped early (too long), so nothing was saved. Try again.';
 
 /**
  * True when the answer means the key itself is bad. Gemini answers a wrong key with 400 and
@@ -231,7 +232,13 @@ export async function completeWithUsage(
               max_tokens: maxTokens,
               messages: [{ role: 'user', content: anthropicContent(prompt) }],
             }
-          : { model, messages: [{ role: 'user', content: joined(prompt) }] },
+          : {
+              model,
+              // Without a limit some providers stop early by their own default. Gemini also
+              // spends part of this room on its thinking, so a long kit needs all of it.
+              [provider === AiProvider.OPENAI ? 'max_completion_tokens' : 'max_tokens']: maxTokens,
+              messages: [{ role: 'user', content: joined(prompt) }],
+            },
       ),
       signal: AbortSignal.timeout(options.timeoutMs ?? COMPLETE_TIMEOUT_MS),
     });
@@ -250,9 +257,15 @@ export async function completeWithUsage(
   }
   const body = (await res.json().catch(() => null)) as {
     content?: { type?: string; text?: string }[];
-    choices?: { message?: { content?: string } }[];
+    stop_reason?: string;
+    choices?: { message?: { content?: string }; finish_reason?: string }[];
     usage?: RawUsage;
   } | null;
+  // The answer hit the size limit and stopped mid-way: saving it would lose the end of the kit.
+  const stopped = anthropic ? body?.stop_reason : body?.choices?.[0]?.finish_reason;
+  if (stopped === 'max_tokens' || stopped === 'length') {
+    throw new AiCallError(CUT_OFF, { cause: 'TRUNCATED' });
+  }
   const text = anthropic
     ? (body?.content ?? [])
         .filter((part) => part.type === 'text')

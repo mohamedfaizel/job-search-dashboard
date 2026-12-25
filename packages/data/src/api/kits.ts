@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { graphqlClient } from './client';
-import { KIT_RUN, WRITE_APPLY_QUEUE_KITS } from './operations';
+import { KIT_RUN, WRITE_APPLY_QUEUE_KITS, WRITE_COVER_LETTER } from './operations';
 import type { KitRun, QueueKitsInput } from './types';
 
 export const kitRunKey = ['kitRun'] as const;
@@ -31,6 +31,23 @@ export function useWriteApplyQueueKits() {
       ).writeApplyQueueKits,
     onSuccess: (run) => {
       queryClient.setQueryData(kitRunKey, run);
+    },
+  });
+}
+
+/**
+ * The CL button: writes this job's cover letter now with your own AI key (most jobs need none,
+ * so kits leave it out by default). The queue reloads so the button knows a letter is there.
+ */
+export function useWriteCoverLetter() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (jobId: string) =>
+      (await graphqlClient.request<{ writeCoverLetter: boolean }>(WRITE_COVER_LETTER, { jobId }))
+        .writeCoverLetter,
+    onSuccess: () => {
+      // The same key as applyQueueKey in insights.ts (which imports this file).
+      void queryClient.invalidateQueries({ queryKey: ['jobs', 'applyQueue'] });
     },
   });
 }

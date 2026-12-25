@@ -39,6 +39,11 @@ describe('completeWithBackup', () => {
     ['a busy provider', new Response('', { status: 503 }), 'BUSY'],
     ['a refused key', new Response('', { status: 401 }), 'KEY_REFUSED'],
     ['an unreachable provider', new Error('offline'), 'UNREACHABLE'],
+    [
+      'an answer cut off at the size limit',
+      Response.json({ choices: [{ message: { content: 'Half' }, finish_reason: 'length' }] }),
+      'TRUNCATED',
+    ],
   ])('asks Amazon Nova once after %s', async (_name, first, reason) => {
     const spy = mainAnswers(first);
     const answer = await completeWithBackup(ai, 'Hi');

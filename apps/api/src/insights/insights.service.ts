@@ -904,6 +904,7 @@ export class InsightsService implements OnApplicationBootstrap {
         company: job.company.name,
         url: job.url,
         ready: !!reply && (reply.coverLetter !== '' || reply.formAnswers !== ''),
+        hasCover: !!reply && reply.coverLetter !== '',
         addedAt,
         postingStatus: job.postingStatus,
         applicationStatus: job.applications[0]?.status ?? 'NONE',

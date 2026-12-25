@@ -229,6 +229,7 @@
     "AI_SCORE_OFF": "An admin switched the AI score off for now. Your saved scores are kept.",
     "AI_KEY_MISSING": "Add your Claude, OpenAI, Gemini or Amazon Nova API key in Settings › API keys first.",
     "AI_CALL_FAILED": "The AI provider did not answer: {reason}",
+    "COVER_LETTER_EMPTY": "The AI reply had no cover letter in it. Try again.",
     "OUTREACH_DISABLED": "Outreach is not switched on for your account yet.",
     "OUTREACH_NOT_FOUND": "This message is not there any more.",
     "OUTREACH_PURPOSE_NOT_ALLOWED": "This kind of message does not fit yet. A referral needs your line on how you know them; a follow-up needs an application; a thank-you needs an interview.",

@@ -229,6 +229,7 @@
     "AI_SCORE_OFF": "Ein Admin hat den KI-Score vorerst ausgeschaltet. Deine gespeicherten Scores bleiben erhalten.",
     "AI_KEY_MISSING": "Füge zuerst deinen Claude-, OpenAI-, Gemini- oder Amazon-Nova-API-Schlüssel unter Einstellungen › API-Schlüssel hinzu.",
     "AI_CALL_FAILED": "Der KI-Anbieter hat nicht geantwortet: {reason}",
+    "COVER_LETTER_EMPTY": "In der KI-Antwort stand kein Anschreiben. Versuche es noch einmal.",
     "OUTREACH_DISABLED": "Outreach ist für dein Konto noch nicht eingeschaltet.",
     "OUTREACH_NOT_FOUND": "Diese Nachricht gibt es nicht mehr.",
     "OUTREACH_PURPOSE_NOT_ALLOWED": "Diese Art Nachricht passt noch nicht. Eine Empfehlung braucht deine Zeile, woher du die Person kennst; ein Nachfassen braucht eine Bewerbung; ein Dank braucht ein Vorstellungsgespräch.",

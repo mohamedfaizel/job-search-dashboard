@@ -1774,7 +1774,9 @@
         "button": "Rückgängig",
         "hint": "So zurücksetzen, wie es war",
         "close": "Schließen"
-      }
+      },
+      "copyPart": "Teil {part} von {total} kopieren",
+      "partsHint": "{ai} nimmt nur kürzere Texte an, deshalb kommt dieser Prompt in {total} Teilen. Füge jeden Teil ein und sende ihn: {ai} antwortet „OK“ bis zum letzten Teil und schreibt dann alles."
     },
     "copy": {
       "copied": "Kopiert. {hint}",
@@ -2032,7 +2034,9 @@
         "customHint": "Nur für diesen Job geändert. Zurücksetzen nimmt wieder die Sprachen aus deinem Profil.",
         "reset": "Zurücksetzen"
       },
-      "step2Builder": "Oder bearbeite eine Kopie deines Haupt-Lebenslaufs für diese Stelle im Lebenslauf-Editor"
+      "step2Builder": "Oder bearbeite eine Kopie deines Haupt-Lebenslaufs für diese Stelle im Lebenslauf-Editor",
+      "copyPart": "Teil {part} von {total} kopieren",
+      "partsHint": "{ai} nimmt nur kürzere Texte an, deshalb kommt dieser Prompt in {total} Teilen. Füge jeden Teil ein und sende ihn: {ai} antwortet „OK“ bis zum letzten Teil und schreibt dann alles."
     },
     "reply": {
       "making": "Wird gespeichert…",
@@ -2892,7 +2896,11 @@
       "coverShort": "AS",
       "alsoQueue": "Auch alle Dateien herunterladen (eine ZIP)",
       "zipMaking": "Die ZIP mit den Dateien von {count, plural, one {# Job} other {# Jobs}} wird erstellt…",
-      "zipFailed": "Die ZIP konnte nicht erstellt werden. Versuche es noch einmal oder nutze die CV- und AS-Knöpfe jedes Jobs."
+      "zipFailed": "Die ZIP konnte nicht erstellt werden. Versuche es noch einmal oder nutze die CV- und AS-Knöpfe jedes Jobs.",
+      "coverWrite": "Noch kein Anschreiben: Klicke, dann schreibt dein KI-Schlüssel es und es wird heruntergeladen",
+      "coverWriting": "Das Anschreiben wird geschrieben…",
+      "coverWriteLabel": "Anschreiben für {title} schreiben und herunterladen",
+      "coverFailed": "Kein Anschreiben: {error} Ohne KI-Schlüssel öffne den Job und kopiere den Apply-Kit-Prompt in deinen KI-Chat."
     },
     "find": {
       "label": "Jobs finden",
@@ -3621,6 +3629,7 @@
     "RESUME_REPLY_EMPTY": "Füge zuerst die Antwort des KI-Chats ein.",
     "SECTION_NOT_FOUND": "Dieser Abschnitt ist nicht in diesem Lebenslauf.",
     "AI_CALL_FAILED": "Der KI-Anbieter hat nicht geantwortet: {reason}",
+    "COVER_LETTER_EMPTY": "In der KI-Antwort stand kein Anschreiben. Versuche es noch einmal.",
     "SUGGESTION_UNREADABLE": "In der KI-Antwort steht kein Lebenslauftext. Füge die ganze Antwort ein.",
     "ACCOUNT_DISABLED": "Dieses Konto ist ausgeschaltet. Frag den Admin dieser App.",
     "USER_NOT_FOUND": "Dieses Konto gibt es nicht mehr.",
@@ -3804,7 +3813,7 @@
     "kitsCostHint": "Was diese Kits mit deinem KI-Schlüssel gekostet haben. Ungefähr: Claude rechnet in US-Dollar ab.",
     "kitsSaved": "Cache sparte {percent} %",
     "kitsSavedHint": "Claude hat den Teil behalten, der für jeden Job gleich ist. Spätere Kits lesen ihn für ein Zehntel des Preises.",
-    "kitsBackup": "{count, plural, one {# Paket wurde} other {# Pakete wurden}} von {backupAi} geschrieben: {mainAi} {reason, select, DAILY_LIMIT {hat sein Tageslimit erreicht} BUSY {war ausgelastet} UNREACHABLE {war nicht erreichbar} KEY_REFUSED {hat deinen Schlüssel abgelehnt} other {hat nicht geantwortet}}.",
+    "kitsBackup": "{count, plural, one {# Paket wurde} other {# Pakete wurden}} von {backupAi} geschrieben: {mainAi} {reason, select, DAILY_LIMIT {hat sein Tageslimit erreicht} BUSY {war ausgelastet} UNREACHABLE {war nicht erreichbar} KEY_REFUSED {hat deinen Schlüssel abgelehnt} TRUNCATED {hat zu früh aufgehört} other {hat nicht geantwortet}}.",
     "kitsUsedMaster": "{count, plural, one {# nutzte} other {# nutzten}} deinen Master-Lebenslauf unverändert (er passte schon).",
     "keyWait": "Token-Anfrage erhalten. Bitte komm in etwa {count} Stunden wieder: dann ist dein Schlüssel von selbst eingetragen.",
     "jsearchLow": "JSearch: nur noch {count, plural, one {1 Anfrage} other {# Anfragen}} diesen Monat.",

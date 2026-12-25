@@ -13,6 +13,7 @@ import { IsBoolean, IsInt, IsOptional, Max, Min } from 'class-validator';
 import type { SessionUser } from '../auth/auth.decorators';
 import { CurrentUser } from '../auth/auth.decorators';
 import { InsightsService } from '../insights/insights.service';
+import { CoverLetterService } from './cover-letter.service';
 import { NightlyKitsService } from './nightly-kits.service';
 
 @ObjectType('KitRun', { description: 'Your latest apply-kits run, while it writes and after' })
@@ -96,7 +97,21 @@ export class NightlyKitsResolver {
   constructor(
     private readonly service: NightlyKitsService,
     private readonly insights: InsightsService,
+    private readonly coverLetters: CoverLetterService,
   ) {}
+
+  @Mutation(() => Boolean, {
+    description:
+      "Writes this job's cover letter now with your own AI key (when you click CL), keeping its " +
+      'resume. Takes up to a minute.',
+  })
+  async writeCoverLetter(
+    @CurrentUser() user: SessionUser,
+    @Args('jobId', { type: () => ID }) jobId: string,
+  ): Promise<boolean> {
+    await this.coverLetters.write(user.id, jobId);
+    return true;
+  }
 
   @Query(() => KitRunModel, {
     nullable: true,

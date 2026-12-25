@@ -39,6 +39,7 @@ function item(over: Partial<ApplyQueueItem> & Pick<ApplyQueueItem, 'jobId' | 'ti
     company: 'Acme',
     url: null,
     ready: false,
+    hasCover: false,
     addedAt: '2026-12-10T08:00:00.000Z',
     number: 1,
     postingStatus: 'active',
