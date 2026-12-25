@@ -1,5 +1,5 @@
 # Caddy sends each address to the right part of the app and handles HTTPS by itself.
-# APP_DOMAIN and API_DOMAIN come from deploy/.env, for example app.example.de and api.example.de.
+# APP_DOMAIN and API_DOMAIN come from deploy/.env, for example example.de and api.example.de.
 # Both must be on the same main domain, so the login cookie works for both.
 
 {$APP_DOMAIN} {
@@ -10,4 +10,10 @@
 {$API_DOMAIN} {
 	encode zstd gzip
 	reverse_proxy api:3000
+}
+
+# Old or extra addresses of the website (REDIRECT_DOMAINS in deploy/.env, split by commas).
+# They send people to APP_DOMAIN and keep the rest of the link, so old bookmarks and links work.
+{$REDIRECT_DOMAINS} {
+	redir https://{$APP_DOMAIN}{uri} permanent
 }

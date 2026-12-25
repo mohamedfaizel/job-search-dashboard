@@ -10,7 +10,7 @@ Cost: about €8.26 a month with VAT: a netcup VPS 500 (2 CPU, 4 GB) on a 12-mon
 friends' browsers / phones
         │  https
         ▼
-  Caddy (ports 80, 443) ── app.<domain> ──► web (Next.js)
+  Caddy (ports 80, 443) ──── <domain> ──► web (Next.js)
                          └─ api.<domain> ──► api (RUN_MODE=api) ─┐
                                               worker ─────────────┤
                                               postgres, redis ◄───┘  (private, no open ports)
@@ -21,9 +21,10 @@ The files are in `deploy/`: `Dockerfile`, `docker-compose.prod.yml`, `Caddyfile`
 
 ## 1. Buy a domain (you)
 
-Any shop works (we use `jobsearchhunter.online`). You only need two addresses on it,
-`app.<domain>` and `api.<domain>`. Both must be on the same main domain, so your login works for
-both.
+Any shop works (we use `jobsearchhunter.online`). The website is on the main domain
+(`<domain>`) and the API on `api.<domain>`. Both must be on the same main domain, so your login
+works for both. `app.<domain>` and `www.<domain>` forward to the main domain (`REDIRECT_DOMAINS`).
+At the domain shop, point `@` (the main domain), `*` and `www` at the server's IP address.
 
 ## 2. Rent the server (you)
 
@@ -71,7 +72,7 @@ cp .env.example .env
 Fill in `deploy/.env` with `nano .env`:
 
 - The addresses already use `jobsearchhunter.online`. If the domain changes, change them all,
-  including `SESSION_COOKIE_DOMAIN` (without it the login works but the web app sends you back to
+  including `REDIRECT_DOMAINS` and `SESSION_COOKIE_DOMAIN` (without it the login works but the web app sends you back to
   the login page).
 - Make each password and secret with `openssl rand -hex 32` and paste it in. The same database and
   Redis passwords go into `DATABASE_URL` and `REDIS_URL`.
@@ -87,7 +88,7 @@ docker compose -f docker-compose.prod.yml up -d --build
 docker compose -f docker-compose.prod.yml ps        # all "running", migrate "exited (0)"
 ```
 
-Open `https://app.jobsearchhunter.online`. Caddy gets the HTTPS certificate on the first visit.
+Open `https://jobsearchhunter.online`. Caddy gets the HTTPS certificate on the first visit.
 
 ## 4. Right after the first start
 
@@ -167,7 +168,7 @@ PHONE_APK_URL=https://expo.dev/artifacts/eas/....apk
 Then run `docker compose -f docker-compose.prod.yml up -d` so the API reads them.
 
 **iPhone**: Apple charges $99 a year to share an app. Friends use the web app instead: open
-`https://app.<domain>` in Safari › Share › **Add to Home Screen**.
+`https://<domain>` in Safari › Share › **Add to Home Screen**.
 
 ## Extras: PDF designs and Resume-Matcher (optional)
 
