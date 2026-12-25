@@ -1026,12 +1026,13 @@ describe('JobsDashboard', () => {
     }
     const user = userEvent.setup();
     renderDashboard();
-    // They live in the Quick panel's first tab, not on the page.
+    // They live in the Quick panel's One click tab, not on the page.
     await screen.findByRole('button', { name: 'Senior Frontend Engineer' });
     expect(screen.queryByText('12 jobs need one click')).not.toBeInTheDocument();
     await user.click(
       await screen.findByRole('button', { name: 'Open the Quick panel, 12 things to do' }),
     );
+    await user.click(screen.getByRole('tab', { name: /^One click/ }));
     const panel = screen.getByRole('tabpanel', { name: 'One click' });
     // No count badge and no extra ⓘ: the tab shows the count, the guide ⓘ explains the button.
     expect(within(panel).queryByText('12 jobs need one click')).toBeNull();

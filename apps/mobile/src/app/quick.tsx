@@ -6,7 +6,7 @@ import { QUICK_PANELS, QuickPanel } from '../components/quick/QuickPanel';
 export default function QuickRoute() {
   const t = useTranslations('Quick');
   const { panel } = useLocalSearchParams<{ panel?: string }>();
-  const start = QUICK_PANELS.find((key) => key === panel) ?? 'oneClick';
+  const start = QUICK_PANELS.find((key) => key === panel) ?? 'queue';
   return (
     <>
       <Stack.Screen options={{ title: t('title'), presentation: 'modal' }} />

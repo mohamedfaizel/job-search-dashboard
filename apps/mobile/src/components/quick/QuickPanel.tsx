@@ -10,16 +10,16 @@ import type { MenuOption } from '../ui/MenuPicker';
 import { MenuPicker } from '../ui/MenuPicker';
 
 /** The Quick panel's parts, daily use first, like the website's side panel. */
-export const QUICK_PANELS = ['oneClick', 'queue', 'searches'] as const;
+export const QUICK_PANELS = ['queue', 'oneClick', 'searches'] as const;
 export type QuickPanelKey = (typeof QUICK_PANELS)[number];
 
 const ICONS = { oneClick: Zap, queue: ListChecks, searches: Bookmark } as const;
 
 /**
- * The website's Quick panel on the phone: one menu button picks One click, Apply queue or Saved
+ * The website's Quick panel on the phone: one menu button picks Apply queue, One click or Saved
  * searches (each with how many wait), and the part shows below.
  */
-export function QuickPanel({ start = 'oneClick' }: { start?: QuickPanelKey }) {
+export function QuickPanel({ start = 'queue' }: { start?: QuickPanelKey }) {
   const t = useTranslations('Quick');
   const [panel, setPanel] = useState<QuickPanelKey>(start);
   const counts: Record<QuickPanelKey, number | undefined> = {

@@ -1,12 +1,17 @@
 import { fireEvent, screen } from '@testing-library/react-native';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
+import QuickRoute from '../../app/quick';
 import { fakeApi } from '../../test/fakeApi';
 import { pickFromMenu } from '../../test/menu';
 import { renderApp } from '../../test/render';
 import { QuickButton } from '../QuickButton';
 import { QuickPanel } from './QuickPanel';
 
-jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
+jest.mock('expo-router', () => ({
+  router: { push: jest.fn() },
+  Stack: { Screen: () => null },
+  useLocalSearchParams: jest.fn(() => ({})),
+}));
 jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn(() => Promise.resolve(true)) }));
 
 afterEach(() => {
@@ -51,21 +56,33 @@ describe('Quick panel', () => {
     expect(await screen.findByRole('button', { name: 'Quick panel' })).toBeOnTheScreen();
   });
 
-  it('switches between One click, Apply queue and Saved searches', async () => {
+  it('opens at the Apply queue and switches to One click and Saved searches', async () => {
     api();
     await renderApp(<QuickPanel />);
-    expect(await screen.findByRole('button', { name: 'Quick panel: One click' })).toBeOnTheScreen();
-    await pickFromMenu('Quick panel', 'Saved searches');
-    expect(await screen.findByText('No saved searches yet')).toBeOnTheScreen();
-    await pickFromMenu('Quick panel', 'Apply queue');
     expect(
       await screen.findByRole('button', { name: 'Quick panel: Apply queue' }),
     ).toBeOnTheScreen();
+    await pickFromMenu('Quick panel', 'Saved searches');
+    expect(await screen.findByText('No saved searches yet')).toBeOnTheScreen();
+    await pickFromMenu('Quick panel', 'One click');
+    expect(await screen.findByRole('button', { name: 'Quick panel: One click' })).toBeOnTheScreen();
   });
 
   it('can open on Saved searches', async () => {
     api();
     await renderApp(<QuickPanel start="searches" />);
+    expect(await screen.findByText('No saved searches yet')).toBeOnTheScreen();
+  });
+
+  it('opens the Quick screen at the Apply queue, or at the part named in the link', async () => {
+    api();
+    await renderApp(<QuickRoute />);
+    expect(
+      await screen.findByRole('button', { name: 'Quick panel: Apply queue' }),
+    ).toBeOnTheScreen();
+    await screen.unmount();
+    jest.mocked(useLocalSearchParams).mockReturnValue({ panel: 'searches' });
+    await renderApp(<QuickRoute />);
     expect(await screen.findByText('No saved searches yet')).toBeOnTheScreen();
   });
 });

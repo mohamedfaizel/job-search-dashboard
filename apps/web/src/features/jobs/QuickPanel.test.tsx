@@ -47,7 +47,7 @@ const queued = (jobId: string, title: string) => ({
 });
 
 describe('QuickPanel', () => {
-  it('shows no number with nothing to do, and says so in the One click tab', async () => {
+  it('shows no number with nothing to do, opens at the Apply queue, and One click says so', async () => {
     const user = userEvent.setup();
     renderPanel();
     const button = await screen.findByRole('button', {
@@ -57,16 +57,21 @@ describe('QuickPanel', () => {
     await user.click(button);
 
     const panel = screen.getByRole('dialog', { name: 'Quick panel' });
-    expect(within(panel).getByRole('tab', { name: /^One click/ })).toHaveAttribute(
-      'aria-selected',
-      'true',
-    );
+    // The tabs go Apply queue, One click, Saved searches, and it opens at the Apply queue.
+    const tabs = within(panel).getAllByRole('tab');
+    expect(tabs.map((tab) => tab.textContent)).toEqual([
+      expect.stringMatching(/^Apply queue/),
+      expect.stringMatching(/^One click/),
+      expect.stringMatching(/^Saved searches/),
+    ]);
+    expect(tabs[0]).toHaveAttribute('aria-selected', 'true');
+    await user.click(within(panel).getByRole('tab', { name: /^One click/ }));
     expect(within(panel).getByRole('tabpanel')).toHaveTextContent('No job needs a click');
     await user.click(within(panel).getByRole('button', { name: 'Close the Quick panel' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('opens on the Apply queue when no job needs a click', async () => {
+  it('opens on the Apply queue even when jobs need a click', async () => {
     applyQueue.push(queued('job-1', 'Senior Frontend Engineer'));
     const user = userEvent.setup();
     renderPanel();
@@ -190,6 +195,7 @@ describe('QuickPanel', () => {
     const user = userEvent.setup();
     renderPanel();
     await user.click(await screen.findByRole('button', { name: /^Open the Quick panel, 2/ }));
+    await user.click(screen.getByRole('tab', { name: /^One click/ }));
     const tab = screen.getByRole('tabpanel', { name: 'One click' });
     await user.click(
       within(tab).getByRole('button', { name: 'Remove Werkstudent Web. It won’t come back.' }),
@@ -224,6 +230,7 @@ describe('QuickPanel', () => {
     const user = userEvent.setup();
     renderPanel();
     await user.click(await screen.findByRole('button', { name: /^Open the Quick panel, 1/ }));
+    await user.click(screen.getByRole('tab', { name: /^One click/ }));
     const tab = screen.getByRole('tabpanel', { name: 'One click' });
     const skip = within(tab).getByRole('button', { name: 'Skip title' });
     expect(skip).toHaveAttribute('aria-expanded', 'false');
@@ -256,6 +263,7 @@ describe('QuickPanel', () => {
     const user = userEvent.setup();
     renderPanel();
     await user.click(await screen.findByRole('button', { name: /^Open the Quick panel, 1/ }));
+    await user.click(screen.getByRole('tab', { name: /^One click/ }));
     await user.click(screen.getByRole('button', { name: /^Remove Developer/ }));
     expect(await screen.findByRole('alert')).toBeInTheDocument();
   });
@@ -282,6 +290,7 @@ describe('QuickPanel', () => {
     const user = userEvent.setup();
     renderPanel();
     await user.click(await screen.findByRole('button', { name: /^Open the Quick panel, 2/ }));
+    await user.click(screen.getByRole('tab', { name: /^One click/ }));
     await user.click(screen.getByRole('button', { name: /^Remove Developer/ }));
     const offer = await screen.findByRole('status');
     await user.type(within(offer).getByRole('textbox', { name: 'Skip titles with' }), 'dev{Enter}');
