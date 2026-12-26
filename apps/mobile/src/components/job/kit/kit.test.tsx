@@ -446,7 +446,7 @@ describe('Apply kit step 1: Rewrite my resume', () => {
   });
 
   it('opens the posting and copies the Claude in Chrome prompt from the Apply card', async () => {
-    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
     api({
       MyApiKeys: () => ({ data: { myApiKeys: [] } }),
       JobRewrite: () => ({ data: { jobRewrite: null } }),
