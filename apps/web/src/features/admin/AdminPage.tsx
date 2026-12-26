@@ -12,6 +12,7 @@ import { LimitsPanel } from './components/LimitsPanel';
 import { MessagesPanel } from './components/MessagesPanel';
 import { OverviewPanel } from './components/OverviewPanel';
 import { PeopleRolloutPanel } from './components/PeopleRolloutPanel';
+import { PhoneAppPanel } from './components/PhoneAppPanel';
 import { QueuesPanel } from './components/QueuesPanel';
 import { UsersPanel } from './components/UsersPanel';
 import { VideosPanel } from './components/VideosPanel';
@@ -26,6 +27,7 @@ const TABS = [
   'queues',
   'keys',
   'videos',
+  'phone',
 ] as const;
 type Tab = (typeof TABS)[number];
 
@@ -149,6 +151,7 @@ export function AdminPage() {
             {tab === 'queues' && <QueuesPanel />}
             {tab === 'keys' && <KeyPoolPanel />}
             {tab === 'videos' && <VideosPanel />}
+            {tab === 'phone' && <PhoneAppPanel />}
           </div>
         </>
       ) : (

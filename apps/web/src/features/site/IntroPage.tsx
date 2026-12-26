@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { Icon } from '../../components/Icon';
 import { FeatureSlider } from './FeatureSlider';
+import { GetApp } from './GetApp';
 import { LegalLinks } from './LegalLinks';
 import { MakerWelcome, SiteHeader, WRAP } from './SiteChrome';
 import { VideoGuides } from './VideoGuides';
@@ -13,7 +14,7 @@ const H2 = 'text-3xl font-bold tracking-tight text-balance sm:text-4xl';
  * The intro page, open to everyone at / and at /about (the i in the app's header). Top to
  * bottom: the maker's welcome (big desk photo, who built the app and why, Message / LinkedIn /
  * GitHub, dedication), the video guides (when admins added any), what it does (one slider with
- * the five main parts), privacy, a last call to action, then Impressum · Privacy policy.
+ * the five main parts), privacy, Get the app (phone and computer), a last call to action, then Impressum · Privacy policy.
  */
 export function IntroPage({
   loggedIn,
@@ -60,6 +61,7 @@ export function IntroContent({ loggedIn }: { loggedIn: boolean }) {
       <VideoGuides />
       <WhatItDoes />
       <Trust />
+      <GetApp />
       <FinalCall loggedIn={loggedIn} />
       <LegalLinks className={`${WRAP} py-6 text-center`} />
     </>
