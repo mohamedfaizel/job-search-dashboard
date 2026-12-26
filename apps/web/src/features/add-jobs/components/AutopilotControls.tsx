@@ -246,8 +246,7 @@ export function SearchSettings({ search }: { search: Search }) {
             <span id={`${id}-ap-label`} className="text-xs font-semibold text-slate-900">
               {t('autopilot')}
             </span>
-            <InfoTip label={t('aboutAutopilot')} text={t('autopilotHint')} />
-            <GuideTip id="autopilot" />
+            <GuideTip id="autopilot" label={t('aboutAutopilot')} text={t('autopilotHint')} />
           </span>
           <Switch
             on={rules.autopilot}

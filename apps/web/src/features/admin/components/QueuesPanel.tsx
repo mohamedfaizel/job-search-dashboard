@@ -56,8 +56,7 @@ export function QueuesPanel() {
           <h2 id="queues-heading" className="text-base font-semibold text-slate-900">
             {t('tableHeading')}
           </h2>
-          <InfoTip label={t('tableHeading')} text={t('note')} />
-          <GuideTip id="adminQueues" />
+          <GuideTip id="adminQueues" label={t('tableHeading')} text={t('note')} />
         </div>
         <table className="mt-2 w-full min-w-[28rem] text-sm">
           <thead>

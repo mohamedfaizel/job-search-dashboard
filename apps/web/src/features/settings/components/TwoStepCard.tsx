@@ -12,7 +12,6 @@ import { useState } from 'react';
 import { CodeBoxes } from '@/components/CodeBoxes';
 import { GuideTip } from '@/components/GuideTip';
 import { Icon } from '@/components/Icon';
-import { InfoTip } from '@/components/InfoTip';
 import { useErrorText } from '@/i18n/useErrorText';
 import { Tip } from '../../../components/Tip';
 
@@ -73,8 +72,7 @@ export function TwoStepCard() {
         <h2 id="two-step-title" className="text-sm font-semibold text-slate-900">
           {t('title')}
         </h2>
-        <InfoTip label={t('title')} text={t('tip')} />
-        <GuideTip id="twoStep" />
+        <GuideTip id="twoStep" label={t('title')} text={t('tip')} />
         <span className="min-w-0 flex-1 text-xs text-slate-600">
           {status.isPending
             ? t('loading')

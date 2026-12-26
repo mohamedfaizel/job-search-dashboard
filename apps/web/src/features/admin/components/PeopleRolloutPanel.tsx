@@ -13,7 +13,6 @@ import { useFormatter, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { GuideTip } from '../../../components/GuideTip';
 import { Icon } from '../../../components/Icon';
-import { InfoTip } from '../../../components/InfoTip';
 import { Tip } from '../../../components/Tip';
 import { TipButton } from '../../../components/TipButton';
 import { useErrorText } from '../../../i18n/useErrorText';
@@ -46,8 +45,7 @@ function GmailSendCounts() {
           <dd className="text-sm font-bold text-slate-900">{value}</dd>
         </div>
       ))}
-      <InfoTip label={t('gmailHeading')} text={t('gmailPrivacy')} />
-      <GuideTip id="adminGmailSend" />
+      <GuideTip id="adminGmailSend" label={t('gmailHeading')} text={t('gmailPrivacy')} />
     </dl>
   );
 }
@@ -90,8 +88,7 @@ function RolloutRow({
           <span id={titleId} className="text-sm font-semibold text-slate-900">
             {heading}
           </span>
-          <InfoTip label={heading} text={intro} />
-          <GuideTip id="adminPeople" />
+          <GuideTip id="adminPeople" label={heading} text={intro} />
         </div>
         <p className="text-xs text-slate-600">{sub}</p>
       </div>

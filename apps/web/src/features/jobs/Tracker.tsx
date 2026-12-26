@@ -5,7 +5,6 @@ import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { ExportMenu } from '@/components/ExportMenu';
 import { GuideTip } from '@/components/GuideTip';
-import { InfoTip } from '@/components/InfoTip';
 import { Icon } from '../../components/Icon';
 import { Tip } from '../../components/Tip';
 import { useErrorText } from '../../i18n/useErrorText';
@@ -41,8 +40,7 @@ export function TrackerPage() {
         <h1 id="tracker-heading" className="text-xl font-semibold text-slate-900">
           {t('title')}
         </h1>
-        <InfoTip label={t('infoLabel')} text={t('intro')} />
-        <GuideTip id="gmailRead" />
+        <GuideTip id="gmailRead" label={t('infoLabel')} text={t('intro')} />
         {/* On a phone the funnel gets its own line under the title. */}
         <div className="order-last w-full md:order-none md:w-auto">
           <FunnelCard />

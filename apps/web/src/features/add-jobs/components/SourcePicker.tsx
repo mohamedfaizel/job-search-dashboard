@@ -3,8 +3,7 @@ import { KEY_SOURCES, NO_KEY_SOURCES, useSourceStatus } from '@jobsearch/data';
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { useEffect, useId, useRef, useState } from 'react';
-import { GuideTip } from '../../../components/GuideTip';
-import { InfoTip } from '../../../components/InfoTip';
+import { HelpIcon } from '../../../components/HelpIcon';
 import { AdzunaKey, JobHunterKeys, JSearchKey } from '../../settings/components/ApiKeys';
 import { GROUP_LABEL } from './Field';
 
@@ -130,8 +129,7 @@ function SourceGroup({
         <span id={labelId} className={GROUP_LABEL}>
           {name}
         </span>
-        <InfoTip label={t('moreAboutGroup', { group: name })} text={tip} />
-        {guide && <GuideTip id={guide} />}
+        <HelpIcon label={t('moreAboutGroup', { group: name })} tip={tip} guide={guide} />
       </div>
       <div
         role="group"

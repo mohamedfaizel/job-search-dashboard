@@ -136,10 +136,13 @@ export function GuideBody({
   id,
   onGo,
   showTitle = true,
+  intro,
 }: {
   id: GuideId;
   onGo?: (() => void) | undefined;
   showTitle?: boolean;
+  /** The place's own short text, shown first (it used to be a second ⓘ next to this one). */
+  intro?: string | undefined;
 }) {
   const t = useTranslations(`Guide.guides.${id}`);
   const places = usePlaceNames();
@@ -147,6 +150,7 @@ export function GuideBody({
   return (
     <>
       {showTitle && <p className="mb-1 text-[13px] font-semibold text-slate-900">{t('title')}</p>}
+      {intro && <p className="mb-1.5 text-slate-800">{intro}</p>}
       <p className="text-slate-700">{t('text', places)}</p>
       {steps.length > 0 && (
         <ol className="my-1.5 list-decimal space-y-0.5 pl-4 text-slate-700">
@@ -172,12 +176,18 @@ export function GuideBody({
 export function GuideTip({
   id,
   label,
+  text,
   children,
   prefer = 'above',
 }: {
   id: GuideId;
   /** The ⓘ button's name for screen readers. */
-  label?: string;
+  label?: string | undefined;
+  /**
+   * This place's own short text, shown at the top of the card. One ⓘ holds both, so a title
+   * never gets two ⓘ side by side.
+   */
+  text?: string | undefined;
   children?: ReactNode;
   prefer?: 'above' | 'below';
 }) {
@@ -254,6 +264,7 @@ export function GuideTip({
           >
             <GuideBody
               id={id}
+              intro={text}
               onGo={() => {
                 setOpen(false);
               }}

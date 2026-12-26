@@ -668,11 +668,11 @@ export function SyncPanel({ loaded = null }: Props) {
             {t('sync.saveAs')}
           </label>
           <span className="hidden sm:inline-flex">
-            <InfoTip
+            <GuideTip
+              id="saveSearch"
               label={t('moreAbout', { field: t('sync.saveAs') })}
               text={t('sync.saveAsHint')}
             />
-            <GuideTip id="saveSearch" />
           </span>
           <input
             id="save-name"

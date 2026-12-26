@@ -4,7 +4,6 @@ import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { GuideTip } from '../../../components/GuideTip';
 import { Icon } from '../../../components/Icon';
-import { InfoTip } from '../../../components/InfoTip';
 import { MoreIcon } from '../../../components/RowIcons';
 import { Tip } from '../../../components/Tip';
 import { TipButton } from '../../../components/TipButton';
@@ -39,11 +38,11 @@ export function PeopleDataCard() {
         <h2 id="people-data-title" className="text-sm font-semibold text-slate-900">
           {t('title')}
         </h2>
-        <InfoTip
+        <GuideTip
+          id="account"
           label={t('title')}
           text={`${t('retention')} ${t('blocked', { count: blocked })}`}
         />
-        <GuideTip id="account" />
         <span className="flex-1" />
         <TipButton
           tip={t('more')}
