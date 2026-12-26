@@ -84,6 +84,8 @@ pnpm dev
 - Short, simple sentences. Comments in code are plain English and explain why.
 - Every UI string in English and German. New buttons and controls get a tooltip.
 - Tick and X icon buttons with tooltips are preferred. Colours: black and gold (German flag).
+- Tooltips: one look (white, gold top), one open at a time, one ⓘ per place (`HelpInfo`, or
+  GuideTip `text`). Only for icon buttons, cut-off text and things that aren't clear on their own.
 - Never show a "Free" tag. The paid job source is called "JobsPipe" in the UI (code still says
   `JOBHUNTER`/`jobhunter`).
 - The owner's German level on resumes is A2, never B2.

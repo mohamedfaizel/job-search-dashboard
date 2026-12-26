@@ -13,6 +13,9 @@ import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from
 /** Space kept between a tooltip and the screen's edge, and between it and its button. */
 export const EDGE = 8;
 const GAP = 8;
+/** The gold of the tip's top edge (brand-400), for its arrow. */
+const GOLD = '#ffce00';
+
 /** The event every tooltip sends when it opens, so the one that was open before closes. */
 const OPEN_EVENT = 'app-tip-open';
 
@@ -144,8 +147,9 @@ export function FloatTip({
       <FloatingArrow
         ref={setArrowEl}
         context={context}
-        fill="white"
-        stroke="#e2e8f0"
+        // Under its button the arrow sits on the gold top edge, so it is gold too.
+        fill={context.placement.startsWith('bottom') ? GOLD : 'white'}
+        stroke={context.placement.startsWith('bottom') ? GOLD : '#e2e8f0'}
         strokeWidth={1}
         width={10}
         height={5}

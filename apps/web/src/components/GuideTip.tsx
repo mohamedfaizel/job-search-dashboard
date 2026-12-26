@@ -151,7 +151,8 @@ export function GuideBody({
     <>
       {showTitle && <p className="mb-1 text-[13px] font-semibold text-slate-900">{t('title')}</p>}
       {intro && <p className="mb-1.5 text-slate-800">{intro}</p>}
-      <p className="text-slate-700">{t('text', places)}</p>
+      {/* The guide's own line is left out when the place's text already says it. */}
+      {!intro?.includes(t('text', places)) && <p className="text-slate-700">{t('text', places)}</p>}
       {steps.length > 0 && (
         <ol className="my-1.5 list-decimal space-y-0.5 pl-4 text-slate-700">
           {steps.map((step) => (
@@ -281,8 +282,8 @@ export function GuideTip({
             <FloatingArrow
               ref={setArrowEl}
               context={context}
-              fill="white"
-              stroke="#e2e8f0"
+              fill={context.placement.startsWith('bottom') ? '#ffce00' : 'white'}
+              stroke={context.placement.startsWith('bottom') ? '#ffce00' : '#e2e8f0'}
               strokeWidth={1}
               width={14}
               height={7}
