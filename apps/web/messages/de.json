@@ -4631,7 +4631,7 @@
               "5": "Google Kalender, nur wenn du ihn verbindest: Die App legt die Termine für Vorstellungsgespräche an, verschiebt und entfernt sie. Sonst nichts in deinem Kalender.",
               "6": "Handy-Benachrichtigungen, nur wenn du sie erlaubst: Das Push-Token deines Handys geht an den Push-Dienst von Expo, der die Nachricht an Apple oder Google weitergibt.",
               "7": "netcup GmbH, Emmy-Noether-Straße 10, 76131 Karlsruhe, Deutschland, betreibt unseren Server in einem ihrer Rechenzentren in der EU. Sie speichert die Daten für uns mit einem Vertrag zur Auftragsverarbeitung (Art. 28 DSGVO) und darf sie für nichts anderes nutzen.",
-              "8": "Andere Job- und Personensuchdienste, für die du deinen eigenen Schlüssel hinterlegst (zum Beispiel Adzuna, JSearch, Hunter oder Brave Search): deine Suchbegriffe oder ein Firmenname, gesendet mit deinem Schlüssel."
+              "8": "Andere Job- und Personensuchdienste, für die du deinen eigenen Schlüssel hinterlegst (zum Beispiel The Jobs API, Adzuna, JSearch, Hunter oder Brave Search): deine Suchbegriffe oder ein Firmenname, gesendet mit deinem Schlüssel."
             }
           },
           "4": {
