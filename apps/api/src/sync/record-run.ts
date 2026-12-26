@@ -20,13 +20,22 @@ export function simpleSearchKey(source: ImportSource, input: SyncJobsInput): str
   });
 }
 
-/** Writes one finished import into the history (Add jobs › Import history). */
+/**
+ * Writes one import into the history (Add jobs › Import history). With `nextCursor` the import
+ * has more to fetch, and "More jobs" goes on from there.
+ */
 export async function recordRun(
   prisma: PrismaService,
   source: ImportSource,
   input: SyncJobsInput,
   result: SyncJobsResult,
-  run: { startedAt: Date; userId: number; savedSearchId?: number; scheduled?: boolean },
+  run: {
+    startedAt: Date;
+    userId: number;
+    savedSearchId?: number;
+    scheduled?: boolean;
+    nextCursor?: string | null;
+  },
 ): Promise<void> {
   await prisma.syncRun.create({
     data: {
@@ -47,16 +56,16 @@ export async function recordRun(
         pageSize: input.pageSize,
         maxPages: input.maxPages,
         onlyNew: input.onlyNew,
-        resume: false,
+        resume: input.resume,
       },
       startedAt: run.startedAt,
-      complete: true,
+      complete: !run.nextCursor,
       fetched: result.fetched,
       created: result.created,
       updated: result.updated,
       creditsCharged: 0,
       jobsAlreadyPaid: 0,
-      nextCursor: null,
+      nextCursor: run.nextCursor ?? null,
       discoveredAtGte: null,
       savedSearchId: run.savedSearchId ?? null,
       scheduled: run.scheduled ?? false,

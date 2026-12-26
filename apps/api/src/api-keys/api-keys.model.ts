@@ -24,8 +24,17 @@ export class ApiKeyModel {
   @Field(() => String, { nullable: true, description: 'The AI model to use with this key.' })
   model!: string | null;
 
-  @Field(() => Int, { nullable: true, description: 'JobHunter credits left, as it last said.' })
+  @Field(() => Int, {
+    nullable: true,
+    description: 'JobHunter credits left, as it last said. The Jobs API: jobs left this month.',
+  })
   credits!: number | null;
+
+  @Field(() => Int, {
+    nullable: true,
+    description: 'The Jobs API: requests left this month, as its last answer said.',
+  })
+  requestsLeft!: number | null;
 
   @Field({ description: 'Switched off on My Jobs: "Find jobs" skips this job board for now.' })
   paused!: boolean;
@@ -72,7 +81,10 @@ export class ApiKeyTestModel {
   @Field({ description: 'True when the service accepted the key.' })
   ok!: boolean;
 
-  @Field(() => Int, { nullable: true, description: 'JobHunter credits left after the test.' })
+  @Field(() => Int, {
+    nullable: true,
+    description: 'JobHunter credits left after the test. The Jobs API: jobs left this month.',
+  })
   credits!: number | null;
 
   @Field(() => String, { nullable: true, description: 'What the service said, when it failed.' })

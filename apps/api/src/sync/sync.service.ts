@@ -15,7 +15,8 @@ import { apiCodeOf } from '../jsearch/jsearch.client';
 import { KeyPoolService } from '../key-pool/key-pool.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { EUR_TO_USD } from '../salary/salary';
-import { byCoverage, NEARBY_ONLY_WARNING } from './coverage';
+import { TheJobsApiSyncService } from '../thejobsapi/thejobsapi-sync.service';
+import { byCoverage } from './coverage';
 import type { SyncJobsResult } from './sync.input';
 import { SyncJobsInput } from './sync.input';
 
@@ -133,15 +134,13 @@ export class SyncService {
     private readonly jsearch: JSearchSyncService,
     private readonly adzuna: AdzunaSyncService,
     private readonly arbeitnow: ArbeitnowSyncService,
+    private readonly theJobsApi: TheJobsApiSyncService,
   ) {}
 
   async sync(input: SyncJobsInput, options: SyncOptions): Promise<SyncJobsResult> {
     const extra = (input.extraSources ?? []).filter((source) => source !== input.source);
     // Only the boards that have jobs in the countries you picked run: no German jobs for Bahrain.
-    const { run, nearbyLeftOut } = byCoverage(
-      [input.source, ...new Set(extra)],
-      input.countryCodes,
-    );
+    const { run, warnings } = byCoverage([input.source, ...new Set(extra)], input.countryCodes);
     const [main, ...rest] = run;
     if (main === undefined) {
       throw apiError(
@@ -155,7 +154,7 @@ export class SyncService {
       rest.length > 0 && !input.resume
         ? await this.syncEverywhere(fitting, run, options)
         : await this.syncOne(fitting, options);
-    if (nearbyLeftOut) result.warnings.push(NEARBY_ONLY_WARNING);
+    result.warnings.push(...warnings);
     return result;
   }
 
@@ -171,6 +170,10 @@ export class SyncService {
     // JSearch: the user's own key, one page (10 jobs, 1 request) per run.
     if (input.source === ImportSource.JSEARCH) {
       return this.jsearch.sync(input, options);
+    }
+    // The Jobs API: the user's own key, up to 100 jobs a search in its five countries.
+    if (input.source === ImportSource.THEJOBSAPI) {
+      return this.theJobsApi.sync(input, options);
     }
     if (input.source === ImportSource.ADZUNA || input.source === ImportSource.ARBEITNOW) {
       if (input.resume) {

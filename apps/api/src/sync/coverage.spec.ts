@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { adzunaCode, byCoverage, covers } from './coverage';
+import {
+  adzunaCode,
+  byCoverage,
+  covers,
+  NEARBY_ONLY_WARNING,
+  THEJOBSAPI_ONLY_WARNING,
+} from './coverage';
 import { ImportSource } from './import-source';
 
 describe('which boards have jobs in a country', () => {
@@ -32,10 +38,26 @@ describe('which boards have jobs in a country', () => {
   it('splits a search’s boards and says when a no-key board was left out', () => {
     expect(
       byCoverage([ImportSource.JSEARCH, ImportSource.ARBEITNOW, ImportSource.ADZUNA], ['BH']),
-    ).toEqual({ run: [ImportSource.JSEARCH], nearbyLeftOut: true });
+    ).toEqual({
+      run: [ImportSource.JSEARCH],
+      nearbyLeftOut: true,
+      warnings: [NEARBY_ONLY_WARNING],
+    });
     expect(byCoverage([ImportSource.JSEARCH, ImportSource.ADZUNA], ['BH'])).toEqual({
       run: [ImportSource.JSEARCH],
       nearbyLeftOut: false,
+      warnings: [],
+    });
+  });
+
+  it('runs The Jobs API only in its five countries, and says when it was left out', () => {
+    expect(covers(ImportSource.THEJOBSAPI, ['UK'])).toBe(true);
+    expect(covers(ImportSource.THEJOBSAPI, ['BH', 'au'])).toBe(true);
+    expect(covers(ImportSource.THEJOBSAPI, ['BH'])).toBe(false);
+    expect(byCoverage([ImportSource.THEJOBSAPI, ImportSource.JOBHUNTER], ['BH'])).toEqual({
+      run: [ImportSource.JOBHUNTER],
+      nearbyLeftOut: false,
+      warnings: [THEJOBSAPI_ONLY_WARNING],
     });
   });
 });

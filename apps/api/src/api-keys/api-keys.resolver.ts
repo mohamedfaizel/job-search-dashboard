@@ -14,6 +14,7 @@ import type { BraveProblem } from '../people/brave.client';
 import { BraveClient, BraveError } from '../people/brave.client';
 import { HunterClient, HunterError } from '../people/hunter.client';
 import { PrismaService } from '../prisma/prisma.service';
+import { TheJobsApiClient } from '../thejobsapi/thejobsapi.client';
 import { AI_PROVIDERS, checkAiKey, providerOfKind } from './ai-providers';
 import {
   ApiKeyKind,
@@ -53,6 +54,7 @@ export class ApiKeysResolver {
     private readonly hunter: HunterClient,
     private readonly brave: BraveClient,
     private readonly prisma: PrismaService,
+    private readonly theJobsApi: TheJobsApiClient,
   ) {}
 
   @Query(() => [ApiKeyModel], { description: 'Your saved keys (only their last 4 characters).' })
@@ -153,7 +155,7 @@ export class ApiKeysResolver {
 
   @Mutation(() => ApiKeyTestModel, {
     description:
-      'Tries a saved key: JobHunter with a one-job search (at most 1 credit), JSearch with one search (1 request), Adzuna with one search (1 call), Brave with one 1-result search (1 request), Claude, OpenAI, Gemini and Amazon Nova by listing their models (free).',
+      'Tries a saved key: JobHunter with a one-job search (at most 1 credit), JSearch with one search (1 request), Adzuna with one search (1 call), The Jobs API with one count (1 request, no jobs), Brave with one 1-result search (1 request), Claude, OpenAI, Gemini and Amazon Nova by listing their models (free).',
   })
   async testApiKey(
     @CurrentUser() user: SessionUser,
@@ -171,6 +173,7 @@ export class ApiKeysResolver {
     if (kind === 'JSEARCH') return this.testJSearch(user.id, secret);
     if (kind === 'HUNTER') return this.testHunter(secret);
     if (kind === 'BRAVE') return this.testBrave(secret);
+    if (kind === 'THEJOBSAPI') return this.testTheJobsApi(user.id, secret);
     if (kind === 'ADZUNA') {
       try {
         await this.adzuna.search({ country: 'de', title: 'developer', perPage: 1 }, secret);
@@ -208,6 +211,17 @@ export class ApiKeysResolver {
     } catch (error) {
       const problem = error instanceof BraveError ? error.problem : 'UNREACHABLE';
       return { ok: false, credits: null, error: BRAVE_TEST_ERRORS[problem] };
+    }
+  }
+
+  /** A count of jobs: 1 request of the plan, no jobs. Shows what is left this month. */
+  private async testTheJobsApi(userId: number, key: string): Promise<ApiKeyTestModel> {
+    try {
+      const usage = await this.theJobsApi.check(key);
+      await this.keys.noteTheJobsApi(userId, usage);
+      return { ok: true, credits: usage.jobsLeft, error: null };
+    } catch (error) {
+      return { ok: false, credits: null, error: getErrorMessage(error) };
     }
   }
 
