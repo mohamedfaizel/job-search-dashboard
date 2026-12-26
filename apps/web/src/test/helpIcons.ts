@@ -1,7 +1,7 @@
 import * as ts from 'typescript';
 
 /** The parts that draw a gold ⓘ. A GuideTip with children shows those instead, so it is no ⓘ. */
-const ICONS = new Set(['InfoTip', 'HelpIcon', 'GuideTip']);
+const ICONS = new Set(['InfoTip', 'HelpInfo', 'GuideTip']);
 
 function tagName(node: ts.Node): string | null {
   if (ts.isJsxSelfClosingElement(node)) return node.tagName.getText();
@@ -46,7 +46,7 @@ function mostInARow(children: readonly ts.Node[]): number {
 
 /**
  * The lines where an element holds two or more ⓘ side by side (a short-tip ⓘ next to a guide
- * ⓘ looks the same, so people can't tell them apart). Use one <HelpIcon> or GuideTip `text`.
+ * ⓘ looks the same, so people can't tell them apart). Use one <HelpInfo> or GuideTip `text`.
  */
 export function doubleHelpIcons(source: string, file = 'page.tsx'): number[] {
   const src = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);

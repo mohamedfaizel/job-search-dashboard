@@ -34,7 +34,7 @@ describe('one ⓘ per place', () => {
   it('counts icons that show only sometimes, and inside a fragment', () => {
     expect(
       doubleHelpIcons(
-        'const a = <p>{on && <HelpIcon label="a" />}<>{x ? <InfoTip /> : null}</></p>;',
+        'const a = <p>{on && <HelpInfo label="a" />}<>{x ? <InfoTip /> : null}</></p>;',
       ),
     ).toEqual([1]);
   });

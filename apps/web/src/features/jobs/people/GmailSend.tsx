@@ -160,18 +160,16 @@ function SendBox({
         </p>
       )}
       <div className="flex flex-wrap items-center justify-end gap-2">
-        <Tip text={t('cancelTip')}>
-          <button
-            type="button"
-            onClick={onClose}
-            className="inline-flex h-8 items-center gap-1.5 rounded-md border border-slate-900 bg-white px-3 text-xs font-medium text-slate-900 hover:bg-slate-50"
-          >
-            <span className="text-red-700">
-              <Cross />
-            </span>
-            {t('cancel')}
-          </button>
-        </Tip>
+        <button
+          type="button"
+          onClick={onClose}
+          className="inline-flex h-8 items-center gap-1.5 rounded-md border border-slate-900 bg-white px-3 text-xs font-medium text-slate-900 hover:bg-slate-50"
+        >
+          <span className="text-red-700">
+            <Cross />
+          </span>
+          {t('cancel')}
+        </button>
         {from !== null && (
           <Tip text={reason ?? t('sendTip')}>
             <button

@@ -6,7 +6,6 @@ import { ChevronDown, ChevronUp, Play } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { Icon } from '../../components/Icon';
-import { Tip } from '../../components/Tip';
 import { WRAP } from './SiteChrome';
 
 /** How many videos show before "Show all". */
@@ -87,19 +86,17 @@ export function VideoGuides() {
         </ul>
         {list.length > FIRST_VIDEOS && (
           <div className="mt-5 text-center">
-            <Tip text={all ? t('showFewerTip') : t('showAllTip')}>
-              <button
-                type="button"
-                aria-expanded={all}
-                onClick={() => {
-                  setAll(!all);
-                }}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-black bg-white px-4 py-2 text-sm font-bold hover:bg-slate-50"
-              >
-                {all ? t('showFewer') : t('showAll', { count: list.length })}
-                <Icon icon={all ? ChevronUp : ChevronDown} size="xs" />
-              </button>
-            </Tip>
+            <button
+              type="button"
+              aria-expanded={all}
+              onClick={() => {
+                setAll(!all);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-black bg-white px-4 py-2 text-sm font-bold hover:bg-slate-50"
+            >
+              {all ? t('showFewer') : t('showAll', { count: list.length })}
+              <Icon icon={all ? ChevronUp : ChevronDown} size="xs" />
+            </button>
           </div>
         )}
       </div>

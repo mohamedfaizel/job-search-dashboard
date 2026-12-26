@@ -351,7 +351,17 @@ function JobDetails({
         >
           {tabs.map((id) => (
             <Tip
-              text={id === 'fit' ? t('fitTabHint') : id === 'match' ? t('matchTabHint') : undefined}
+              text={
+                // A locked tab's tip says why it is locked: one tip per tab, not one on the
+                // tab and another on its lock.
+                locks[id]
+                  ? t(`locks.${locks[id]}`)
+                  : id === 'fit'
+                    ? t('fitTabHint')
+                    : id === 'match'
+                      ? t('matchTabHint')
+                      : undefined
+              }
               key={id}
             >
               <button
@@ -376,7 +386,7 @@ function JobDetails({
               >
                 {t(`tabs.${id}`)}
                 {locks[id] && (
-                  <span data-tip={t(`locks.${locks[id]}`)} className="ml-1 align-middle">
+                  <span className="ml-1 align-middle">
                     <Icon icon={Lock} size="xs" className="text-amber-600" />
                     <span className="sr-only"> {t(`locks.${locks[id]}`)}</span>
                   </span>

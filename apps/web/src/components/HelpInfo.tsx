@@ -7,11 +7,11 @@ import { InfoTip } from './InfoTip';
  * text goes at the top of that card. Without one it opens the short tip. So a place never shows
  * two ⓘ side by side (the no-double-info test checks the whole app for that).
  */
-export function HelpIcon({
+export function HelpInfo({
   label,
   tip,
   guide,
-  prefer,
+  prefer = 'above',
 }: {
   /** The ⓘ button's name for screen readers. */
   label: string;

@@ -2,7 +2,7 @@ import type { GuideId } from '@jobsearch/data';
 import { Check } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useId } from 'react';
-import { HelpIcon } from '../../../components/HelpIcon';
+import { HelpInfo } from '../../../components/HelpInfo';
 import { Icon } from '../../../components/Icon';
 
 /**
@@ -39,7 +39,7 @@ export function SwitchRow({
     <div className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 py-1.5 text-sm text-slate-800">
       <span className="flex min-w-0 flex-1 items-center gap-1.5">
         <label htmlFor={id}>{label}</label>
-        <HelpIcon label={label} tip={tip} guide={guide} />
+        <HelpInfo label={label} tip={tip} guide={guide} />
       </span>
       {extra}
       <input
@@ -76,7 +76,7 @@ export function CardTitle({
       <h2 id={id} className="text-base font-semibold text-slate-900">
         {title}
       </h2>
-      <HelpIcon label={title} tip={tip} guide={guide} prefer="below" />
+      <HelpInfo label={title} tip={tip} guide={guide} prefer="below" />
       <span className="flex-1" />
       {children}
     </div>

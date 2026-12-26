@@ -402,17 +402,15 @@ function ServiceButton({
   const l = useTranslations('Settings.keys.list');
   if (!manage) {
     return (
-      <Tip text={l('addKeyTip', { name })}>
-        <button
-          type="button"
-          aria-label={l('addKeyLabel', { name })}
-          className={addButton}
-          onClick={onClick}
-        >
-          <Icon icon={Plus} />
-          {l('addKey')}
-        </button>
-      </Tip>
+      <button
+        type="button"
+        aria-label={l('addKeyLabel', { name })}
+        className={addButton}
+        onClick={onClick}
+      >
+        <Icon icon={Plus} />
+        {l('addKey')}
+      </button>
     );
   }
   return (
@@ -445,19 +443,17 @@ function GroupChips({
   return (
     <div role="radiogroup" aria-label={l('filter')} className="flex flex-wrap gap-1.5">
       {options.map((option) => (
-        <Tip text={l('filterTip')} key={option}>
-          <button
-            type="button"
-            role="radio"
-            aria-checked={value === option}
-            onClick={() => {
-              onChange(option);
-            }}
-            className="rounded-full border border-slate-300 bg-white px-2.5 py-0.5 text-xs text-slate-700 hover:bg-slate-50 aria-checked:border-slate-900 aria-checked:bg-slate-900 aria-checked:font-bold aria-checked:text-brand-400"
-          >
-            {option === 'all' ? l('all') : l(`groups.${option}`)}
-          </button>
-        </Tip>
+        <button
+          type="button"
+          role="radio"
+          aria-checked={value === option}
+          onClick={() => {
+            onChange(option);
+          }}
+          className="rounded-full border border-slate-300 bg-white px-2.5 py-0.5 text-xs text-slate-700 hover:bg-slate-50 aria-checked:border-slate-900 aria-checked:bg-slate-900 aria-checked:font-bold aria-checked:text-brand-400"
+        >
+          {option === 'all' ? l('all') : l(`groups.${option}`)}
+        </button>
       ))}
     </div>
   );

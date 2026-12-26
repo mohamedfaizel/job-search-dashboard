@@ -332,15 +332,18 @@ function Language({ insights }: { insights: JobInsights }) {
         {languageDetected && <span className="text-slate-400"> {t('detected')}</span>}
       </span>
       {germanRequired ? (
-        <Tip text={t('germanReason')}>
+        // One tip with both reasons: a tip on the badge inside a tip on the line showed two.
+        <Tip
+          text={
+            germanLevelEstimated
+              ? `${t('germanReason')}. ${f.estimatedLevelHint}`
+              : t('germanReason')
+          }
+        >
           <span>
-            <Tip text={germanLevelEstimated ? f.estimatedLevelHint : undefined}>
-              <span>
-                <Badge tone="orange">
-                  {level ? t('germanLevelRequired', { level }) : t('germanRequired')}
-                </Badge>
-              </span>
-            </Tip>{' '}
+            <Badge tone="orange">
+              {level ? t('germanLevelRequired', { level }) : t('germanRequired')}
+            </Badge>{' '}
             <span>{t('resumeGerman')}</span>
           </span>
         </Tip>

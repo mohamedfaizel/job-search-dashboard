@@ -3,7 +3,7 @@
 import type { FocusEvent, MouseEvent, ReactElement, Ref } from 'react';
 import { cloneElement, useCallback, useEffect, useId, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { FloatTip } from './FloatTip';
+import { announceTip, FloatTip, useOneTip } from './FloatTip';
 
 /** The props Tip adds to its child: any plain element (button, link, span…) has them. */
 interface TipChildProps {
@@ -31,7 +31,7 @@ function setRef(own: Ref<HTMLElement> | undefined, node: HTMLElement | null) {
 
 /**
  * The app's short tooltip on any element: `<Tip text="Hide this job"><button …/></Tip>`. It
- * replaces the plain `title=`: the black tip shows on hover and on keyboard focus, sits inside the
+ * replaces the plain `title=`: the app's white tip shows on hover and on keyboard focus, sits inside the
  * screen, and screen readers read it as the element's description. An element with no name of
  * its own (an icon button) gets the text as its name too.
  */
@@ -53,6 +53,10 @@ export function Tip({
   const own = children.props;
   const ownRef = own.ref;
   const tip = text?.trim() ? text : '';
+  const close = useCallback(() => {
+    setRoot(null);
+  }, []);
+  useOneTip(id, root !== null, close);
 
   const setAnchor = useCallback(
     (node: HTMLElement | null) => {
@@ -75,6 +79,7 @@ export function Tip({
 
   if (!tip) return children;
   const show = (event: MouseEvent<HTMLElement> | FocusEvent<HTMLElement>) => {
+    announceTip(id);
     setRoot(event.currentTarget.closest('dialog') ?? document.body);
   };
   return (

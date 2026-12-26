@@ -447,17 +447,15 @@ function UndoBar({
       <span className="min-w-0 flex-1 truncate">
         {t(`undo.${last.action}`, { title: last.item.title })}
       </span>
-      <Tip text={t('undo.hint')}>
-        <button
-          type="button"
-          onClick={() => {
-            void onUndo();
-          }}
-          className="shrink-0 rounded px-1.5 font-semibold text-brand-400 hover:bg-white/10"
-        >
-          {t('undo.button')}
-        </button>
-      </Tip>
+      <button
+        type="button"
+        onClick={() => {
+          void onUndo();
+        }}
+        className="shrink-0 rounded px-1.5 font-semibold text-brand-400 hover:bg-white/10"
+      >
+        {t('undo.button')}
+      </button>
       <Tip text={t('undo.close')}>
         <button
           type="button"
@@ -577,18 +575,16 @@ export function ApplyQueuePanel({
           <OpensElsewhere />
         </a>
         {items.length > 0 && (
-          <Tip text={t('markAllHint')}>
-            <button
-              type="button"
-              onClick={() => {
-                markApplied(items);
-              }}
-              className="ml-auto rounded-md border border-emerald-600 bg-white px-2.5 py-1 font-semibold text-emerald-700 hover:bg-emerald-50"
-            >
-              <Icon icon={Check} size="xs" inline />
-              {t('markAll')}
-            </button>
-          </Tip>
+          <button
+            type="button"
+            onClick={() => {
+              markApplied(items);
+            }}
+            className="ml-auto rounded-md border border-emerald-600 bg-white px-2.5 py-1 font-semibold text-emerald-700 hover:bg-emerald-50"
+          >
+            <Icon icon={Check} size="xs" inline />
+            {t('markAll')}
+          </button>
         )}
       </div>
 

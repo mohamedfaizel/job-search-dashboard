@@ -472,17 +472,15 @@ export function PeoplePanel({
             <Icon icon={Bell} size="xs" inline />
             {tm('dueBanner', { name: contact.name })}
           </span>
-          <Tip text={tm('openTip')}>
-            <button
-              type="button"
-              className={BUTTON}
-              onClick={() => {
-                setDrafting({ contactId: contact.id, threadId: thread.id });
-              }}
-            >
-              {tm('open')}
-            </button>
-          </Tip>
+          <button
+            type="button"
+            className={BUTTON}
+            onClick={() => {
+              setDrafting({ contactId: contact.id, threadId: thread.id });
+            }}
+          >
+            {tm('open')}
+          </button>
         </div>
       ))}
       <WebsiteRow key={people.website ?? ''} people={people} />

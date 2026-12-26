@@ -4,7 +4,7 @@ import type { AppSettings, AppSettingsChange, GuideId } from '@jobsearch/data';
 import { useAppSettings, useUpdateAppSettings } from '@jobsearch/data';
 import { useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
-import { HelpIcon } from '@/components/HelpIcon';
+import { HelpInfo } from '@/components/HelpInfo';
 import { useErrorText } from '@/i18n/useErrorText';
 
 const ROW = 'flex items-center gap-3 border-t border-slate-100 px-4 py-2 first:border-t-0 sm:gap-5';
@@ -153,7 +153,7 @@ function NumberRow({
         <label htmlFor={id} className="text-sm font-medium text-slate-900">
           {label}
         </label>
-        <HelpIcon label={admin('about', { name: label })} tip={hint} guide={guide} />
+        <HelpInfo label={admin('about', { name: label })} tip={hint} guide={guide} />
         {/* The input reads the same hint out loud. */}
         <p id={`${id}-hint`} className="sr-only">
           {hint}
@@ -210,7 +210,7 @@ function SwitchRow({
         <span id={id} className="text-sm font-medium text-slate-900">
           {label}
         </span>
-        <HelpIcon label={admin('about', { name: label })} tip={hint} guide={guide} />
+        <HelpInfo label={admin('about', { name: label })} tip={hint} guide={guide} />
         {/* .env wins, so say why the switch can't move; otherwise the hint is only read out. */}
         <p
           id={`${id}-hint`}

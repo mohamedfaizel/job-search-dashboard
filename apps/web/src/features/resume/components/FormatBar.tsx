@@ -107,122 +107,121 @@ export function FormatBar({
   };
 
   return (
-    <Tip text={bare ? (active ? t('hint') : t('hintIdle')) : undefined}>
-      <div
-        role="toolbar"
-        aria-label={t('label')}
-        className={`flex flex-wrap items-center gap-0.5 ${
-          bare
-            ? ''
-            : 'sticky top-2 z-10 rounded-lg border border-slate-200 bg-white px-1.5 py-1 shadow-sm'
-        }`}
-      >
-        <Tip text={`${t('bold')} (Ctrl+B)`}>
-          <button
-            type="button"
-            className={`${BUTTON} font-bold`}
-            disabled={!active}
-            aria-label={t('bold')}
-            onMouseDown={keep}
-            onClick={() => {
-              apply((f) => toggleMark(f, '**'));
+    <div
+      role="toolbar"
+      aria-label={t('label')}
+      className={`flex flex-wrap items-center gap-0.5 ${
+        bare
+          ? ''
+          : 'sticky top-2 z-10 rounded-lg border border-slate-200 bg-white px-1.5 py-1 shadow-sm'
+      }`}
+    >
+      <Tip text={`${t('bold')} (Ctrl+B)`}>
+        <button
+          type="button"
+          className={`${BUTTON} font-bold`}
+          disabled={!active}
+          aria-label={t('bold')}
+          onMouseDown={keep}
+          onClick={() => {
+            apply((f) => toggleMark(f, '**'));
+          }}
+        >
+          B
+        </button>
+      </Tip>
+      <Tip text={`${t('italic')} (Ctrl+I)`}>
+        <button
+          type="button"
+          className={`${BUTTON} italic`}
+          disabled={!active}
+          aria-label={t('italic')}
+          onMouseDown={keep}
+          onClick={() => {
+            apply((f) => toggleMark(f, '*'));
+          }}
+        >
+          I
+        </button>
+      </Tip>
+      <Tip text={t('link')}>
+        <button
+          type="button"
+          className={BUTTON}
+          disabled={!active}
+          aria-label={t('link')}
+          onMouseDown={keep}
+          onClick={link}
+        >
+          <LinkIcon />
+        </button>
+      </Tip>
+      <Tip text={t('clear')}>
+        <button
+          type="button"
+          className={BUTTON}
+          disabled={!active}
+          aria-label={t('clear')}
+          onMouseDown={keep}
+          onClick={() => {
+            apply(clearMarks);
+          }}
+        >
+          <EraserIcon />
+        </button>
+      </Tip>
+      {asking && (
+        <form
+          className="flex items-center gap-1"
+          onSubmit={(event) => {
+            event.preventDefault();
+            confirmLink();
+          }}
+        >
+          <input
+            ref={(el) => {
+              el?.focus();
             }}
-          >
-            B
-          </button>
-        </Tip>
-        <Tip text={`${t('italic')} (Ctrl+I)`}>
-          <button
-            type="button"
-            className={`${BUTTON} italic`}
-            disabled={!active}
-            aria-label={t('italic')}
-            onMouseDown={keep}
-            onClick={() => {
-              apply((f) => toggleMark(f, '*'));
+            type="text"
+            inputMode="url"
+            value={url}
+            aria-label={t('address')}
+            placeholder="https://"
+            onChange={(event) => {
+              setUrl(event.target.value);
             }}
-          >
-            I
-          </button>
-        </Tip>
-        <Tip text={t('link')}>
-          <button
-            type="button"
-            className={BUTTON}
-            disabled={!active}
-            aria-label={t('link')}
-            onMouseDown={keep}
-            onClick={link}
-          >
-            <LinkIcon />
-          </button>
-        </Tip>
-        <Tip text={t('clear')}>
-          <button
-            type="button"
-            className={BUTTON}
-            disabled={!active}
-            aria-label={t('clear')}
-            onMouseDown={keep}
-            onClick={() => {
-              apply(clearMarks);
-            }}
-          >
-            <EraserIcon />
-          </button>
-        </Tip>
-        {asking && (
-          <form
-            className="flex items-center gap-1"
-            onSubmit={(event) => {
-              event.preventDefault();
-              confirmLink();
-            }}
-          >
-            <input
-              ref={(el) => {
-                el?.focus();
+            className="w-44 rounded-md border border-slate-300 px-2 py-0.5 text-xs"
+          />
+          <Tip text={t('addLink')}>
+            <button
+              type="submit"
+              className={`${BUTTON} text-emerald-700`}
+              aria-label={t('addLink')}
+            >
+              <Icon icon={Check} />
+            </button>
+          </Tip>
+          <Tip text={t('cancel')}>
+            <button
+              type="button"
+              className={`${BUTTON} text-red-700`}
+              aria-label={t('cancel')}
+              onClick={() => {
+                setAsking(false);
               }}
-              type="text"
-              inputMode="url"
-              value={url}
-              aria-label={t('address')}
-              placeholder="https://"
-              onChange={(event) => {
-                setUrl(event.target.value);
-              }}
-              className="w-44 rounded-md border border-slate-300 px-2 py-0.5 text-xs"
-            />
-            <Tip text={t('addLink')}>
-              <button
-                type="submit"
-                className={`${BUTTON} text-emerald-700`}
-                aria-label={t('addLink')}
-              >
-                <Icon icon={Check} />
-              </button>
-            </Tip>
-            <Tip text={t('cancel')}>
-              <button
-                type="button"
-                className={`${BUTTON} text-red-700`}
-                aria-label={t('cancel')}
-                onClick={() => {
-                  setAsking(false);
-                }}
-              >
-                <Icon icon={X} />
-              </button>
-            </Tip>
-          </form>
-        )}
-        {/* In the page's tool row there is no room: the hint is the toolbar's tooltip. */}
-        {!bare && (
-          <span className="ml-1 hidden text-xs text-slate-600 sm:inline">
-            {active ? t('hint') : t('hintIdle')}
-          </span>
-        )}
-      </div>
-    </Tip>
+            >
+              <Icon icon={X} />
+            </button>
+          </Tip>
+        </form>
+      )}
+      {/* In the page's tool row there is no room for the hint; each button's own tip says what
+            it does (a tip on the whole bar would sit on top of the buttons' tips). */}
+      {!bare && (
+        <span className="ml-1 hidden text-xs text-slate-600 sm:inline">
+          {active ? t('hint') : t('hintIdle')}
+        </span>
+      )}
+    </div>
   );
 }

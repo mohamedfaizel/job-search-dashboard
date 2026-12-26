@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { HttpResponse } from 'msw';
+import { guideText } from '../../../test/tips';
 import { renderWithData } from '../../profile/test/render';
 import { api, requests, server } from '../../profile/test/server';
 import { SettingsPage } from '../SettingsPage';
@@ -139,7 +140,9 @@ describe('Settings › Account', () => {
       within(card).getByRole('button', { name: 'Delete all, or unblock someone' }),
     );
     expect(card).toHaveTextContent('8 people on 6 jobs.');
-    expect(card).toHaveTextContent('1 entry is on your "do not contact" list.');
+    expect(guideText(within(card).getByRole('button', { name: 'People you keep' }))).toContain(
+      '1 entry is on your "do not contact" list.',
+    );
 
     // ✕ backs out of the question; nothing is deleted.
     await user.click(within(card).getByRole('button', { name: 'Delete all people' }));
@@ -219,7 +222,9 @@ describe('Settings › Account', () => {
     await userEvent.click(
       within(card).getByRole('button', { name: 'Delete all, or unblock someone' }),
     );
-    expect(card).toHaveTextContent('pseudonymous, not anonymous');
+    expect(guideText(within(card).getByRole('button', { name: 'People you keep' }))).toContain(
+      'pseudonymous, not anonymous',
+    );
 
     await user.type(within(card).getByLabelText('Email to unblock'), 'anna@acme.de');
     await user.click(within(card).getByRole('button', { name: 'Unblock this email' }));

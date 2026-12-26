@@ -29,8 +29,8 @@ import { ArrowRight, ExternalLink, Info } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
-import { useCallback, useId, useMemo, useState } from 'react';
-import { EDGE } from './FloatTip';
+import { useCallback, useEffect, useId, useMemo, useState } from 'react';
+import { announceTip, EDGE, useOneTip } from './FloatTip';
 import { Icon } from './Icon';
 import type { QuickTab } from './quickPanelEvents';
 import { openQuickPanel } from './quickPanelEvents';
@@ -196,6 +196,15 @@ export function GuideTip({
   // State, not a ref: Floating UI reads the arrow while it renders.
   const [arrowEl, setArrowEl] = useState<SVGSVGElement | null>(null);
   const cardId = useId();
+  // Only one tip on the screen: opening the card closes any other tip, and another tip opening
+  // closes the card. A click inside the card keeps it open (its buttons are made to be clicked).
+  const close = useCallback(() => {
+    setOpen(false);
+  }, []);
+  useOneTip(cardId, open, close, false);
+  useEffect(() => {
+    if (open) announceTip(cardId);
+  }, [open, cardId]);
   const { refs, floatingStyles, context } = useFloating({
     open,
     onOpenChange: setOpen,
