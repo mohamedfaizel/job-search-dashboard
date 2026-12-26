@@ -2377,6 +2377,11 @@ type Mutation {
   """
   editJobResume(coverLetter: String!, formAnswers: String!, jobId: ID!, resume: String!): JobInsights!
 
+  """
+  Your own wording for one line of the resume (by its line in your master resume), kept at once
+  """
+  editRewriteLine(jobId: ID!, line: Int!, text: String!): Rewrite!
+
   """Looks for the people behind this job in the background; poll jobPeople"""
   findPeople(jobId: ID!): JobPeople!
 
@@ -2573,6 +2578,9 @@ type Mutation {
   Keeps your decisions on Claude’s questions for this job (JSON text). Needs a saved reply
   """
   saveClaudeAnswers(answers: String!, jobId: ID!): JobInsights!
+
+  """Saves your edits to this job's cover letter; the resume stays as it is"""
+  saveCoverLetter(coverLetter: String!, jobId: ID!): JobInsights!
 
   """Saves your cover letter template in one language"""
   saveCoverLetterTemplate(language: String!, text: String!): CoverLetterTemplate!
@@ -4203,6 +4211,9 @@ type ResumeSuggestion {
 type Rewrite {
   changes: [RewriteChange!]!
 
+  """The same resume line by line, with the changed lines marked"""
+  preview: [RewritePreviewLine!]!
+
   """Kit score with the kept changes"""
   scoreAfter: Int!
 
@@ -4239,6 +4250,9 @@ type RewriteChange {
   """The line it changes, counted from 1"""
   line: Int!
 
+  """You wrote this line yourself in the resume preview"""
+  mine: Boolean!
+
   """The line as it is in your master resume"""
   old: String!
 
@@ -4247,6 +4261,19 @@ type RewriteChange {
 
   """Why, in a few words"""
   why: String!
+}
+
+"""One line of the resume as saved for the job, for the preview"""
+type RewritePreviewLine {
+  """Reworded or moved by a kept change"""
+  changed: Boolean!
+
+  """Its line in your master resume: the line an edit names"""
+  line: Int!
+
+  """You wrote it yourself"""
+  mine: Boolean!
+  text: String!
 }
 
 enum Role {

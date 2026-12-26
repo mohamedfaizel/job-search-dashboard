@@ -46,7 +46,7 @@ export function ApplyKitTab({ job }: { job: Job }) {
         }))}
         onChange={setPicked}
       />
-      {step === 'rewrite' && <KitRewrite insights={insights.data} />}
+      {step === 'rewrite' && <KitRewrite job={job} insights={insights.data} />}
       {step === 'prepare' && <KitPrepare insights={insights.data} />}
       {step === 'reply' && <KitReply insights={insights.data} />}
       {step === 'send' && kit && <KitSend job={job} kit={kit} />}

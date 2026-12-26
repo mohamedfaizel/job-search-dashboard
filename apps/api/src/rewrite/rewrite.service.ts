@@ -15,7 +15,10 @@ import {
   applyChanges,
   buildRewritePrompt,
   checkChanges,
+  editLine,
+  MAX_LINE,
   parseChanges,
+  previewLines,
   resumeLines,
 } from './rewrite';
 import type { FormAnswerModel, RewriteModel } from './rewrite.model';
@@ -186,6 +189,27 @@ export class RewriteService {
     return this.save(userId, jobId, { ...saved, changes });
   }
 
+  /** Your own wording for one line, written in the resume preview; kept at once. */
+  async edit(userId: number, jobId: string, line: number, text: string): Promise<RewriteModel> {
+    if (!text.trim() || text.length > MAX_LINE) {
+      throw apiError(
+        BadRequestException,
+        'LINE_LENGTH',
+        `A resume line is 1 to ${String(MAX_LINE)} characters`,
+        { max: MAX_LINE },
+      );
+    }
+    const saved = await this.stored(userId, jobId);
+    if (!saved) {
+      throw apiError(BadRequestException, 'REWRITE_MISSING', 'Rewrite this resume first');
+    }
+    const changes = editLine(saved.changes, resumeLines(saved.base), line, text);
+    if (!changes) {
+      throw apiError(BadRequestException, 'LINE_MISSING', 'This line is not in your resume');
+    }
+    return this.save(userId, jobId, { ...saved, changes });
+  }
+
   /** The job's rewrite, or null when there is none or its resume was changed another way since. */
   async forJob(userId: number, jobId: string): Promise<RewriteModel | null> {
     const saved = await this.stored(userId, jobId);
@@ -226,14 +250,16 @@ export class RewriteService {
       (line, i) => line.trim() && !touched.has(i + 1),
     ).length;
     return {
-      changes: saved.changes.map(({ action, ...c }: RewriteChange) => ({
+      changes: saved.changes.map(({ action, mine, ...c }: RewriteChange) => ({
         ...c,
         action: ACTION[action],
+        mine: mine === true,
       })),
       scoreBefore: saved.scoreBefore,
       scoreAfter: Math.round(scoreAfter),
       unchanged,
       text: saved.applied,
+      preview: previewLines(saved.base, saved.changes),
     };
   }
 

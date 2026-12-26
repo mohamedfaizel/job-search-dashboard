@@ -8,6 +8,7 @@ import { Icon } from '../../../../components/Icon';
 import { Tip } from '../../../../components/Tip';
 import { useErrorText } from '../../../../i18n/useErrorText';
 import { markTerms } from './marks';
+import { ResumePreview } from './ResumePreview';
 
 /** Strips the Markdown list mark and bold, so a line reads like it does in the PDF. */
 const plainLine = (line: string) =>
@@ -63,23 +64,31 @@ export function RewriteReview({
         </ul>
       </header>
 
-      {rewrite.changes.length === 0 ? (
-        <p className="rounded-lg bg-slate-50 px-3 py-2 text-slate-700">{t('none')}</p>
-      ) : (
-        <ol className="divide-y divide-slate-100 rounded-xl border border-slate-200">
-          {rewrite.changes.map((change) => (
-            <ChangeRow
-              key={change.line}
-              change={change}
-              terms={terms}
-              busy={choose.isPending}
-              onChoose={(keep) => {
-                choose.mutate({ line: change.line, keep });
-              }}
-            />
-          ))}
-        </ol>
-      )}
+      <div className="grid gap-4 lg:grid-cols-[1.15fr_1fr]">
+        <ResumePreview jobId={jobId} lines={rewrite.preview} />
+        <div className="space-y-1.5">
+          <p className="text-xs font-semibold text-slate-900">
+            {t('changedLines', { count: rewrite.changes.length })}
+          </p>
+          {rewrite.changes.length === 0 ? (
+            <p className="rounded-lg bg-slate-50 px-3 py-2 text-slate-700">{t('none')}</p>
+          ) : (
+            <ol className="divide-y divide-slate-100 rounded-xl border border-slate-200">
+              {rewrite.changes.map((change) => (
+                <ChangeRow
+                  key={change.line}
+                  change={change}
+                  terms={terms}
+                  busy={choose.isPending}
+                  onChoose={(keep) => {
+                    choose.mutate({ line: change.line, keep });
+                  }}
+                />
+              ))}
+            </ol>
+          )}
+        </div>
+      </div>
 
       {choose.isError && (
         <p role="alert" className="text-red-700">
@@ -155,21 +164,28 @@ function ChangeRow({
     );
   }
   return (
-    <li className="grid gap-2 px-3 py-2.5 sm:grid-cols-[1fr_1fr_auto] sm:items-start">
-      <p className={`text-slate-500 ${change.keep ? 'line-through decoration-slate-300' : ''}`}>
-        {change.action === 'MOVE' ? t('wasLine', { line: change.line }) : old}
-      </p>
-      <div className="space-y-0.5">
+    <li id={`change-${String(change.line)}`} className="flex items-start gap-2 px-3 py-2.5">
+      <div className="min-w-0 flex-1 space-y-0.5">
+        <p
+          className={`text-xs text-slate-500 ${change.keep ? 'line-through decoration-slate-300' : ''}`}
+        >
+          {change.action === 'MOVE' ? t('wasLine', { line: change.line }) : old}
+        </p>
         <p className={change.keep ? 'text-slate-900' : 'text-slate-500'}>
           {change.action === 'REWORD'
             ? markTerms(plainLine(change.text), terms)
             : change.action === 'MOVE'
               ? t('movedUp', { line: old })
               : t('cut')}
+          {change.mine && (
+            <span className="ml-1.5 rounded-full border border-amber-400 px-2 text-xs text-amber-900">
+              {t('mine')}
+            </span>
+          )}
         </p>
         <p className="text-xs text-slate-600">
-          {what}
-          {change.why && ` · ${change.why}`}
+          {change.mine ? t('yourWords') : what}
+          {!change.mine && change.why && ` · ${change.why}`}
         </p>
       </div>
       <div className="flex gap-1.5">

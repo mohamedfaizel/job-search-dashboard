@@ -99,7 +99,7 @@ describe('automation settings hooks', () => {
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['insights'] });
   });
 
-  it('writes one cover letter and reloads the queue', async () => {
+  it('writes one cover letter and reloads the queue and the job', async () => {
     const request = vi
       .spyOn(graphqlClient, 'request')
       .mockResolvedValue({ writeCoverLetter: true });
@@ -110,5 +110,6 @@ describe('automation settings hooks', () => {
       jobId: 'job-1',
     });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['jobs', 'applyQueue'] });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['insights', 'job-1'] });
   });
 });

@@ -138,6 +138,79 @@ describe('Rewrite my resume', () => {
     expect(read.data!.jobRewrite!.scoreAfter).toBeGreaterThanOrEqual(0);
   });
 
+  it('keeps your own wording for a line, shows it in the preview, and checks the line', async () => {
+    await setUp();
+    await saveAiKey(t.gql);
+    await rewrite();
+    const EDIT = `mutation($line: Int!, $text: String!) { editRewriteLine(jobId: "a", line: $line, text: $text) { changes { line keep mine why } preview { line text changed mine } text } }`;
+    type Edit = {
+      editRewriteLine: {
+        changes: { line: number; keep: boolean; mine: boolean; why: string }[];
+        preview: { line: number; text: string; changed: boolean; mine: boolean }[];
+        text: string;
+      };
+    };
+    // A blocked AI line, written by you: kept, as your own words.
+    const mine = await t.gql<Edit>(EDIT, { line: 8, text: 'Python, SQL, dbt' });
+    expect(mine.errors).toBeUndefined();
+    const edited = mine.data!.editRewriteLine;
+    expect(edited.changes.find((c) => c.line === 8)).toMatchObject({ keep: true, mine: true });
+    expect(edited.text).toContain('Python, SQL, dbt');
+    expect(edited.preview.find((l) => l.line === 8)).toMatchObject({ changed: true, mine: true });
+    expect(edited.preview.find((l) => l.line === 6)).toMatchObject({ changed: true, mine: false });
+    expect(edited.preview.find((l) => l.line === 1)).toMatchObject({ changed: false });
+    // A line no change touched yet.
+    const fresh = await t.gql<Edit>(EDIT, { line: 4, text: '- Ran the internal admin tool.' });
+    expect(fresh.data!.editRewriteLine.text).toContain('- Ran the internal admin tool.');
+    // Writing the master line again takes your change away.
+    const back = await t.gql<Edit>(EDIT, {
+      line: 4,
+      text: '- Maintained the internal admin tool.',
+    });
+    expect(back.data!.editRewriteLine.changes.some((c) => c.line === 4)).toBe(false);
+
+    const empty = await t.gql(EDIT, { line: 4, text: ' ' });
+    expect(empty.errors?.[0]?.extensions?.['apiCode']).toBe('LINE_LENGTH');
+    const blankLine = await t.gql(EDIT, { line: 99, text: 'x' });
+    expect(blankLine.errors?.[0]?.extensions?.['apiCode']).toBe('LINE_MISSING');
+  });
+
+  it('needs a rewrite before a line can be edited', async () => {
+    await setUp();
+    const res = await t.gql(
+      `mutation { editRewriteLine(jobId: "a", line: 1, text: "x") { text } }`,
+    );
+    expect(res.errors?.[0]?.extensions?.['apiCode']).toBe('REWRITE_MISSING');
+  });
+
+  it('saves an edited cover letter without touching the resume or its rewrite', async () => {
+    await setUp();
+    await saveAiKey(t.gql);
+    const before = (await rewrite()).data!.rewriteResume.text;
+    const SAVE = `mutation($c: String!) { saveCoverLetter(jobId: "a", coverLetter: $c) { jobResume { coverLetter text } } }`;
+    type Saved = { saveCoverLetter: { jobResume: { coverLetter: string; text: string } } };
+    const saved = await t.gql<Saved>(SAVE, { c: '  Dear team,\n\nI would like to join.  ' });
+    expect(saved.errors).toBeUndefined();
+    expect(saved.data!.saveCoverLetter.jobResume).toEqual({
+      coverLetter: 'Dear team,\n\nI would like to join.',
+      text: before,
+    });
+    const read = await t.gql<{ jobRewrite: Rewrite | null }>(
+      `query { jobRewrite(jobId: "a") { text } }`,
+    );
+    expect(read.data!.jobRewrite).not.toBeNull();
+    const empty = await t.gql(SAVE, { c: ' ' });
+    expect(empty.errors?.[0]?.extensions?.['apiCode']).toBe('REPLY_PART_TOO_LONG');
+  });
+
+  it('needs a saved kit before a cover letter can be edited', async () => {
+    await setUp();
+    const res = await t.gql(
+      `mutation { saveCoverLetter(jobId: "a", coverLetter: "Hi") { jobId } }`,
+    );
+    expect(res.errors?.[0]?.extensions?.['apiCode']).toBe('JOB_RESUME_MISSING');
+  });
+
   it('forgets the changes once the job resume is saved another way', async () => {
     await setUp();
     await saveAiKey(t.gql);

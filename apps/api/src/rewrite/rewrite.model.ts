@@ -38,6 +38,26 @@ export class RewriteChangeModel {
     description: 'Why the fact check stopped it, e.g. a skill you never named',
   })
   blocked!: string | null;
+
+  @Field({ description: 'You wrote this line yourself in the resume preview' })
+  mine!: boolean;
+}
+
+@ObjectType('RewritePreviewLine', {
+  description: 'One line of the resume as saved for the job, for the preview',
+})
+export class RewritePreviewLineModel {
+  @Field(() => Int, { description: 'Its line in your master resume: the line an edit names' })
+  line!: number;
+
+  @Field()
+  text!: string;
+
+  @Field({ description: 'Reworded or moved by a kept change' })
+  changed!: boolean;
+
+  @Field({ description: 'You wrote it yourself' })
+  mine!: boolean;
 }
 
 @ObjectType('Rewrite', { description: '"Rewrite my resume" for one job: the changes and scores' })
@@ -56,6 +76,11 @@ export class RewriteModel {
 
   @Field({ description: 'The resume with the kept changes, as saved for this job' })
   text!: string;
+
+  @Field(() => [RewritePreviewLineModel], {
+    description: 'The same resume line by line, with the changed lines marked',
+  })
+  preview!: RewritePreviewLineModel[];
 }
 
 @ObjectType('FormAnswer', { description: 'The answer to one question of an application form' })

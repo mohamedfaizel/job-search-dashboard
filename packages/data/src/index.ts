@@ -101,12 +101,19 @@ export {
   jobRewriteKey,
   useAnswerFormQuestion,
   useChooseRewrite,
+  useEditRewriteLine,
   useJobRewrite,
   useRewritePrompt,
   useRewriteResume,
   useSaveRewriteReply,
 } from './api/rewrite';
-export type { FormAnswer, Rewrite, RewriteAction, RewriteChange } from './api/rewrite';
+export type {
+  FormAnswer,
+  Rewrite,
+  RewriteAction,
+  RewriteChange,
+  RewritePreviewLine,
+} from './api/rewrite';
 export {
   adminVideoGuidesKey,
   useAddVideoGuide,
@@ -311,6 +318,7 @@ export { useKitRun, useWriteApplyQueueKits, useWriteCoverLetter } from './api/ki
 export {
   APPLY_QUEUE_URL,
   applyKitUrl,
+  chromePrompt,
   useApplyQueue,
   useApplyQueuePrompt,
   useCheckResumePdf,
@@ -334,6 +342,7 @@ export {
   useSetInterviewDate,
   useSaveJobResumeText,
   useEditJobResume,
+  useSaveCoverLetter,
   useRemoveResumeSkill,
   useUploadJobResume,
 } from './api/insights';

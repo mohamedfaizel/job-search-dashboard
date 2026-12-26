@@ -960,6 +960,15 @@ export const EDIT_JOB_RESUME = /* GraphQL */ `
   }
 `;
 
+export const SAVE_COVER_LETTER = /* GraphQL */ `
+  ${JOB_INSIGHTS_FIELDS}
+  mutation SaveCoverLetter($jobId: ID!, $coverLetter: String!) {
+    saveCoverLetter(jobId: $jobId, coverLetter: $coverLetter) {
+      ...JobInsightsFields
+    }
+  }
+`;
+
 export const SAVE_JOB_RESUME_TEXT = /* GraphQL */ `
   ${JOB_INSIGHTS_FIELDS}
   mutation SaveJobResumeText($jobId: ID!, $text: String!) {

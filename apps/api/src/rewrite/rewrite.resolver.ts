@@ -63,6 +63,19 @@ export class RewriteResolver {
     return this.rewrites.choose(user.id, jobId, line ?? null, keep);
   }
 
+  @Mutation(() => RewriteModel, {
+    description:
+      'Your own wording for one line of the resume (by its line in your master resume), kept at once',
+  })
+  editRewriteLine(
+    @CurrentUser() user: SessionUser,
+    @Args('jobId', { type: () => ID }) jobId: string,
+    @Args('line', { type: () => Int }) line: number,
+    @Args('text') text: string,
+  ): Promise<RewriteModel> {
+    return this.rewrites.edit(user.id, jobId, line, text);
+  }
+
   @Mutation(() => FormAnswerModel, {
     description:
       'Answers one question from a real application form: your profile or saved answers first (free), else one short AI answer, saved for next time',

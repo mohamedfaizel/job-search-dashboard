@@ -276,7 +276,9 @@
     "REWRITE_REPLY_UNREADABLE": "In dieser Antwort steht keine Liste der Änderungen. Füge die ganze Antwort ein.",
     "REWRITE_MISSING": "Lass den Lebenslauf zuerst umschreiben.",
     "QUESTION_LENGTH": "Eine Frage hat 1 bis {max} Zeichen.",
-    "ANSWER_EMPTY": "Die KI hat keine Antwort geschickt. Versuche es noch einmal."
+    "ANSWER_EMPTY": "Die KI hat keine Antwort geschickt. Versuche es noch einmal.",
+    "LINE_LENGTH": "Eine Lebenslaufzeile hat 1 bis {max} Zeichen.",
+    "LINE_MISSING": "Diese Zeile steht nicht in deinem Lebenslauf."
   },
   "Account": {
     "title": "Konto",
@@ -1740,7 +1742,7 @@
       "reply": "Antwort des Chats",
       "read": "Antwort lesen",
       "readTip": "Liest die Änderungen aus der Antwort deines KI-Chats",
-      "answerTitle": "📋 Frage beantworten",
+      "answerTitle": "Frage beantworten",
       "question": "Eine Frage aus dem echten Formular",
       "answer": "Antworten + kopieren",
       "answering": "Antwortet…",
@@ -1749,7 +1751,42 @@
         "PROFILE": "aus deinem Profil",
         "SAVED": "früher gespeichert",
         "AI": "KI, jetzt gespeichert"
-      }
+      },
+      "editLabel": "Zeile {line} selbst ändern",
+      "editTip": "Diese Zeile in deinen eigenen Worten schreiben",
+      "editKeep": "Meine Formulierung behalten",
+      "editCancel": "Abbrechen",
+      "mine": "von dir geändert"
+    },
+    "cards": {
+      "cv": "Lebenslauf",
+      "cover": "Anschreiben",
+      "answer": "Fragen",
+      "apply": "Bewerben",
+      "scoreLabel": "Lebenslauf-Score {score} %",
+      "changes": "{count, plural, one {# Änderung} other {# Änderungen}}",
+      "coverReady": "Fertig",
+      "coverNotYet": "Noch nicht geschrieben",
+      "saved": "{count} gespeichert",
+      "show": "Zeigt diesen Bereich unter den Karten",
+      "hide": "Schließt diesen Bereich",
+      "applyTip": "Öffnet die Anzeige und kopiert den Prompt für Claude in Chrome",
+      "noLink": "Dieser Job hat keinen Link zur Anzeige.",
+      "step1": "Bewerben tippen",
+      "step2": "Claude-Erweiterung öffnen",
+      "step3": "Strg + V am Computer",
+      "copied": "Prompt kopiert",
+      "writing": "Wird geschrieben…",
+      "coverWrite": "Jetzt schreiben",
+      "coverAgain": "Neu schreiben",
+      "coverWriteTip": "Schreibt das Anschreiben mit deinem KI-Schlüssel",
+      "coverNoKey": "Braucht deinen KI-Schlüssel (Einstellungen › API-Schlüssel).",
+      "coverEdit": "Brief ändern",
+      "coverEditTip": "Ändere den Text; das PDF folgt ihm",
+      "coverSave": "Speichern",
+      "coverSaveTip": "Speichert deine Änderungen am Brief",
+      "cancel": "Abbrechen",
+      "coverText": "Text deines Anschreibens"
     }
   },
   "AdminPanels": {

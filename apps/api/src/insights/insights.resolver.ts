@@ -145,6 +145,17 @@ export class InsightsResolver {
   }
 
   @Mutation(() => JobInsightsModel, {
+    description: "Saves your edits to this job's cover letter; the resume stays as it is",
+  })
+  saveCoverLetter(
+    @CurrentUser() user: SessionUser,
+    @Args('jobId', { type: () => ID }) jobId: string,
+    @Args('coverLetter') coverLetter: string,
+  ): Promise<JobInsightsModel> {
+    return this.insights.saveCoverLetter(user.id, jobId, coverLetter);
+  }
+
+  @Mutation(() => JobInsightsModel, {
     description:
       'Saves your edits to the resume, cover letter and form answers you saved for this job, and scores the resume again',
   })

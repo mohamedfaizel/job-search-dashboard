@@ -276,7 +276,9 @@
     "REWRITE_REPLY_UNREADABLE": "This reply has no changes list. Paste the whole reply.",
     "REWRITE_MISSING": "Rewrite this resume first.",
     "QUESTION_LENGTH": "A question is 1 to {max} characters.",
-    "ANSWER_EMPTY": "The AI sent no answer. Try again."
+    "ANSWER_EMPTY": "The AI sent no answer. Try again.",
+    "LINE_LENGTH": "A resume line is 1 to {max} characters.",
+    "LINE_MISSING": "This line is not in your resume."
   },
   "Account": {
     "title": "Account",
@@ -1740,7 +1742,7 @@
       "reply": "The chat's reply",
       "read": "Read the reply",
       "readTip": "Reads the changes from your AI chat's reply",
-      "answerTitle": "📋 Answer a question",
+      "answerTitle": "Answer a question",
       "question": "A question from the real form",
       "answer": "Answer + copy",
       "answering": "Answering…",
@@ -1749,7 +1751,42 @@
         "PROFILE": "from your profile",
         "SAVED": "saved before",
         "AI": "AI, now saved"
-      }
+      },
+      "editLabel": "Change line {line} yourself",
+      "editTip": "Write this line in your own words",
+      "editKeep": "Keep my wording",
+      "editCancel": "Cancel",
+      "mine": "edited by you"
+    },
+    "cards": {
+      "cv": "CV",
+      "cover": "Cover letter",
+      "answer": "Questions",
+      "apply": "Apply",
+      "scoreLabel": "CV score {score}%",
+      "changes": "{count, plural, one {# change} other {# changes}}",
+      "coverReady": "Ready",
+      "coverNotYet": "Not written yet",
+      "saved": "{count} saved",
+      "show": "Shows this section under the cards",
+      "hide": "Hides this section",
+      "applyTip": "Opens the posting and copies the Claude in Chrome prompt",
+      "noLink": "This job has no link to its posting.",
+      "step1": "Tap Apply",
+      "step2": "Open Claude extension",
+      "step3": "Ctrl + V on your computer",
+      "copied": "Prompt copied",
+      "writing": "Writing…",
+      "coverWrite": "Write it",
+      "coverAgain": "Write it again",
+      "coverWriteTip": "Writes the cover letter with your AI key",
+      "coverNoKey": "Needs your AI key (Settings › API keys).",
+      "coverEdit": "Change the letter",
+      "coverEditTip": "Change the text; the PDF follows it",
+      "coverSave": "Save",
+      "coverSaveTip": "Saves your changes to the letter",
+      "cancel": "Cancel",
+      "coverText": "Your cover letter text"
     }
   },
   "AdminPanels": {

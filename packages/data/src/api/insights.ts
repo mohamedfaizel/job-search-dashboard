@@ -11,6 +11,7 @@ import {
   DELETE_INTERVIEW_PREP,
   DELETE_JOB_RESUME,
   EDIT_JOB_RESUME,
+  SAVE_COVER_LETTER,
   JOB_INSIGHTS,
   MATCH_JOB_RESUME,
   RECALCULATE_FIT,
@@ -27,7 +28,7 @@ import {
   SET_INTERVIEW_DATE,
   SET_JOB_LANGUAGES,
 } from './operations';
-import type { ApplyQueueItem, ApplyQueuePrompt, JobInsights, PdfCheck } from './types';
+import type { ApplyQueueItem, ApplyQueuePrompt, Job, JobInsights, PdfCheck } from './types';
 
 /** All insights share this prefix, so a new resume can refresh every job's at once. */
 export const jobInsightsPrefix = ['insights'] as const;
@@ -184,6 +185,15 @@ export function applyQueueZipUrl() {
  */
 export function applyKitUrl(jobId: string) {
   return `${apiRoot()}/apply-kit/${encodeURIComponent(jobId)}`;
+}
+
+/**
+ * The short prompt for Claude in Chrome (web and phone Apply). The Apply kit page it opens holds
+ * the rules and facts.
+ */
+export function chromePrompt(job: Pick<Job, 'id' | 'title' | 'url' | 'company'>): string {
+  const posting = job.url ? ` (${job.url})` : '';
+  return `Please help me apply for "${job.title}" at ${job.company.name}. First open ${applyKitUrl(job.id)} and read all of it. Then go to the job posting${posting} and fill in the application form following the kit's instructions. Leave the resume and cover letter upload boxes for me: I attach the PDFs myself. Never click Submit: stop and tell me what you filled in and what is left for me.`;
 }
 
 /** A saved or deleted reply changes the job's insights and whether it is ready in the queue. */
@@ -345,6 +355,19 @@ export function useEditJobResume() {
       );
       return data.editJobResume;
     },
+    onSuccess: (insights) => {
+      savedReply(queryClient, insights);
+    },
+  });
+}
+
+/** Saves your edits to this job's cover letter; the resume and its rewrite stay as they are. */
+export function useSaveCoverLetter() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (vars: { jobId: string; coverLetter: string }) =>
+      (await graphqlClient.request<{ saveCoverLetter: JobInsights }>(SAVE_COVER_LETTER, vars))
+        .saveCoverLetter,
     onSuccess: (insights) => {
       savedReply(queryClient, insights);
     },
