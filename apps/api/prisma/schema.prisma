@@ -954,6 +954,9 @@ model JobResume {
   /// millionths of a US dollar. Null when it was pasted in or the model has no known price.
   costMicroUsd  Int?
   savedMicroUsd Int?
+  /// "Rewrite my resume": the master resume the changes apply to, each change with your ✓ / ✕,
+  /// and the score before (rewrite/rewrite.ts SavedRewrite). Null when `text` came another way.
+  rewrite       Json?
   updatedAt     DateTime        @updatedAt
 
   @@id([userId, jobId])

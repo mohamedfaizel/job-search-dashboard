@@ -27,6 +27,7 @@ import type {
   ResumeTemplateId,
 } from './templates';
 import {
+  isFont,
   coverLetterTex,
   hexColor,
   isLetterLayout,
@@ -183,6 +184,7 @@ export class DocumentsService {
       showPhoto: row?.showPhoto ?? DEFAULT_STYLE.showPhoto,
       hasPhoto: !!row?.photoType,
       myDesign: storedDesign(row?.myDesign),
+      picked: !!row,
       ...toLayout(row ?? {}),
     };
   }
@@ -655,9 +657,7 @@ export class DocumentsService {
       design,
       // My design keeps its own colour; the colour setting is for the built-in templates.
       accent: hexColor(ownColour ?? doc.accent ?? style?.accentColor ?? DEFAULT_STYLE.accentColor),
-      font: (doc.font && ['auto', 'sans', 'serif'].includes(doc.font)
-        ? doc.font
-        : (style?.font ?? 'auto')) as FontChoice,
+      font: doc.font && isFont(doc.font) ? doc.font : ((style?.font ?? 'auto') as FontChoice),
       photo: photoType ? `photo.${photoType}` : null,
       language: doc.language,
       // Samples show the template itself; your resume uses your sliders.

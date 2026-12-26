@@ -269,7 +269,12 @@
     "NO_AD_TEXT": "Dieser Job hat keinen Anzeigentext zum Übersetzen.",
     "TRANSLATE_LIMIT": "Du hast heute {max} Anzeigen mit deiner KI übersetzt. Versuch es morgen wieder oder nutze Google Übersetzer.",
     "LANGUAGE_INVALID": "Wähle Englisch oder Deutsch.",
-    "NO_BOARD_FOR_COUNTRY": "Keine deiner Jobbörsen deckt dieses Land ab. Die Suche ohne Schlüssel deckt nur Deutschland und Nachbarländer ab. Füge einen JSearch- oder JobsPipe-Schlüssel hinzu, um dort zu suchen."
+    "NO_BOARD_FOR_COUNTRY": "Keine deiner Jobbörsen deckt dieses Land ab. Die Suche ohne Schlüssel deckt nur Deutschland und Nachbarländer ab. Füge einen JSearch- oder JobsPipe-Schlüssel hinzu, um dort zu suchen.",
+    "REWRITE_OTHER_LANGUAGE": "Für diesen Job brauchst du deinen Lebenslauf in einer anderen Sprache. Nutze stattdessen „Neu schreiben“.",
+    "REWRITE_REPLY_UNREADABLE": "In dieser Antwort steht keine Liste der Änderungen. Füge die ganze Antwort ein.",
+    "REWRITE_MISSING": "Lass den Lebenslauf zuerst umschreiben.",
+    "QUESTION_LENGTH": "Eine Frage hat 1 bis {max} Zeichen.",
+    "ANSWER_EMPTY": "Die KI hat keine Antwort geschickt. Versuche es noch einmal."
   },
   "Account": {
     "title": "Konto",
@@ -1437,6 +1442,7 @@
         "ochre": "Ocker"
       },
       "font": "Schrift",
+      "fontTip": "Wähle die Schrift deines Lebenslaufs. Jedes Bewerbungspaket nutzt sie.",
       "fonts": {
         "auto": "Wie die Vorlage",
         "sans": "Serifenlos",
@@ -2033,6 +2039,7 @@
     "autopilotOnTip": "Autopilot für „{name}“ einschalten",
     "steps": {
       "resume": "Lebenslauf",
+      "design": "Lebenslauf-Design",
       "achievements": "Erfolge",
       "personal": "Persönliche Daten",
       "ai": "KI",
@@ -2045,6 +2052,7 @@
     },
     "hints": {
       "resume": "Lade deinen Haupt-Lebenslauf hoch (PDF oder Word).",
+      "design": "Wähle ein Design und eine Schrift für deinen Lebenslauf: jedes Bewerbungspaket nutzt sie.",
       "achievements": "Speichere mindestens 3 wahre Fakten mit Zahlen.",
       "personal": "Name, Telefon, Adresse, Arbeitserlaubnis und eine Sprache.",
       "ai": "Speichere deinen eigenen KI-Schlüssel oder den kostenlosen von Gemini.",

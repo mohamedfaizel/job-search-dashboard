@@ -1,5 +1,6 @@
 import type { DocumentStyle, DocumentStyleInput } from '@jobsearch/data';
 import {
+  RESUME_FONTS,
   RESUME_SWATCHES,
   resumeBuildPdfUrl,
   styleInputOf,
@@ -20,7 +21,6 @@ import { MenuPicker } from '../ui/MenuPicker';
 import { PdfPreview } from '../ui/PdfPreview';
 import { Tip } from '../ui/Tip';
 
-const FONTS = ['auto', 'sans', 'serif'] as const;
 /** Text size in points; null is the template's own. */
 const SIZES = [null, 9, 10, 11, 12] as const;
 
@@ -41,6 +41,11 @@ function LookEditor({ saved, language }: { saved: DocumentStyle; language: strin
       },
     });
   };
+  // The open fonts go by their own names; the template's own, Sans and Serif by yours.
+  const fonts = RESUME_FONTS.map((font) => ({
+    key: font.id,
+    label: font.family ?? t(`fonts.${font.id}`),
+  }));
   const options = (templates.data?.resumeTemplates ?? []).map((tpl) => ({
     key: tpl.id,
     label: tpl.name,
@@ -84,11 +89,12 @@ function LookEditor({ saved, language }: { saved: DocumentStyle; language: strin
           })}
         </View>
         <Text style={s.label}>{t('font')}</Text>
-        <ChoiceChips
-          options={FONTS}
-          value={look.font as (typeof FONTS)[number]}
-          label={(font) => t(`fonts.${font}`)}
-          onPick={(font) => {
+        <MenuPicker
+          title={t('font')}
+          tip={t('fontTip')}
+          value={look.font}
+          options={fonts}
+          onChange={(font) => {
             change({ font });
           }}
         />

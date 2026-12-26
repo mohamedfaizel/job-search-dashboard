@@ -98,6 +98,16 @@ export {
 } from './api/translate';
 export type { JobTranslation } from './api/translate';
 export {
+  jobRewriteKey,
+  useAnswerFormQuestion,
+  useChooseRewrite,
+  useJobRewrite,
+  useRewritePrompt,
+  useRewriteResume,
+  useSaveRewriteReply,
+} from './api/rewrite';
+export type { FormAnswer, Rewrite, RewriteAction, RewriteChange } from './api/rewrite';
+export {
   adminVideoGuidesKey,
   useAddVideoGuide,
   useAdminVideoGuides,
@@ -375,6 +385,7 @@ export {
 export {
   documentPreviewUrl,
   PHOTO_URL,
+  RESUME_FONTS,
   RESUME_SWATCHES,
   styleInputOf,
   useDeleteMyDesign,

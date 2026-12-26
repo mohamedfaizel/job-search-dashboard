@@ -1416,6 +1416,13 @@
       "hint": "Einstellungen für alle deine Lebensläufe",
       "maxPages": "Max. Seiten pro Lebenslauf",
       "keepHeadings": "Meine Überschriften behalten"
+    },
+    "pick": {
+      "title": "Wähle dein Design",
+      "hint": "Wähle unten in der Leiste ein Design und eine Schrift; das PDF zeigt sie. Deine Wahl gilt für jedes Bewerbungspaket, darum braucht der Bewerben-Tab keine Designliste.",
+      "use": "Dieses Design nehmen",
+      "useTip": "Dieses Design und diese Schrift als Standard für jeden Lebenslauf und jedes Bewerbungspaket speichern",
+      "saving": "Wird gespeichert…"
     }
   },
   "Jobs": {
@@ -2036,7 +2043,9 @@
       },
       "step2Builder": "Oder bearbeite eine Kopie deines Haupt-Lebenslaufs für diese Stelle im Lebenslauf-Editor",
       "copyPart": "Teil {part} von {total} kopieren",
-      "partsHint": "{ai} nimmt nur kürzere Texte an, deshalb kommt dieser Prompt in {total} Teilen. Füge jeden Teil ein und sende ihn: {ai} antwortet „OK“ bis zum letzten Teil und schreibt dann alles."
+      "partsHint": "{ai} nimmt nur kürzere Texte an, deshalb kommt dieser Prompt in {total} Teilen. Füge jeden Teil ein und sende ihn: {ai} antwortet „OK“ bis zum letzten Teil und schreibt dann alles.",
+      "newKit": "Stattdessen ein ganz neues Kit schreiben (neuer Lebenslauf, Anschreiben und Antworten in einem Chat)",
+      "newKitHint": "Der alte Weg: Ein Prompt schreibt einen neuen Lebenslauf. Für die meisten Jobs reicht das Umschreiben oben."
     },
     "reply": {
       "making": "Wird gespeichert…",
@@ -3007,6 +3016,90 @@
       "matches": "passt zu {terms}",
       "letter": "Im Anschreiben nutzen",
       "letterTip": "An: das Anschreiben darf ein oder zwei dieser Ergebnisse als Beleg nutzen, mit den echten Zahlen. Aus: deine Geschichten bleiben für diesen Job weg."
+    },
+    "rewrite": {
+      "label": "Lebenslauf umschreiben: prüfen",
+      "title": "Lebenslauf umschreiben",
+      "chips": "Was sich geändert hat",
+      "score": "Kit-Score {before} % → {after} %",
+      "noNewFacts": "0 neue Fakten",
+      "blockedCount": "{count, plural, one {# vom Faktencheck gestoppt} other {# vom Faktencheck gestoppt}}",
+      "none": "Dein Lebenslauf passt schon zu diesem Job: Keine Zeile musste geändert werden.",
+      "chooseError": "Deine Auswahl wurde nicht gespeichert: {error}",
+      "keepAllHint": "Behält jede Änderung, die der Faktencheck erlaubt hat",
+      "keepAll": "Alle markierten behalten ({count})",
+      "undoAllHint": "Stellt jede Zeile so wieder her, wie sie in deinem Master-Lebenslauf steht",
+      "undoAll": "Alle rückgängig",
+      "unchanged": "{count, plural, one {# Zeile unverändert} other {# Zeilen unverändert}}",
+      "locked": "Gesperrt: Arbeitgeber, Titel, Daten, Zahlen, Abschlüsse, Sprachen.",
+      "action": {
+        "REWORD": "Umformuliert",
+        "MOVE": "Nach oben: das Wichtigste zuerst",
+        "CUT": "Für diesen Job weggelassen"
+      },
+      "blocked": "Gestoppt:",
+      "blockedHint": "Der Faktencheck hat es gestoppt. Füge es zu Meine Skills hinzu, wenn du es wirklich kannst.",
+      "wasLine": "(war Zeile {line})",
+      "movedUp": "Nach oben: „{line}“",
+      "cut": "Für diesen Job weggelassen",
+      "keepHint": "Diese Änderung behalten",
+      "undoHint": "Meine alte Zeile wiederherstellen",
+      "keepLabel": "Änderung an Zeile {line} behalten",
+      "undoLabel": "Änderung an Zeile {line} rückgängig machen"
+    },
+    "applyCards": {
+      "label": "Für diesen Job bewerben",
+      "jobTitle": "{title} bei {company}",
+      "cvTitle": "⬇ Lebenslauf",
+      "cvNoResume": "Lege zuerst deinen Master-Lebenslauf an (Seite Lebenslauf).",
+      "cvWriting": "Dein Lebenslauf wird für diesen Job umgeschrieben…",
+      "tryAgain": "Noch einmal",
+      "cvFrom": "↑ von {before} %",
+      "changes": "{count, plural, one {# Änderung} other {# Änderungen}}",
+      "changesHint": "Jede geänderte Zeile ansehen: ✓ behält sie, ✕ stellt deine alte Zeile wieder her",
+      "scoreLabel": "Kit-Score {score} %",
+      "cvDownloadHint": "Lädt den Lebenslauf für diesen Job als PDF in deinem Design herunter",
+      "cvNotYet": "Dein Lebenslauf wird zuerst für diesen Job umgeschrieben",
+      "cvDownload": "Lebenslauf laden",
+      "copyFor": "Für den {ai}-Chat kopieren",
+      "copyPart": "Teil {part} von {total} für {ai} kopieren",
+      "pasteLabel": "Die Antwort des Chats",
+      "pastePlaceholder": "Füge hier die Antwort des Chats ein…",
+      "pasteSave": "Antwort lesen",
+      "noKeyHint": "Mit einem kostenlosen Gemini-Schlüssel entfällt dieser Schritt: Die App schreibt deinen Lebenslauf dann selbst um.",
+      "coverTitle": "⬇ Anschreiben",
+      "coverReady": "Für diesen Job fertig",
+      "coverNotYet": "Noch nicht. Wird beim Klick geschrieben.",
+      "coverNoKey": "Braucht deinen KI-Schlüssel (Einstellungen › API-Schlüssel).",
+      "coverDownloadHint": "Lädt das Anschreiben als PDF herunter",
+      "coverWriteHint": "Schreibt das Anschreiben mit deinem KI-Schlüssel und lädt es dann herunter",
+      "coverWriting": "Wird geschrieben…",
+      "coverDownload": "Herunterladen",
+      "coverWrite": "Schreiben + laden",
+      "answerTitle": "📋 Frage beantworten",
+      "answerSaved": "{count} gespeichert",
+      "answerQuestion": "Eine Frage aus dem echten Formular",
+      "answerPlaceholder": "Füge eine Frage aus dem echten Formular ein…",
+      "answerHint": "Kündigungsfrist, Gehalt und Ähnliches kommen aus deinem Profil (kostenlos). Andere Fragen bekommen eine kurze KI-Antwort, die für das nächste Mal gespeichert wird.",
+      "answerButton": "Beantworten + kopieren",
+      "answersLabel": "Deine Antworten für dieses Formular",
+      "copy": "Kopieren",
+      "copied": "Kopiert",
+      "source": {
+        "PROFILE": "Aus deinem Profil",
+        "SAVED": "Schon gespeichert",
+        "AI": "Von deiner KI, gespeichert"
+      },
+      "applyTitle": "↗ Bewerben",
+      "more": "Mehr",
+      "chrome": "Prompt für Claude in Chrome kopieren",
+      "chromeCopied": "Kopiert. Füge ihn in Claude in Chrome ein: Es füllt das Formular aus, schickt es aber nie ab.",
+      "copyFailed": "Der Browser hat das Kopieren blockiert. Versuche es noch einmal.",
+      "applied": "Als beworben markieren",
+      "applyHint": "Öffnet die Stellenanzeige. ⋯ enthält Claude in Chrome und Beworben.",
+      "openHint": "Öffnet die Stellenanzeige in einem neuen Tab",
+      "open": "Anzeige öffnen",
+      "noLink": "Dieser Job hat keinen Link zur Anzeige."
     }
   },
   "Tracker": {
@@ -3741,7 +3834,12 @@
     "VIDEO_NOT_FOUND": "Dieses Video gibt es nicht mehr. Seite neu laden.",
     "VIDEO_LIST_FULL": "Die Liste fasst {max} Videos. Löschen Sie zuerst eins.",
     "VIDEO_ORDER": "Die Liste hat sich geändert. Seite neu laden und erneut versuchen.",
-    "NO_BOARD_FOR_COUNTRY": "Keine deiner Jobbörsen deckt dieses Land ab. Die Suche ohne Schlüssel deckt nur Deutschland und Nachbarländer ab. Füge einen JSearch- oder JobsPipe-Schlüssel hinzu, um dort zu suchen."
+    "NO_BOARD_FOR_COUNTRY": "Keine deiner Jobbörsen deckt dieses Land ab. Die Suche ohne Schlüssel deckt nur Deutschland und Nachbarländer ab. Füge einen JSearch- oder JobsPipe-Schlüssel hinzu, um dort zu suchen.",
+    "REWRITE_OTHER_LANGUAGE": "Für diesen Job brauchst du deinen Lebenslauf in einer anderen Sprache. Nutze stattdessen „Neu schreiben“.",
+    "REWRITE_REPLY_UNREADABLE": "In dieser Antwort steht keine Liste der Änderungen. Füge die ganze Antwort ein.",
+    "REWRITE_MISSING": "Lass den Lebenslauf zuerst umschreiben.",
+    "QUESTION_LENGTH": "Eine Frage hat 1 bis {max} Zeichen.",
+    "ANSWER_EMPTY": "Die KI hat keine Antwort geschickt. Versuche es noch einmal."
   },
   "Notifications": {
     "infoOnly": "Nur zur Info: nichts zu öffnen",
@@ -4671,6 +4769,7 @@
       "autopilotOnTip": "Autopilot für „{name}“ einschalten",
       "steps": {
         "resume": "Lebenslauf",
+        "design": "Lebenslauf-Design",
         "personal": "Persönliche Daten",
         "ai": "KI",
         "sources": "Jobquellen",
@@ -4683,6 +4782,7 @@
       },
       "hints": {
         "resume": "Lade deinen Haupt-Lebenslauf hoch (PDF oder Word).",
+        "design": "Wähle ein Design und eine Schrift für deinen Lebenslauf: jedes Bewerbungspaket nutzt sie.",
         "achievements": "Speichere mindestens 3 wahre Fakten mit Zahlen.",
         "personal": "Name, Telefon, Adresse, Arbeitserlaubnis und eine Sprache.",
         "ai": "Speichere deinen eigenen KI-Schlüssel oder den kostenlosen von Gemini.",

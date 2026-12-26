@@ -37,6 +37,7 @@ import { checkQueueDriver } from './queue/queue-config';
 import { QueueModule } from './queue/queue.module';
 import { ResumeBuilderModule } from './resume-builder/resume-builder.module';
 import { ResumeMatcherModule } from './resume-matcher/resume-matcher.module';
+import { RewriteModule } from './rewrite/rewrite.module';
 import { SalaryModule } from './salary/salary.module';
 import { SavedAnswersModule } from './saved-answers/saved-answers.module';
 import { SavedSearchesModule } from './saved-searches/saved-searches.module';
@@ -81,6 +82,7 @@ import { VideoGuidesModule } from './video-guides/video-guides.module';
     SavedSearchesModule,
     BriefingModule,
     NightlyKitsModule,
+    RewriteModule,
     ProfileModule,
     ResumeMatcherModule,
     ResumeBuilderModule,

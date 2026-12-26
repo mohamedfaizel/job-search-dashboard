@@ -33,6 +33,7 @@ import { JobMatchPanel } from './components/JobMatchPanel';
 import { LetterPanel } from './components/LetterPanel';
 import { LookPanel } from './components/LookPanel';
 import { PdfPreview } from './components/PdfPreview';
+import { PickDesign } from './components/PickDesign';
 import { ReadAgain, SortWithAi } from './components/ReadAgain';
 import { ResumeConfig } from './components/ResumeConfig';
 import { ResumeFiles } from './components/ResumeFiles';
@@ -501,6 +502,7 @@ function Builder({
         <StepBar steps={steps} current={tab} onSelect={onTab} />
       ) : (
         <>
+          <PickDesign />
           {isPhone && (
             <button
               type="button"

@@ -99,7 +99,27 @@ export type LetterLayoutId = (typeof LETTER_LAYOUTS)[number]['id'];
 export const isLetterLayout = (id: string): id is LetterLayoutId =>
   LETTER_LAYOUTS.some((l) => l.id === id);
 
-export const FONTS = ['auto', 'sans', 'serif'] as const;
+/**
+ * auto is the template's own type; sans and serif are the TeX Gyre fonts we always had. The rest
+ * are open (OFL or Apache) fonts installed in docker/pdf-renderer, so they may be used on a
+ * server. Aptos is not here: its licence is for your own PC only.
+ */
+export const FONTS = [
+  'auto',
+  'sans',
+  'serif',
+  'roboto',
+  'inter',
+  'opensans',
+  'lato',
+  'sourcesans',
+  'plex',
+  'montserrat',
+  'noto',
+  'merriweather',
+  'sourceserif',
+  'garamond',
+] as const;
 export type FontChoice = (typeof FONTS)[number];
 
 export interface DocumentLook {
@@ -200,7 +220,21 @@ const FONT_NAMES = {
   serif: 'TeX Gyre Pagella',
   // Computer Modern's look, as an OpenType font: what the Jake resume is known for.
   latin: 'Latin Modern Roman',
+  roboto: 'Roboto',
+  inter: 'Inter',
+  opensans: 'Open Sans',
+  lato: 'Lato',
+  sourcesans: 'Source Sans 3',
+  plex: 'IBM Plex Sans',
+  montserrat: 'Montserrat',
+  noto: 'Noto Sans',
+  merriweather: 'Merriweather',
+  sourceserif: 'Source Serif 4',
+  // The 12 pt cut: the package also has an 08 cut under the same family name.
+  garamond: 'EB Garamond 12',
 } as const;
+
+export const isFont = (id: string): id is FontChoice => (FONTS as readonly string[]).includes(id);
 
 /** How one template sets its type, spacing and parts. */
 interface TemplateStyle {

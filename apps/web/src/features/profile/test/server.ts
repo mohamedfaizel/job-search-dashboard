@@ -46,13 +46,14 @@ export const freeStoryDraft = (line: string): StoryDraft => ({
 /** Requests made in the current test, so tests can check what was sent. */
 export const requests: { operation: string; variables: Record<string, unknown> }[] = [];
 
-const STYLE = {
+export const STYLE = {
   resumeTemplate: 'classic',
   coverLetterLayout: 'auto',
   accentColor: '1F4E79',
   font: 'auto',
   showPhoto: false,
   hasPhoto: false,
+  picked: true,
   myDesign: null as MyDesign | null,
   fontSize: null as number | null,
   margin: null as number | null,

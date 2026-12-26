@@ -1090,6 +1090,7 @@ const DOCUMENT_STYLE_FIELDS = /* GraphQL */ `
   font
   showPhoto
   hasPhoto
+  picked
   fontSize
   margin
   lineSpacing

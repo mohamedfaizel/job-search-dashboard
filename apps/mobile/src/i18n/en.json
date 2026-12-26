@@ -269,7 +269,12 @@
     "NO_AD_TEXT": "This job has no ad text to translate.",
     "TRANSLATE_LIMIT": "You translated {max} ads with your AI today. Try again tomorrow, or use Google Translate.",
     "LANGUAGE_INVALID": "Pick English or German.",
-    "NO_BOARD_FOR_COUNTRY": "None of your job boards covers this country. Searching without a key only covers Germany and nearby countries. Add a JSearch or JobsPipe key to search there."
+    "NO_BOARD_FOR_COUNTRY": "None of your job boards covers this country. Searching without a key only covers Germany and nearby countries. Add a JSearch or JobsPipe key to search there.",
+    "REWRITE_OTHER_LANGUAGE": "This job needs your resume in another language. Use “Write a new one” instead.",
+    "REWRITE_REPLY_UNREADABLE": "This reply has no changes list. Paste the whole reply.",
+    "REWRITE_MISSING": "Rewrite this resume first.",
+    "QUESTION_LENGTH": "A question is 1 to {max} characters.",
+    "ANSWER_EMPTY": "The AI sent no answer. Try again."
   },
   "Account": {
     "title": "Account",
@@ -1437,6 +1442,7 @@
         "ochre": "Ochre"
       },
       "font": "Font",
+      "fontTip": "Pick the type of your resume. Every Apply kit uses it.",
       "fonts": {
         "auto": "Template's own",
         "sans": "Sans",
@@ -2033,6 +2039,7 @@
     "autopilotOnTip": "Switch Autopilot on for “{name}”",
     "steps": {
       "resume": "Resume",
+      "design": "Resume design",
       "achievements": "Achievements",
       "personal": "Personal details",
       "ai": "AI",
@@ -2045,6 +2052,7 @@
     },
     "hints": {
       "resume": "Upload your master resume (PDF or Word).",
+      "design": "Pick one design and font for your resume: every Apply kit uses it.",
       "achievements": "Save at least 3 true facts with numbers.",
       "personal": "Name, phone, address, work permit and a language.",
       "ai": "Save your own AI key, or Gemini's free key.",

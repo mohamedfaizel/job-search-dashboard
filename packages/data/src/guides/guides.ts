@@ -167,6 +167,7 @@ export const KEY_GUIDE: Record<ApiKeyKind, GuideId> = {
 /** The guide for each set-up step: why it matters and how to do it. */
 export const STEP_GUIDE: Record<SetupStepId, GuideId> = {
   resume: 'resume',
+  design: 'resume',
   achievements: 'achievements',
   stories: 'storyBank',
   templates: 'templates',

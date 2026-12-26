@@ -1416,6 +1416,13 @@
       "hint": "Settings for all your resumes",
       "maxPages": "Max. pages per resume",
       "keepHeadings": "Keep my headings"
+    },
+    "pick": {
+      "title": "Pick your design",
+      "hint": "Choose a design and a font in the bar below; the PDF shows them. Your choice is the default for every Apply kit, so the Apply tab needs no design list.",
+      "use": "Use this design",
+      "useTip": "Save this design and font as your default for every resume and Apply kit",
+      "saving": "Saving…"
     }
   },
   "Jobs": {
@@ -2036,7 +2043,9 @@
       },
       "step2Builder": "Or edit a copy of your master resume for this job in the Resume builder",
       "copyPart": "Copy part {part} of {total}",
-      "partsHint": "{ai} takes only shorter pastes, so this prompt comes in {total} parts. Paste each part and send it: {ai} answers “OK” until the last part, then writes everything."
+      "partsHint": "{ai} takes only shorter pastes, so this prompt comes in {total} parts. Paste each part and send it: {ai} answers “OK” until the last part, then writes everything.",
+      "newKit": "Write a whole new kit instead (new resume, cover letter and answers in one chat)",
+      "newKitHint": "The old way: one prompt writes a new resume. Most jobs only need the rewrite above."
     },
     "reply": {
       "making": "Saving…",
@@ -3007,6 +3016,90 @@
       "matches": "matches {terms}",
       "letter": "Use in cover letter",
       "letterTip": "On: the cover letter may use one or two of these results as proof, with their real numbers. Off: it leaves your stories out for this job."
+    },
+    "rewrite": {
+      "label": "Rewrite my resume: review",
+      "title": "Rewrite my resume",
+      "chips": "What changed",
+      "score": "Kit score {before}% → {after}%",
+      "noNewFacts": "0 new facts",
+      "blockedCount": "{count, plural, one {# stopped by the fact check} other {# stopped by the fact check}}",
+      "none": "Your resume already fits this job: no line needed a change.",
+      "chooseError": "Could not save your choice: {error}",
+      "keepAllHint": "Keeps every change the fact check allowed",
+      "keepAll": "Keep all ticked ({count})",
+      "undoAllHint": "Puts every line back as it is in your master resume",
+      "undoAll": "Undo all",
+      "unchanged": "{count, plural, one {# line unchanged} other {# lines unchanged}}",
+      "locked": "Locked: employers, titles, dates, numbers, degrees, languages.",
+      "action": {
+        "REWORD": "Reworded",
+        "MOVE": "Moved up: most relevant first",
+        "CUT": "Left out for this job"
+      },
+      "blocked": "Blocked:",
+      "blockedHint": "The fact check stopped it. Add it to My skills if you really have it.",
+      "wasLine": "(was line {line})",
+      "movedUp": "Moved up: “{line}”",
+      "cut": "Left out for this job",
+      "keepHint": "Keep this change",
+      "undoHint": "Put my old line back",
+      "keepLabel": "Keep the change to line {line}",
+      "undoLabel": "Undo the change to line {line}"
+    },
+    "applyCards": {
+      "label": "Apply for this job",
+      "jobTitle": "{title} at {company}",
+      "cvTitle": "⬇ CV",
+      "cvNoResume": "Add your master resume first (Resume page).",
+      "cvWriting": "Rewriting your resume for this job…",
+      "tryAgain": "Try again",
+      "cvFrom": "↑ from {before}%",
+      "changes": "{count, plural, one {# change} other {# changes}}",
+      "changesHint": "See each changed line: ✓ keeps it, ✕ puts your old line back",
+      "scoreLabel": "Kit score {score}%",
+      "cvDownloadHint": "Downloads this job's resume as a PDF, in your design",
+      "cvNotYet": "Your resume is rewritten for this job first",
+      "cvDownload": "Download CV",
+      "copyFor": "Copy for {ai} chat",
+      "copyPart": "Copy part {part} of {total} for {ai}",
+      "pasteLabel": "The chat's reply",
+      "pastePlaceholder": "Paste the chat's reply here…",
+      "pasteSave": "Read the reply",
+      "noKeyHint": "A free Gemini key removes this step: the app then rewrites your resume by itself.",
+      "coverTitle": "⬇ Cover letter",
+      "coverReady": "Ready for this job",
+      "coverNotYet": "Not yet. Written when you click.",
+      "coverNoKey": "Needs your AI key (Settings › API keys).",
+      "coverDownloadHint": "Downloads the cover letter as a PDF",
+      "coverWriteHint": "Writes the cover letter with your AI key, then downloads it",
+      "coverWriting": "Writing…",
+      "coverDownload": "Download",
+      "coverWrite": "Write + download",
+      "answerTitle": "📋 Answer a question",
+      "answerSaved": "{count} saved",
+      "answerQuestion": "A question from the real form",
+      "answerPlaceholder": "Paste a question from the real form…",
+      "answerHint": "Notice period, salary and such come from your profile (free). Other questions get one short AI answer, saved for next time.",
+      "answerButton": "Answer + copy",
+      "answersLabel": "Your answers for this form",
+      "copy": "Copy",
+      "copied": "Copied",
+      "source": {
+        "PROFILE": "From your profile",
+        "SAVED": "Saved before",
+        "AI": "Written by your AI, saved"
+      },
+      "applyTitle": "↗ Apply",
+      "more": "More",
+      "chrome": "Copy prompt for Claude in Chrome",
+      "chromeCopied": "Copied. Paste it into Claude in Chrome: it fills the form, but never submits it.",
+      "copyFailed": "The browser blocked copying. Try again.",
+      "applied": "Mark as applied",
+      "applyHint": "Opens the posting. ⋯ has Claude in Chrome and Applied.",
+      "openHint": "Opens the job posting in a new tab",
+      "open": "Open posting",
+      "noLink": "This job has no link to its posting."
     }
   },
   "Tracker": {
@@ -3741,7 +3834,12 @@
     "VIDEO_NOT_FOUND": "This video is gone. Reload the page.",
     "VIDEO_LIST_FULL": "The list holds {max} videos. Delete one first.",
     "VIDEO_ORDER": "The list changed. Reload the page and try again.",
-    "NO_BOARD_FOR_COUNTRY": "None of your job boards covers this country. Searching without a key only covers Germany and nearby countries. Add a JSearch or JobsPipe key to search there."
+    "NO_BOARD_FOR_COUNTRY": "None of your job boards covers this country. Searching without a key only covers Germany and nearby countries. Add a JSearch or JobsPipe key to search there.",
+    "REWRITE_OTHER_LANGUAGE": "This job needs your resume in another language. Use “Write a new one” instead.",
+    "REWRITE_REPLY_UNREADABLE": "This reply has no changes list. Paste the whole reply.",
+    "REWRITE_MISSING": "Rewrite this resume first.",
+    "QUESTION_LENGTH": "A question is 1 to {max} characters.",
+    "ANSWER_EMPTY": "The AI sent no answer. Try again."
   },
   "Notifications": {
     "infoOnly": "Just for your information: nothing to open",
@@ -4671,6 +4769,7 @@
       "autopilotOnTip": "Switch Autopilot on for “{name}”",
       "steps": {
         "resume": "Resume",
+        "design": "Resume design",
         "personal": "Personal details",
         "ai": "AI",
         "sources": "Job sources",
@@ -4683,6 +4782,7 @@
       },
       "hints": {
         "resume": "Upload your master resume (PDF or Word).",
+        "design": "Pick one design and font for your resume: every Apply kit uses it.",
         "achievements": "Save at least 3 true facts with numbers.",
         "personal": "Name, phone, address, work permit and a language.",
         "ai": "Save your own AI key, or Gemini's free key.",

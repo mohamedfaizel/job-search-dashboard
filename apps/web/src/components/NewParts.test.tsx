@@ -179,9 +179,15 @@ describe('set-up ring and bar', () => {
   } as unknown as Profile;
   const search = { id: 7, name: 'Frontend Berlin', autopilot: false } as SavedSearch;
 
-  function fakeApi(searches: SavedSearch[], keys = [{ kind: 'GEMINI' }], google = true) {
+  function fakeApi(
+    searches: SavedSearch[],
+    keys = [{ kind: 'GEMINI' }],
+    google = true,
+    picked = true,
+  ) {
     const autopilot: unknown[] = [];
     server.use(
+      api.query('DocumentStyle', () => HttpResponse.json({ data: { documentStyle: { picked } } })),
       api.query('GmailStatus', () =>
         HttpResponse.json({
           data: {
@@ -212,10 +218,10 @@ describe('set-up ring and bar', () => {
     const user = userEvent.setup();
     const autopilot = fakeApi([search]);
     renderWithData(<SetupRing />);
-    const ring = await screen.findByRole('button', { name: 'Set-up 56% done' });
+    const ring = await screen.findByRole('button', { name: 'Set-up 60% done' });
     await user.click(ring);
     const panel = screen.getByText('Finish your set-up').closest('div')!;
-    expect(within(panel).getByText('5 of 9')).toBeInTheDocument();
+    expect(within(panel).getByText('6 of 10')).toBeInTheDocument();
     expect(within(panel).getByText('(1 of 3)')).toBeInTheDocument();
     expect(within(panel).getAllByRole('link', { name: 'Do it' })[0]).toHaveAttribute(
       'href',
@@ -239,11 +245,12 @@ describe('set-up ring and bar', () => {
 
   it('sends you to My Jobs for job boards, and to Autopilot set-up with no saved search', async () => {
     const user = userEvent.setup();
-    fakeApi([], [], false);
+    fakeApi([], [], false, false);
     renderWithData(<SetupRing />);
     await user.click(await screen.findByRole('button', { name: /Set-up \d+% done/ }));
     const links = screen.getAllByRole('link', { name: 'Do it' }).map((a) => a.getAttribute('href'));
     expect(links).toEqual([
+      '/resume',
       '/settings?tab=keys',
       '/jobs',
       '/profile?tab=achievements',
