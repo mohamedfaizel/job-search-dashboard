@@ -22,6 +22,19 @@ export interface RewriteChange {
   keep: boolean;
   /** Why the fact check stopped it, or null. */
   blocked: string | null;
+  /** You wrote this line yourself, in the resume preview. */
+  mine: boolean;
+}
+
+/** One line of the resume as saved for the job, for the preview. */
+export interface RewritePreviewLine {
+  /** Its line in your master resume: the line an edit names. */
+  line: number;
+  text: string;
+  /** Reworded or moved by a kept change. */
+  changed: boolean;
+  /** You wrote it yourself. */
+  mine: boolean;
 }
 
 /** "Rewrite my resume" for one job: your master resume with only some lines changed. */
@@ -33,6 +46,8 @@ export interface Rewrite {
   unchanged: number;
   /** The resume with the kept changes, as saved for the job. */
   text: string;
+  /** The same resume line by line, with the changed lines marked. */
+  preview: RewritePreviewLine[];
 }
 
 /** The answer to one question of a real application form. */
@@ -53,11 +68,18 @@ const FIELDS = /* GraphQL */ `
     why
     keep
     blocked
+    mine
   }
   scoreBefore
   scoreAfter
   unchanged
   text
+  preview {
+    line
+    text
+    changed
+    mine
+  }
 `;
 
 export const JOB_REWRITE = /* GraphQL */ `
@@ -93,6 +115,14 @@ export const SAVE_REWRITE_REPLY = /* GraphQL */ `
 export const CHOOSE_REWRITE = /* GraphQL */ `
   mutation ChooseRewrite($jobId: ID!, $keep: Boolean!, $line: Int) {
     chooseRewrite(jobId: $jobId, keep: $keep, line: $line) {
+      ${FIELDS}
+    }
+  }
+`;
+
+export const EDIT_REWRITE_LINE = /* GraphQL */ `
+  mutation EditRewriteLine($jobId: ID!, $line: Int!, $text: String!) {
+    editRewriteLine(jobId: $jobId, line: $line, text: $text) {
       ${FIELDS}
     }
   }
@@ -178,6 +208,22 @@ export function useChooseRewrite(jobId: string) {
           line,
         })
       ).chooseRewrite,
+    onSuccess: saved,
+  });
+}
+
+/** ✎ in the resume preview: your own wording for one line, kept at once. */
+export function useEditRewriteLine(jobId: string) {
+  const saved = useSaved(jobId);
+  return useMutation({
+    mutationFn: async ({ line, text }: { line: number; text: string }) =>
+      (
+        await graphqlClient.request<{ editRewriteLine: Rewrite }>(EDIT_REWRITE_LINE, {
+          jobId,
+          line,
+          text,
+        })
+      ).editRewriteLine,
     onSuccess: saved,
   });
 }

@@ -144,6 +144,7 @@ export const REWRITE: Rewrite = {
       why: 'Jest is on My skills',
       keep: true,
       blocked: null,
+      mine: false,
     },
     {
       line: 6,
@@ -154,6 +155,7 @@ export const REWRITE: Rewrite = {
       why: 'most relevant first',
       keep: true,
       blocked: null,
+      mine: false,
     },
     {
       line: 8,
@@ -164,6 +166,7 @@ export const REWRITE: Rewrite = {
       why: 'not relevant',
       keep: false,
       blocked: null,
+      mine: false,
     },
     {
       line: 10,
@@ -174,12 +177,29 @@ export const REWRITE: Rewrite = {
       why: 'the ad asks for it',
       keep: false,
       blocked: '"Kubernetes" is not in your resume or My skills',
+      mine: false,
     },
   ],
   scoreBefore: 71,
   scoreAfter: 89,
   unchanged: 12,
   text: 'Rewritten resume',
+  preview: [
+    { line: 1, text: '# Jane Doe', changed: false, mine: false },
+    { line: 2, text: '## Experience', changed: false, mine: false },
+    { line: 3, text: '### Developer | Acme | 2020 - 2024', changed: false, mine: false },
+    { line: 6, text: '- Cut page load time by 40%.', changed: true, mine: false },
+    {
+      line: 4,
+      text: '- Wrote unit tests with Jest for the GraphQL checkout flow.',
+      changed: true,
+      mine: false,
+    },
+    { line: 5, text: '', changed: false, mine: false },
+    { line: 8, text: '- Maintained the admin tool.', changed: false, mine: false },
+    { line: 9, text: '## Skills', changed: false, mine: false },
+    { line: 10, text: 'React, TypeScript', changed: false, mine: false },
+  ],
 };
 
 /** The test user's Apply queue. Marking a job Applied takes it out, like the real API. */
@@ -490,6 +510,24 @@ const handlers = [
       });
     return HttpResponse.json({ data: { chooseRewrite: rewrite.current } });
   }),
+  api.mutation('EditRewriteLine', ({ variables }) => {
+    requests.push({ operation: 'EditRewriteLine', variables });
+    if (rewrite.error)
+      return HttpResponse.json({
+        errors: [{ message: 'x', extensions: { apiCode: rewrite.error } }],
+      });
+    const line = variables['line'] as number;
+    const text = variables['text'] as string;
+    if (rewrite.current) {
+      rewrite.current = {
+        ...rewrite.current,
+        preview: rewrite.current.preview.map((l) =>
+          l.line === line ? { ...l, text, changed: true, mine: true } : l,
+        ),
+      };
+    }
+    return HttpResponse.json({ data: { editRewriteLine: rewrite.current } });
+  }),
   api.mutation('AnswerFormQuestion', ({ variables }) => {
     requests.push({ operation: 'AnswerFormQuestion', variables });
     const question = variables['question'] as string;
@@ -782,6 +820,14 @@ const handlers = [
       updatedAt: '2026-11-05T12:00:00.000Z',
     };
     return HttpResponse.json({ data: { editJobResume: insightsNow() } });
+  }),
+  api.mutation('SaveCoverLetter', ({ variables }) => {
+    requests.push({ operation: 'SaveCoverLetter', variables });
+    jobResume.current = {
+      ...(jobResume.current ?? SAVED_RESUME),
+      coverLetter: (variables['coverLetter'] as string).trim(),
+    };
+    return HttpResponse.json({ data: { saveCoverLetter: insightsNow() } });
   }),
   api.mutation('SaveInterviewPrep', ({ variables }) => {
     requests.push({ operation: 'SaveInterviewPrep', variables });

@@ -1,15 +1,18 @@
-import type { FormAnswer, JobInsights, RewriteChange } from '@jobsearch/data';
+import type { FormAnswer, Job, JobInsights, RewriteChange } from '@jobsearch/data';
 import {
   useAnswerFormQuestion,
   useChooseRewrite,
+  useEditRewriteLine,
   useJobRewrite,
   useMyApiKeys,
   useRewritePrompt,
   useRewriteResume,
+  useSaveCoverLetter,
   useSaveRewriteReply,
+  useWriteCoverLetter,
 } from '@jobsearch/data';
 import * as Clipboard from 'expo-clipboard';
-import { Check, ClipboardPaste, Sparkles, X } from 'lucide-react-native';
+import { Check, ClipboardPaste, Pencil, Sparkles, X } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useTranslations } from 'use-intl';
@@ -19,20 +22,33 @@ import { Icon } from '../../Icon';
 import { Tip } from '../../ui/Tip';
 import { TipButton } from '../../ui/TipButton';
 import { Card, CopyShare, tabStyles as s } from '../parts';
+import type { KitSection } from './KitCards';
+import { KitCards } from './KitCards';
 
 /** Keys that can rewrite: your own AI (Gemini's free tier counts). */
 const AI_KINDS = new Set(['ANTHROPIC', 'OPENAI', 'GEMINI', 'NOVA']);
 
 /**
- * Step 1 on the phone, as on the website's Apply tab: "Rewrite my resume" (your master resume
- * with only some lines changed, each kept with ✓ or undone with ✕; the fact check blocks new
- * numbers, levels and skills) and "Answer a question" from the real form.
+ * Step 1 on the phone, as on the website's Apply tab: four cards, and the section of the one you
+ * tap under them. CV is "Rewrite my resume" (your master resume with only some lines changed, each
+ * kept with ✓, undone with ✕ or written by you with the pencil; the fact check blocks new numbers,
+ * levels and skills), then the cover letter and "Answer a question" from the real form.
  */
-export function KitRewrite({ insights }: { insights: JobInsights }) {
+export function KitRewrite({ job, insights }: { job: Job; insights: JobInsights }) {
+  const [open, setOpen] = useState<KitSection | null>('cv');
   return (
     <>
-      <RewriteCard insights={insights} />
-      <AnswerCard jobId={insights.jobId} />
+      <KitCards
+        job={job}
+        insights={insights}
+        open={open}
+        onToggle={(section) => {
+          setOpen((was) => (was === section ? null : section));
+        }}
+      />
+      {open === 'cv' && <RewriteCard insights={insights} />}
+      {open === 'cover' && <CoverCard insights={insights} />}
+      {open === 'answer' && <AnswerCard jobId={insights.jobId} />}
     </>
   );
 }
@@ -61,6 +77,7 @@ function RewriteCard({ insights }: { insights: JobInsights }) {
           {data.changes.map((change) => (
             <ChangeRow
               key={change.line}
+              jobId={jobId}
               change={change}
               busy={choose.isPending}
               onChoose={(keep) => {
@@ -118,28 +135,85 @@ function RewriteCard({ insights }: { insights: JobInsights }) {
 
 /** One changed line: old and new, ✓ keep and ✕ undo, or why the fact check blocked it. */
 function ChangeRow({
+  jobId,
   change,
   busy,
   onChoose,
 }: {
+  jobId: string;
   change: RewriteChange;
   busy: boolean;
   onChoose: (keep: boolean) => void;
 }) {
   const t = useTranslations('Kit.rewrite');
+  const errorText = useErrorText();
+  const edit = useEditRewriteLine(jobId);
+  const [draft, setDraft] = useState<string | null>(null);
   const next =
     change.action === 'CUT'
       ? t('cut')
       : change.action === 'MOVE'
         ? t('move', { line: change.before ?? 0 })
         : change.text;
+  if (draft !== null) {
+    return (
+      <View style={[st.change, st.editing]}>
+        <TextInput
+          accessibilityLabel={t('editLabel', { line: change.line })}
+          multiline
+          value={draft}
+          onChangeText={setDraft}
+          style={[s.input, s.grow]}
+        />
+        <TipButton
+          label={t('editKeep')}
+          tip={t('editKeep')}
+          icon={Check}
+          tone="dark"
+          disabled={draft.trim() === '' || edit.isPending}
+          onPress={() => {
+            edit.mutate(
+              { line: change.line, text: draft.trim() },
+              {
+                onSuccess: () => {
+                  setDraft(null);
+                },
+              },
+            );
+          }}
+        />
+        <TipButton
+          label={t('editCancel')}
+          tip={t('editCancel')}
+          icon={X}
+          onPress={() => {
+            setDraft(null);
+          }}
+        />
+        {edit.error && (
+          <Text accessibilityRole="alert" style={s.error}>
+            {errorText(edit.error)}
+          </Text>
+        )}
+      </View>
+    );
+  }
   return (
     <View style={st.change}>
       <View style={s.grow}>
         <Text style={st.old}>{change.old}</Text>
         <Text style={s.text}>{next}</Text>
+        {change.mine && <Text style={st.mine}>{t('mine')}</Text>}
         {change.blocked && <Text style={s.error}>{t('blocked', { why: change.blocked })}</Text>}
       </View>
+      <TipButton
+        label={t('editLabel', { line: change.line })}
+        tip={t('editTip')}
+        icon={Pencil}
+        onPress={() => {
+          setDraft(change.action === 'REWORD' ? change.text : change.old);
+        }}
+      />
       {!change.blocked &&
         ([true, false] as const).map((keep) => (
           <Tip
@@ -215,6 +289,98 @@ function NoKey({ jobId }: { jobId: string }) {
   );
 }
 
+/**
+ * The cover letter: read it, copy or share it, change it (saved for the PDF too), or write it
+ * with your AI key when there is none yet.
+ */
+function CoverCard({ insights }: { insights: JobInsights }) {
+  const t = useTranslations('Kit.cards');
+  const errorText = useErrorText();
+  const keys = useMyApiKeys();
+  const write = useWriteCoverLetter();
+  const save = useSaveCoverLetter();
+  const [draft, setDraft] = useState<string | null>(null);
+  const hasKey = (keys.data ?? []).some((key) => AI_KINDS.has(key.kind));
+  const letter = insights.jobResume?.coverLetter.trim() ?? '';
+  const error = write.error ?? save.error;
+  const writeButton = (
+    <TipButton
+      label={write.isPending ? t('writing') : letter ? t('coverAgain') : t('coverWrite')}
+      tip={t('coverWriteTip')}
+      lead={Sparkles}
+      tone={letter ? 'outline' : 'dark'}
+      disabled={write.isPending}
+      onPress={() => {
+        write.mutate(insights.jobId);
+      }}
+    />
+  );
+  return (
+    <Card title={t('cover')}>
+      {!letter && <Text style={s.muted}>{t('coverNotYet')}</Text>}
+      {!letter && !hasKey && keys.isSuccess && <Text style={s.muted}>{t('coverNoKey')}</Text>}
+      {letter && draft === null && (
+        <>
+          <Text style={s.text}>{letter}</Text>
+          <CopyShare text={letter} title={t('cover')} />
+          <TipButton
+            label={t('coverEdit')}
+            tip={t('coverEditTip')}
+            lead={Pencil}
+            onPress={() => {
+              setDraft(letter);
+            }}
+          />
+        </>
+      )}
+      {draft !== null && (
+        <>
+          <TextInput
+            accessibilityLabel={t('coverText')}
+            multiline
+            value={draft}
+            onChangeText={setDraft}
+            style={[s.input, { minHeight: 160, textAlignVertical: 'top' }]}
+          />
+          <View style={s.row}>
+            <TipButton
+              label={t('coverSave')}
+              tip={t('coverSaveTip')}
+              lead={Check}
+              tone="dark"
+              disabled={draft.trim() === '' || save.isPending}
+              onPress={() => {
+                save.mutate(
+                  { jobId: insights.jobId, coverLetter: draft },
+                  {
+                    onSuccess: () => {
+                      setDraft(null);
+                    },
+                  },
+                );
+              }}
+            />
+            <TipButton
+              label={t('cancel')}
+              tip={t('cancel')}
+              lead={X}
+              onPress={() => {
+                setDraft(null);
+              }}
+            />
+          </View>
+        </>
+      )}
+      {hasKey && draft === null && writeButton}
+      {error && (
+        <Text accessibilityRole="alert" style={s.error}>
+          {errorText(error)}
+        </Text>
+      )}
+    </Card>
+  );
+}
+
 /** A question from the real form: your saved answers and profile first, then one AI answer. */
 function AnswerCard({ jobId }: { jobId: string }) {
   const t = useTranslations('Kit.rewrite');
@@ -287,4 +453,6 @@ const st = StyleSheet.create({
   keepOn: { backgroundColor: '#059669', borderColor: '#059669' },
   undoOn: { backgroundColor: colors.redText, borderColor: colors.redText },
   answer: { gap: 4, borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 8 },
+  editing: { flexWrap: 'wrap' },
+  mine: { fontSize: 12, color: colors.orange, fontWeight: '600' },
 });

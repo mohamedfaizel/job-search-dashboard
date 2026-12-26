@@ -316,6 +316,7 @@ describe('Apply kit step 1: Rewrite my resume', () => {
         why: 'The ad asks for SQL',
         keep: true,
         blocked: null,
+        mine: false,
       },
       {
         line: 3,
@@ -326,6 +327,7 @@ describe('Apply kit step 1: Rewrite my resume', () => {
         why: 'Not needed',
         keep: false,
         blocked: null,
+        mine: true,
       },
       {
         line: 4,
@@ -336,12 +338,14 @@ describe('Apply kit step 1: Rewrite my resume', () => {
         why: 'First',
         keep: false,
         blocked: 'Kubernetes is not in your resume',
+        mine: false,
       },
     ],
     scoreBefore: 71,
     scoreAfter: 89,
     unchanged: 12,
     text: '# Ada\nData engineer for SQL pipelines',
+    preview: [],
   };
 
   it('rewrites with your key, and keeps or undoes each line', async () => {
@@ -428,6 +432,7 @@ describe('Apply kit step 1: Rewrite my resume', () => {
       },
     });
     await renderApp(<ApplyKitTab job={ad} />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Questions' }));
     const box = await screen.findByLabelText('A question from the real form');
     await fireEvent.changeText(box, 'Notice period?');
     await fireEvent.press(screen.getByRole('button', { name: 'Answer + copy' }));
@@ -438,5 +443,120 @@ describe('Apply kit step 1: Rewrite my resume', () => {
     await fireEvent.changeText(box, 'Why us?');
     await fireEvent.press(screen.getByRole('button', { name: 'Answer + copy' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(/no answer/);
+  });
+
+  it('opens the posting and copies the Claude in Chrome prompt from the Apply card', async () => {
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+    api({
+      MyApiKeys: () => ({ data: { myApiKeys: [] } }),
+      JobRewrite: () => ({ data: { jobRewrite: null } }),
+      RewritePrompt: () => ({ data: { rewritePrompt: 'p' } }),
+      SavedAnswers: () => ({ data: { savedAnswers: [] } }),
+    });
+    await renderApp(<ApplyKitTab job={ad} />);
+    expect(await screen.findByText('2. Open Claude extension')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Apply' }));
+    expect(open).toHaveBeenCalledWith('https://jobs.example.com/7');
+    await waitFor(() => {
+      expect(Clipboard.setStringAsync).toHaveBeenCalledWith(
+        expect.stringContaining('Never click Submit'),
+      );
+    });
+    expect(await screen.findByText('Prompt copied')).toBeOnTheScreen();
+    // A second tap on the open CV card closes its section.
+    await fireEvent.press(screen.getByRole('button', { name: 'CV' }));
+    expect(screen.queryByText(/covers 71% of this job/)).toBeNull();
+  });
+
+  it('says when a job has no posting link', async () => {
+    api({
+      MyApiKeys: () => ({ data: { myApiKeys: [] } }),
+      JobRewrite: () => ({ data: { jobRewrite: null } }),
+      RewritePrompt: () => ({ data: { rewritePrompt: 'p' } }),
+    });
+    await renderApp(<ApplyKitTab job={{ ...ad, url: null }} />);
+    expect(await screen.findByText('This job has no link to its posting.')).toBeOnTheScreen();
+  });
+
+  it('writes a line in your own words', async () => {
+    let fail = true;
+    const calls = api({
+      MyApiKeys: () => ({ data: { myApiKeys: [{ kind: 'GEMINI' }] } }),
+      JobRewrite: () => ({ data: { jobRewrite: REWRITE } }),
+      EditRewriteLine: () =>
+        fail
+          ? { errors: [{ message: 'This line is not in your resume.' }] }
+          : { data: { editRewriteLine: REWRITE } },
+    });
+    await renderApp(<ApplyKitTab job={ad} />);
+    expect(await screen.findByText('edited by you')).toBeOnTheScreen();
+    expect(screen.getByText('1 change')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Change line 2 yourself' }));
+    const box = screen.getByLabelText('Change line 2 yourself');
+    expect(box).toHaveDisplayValue('Data engineer for SQL pipelines');
+    await fireEvent.press(screen.getByRole('button', { name: 'Cancel' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Change line 3 yourself' }));
+    expect(screen.getByLabelText('Change line 3 yourself')).toHaveDisplayValue('Hobbies');
+    await fireEvent.changeText(screen.getByLabelText('Change line 3 yourself'), 'Running');
+    await fireEvent.press(screen.getByRole('button', { name: 'Keep my wording' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/not in your resume/);
+    fail = false;
+    await fireEvent.press(screen.getByRole('button', { name: 'Keep my wording' }));
+    await waitFor(() => {
+      expect(calls).toContainEqual({
+        operation: 'EditRewriteLine',
+        variables: { jobId: '7', line: 3, text: 'Running' },
+      });
+    });
+  });
+
+  it('shows, changes and rewrites the cover letter', async () => {
+    const calls = api(
+      {
+        MyApiKeys: () => ({ data: { myApiKeys: [{ kind: 'GEMINI' }] } }),
+        JobRewrite: () => ({ data: { jobRewrite: null } }),
+        SaveCoverLetter: (vars) => ({
+          data: {
+            saveCoverLetter: insights({
+              jobResume: { ...kit, coverLetter: vars.coverLetter as string },
+            }),
+          },
+        }),
+        WriteCoverLetter: () => ({ data: { writeCoverLetter: true } }),
+      },
+      insights({ jobResume: kit }),
+    );
+    await renderApp(<ApplyKitTab job={ad} />);
+    await screen.findByRole('button', { name: /^Apply kit steps: / });
+    await pickFromMenu('Apply kit steps', '1 Rewrite my resume');
+    await fireEvent.press(await screen.findByRole('button', { name: 'Cover letter' }));
+    expect(await screen.findByText('Dear HelloFresh team')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Change the letter' }));
+    await fireEvent.changeText(screen.getByLabelText('Your cover letter text'), 'Dear team, hello');
+    await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => {
+      expect(calls).toContainEqual({
+        operation: 'SaveCoverLetter',
+        variables: { jobId: '7', coverLetter: 'Dear team, hello' },
+      });
+    });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Change the letter' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Cancel' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Write it again' }));
+    await waitFor(() => {
+      expect(calls).toContainEqual({ operation: 'WriteCoverLetter', variables: { jobId: '7' } });
+    });
+  });
+
+  it('without a letter or a key, says the cover letter needs a key', async () => {
+    api({
+      MyApiKeys: () => ({ data: { myApiKeys: [] } }),
+      JobRewrite: () => ({ data: { jobRewrite: null } }),
+      RewritePrompt: () => ({ data: { rewritePrompt: 'p' } }),
+    });
+    await renderApp(<ApplyKitTab job={ad} />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Cover letter' }));
+    expect(await screen.findByText(/Needs your AI key/)).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Write it' })).toBeNull();
   });
 });

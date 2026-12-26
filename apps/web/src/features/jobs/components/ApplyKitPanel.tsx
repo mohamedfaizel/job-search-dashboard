@@ -1,5 +1,5 @@
 import type { ApplicationStatus, Job, JobInsights, Profile } from '@jobsearch/data';
-import { applyKitUrl, useJobInsights, useMyProfile } from '@jobsearch/data';
+import { applyKitUrl, chromePrompt, useJobInsights, useMyProfile } from '@jobsearch/data';
 import { Check, Copy } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
@@ -19,11 +19,8 @@ import { ApplyCards } from './apply/ApplyCards';
 import { PRIMARY, ReplyInput, SavedReply } from './JobResumePanel';
 import { LanguagesBadge } from './LanguagesBadge';
 
-/** The short prompt for Claude in Chrome. The Apply kit page it opens holds the rules and facts. */
-export function chromePrompt(job: Job): string {
-  const posting = job.url ? ` (${job.url})` : '';
-  return `Please help me apply for "${job.title}" at ${job.company.name}. First open ${applyKitUrl(job.id)} and read all of it. Then go to the job posting${posting} and fill in the application form following the kit's instructions. Leave the resume and cover letter upload boxes for me: I attach the PDFs myself. Never click Submit: stop and tell me what you filled in and what is left for me.`;
-}
+/** The short prompt for Claude in Chrome, shared with the phone app. */
+export { chromePrompt };
 
 const LINK = 'text-brand-700 hover:underline';
 export type ApplyStep = 1 | 2 | 3;
@@ -319,9 +316,6 @@ function ApplyKit({
         job={job}
         insights={data}
         chromeText={chromePrompt(job)}
-        onApplied={() => {
-          onStatusChange('APPLIED');
-        }}
         onApplyStarted={() => {
           onApplyStarted(job);
         }}

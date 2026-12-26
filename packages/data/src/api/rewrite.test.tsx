@@ -8,6 +8,7 @@ import {
   jobRewriteKey,
   useAnswerFormQuestion,
   useChooseRewrite,
+  useEditRewriteLine,
   useJobRewrite,
   useRewritePrompt,
   useRewriteResume,
@@ -20,6 +21,7 @@ const REWRITE: Rewrite = {
   scoreAfter: 89,
   unchanged: 12,
   text: 'Jane',
+  preview: [{ line: 1, text: 'Jane', changed: false, mine: false }],
 };
 
 function setup() {
@@ -68,6 +70,13 @@ describe('rewrite hooks', () => {
       jobId: 'a',
       keep: false,
       line: 4,
+    });
+    const edit = renderHook(() => useEditRewriteLine('a'), { wrapper });
+    await act(() => edit.result.current.mutateAsync({ line: 2, text: 'Mine' }));
+    expect(request).toHaveBeenCalledWith(expect.stringContaining('editRewriteLine'), {
+      jobId: 'a',
+      line: 2,
+      text: 'Mine',
     });
     expect(queryClient.getQueryData(jobRewriteKey('a'))).toEqual(REWRITE);
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['insights', 'a'] });
