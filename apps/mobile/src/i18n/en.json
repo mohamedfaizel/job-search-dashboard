@@ -270,7 +270,7 @@
     "TRANSLATE_LIMIT": "You translated {max} ads with your AI today. Try again tomorrow, or use Google Translate.",
     "LANGUAGE_INVALID": "Pick English or German.",
     "NO_BOARD_FOR_COUNTRY": "None of your job boards covers this country. Searching without a key only covers Germany and nearby countries. Add a JSearch or JobsPipe key to search there.",
-    "REWRITE_OTHER_LANGUAGE": "This job needs your resume in another language. Use “Write a new one” instead.",
+    "REWRITE_OTHER_LANGUAGE": "This job needs your resume in another language. Open “Write a whole new kit instead” below.",
     "REWRITE_REPLY_UNREADABLE": "This reply has no changes list. Paste the whole reply.",
     "REWRITE_MISSING": "Rewrite this resume first.",
     "QUESTION_LENGTH": "A question is 1 to {max} characters.",

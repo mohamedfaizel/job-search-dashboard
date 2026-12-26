@@ -28,20 +28,36 @@ function isIos(): boolean {
   return /iPhone|iPad|iPod/.test(navigator.userAgent);
 }
 
+/**
+ * The browser offers the install once, soon after the page loads, often before About us is
+ * open. Keep that offer here, so the Install button there still works after moving pages.
+ */
+let early: InstallPromptEvent | null = null;
+if (typeof window !== 'undefined') {
+  window.addEventListener('beforeinstallprompt', (event) => {
+    event.preventDefault(); // keep the browser's own banner away; our button shows instead
+    early = event as InstallPromptEvent;
+  });
+  window.addEventListener('appinstalled', () => {
+    early = null;
+  });
+}
+
 function initialState(): InstallState {
   if (typeof window === 'undefined') return 'none';
   if (runsInstalled()) return 'installed';
+  if (early) return 'prompt';
   return isIos() ? 'ios' : 'none';
 }
 
 /** Whether this browser can install the app, and a function that opens its install prompt. */
 export function useInstallApp(): { state: InstallState; install: () => Promise<void> } {
   const [state, setState] = useState<InstallState>(initialState);
-  const [prompt, setPrompt] = useState<InstallPromptEvent | null>(null);
+  const [prompt, setPrompt] = useState<InstallPromptEvent | null>(() => early);
 
   useEffect(() => {
     const offer = (event: Event) => {
-      event.preventDefault(); // keep the browser's own banner away; our menu item shows instead
+      event.preventDefault(); // keep the browser's own banner away; our button shows instead
       setPrompt(event as InstallPromptEvent);
       setState('prompt');
     };
@@ -62,6 +78,7 @@ export function useInstallApp(): { state: InstallState; install: () => Promise<v
     await prompt.prompt();
     const choice = await prompt.userChoice;
     setPrompt(null); // a prompt can be used only once
+    early = null;
     setState(choice.outcome === 'accepted' ? 'installed' : 'none');
   }, [prompt]);
 

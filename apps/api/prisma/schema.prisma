@@ -1235,38 +1235,47 @@ enum SignupMode {
 /// The server's settings that admins change in the app. One row (id 1), made the first time it
 /// is read, with its starting values from .env (ALLOW_SIGNUP, DAILY_CREDIT_CAP).
 model AppSetting {
-  id                 Int           @id @default(1)
-  signupMode         SignupMode    @default(OPEN)
+  id                  Int           @id @default(1)
+  signupMode          SignupMode    @default(OPEN)
   /// Per user and day: saved searches that run on their own stop before going over it.
-  dailyCreditCap     Int           @default(100)
+  dailyCreditCap      Int           @default(100)
   /// The most saved searches one user can keep.
-  maxSavedSearches   Int           @default(10)
+  maxSavedSearches    Int           @default(10)
   /// Off pauses every saved search's schedule (SCHEDULER_ENABLED=false in .env wins).
-  schedulerOn        Boolean       @default(true)
+  schedulerOn         Boolean       @default(true)
   /// Off stops the nightly "still open?" check (STILL_OPEN_CHECK_ENABLED=false in .env wins).
-  stillOpenOn        Boolean       @default(true)
+  stillOpenOn         Boolean       @default(true)
   /// Key pool: a user's first token request gets a free key at once, without an admin.
-  poolAutoApprove    Boolean       @default(true)
+  poolAutoApprove     Boolean       @default(true)
   /// Key pool: how many credits each user may spend with a lent key.
-  poolKeyLimit       Int           @default(500)
+  poolKeyLimit        Int           @default(500)
   /// Key pool: hours a user waits after asking before the server gives the key (0 = at once).
-  poolWaitHours      Int           @default(24)
+  poolWaitHours       Int           @default(24)
   /// Who can use People Intelligence (finding hiring managers and recruiters).
-  peopleRollout      PeopleRollout @default(ADMINS)
+  peopleRollout       PeopleRollout @default(ADMINS)
   /// Who can use Outreach (saved message drafts, follow-ups). Separate from peopleRollout, so
   /// People can open to more users while Outreach stays with admins.
-  outreachRollout    PeopleRollout @default(ADMINS)
+  outreachRollout     PeopleRollout @default(ADMINS)
   /// AI jobs (apply kits, tailoring, matches, people searches) one user may have running at
   /// once, across every worker. Enforced when a worker claims a job.
-  aiRunningPerUser   Int           @default(2)
+  aiRunningPerUser    Int           @default(2)
   /// AI jobs one user may have waiting; one more is refused with TOO_MANY_JOBS.
-  waitingJobsPerUser Int           @default(20)
+  waitingJobsPerUser  Int           @default(20)
   /// Who may send approved outreach emails with Gmail (G1). Starts Off; also needs Outreach.
-  gmailSendRollout   PeopleRollout @default(OFF)
+  gmailSendRollout    PeopleRollout @default(OFF)
   /// Off hides the AI score (Resume-Matcher) tab and score for everyone and refuses new runs.
   /// Saved scores are kept, so switching it on again shows them.
-  aiScoreOn          Boolean       @default(true)
-  updatedAt          DateTime      @updatedAt
+  aiScoreOn           Boolean       @default(true)
+  /// Admin › Phone app: the newest Android install file (APK), shown on About us › Get the app
+  /// and in old phones' "New app version" banner. Empty = PHONE_APK_* in .env, else none.
+  phoneAndroidVersion String?
+  phoneAndroidUrl     String?
+  phoneAndroidSavedAt DateTime?
+  /// The iPhone app link (App Store or TestFlight). Empty = About us says "Coming later".
+  phoneIosVersion     String?
+  phoneIosUrl         String?
+  phoneIosSavedAt     DateTime?
+  updatedAt           DateTime      @updatedAt
 }
 
 /// A sign-up link an admin made: /signup?invite=<token>. Works in every mode except CLOSED.

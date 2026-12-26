@@ -2220,6 +2220,9 @@ type Mutation {
   """Empties your "do not contact" list; returns how many"""
   clearBlockedContacts: Int!
 
+  """Clears one platform’s link and hides it"""
+  clearPhoneAppLink(platform: PhonePlatform!): PhoneApp!
+
   """The 6-digit code from the email"""
   confirmEmailCode(
     """The 6 digits, or a backup code like k7m2-q9xd for 2-step login"""
@@ -2666,6 +2669,9 @@ type Mutation {
 
   """Puts an account on the People Intelligence allowlist, or takes it off"""
   setPeopleAllowed(input: SetPeopleAllowedInput!): AdminUserModel!
+
+  """Saves one platform’s version and link"""
+  setPhoneAppLink(input: SetPhoneAppLinkInput!): PhoneApp!
 
   """Save a saved search's Autopilot rules"""
   setSavedSearchAutopilot(id: Int!, input: AutopilotInput!): SavedSearch!
@@ -3382,13 +3388,40 @@ type PeopleSummary {
 }
 
 type PhoneApp {
-  """Where to download that install file, an https link (PHONE_APK_URL)"""
+  """Android, when a link is set"""
+  android: PhoneAppLink
+
+  """Where to download that Android install file, an https link"""
   downloadUrl: String
 
+  """iPhone, when a link is set"""
+  ios: PhoneAppLink
+
   """
-  The newest app version that needs a fresh install, e.g. "0.3.0" (PHONE_APK_VERSION)
+  The newest Android version that needs a fresh install, e.g. "0.3.0"
   """
   latestVersion: String
+}
+
+type PhoneAppLink {
+  """A QR code of the link, as an SVG picture"""
+  qrSvg: String!
+
+  """When an admin saved it in Admin › Phone app; null = from .env"""
+  savedAt: DateTime
+
+  """Where to download it, an https link"""
+  url: String!
+
+  """
+  The app version, e.g. "0.3.0"
+  """
+  version: String!
+}
+
+enum PhonePlatform {
+  ANDROID
+  IOS
 }
 
 """A key in the pool, by number only. The key is never sent"""
@@ -3885,7 +3918,7 @@ type Query {
   """
   peopleSummary: PeopleSummary!
 
-  """The newest phone app version and its download link"""
+  """The newest phone apps and their download links"""
   phoneApp: PhoneApp!
 
   """Your master resume as sections; your main language when none is given"""
@@ -4488,6 +4521,12 @@ input SetPeopleAllowedInput {
   userId: Int!
 }
 
+input SetPhoneAppLinkInput {
+  platform: PhonePlatform!
+  url: String!
+  version: String!
+}
+
 input SetUserDisabledInput {
   disabled: Boolean!
   userId: Int!
@@ -4544,6 +4583,11 @@ enum SortDirection {
 type SourceCount {
   created: Int!
   fetched: Int!
+
+  """
+  True when this place had more jobs than one search fetches; continue it with resume
+  """
+  hasMore: Boolean!
   merged: Int!
 
   """Why this place was skipped, as an error code, e.g. ADZUNA_KEY_MISSING"""
