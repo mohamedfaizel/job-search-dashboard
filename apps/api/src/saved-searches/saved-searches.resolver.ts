@@ -32,6 +32,18 @@ export class SavedSearchesResolver {
     return this.service.setAutopilot(user.id, id, input);
   }
 
+  @Mutation(() => [SavedSearch], {
+    description:
+      'Settings › Apply kits: write cover letters and form answers by themselves, for all your saved searches',
+  })
+  setKitWrites(
+    @CurrentUser() user: SessionUser,
+    @Args('cover', { type: () => Boolean, nullable: true }) cover?: boolean | null,
+    @Args('answers', { type: () => Boolean, nullable: true }) answers?: boolean | null,
+  ): Promise<SavedSearch[]> {
+    return this.service.setKitWrites(user.id, cover ?? undefined, answers ?? undefined);
+  }
+
   @Mutation(() => Boolean, {
     description: 'Undo one Autopilot run (bell): its jobs leave the queue and show again',
   })

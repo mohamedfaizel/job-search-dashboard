@@ -76,6 +76,18 @@ export interface JobResumeFile {
 
 const EMAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g;
 
+/**
+ * How many line changes of a saved rewrite are kept, or null when the resume was not rewritten
+ * or was changed another way since (then the changes no longer describe it).
+ */
+function keptChanges(text: string, rewrite: unknown): number | null {
+  const saved = rewrite as {
+    applied?: string;
+    changes?: { keep?: boolean; blocked?: string | null }[];
+  } | null;
+  if (!saved || saved.applied !== text || !Array.isArray(saved.changes)) return null;
+  return saved.changes.filter((c) => c.keep && !c.blocked).length;
+}
 @Injectable()
 export class InsightsService implements OnApplicationBootstrap {
   private readonly logger = new Logger(InsightsService.name);
@@ -906,7 +918,16 @@ export class InsightsService implements OnApplicationBootstrap {
             url: true,
             postingStatus: true,
             company: { select: { name: true } },
-            jobResumes: { where: { userId }, select: { coverLetter: true, formAnswers: true } },
+            jobResumes: {
+              where: { userId },
+              select: {
+                coverLetter: true,
+                formAnswers: true,
+                text: true,
+                score: true,
+                rewrite: true,
+              },
+            },
             applications: { where: { userId }, select: { status: true } },
           },
         },
@@ -922,6 +943,8 @@ export class InsightsService implements OnApplicationBootstrap {
         url: job.url,
         ready: !!reply && (reply.coverLetter !== '' || reply.formAnswers !== ''),
         hasCover: !!reply && reply.coverLetter !== '',
+        rewriteChanges: reply ? keptChanges(reply.text, reply.rewrite) : null,
+        kitScore: reply?.score == null ? null : Math.round(reply.score),
         addedAt,
         postingStatus: job.postingStatus,
         applicationStatus: job.applications[0]?.status ?? 'NONE',

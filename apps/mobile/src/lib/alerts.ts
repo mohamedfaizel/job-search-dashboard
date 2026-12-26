@@ -67,7 +67,18 @@ export function useHeadline() {
       if (item.kind === 'QUEUE_CLOSED') return t('queueClosed', { count: item.count });
       const key = KEY_POOL_TEXT[item.kind];
       if (key) return t(key, { name: item.searchName, count: item.count });
-      if (item.kind === 'KITS_READY') return t('kitsReady', { count: item.count });
+      if (item.kind === 'KITS_READY') {
+        const ready = t('kitsReady', { count: item.count });
+        if (!item.rewritten) return ready;
+        // Autopilot rewrote your master resume: how many, their average score, and blocked lines.
+        const rewritten = t('kitsRewritten', {
+          count: item.rewritten,
+          score: item.avgScore ?? 0,
+        });
+        return item.blocked
+          ? `${ready}. ${rewritten} ${t('kitsBlocked', { count: item.blocked })}`
+          : `${ready}. ${rewritten}`;
+      }
       if (item.kind === 'BRIEFING' && item.briefing) {
         const b = item.briefing;
         const parts = [

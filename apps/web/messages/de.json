@@ -433,6 +433,7 @@
     "tabs": {
       "keys": "API-Schlüssel",
       "gmail": "Google",
+      "kits": "Bewerbungssets",
       "notifications": "Benachrichtigungen",
       "account": "Konto"
     },
@@ -933,6 +934,19 @@
       "code": "Code",
       "cancel": "Abbrechen",
       "loading": "Wird geladen…"
+    },
+    "kits": {
+      "title": "Bewerbungssets",
+      "intro": "Was Autopilot für jeden Job in deiner Bewerbungsliste selbst schreibt. Diese Schalter ändern alle deine gespeicherten Suchen; der Autopilot jeder Suche zeigt sie auch.",
+      "resume": "Lebenslauf",
+      "resumeAlways": "Immer: aus deinem Haupt-Lebenslauf umgeschrieben",
+      "answers": "Formularantworten",
+      "answersTip": "An: mit dem Set geschrieben. Aus: geschrieben, wenn du auf 📋 Frage beantworten klickst.",
+      "cover": "Anschreiben",
+      "coverTip": "Aus: die meisten Jobs brauchen keins. Der CL-Knopf ist immer da und schreibt eins, wenn du klickst.",
+      "mixed": "Je nach Suche anders",
+      "noSearch": "Autopilot arbeitet mit einer gespeicherten Suche. Du hast noch keine.",
+      "addSearch": "Gespeicherte Suche anlegen"
     }
   },
   "Resume": {
@@ -1783,7 +1797,9 @@
         "close": "Schließen"
       },
       "copyPart": "Teil {part} von {total} kopieren",
-      "partsHint": "{ai} nimmt nur kürzere Texte an, deshalb kommt dieser Prompt in {total} Teilen. Füge jeden Teil ein und sende ihn: {ai} antwortet „OK“ bis zum letzten Teil und schreibt dann alles."
+      "partsHint": "{ai} nimmt nur kürzere Texte an, deshalb kommt dieser Prompt in {total} Teilen. Füge jeden Teil ein und sende ihn: {ai} antwortet „OK“ bis zum letzten Teil und schreibt dann alles.",
+      "changes": "{count, plural, one {# Änderung} other {# Änderungen}}",
+      "changesHint": "Sieh dir an, was die KI geändert hat, und nimm jede Zeile zurück."
     },
     "copy": {
       "copied": "Kopiert. {hint}",
@@ -3571,7 +3587,12 @@
         "rules": "Jobs aus diesen Alerts bekommen die Ausschlusswörter dieser Suche, und dein Deutschniveau wird geprüft. Welcher Alert zu welcher Suche gehört, erkennt die App am Betreff der E-Mail.",
         "off": "Die App liest diese E-Mails, sobald du „Jobs aus Job-Alert-E-Mails hinzufügen“ einschaltest.",
         "openSettings": "Einstellungen › Gmail öffnen"
-      }
+      },
+      "resumeMode": "Lebenslauf",
+      "rewriteMode": "Meinen Lebenslauf umschreiben (empfohlen)",
+      "rewriteModeHint": "Ändert deinen Haupt-Lebenslauf für jeden guten Job. Änderungen, die die Faktenprüfung bestehen, bleiben; du kannst jede Zeile später zurücknehmen.",
+      "newMode": "Neu schreiben",
+      "newModeHint": "Wie bisher, mit bis zu 2 extra Schlagwort-Runden bis zu deinem Zielwert."
     },
     "history": {
       "heading": "Import-Verlauf",
@@ -3946,7 +3967,9 @@
     "offerNotesHint": "Gehaltsspanne, eine Zahl zum Fragen und was du sagen kannst. Öffne den Gehalt-Tab des Jobs",
     "weeklyTips": "Such-Tuner: {count, plural, one {# Tipp} other {# Tipps}} aus den Jobs, die du ausgeblendet hast",
     "queueClosed": "{count, plural, one {Ein Job hat} other {# Jobs haben}} deine Bewerbungsliste verlassen: Die Anzeige ist geschlossen",
-    "queueClosedHint": "Dafür wurde kein Bewerbungsset geschrieben, also kein KI-Geld ausgegeben"
+    "queueClosedHint": "Dafür wurde kein Bewerbungsset geschrieben, also kein KI-Geld ausgegeben",
+    "kitsRewritten": "✅ {count, plural, one {# Lebenslauf} other {# Lebensläufe}} aus deinem Haupt-Lebenslauf umgeschrieben · 0 neue Fakten · im Schnitt {score} %",
+    "kitsBlocked": "⚠ Die Faktenprüfung hat {count, plural, one {# Zeile} other {# Zeilen}} gestoppt. Öffne bei einem Job ✎ Änderungen, um zu sehen, warum."
   },
   "Welcome": {
     "whatsNext": {

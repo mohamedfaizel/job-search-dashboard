@@ -22,6 +22,7 @@ import {
   RUN_SAVED_SEARCH,
   CONTINUE_IMPORT,
   SAVED_SEARCHES,
+  SET_KIT_WRITES,
   SET_SAVED_SEARCH_AUTOPILOT,
   SET_SAVED_SEARCH_SCHEDULE,
   START_JOBS_VISIT,
@@ -352,6 +353,36 @@ export function useSetAutopilot() {
       return data.setSavedSearchAutopilot;
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.savedSearches }),
+  });
+}
+
+/**
+ * Settings › Apply kits: cover letters and form answers written by themselves, for all your saved
+ * searches at once. What each switch shows now: on when every search has it on, off when none
+ * does, null when they differ (or there is no saved search yet).
+ */
+export function kitWritesOf(searches: SavedSearch[] | undefined): {
+  cover: boolean | null;
+  answers: boolean | null;
+} {
+  const all = (key: 'kitWriteCover' | 'kitWriteAnswers') => {
+    if (!searches?.length) return null;
+    if (searches.every((s) => s[key])) return true;
+    return searches.some((s) => s[key]) ? null : false;
+  };
+  return { cover: all('kitWriteCover'), answers: all('kitWriteAnswers') };
+}
+
+/** Sets the cover letter and/or form answers switch of every saved search. */
+export function useSetKitWrites() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (vars: { cover?: boolean; answers?: boolean }) =>
+      (await graphqlClient.request<{ setKitWrites: SavedSearch[] }>(SET_KIT_WRITES, vars))
+        .setKitWrites,
+    onSuccess: (searches) => {
+      queryClient.setQueryData(queryKeys.savedSearches, searches);
+    },
   });
 }
 

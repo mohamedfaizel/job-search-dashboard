@@ -887,6 +887,9 @@ model SavedSearch {
   /// Off for new searches: most jobs need no letter, and CL writes one when you click it.
   kitWriteCover      Boolean           @default(false)
   kitWriteAnswers    Boolean           @default(true)
+  /// "Rewrite my resume": the kit's resume is your master resume with line changes that pass
+  /// the fact check (no extra keyword rounds, no target score). Off: a new resume is written.
+  kitRewrite         Boolean           @default(true)
   /// The latest kits run of this search: { at, kits, costMicroUsd, savedMicroUsd }.
   lastKitRun         Json?
   runs               SyncRun[]

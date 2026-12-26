@@ -51,6 +51,7 @@ function search(over: Partial<SavedSearch> = {}): SavedSearch {
     kitWriteResume: true,
     kitWriteCover: true,
     kitWriteAnswers: true,
+    kitRewrite: true,
     lastKitRun: null,
     createdAt: '2026-12-01T08:00:00.000Z',
     lastRun: null,
@@ -152,6 +153,33 @@ describe('SavedSearchList', () => {
             kitScoreTarget: 85,
           },
         },
+      });
+    });
+  });
+
+  it('picks how Autopilot writes kits: rewrite the resume, and which parts', async () => {
+    const calls = fakeApi({
+      SavedSearches: () => ({
+        data: { savedSearches: [search({ autopilot: true, autoKits: true })] },
+      }),
+      SetSavedSearchAutopilot: () => ({
+        data: { setSavedSearchAutopilot: search({ autopilot: true, autoKits: true }) },
+      }),
+    });
+    await renderApp(<SavedSearchList />);
+    expect(await screen.findByRole('radio', { name: 'Rewrite my resume' })).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('radio', { name: 'Write a new one' }));
+    await waitFor(() => {
+      expect(calls).toContainEqual({
+        operation: 'SetSavedSearchAutopilot',
+        variables: { id: 4, input: expect.objectContaining({ kitRewrite: false }) as object },
+      });
+    });
+    await fireEvent(screen.getByLabelText('Cover letter'), 'valueChange', true);
+    await waitFor(() => {
+      expect(calls).toContainEqual({
+        operation: 'SetSavedSearchAutopilot',
+        variables: { id: 4, input: expect.objectContaining({ kitWriteCover: true }) as object },
       });
     });
   });

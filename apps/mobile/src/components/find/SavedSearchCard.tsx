@@ -25,6 +25,72 @@ export function useSourceNames() {
     [search.source, ...search.extraSources].map((source) => t(source)).join(', ');
 }
 
+/** A saved search's Autopilot rules as they are, to save with one change. */
+const rulesOf = (search: SavedSearch) => ({
+  id: search.id,
+  autopilot: search.autopilot,
+  autoQueueFitMin: search.autoQueueFitMin,
+  autoQueueNeedsVisa: search.autoQueueNeedsVisa,
+  autoHideFitBelow: search.autoHideFitBelow,
+  autoQueueMaxPerDay: search.autoQueueMaxPerDay,
+  autoKits: search.autoKits,
+  kitScoreTarget: search.kitScoreTarget,
+});
+
+type KitPatch = Partial<Pick<SavedSearch, 'kitRewrite' | 'kitWriteAnswers' | 'kitWriteCover'>>;
+
+/**
+ * Autopilot's kits on the phone: rewrite your master resume (recommended) or write a new one,
+ * and whether form answers and cover letters are written too. The resume is always written.
+ */
+function KitChoices({
+  search,
+  disabled,
+  onChange,
+}: {
+  search: SavedSearch;
+  disabled: boolean;
+  onChange: (patch: KitPatch) => void;
+}) {
+  const t = useTranslations('Find.kits');
+  const parts = [
+    ['kitWriteAnswers', 'answers'],
+    ['kitWriteCover', 'cover'],
+  ] as const;
+  return (
+    <View style={{ gap: 6 }}>
+      <Text style={s.label}>{t('resume')}</Text>
+      <ChoiceChips
+        options={['rewrite', 'new'] as const}
+        value={search.kitRewrite ? 'rewrite' : 'new'}
+        label={(mode) => t(mode)}
+        hint={(mode) => t(`${mode}Tip`)}
+        disabled={disabled}
+        onPick={(mode) => {
+          onChange({ kitRewrite: mode === 'rewrite' });
+        }}
+      />
+      <Text style={s.label}>{t('writes')}</Text>
+      {parts.map(([key, name]) => (
+        <View key={key} style={s.row}>
+          <Text style={[s.text, { flex: 1 }]}>{t(name)}</Text>
+          <Switch
+            accessibilityLabel={t(name)}
+            accessibilityHint={t(`${name}Tip`)}
+            value={search[key]}
+            disabled={disabled}
+            trackColor={{ true: colors.gold, false: colors.line }}
+            thumbColor={colors.white}
+            onValueChange={(on) => {
+              onChange({ [key]: on });
+            }}
+          />
+        </View>
+      ))}
+    </View>
+  );
+}
+
 /** The board alert emails for one search: how many came in, and a link to set one up. */
 function AlertEmails({ searchId }: { searchId: number }) {
   const t = useTranslations('Find');
@@ -136,19 +202,19 @@ export function SavedSearchCard({ search }: { search: SavedSearch }) {
           trackColor={{ true: colors.gold, false: colors.line }}
           thumbColor={colors.white}
           onValueChange={(on) => {
-            autopilot.mutate({
-              id: search.id,
-              autopilot: on,
-              autoQueueFitMin: search.autoQueueFitMin,
-              autoQueueNeedsVisa: search.autoQueueNeedsVisa,
-              autoHideFitBelow: search.autoHideFitBelow,
-              autoQueueMaxPerDay: search.autoQueueMaxPerDay,
-              autoKits: search.autoKits,
-              kitScoreTarget: search.kitScoreTarget,
-            });
+            autopilot.mutate({ ...rulesOf(search), autopilot: on });
           }}
         />
       </View>
+      {search.autopilot && search.autoKits && (
+        <KitChoices
+          search={search}
+          disabled={autopilot.isPending}
+          onChange={(patch) => {
+            autopilot.mutate({ ...rulesOf(search), ...patch });
+          }}
+        />
+      )}
 
       <Tip text={t('alertsTip')}>
         <Pressable

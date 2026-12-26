@@ -22,6 +22,7 @@ const SET_AUTOPILOT = /* GraphQL */ `
       kitWriteResume
       kitWriteCover
       kitWriteAnswers
+      kitRewrite
       lastKitRun {
         kits
       }
@@ -140,6 +141,7 @@ describe('Autopilot', () => {
       kitWriteResume: true,
       kitWriteCover: false,
       kitWriteAnswers: true,
+      kitRewrite: false,
     };
     const ok = await t.gql(SET_AUTOPILOT, { id: s.id, input });
     expect(ok.data).toEqual({ setSavedSearchAutopilot: { ...input, lastKitRun: null } });
@@ -268,10 +270,47 @@ describe('Autopilot', () => {
           searchId: s.id,
           parts: { resume: true, cover: false, answers: true },
           masterMin: 92,
+          rewrite: true,
           requestId: expect.any(String),
         },
       ],
       true,
     );
+  });
+
+  it('switches cover letters and form answers for all your searches at once (Settings › Apply kits)', async () => {
+    const a = await search();
+    const b = await t.prisma.savedSearch.create({
+      data: { userId: 1, name: 'Web', titles: ['web'] },
+    });
+    // A search that writes only cover letters would write nothing: it keeps its resume part.
+    await t.prisma.savedSearch.update({
+      where: { id: b.id },
+      data: { kitWriteResume: false, kitWriteCover: true, kitWriteAnswers: false },
+    });
+    const SET = `mutation ($cover: Boolean, $answers: Boolean) {
+      setKitWrites(cover: $cover, answers: $answers) { id kitWriteResume kitWriteCover kitWriteAnswers kitRewrite }
+    }`;
+    const res = await t.gql<{
+      setKitWrites: {
+        id: number;
+        kitWriteResume: boolean;
+        kitWriteCover: boolean;
+        kitWriteAnswers: boolean;
+        kitRewrite: boolean;
+      }[];
+    }>(SET, { cover: false, answers: false });
+    expect(res.errors).toBeUndefined();
+    const byId = new Map(res.data!.setKitWrites.map((s) => [s.id, s]));
+    expect(byId.get(a.id)).toMatchObject({
+      kitWriteCover: false,
+      kitWriteAnswers: false,
+      kitRewrite: true,
+    });
+    expect(byId.get(b.id)).toMatchObject({ kitWriteResume: true, kitWriteCover: false });
+    const on = await t.gql<{
+      setKitWrites: { kitWriteCover: boolean; kitWriteAnswers: boolean }[];
+    }>(SET, { cover: true });
+    expect(on.data!.setKitWrites.every((s) => s.kitWriteCover && !s.kitWriteAnswers)).toBe(true);
   });
 });

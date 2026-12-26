@@ -477,7 +477,13 @@ describe('BullMQ queues', () => {
     const saved = await t.prisma.backgroundJob.findUniqueOrThrow({ where: { id: job.id } });
     expect(saved).toMatchObject({ status: 'DEAD', attempts: 2, lastError: 'boom' });
     expect(deadIds).toEqual([job.id]);
-    const failed = await t.app.get(QueueRegistry).queue('system').getJob(bullJobId(job.id));
-    expect(await failed?.getState()).toBe('failed');
+    // The row turns DEAD a moment before BullMQ files the job as failed: wait for that step.
+    await vi.waitFor(
+      async () => {
+        const failed = await t.app.get(QueueRegistry).queue('system').getJob(bullJobId(job.id));
+        expect(await failed?.getState()).toBe('failed');
+      },
+      { timeout: 5_000 },
+    );
   });
 });

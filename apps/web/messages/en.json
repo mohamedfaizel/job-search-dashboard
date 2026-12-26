@@ -433,6 +433,7 @@
     "tabs": {
       "keys": "API keys",
       "gmail": "Google",
+      "kits": "Apply kits",
       "notifications": "Notifications",
       "account": "Account"
     },
@@ -933,6 +934,19 @@
       "code": "Code",
       "cancel": "Cancel",
       "loading": "Loading…"
+    },
+    "kits": {
+      "title": "Apply kits",
+      "intro": "What Autopilot writes by itself for each job it puts in your Apply queue. These switches change all your saved searches; each saved search's Autopilot shows them too.",
+      "resume": "Resume",
+      "resumeAlways": "Always: rewritten from your master resume",
+      "answers": "Form answers",
+      "answersTip": "On: written with the kit. Off: written when you click 📋 Answer a question.",
+      "cover": "Cover letter",
+      "coverTip": "Off: most jobs need none. The CL button is always there and writes one when you click it.",
+      "mixed": "Differs per saved search",
+      "noSearch": "Autopilot works on a saved search. You have none yet.",
+      "addSearch": "Add a saved search"
     }
   },
   "Resume": {
@@ -1783,7 +1797,9 @@
         "close": "Close"
       },
       "copyPart": "Copy part {part} of {total}",
-      "partsHint": "{ai} takes only shorter pastes, so this prompt comes in {total} parts. Paste each part and send it: {ai} answers “OK” until the last part, then writes everything."
+      "partsHint": "{ai} takes only shorter pastes, so this prompt comes in {total} parts. Paste each part and send it: {ai} answers “OK” until the last part, then writes everything.",
+      "changes": "{count, plural, one {# change} other {# changes}}",
+      "changesHint": "See what the AI changed and undo any line."
     },
     "copy": {
       "copied": "Copied. {hint}",
@@ -3571,7 +3587,12 @@
         "rules": "Jobs from these alerts get this search's skip words, and your German level is checked. The app knows which alert is which from the email's subject.",
         "off": "The app reads these emails once you turn on \"Add jobs from job alert emails\".",
         "openSettings": "Open Settings › Gmail"
-      }
+      },
+      "resumeMode": "Resume",
+      "rewriteMode": "Rewrite my resume (recommended)",
+      "rewriteModeHint": "Edits your master resume for each good job. Changes that pass the fact check are kept; you can undo any line later.",
+      "newMode": "Write a new one",
+      "newModeHint": "Today's way, with up to 2 extra keyword rounds to reach your target score."
     },
     "history": {
       "heading": "Import history",
@@ -3946,7 +3967,9 @@
     "offerNotesHint": "Salary range, a number to ask for and what to say. Open the job's Salary tab",
     "weeklyTips": "Search tuner: {count, plural, one {# tip} other {# tips}} from the jobs you hid",
     "queueClosed": "{count, plural, one {A job} other {# jobs}} left your Apply queue: the ad is closed",
-    "queueClosedHint": "No apply kit was written for it, so no AI money was spent"
+    "queueClosedHint": "No apply kit was written for it, so no AI money was spent",
+    "kitsRewritten": "✅ {count, plural, one {# resume} other {# resumes}} rewritten from your master resume · 0 new facts · average {score}%",
+    "kitsBlocked": "⚠ The fact check blocked {count, plural, one {# line} other {# lines}}. Open a job's ✎ changes to see why."
   },
   "Welcome": {
     "whatsNext": {
