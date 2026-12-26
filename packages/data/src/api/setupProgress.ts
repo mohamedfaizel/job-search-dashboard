@@ -1,5 +1,6 @@
 import { useMutation } from '@tanstack/react-query';
 import { ACHIEVEMENTS_NEEDED, bankLines, withAchievements } from '../text/achievementIdeas';
+import { useDocumentStyle } from './documents';
 import { useGmailStatus } from './gmail';
 import { useSavedSearches } from './hooks';
 import { useMyPoolKey } from './keyPool';
@@ -13,6 +14,7 @@ import type { ApiKey, AutopilotRules, MyPoolKey, Profile, SavedSearch } from './
 /** The set-up steps, in the order the ring lists them. */
 export const SETUP_STEPS = [
   'resume',
+  'design',
   'personal',
   'ai',
   'sources',
@@ -84,6 +86,8 @@ export interface SetupInput {
   stories?: number;
   /** How many message templates you saved. */
   templates?: number;
+  /** You picked your resume design once (it is the default for every Apply kit). */
+  design?: boolean;
 }
 
 /**
@@ -100,12 +104,14 @@ export function setupProgress({
   people = false,
   stories = 0,
   templates = 0,
+  design = false,
 }: SetupInput): SetupProgress {
   const kinds = new Set(keys.map((key) => key.kind));
   const facts = profile ? bankLines(profile.achievements).length : 0;
   const missing = personalMissing(profile);
   const done: Record<SetupStepId, boolean> = {
     resume: Boolean(profile?.resumeFileName ?? profile?.resumeText.trim()),
+    design,
     achievements: facts >= ACHIEVEMENTS_NEEDED,
     personal: missing.length === 0,
     ai: [...kinds].some((kind) => AI_KEYS.has(kind)),
@@ -143,6 +149,7 @@ export function useSetupProgress(): { progress: SetupProgress; loading: boolean 
   const people = usePeopleEnabled();
   const stories = useStories();
   const templates = useMessageTemplates();
+  const style = useDocumentStyle();
   return {
     progress: setupProgress({
       profile: profile.data,
@@ -153,6 +160,7 @@ export function useSetupProgress(): { progress: SetupProgress; loading: boolean 
       people: people.data === true,
       stories: stories.data?.length ?? 0,
       templates: templates.data?.length ?? 0,
+      design: style.data?.picked === true,
     }),
     loading: profile.isPending || keys.isPending || searches.isPending,
   };

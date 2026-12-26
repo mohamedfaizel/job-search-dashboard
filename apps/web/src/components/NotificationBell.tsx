@@ -692,6 +692,14 @@ function Item({ item, onOpen }: { item: AppNotification; onOpen: () => void }) {
           })}
         </p>
       )}
+      {kits && (item.rewritten ?? 0) > 0 && (
+        <p className="text-xs font-medium text-emerald-800">
+          {t('kitsRewritten', { count: item.rewritten ?? 0, score: item.avgScore ?? 0 })}
+        </p>
+      )}
+      {kits && (item.blocked ?? 0) > 0 && (
+        <p className="text-xs text-amber-800">{t('kitsBlocked', { count: item.blocked ?? 0 })}</p>
+      )}
       {kits && item.usedMaster > 0 && (
         <p className="text-xs text-slate-600">{t('kitsUsedMaster', { count: item.usedMaster })}</p>
       )}

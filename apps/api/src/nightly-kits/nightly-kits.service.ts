@@ -26,6 +26,7 @@ import { JobRunnerService } from '../outbox/job-runner.service';
 import { OutboxService } from '../outbox/outbox.service';
 import type { JobContext, JobResult } from '../outbox/outbox.types';
 import { PrismaService } from '../prisma/prisma.service';
+import { RewriteService } from '../rewrite/rewrite.service';
 import { failureCause } from './failure-cause';
 import { buildImprovePrompt, honestMissing, MAX_IMPROVE_ROUNDS } from './improve';
 
@@ -69,6 +70,11 @@ export interface KitJob {
   /** Use your master resume as it is when it already scores at least this. Null = never. */
   masterMin?: number | null;
   /**
+   * The resume is your master resume with line changes that pass the fact check ("Rewrite my
+   * resume"), not a new one: no improve rounds, no target. Off when not given (the Apply queue).
+   */
+  rewrite?: boolean;
+  /**
    * Write it even when the job already has a saved kit (the Apply queue: a tailored resume alone
    * isn't a reply yet). Without it, a job with a kit is skipped.
    */
@@ -109,6 +115,8 @@ interface Prepared {
    * else your main one. Improve rounds take their facts from it.
    */
   source: string;
+  /** The master resume goes in first, then it is rewritten line by line (see KitJob.rewrite). */
+  rewrite: boolean;
 }
 
 export interface KitRunResult {
@@ -182,6 +190,7 @@ export class NightlyKitsService implements OnModuleInit {
     private readonly outbox: OutboxService,
     private readonly runner: JobRunnerService,
     private readonly liveness: LivenessService,
+    private readonly rewrites: RewriteService,
   ) {}
 
   onModuleInit(): void {
@@ -470,6 +479,10 @@ export class NightlyKitsService implements OnModuleInit {
     let failed = 0;
     let belowTarget = 0;
     let usedMaster = 0;
+    // Resumes rewritten line by line, their scores, and the changes the fact check blocked.
+    let rewritten = 0;
+    let blocked = 0;
+    const scores: number[] = [];
     let stop: StopReason = null;
     const spent: { searchId: number | undefined; cost: KitCost | null }[] = [];
     const before = this.runs.get(userId);
@@ -483,7 +496,18 @@ export class NightlyKitsService implements OnModuleInit {
       try {
         const cache =
           ai.main.provider === AiProvider.ANTHROPIC && (shared.get(item.fixed) ?? 0) > 1;
-        const { score, cost, used, fellBack } = await this.writeOne(userId, item, ai, goal, cache);
+        const { score, cost, used, fellBack, changes } = await this.writeOne(
+          userId,
+          item,
+          ai,
+          goal,
+          cache,
+        );
+        if (changes) {
+          rewritten += 1;
+          blocked += changes.blocked;
+          if (score !== null) scores.push(score);
+        }
         if (used.provider !== mainProvider) {
           backupUsed += 1;
           backupAi ??= used.provider;
@@ -495,7 +519,7 @@ export class NightlyKitsService implements OnModuleInit {
           ai = { main: ai.backup, backup: null };
         }
         if (score !== null && score < goal.target && !item.master) belowTarget += 1;
-        if (item.master) usedMaster += 1;
+        if (item.master && !changes) usedMaster += 1;
         spent.push({ searchId: job.searchId, cost });
         written.push(job);
         const sofar = summedCost(spent.map((s) => s.cost));
@@ -559,6 +583,15 @@ export class NightlyKitsService implements OnModuleInit {
         belowTarget,
         target: Math.max(...written.map((job) => job.target)),
         usedMaster,
+        ...(rewritten > 0
+          ? {
+              rewritten,
+              blocked,
+              ...(scores.length > 0
+                ? { avgScore: Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) }
+                : {}),
+            }
+          : {}),
         ...(money
           ? {
               costCents: centsIn(money.costMicroUsd, facts.currency),
@@ -592,7 +625,13 @@ export class NightlyKitsService implements OnModuleInit {
       const first = await this.insights.kitPrompt(userId, job.jobId, wanted);
       const fits =
         job.masterMin != null && first.masterScore !== null && first.masterScore >= job.masterMin;
-      const useMaster = wanted.resume ? fits : true;
+      // Rewrite: the AI writes the other parts here, and the resume is rewritten after.
+      const rewrite =
+        wanted.resume &&
+        !fits &&
+        job.rewrite === true &&
+        (await this.rewrites.canRewrite(userId, job.jobId));
+      const useMaster = wanted.resume ? fits || rewrite : true;
       const parts: KitParts = { ...wanted, resume: !useMaster };
       const prompt = useMaster ? await this.insights.kitPrompt(userId, job.jobId, parts) : first;
       out.push({
@@ -602,6 +641,7 @@ export class NightlyKitsService implements OnModuleInit {
         master: useMaster ? first.master : null,
         nothing: useMaster && !parts.cover && !parts.answers,
         source: first.master,
+        rewrite,
       });
     }
     return out;
@@ -664,6 +704,8 @@ export class NightlyKitsService implements OnModuleInit {
     cost: KitCost | null;
     used: AiChoice;
     fellBack: BackupReason | null;
+    /** Rewrite: how many line changes were kept and how many the fact check blocked. */
+    changes: { kept: number; blocked: number } | null;
   }> {
     const { job } = item;
     const calls: AiUsage[] = [];
@@ -685,6 +727,28 @@ export class NightlyKitsService implements OnModuleInit {
     // Your master resume goes in as the kit's resume, so the kit is complete and scored.
     if (item.master !== null) reply = `=== RESUME ===\n${item.master}\n${reply}`;
     let insights = await this.insights.saveJobResume(userId, job.jobId, reply);
+    let changes: { kept: number; blocked: number } | null = null;
+    if (item.rewrite) {
+      try {
+        const done = await this.rewrites.rewriteWith(userId, job.jobId, {
+          main: used,
+          backup: ai.backup,
+        });
+        calls.push(done.usage);
+        used = done.used;
+        insights = await this.insights.forJob(userId, job.jobId);
+        changes = {
+          kept: done.rewrite.changes.filter((c) => c.keep && !c.blocked).length,
+          blocked: done.rewrite.changes.filter((c) => c.blocked).length,
+        };
+      } catch (error) {
+        // A refused key stops the run; anything else keeps your master resume for this job.
+        if (error instanceof AiCallError && error.cause === 'KEY_REFUSED') throw error;
+        this.logger.warn(
+          `Rewriting the resume for ${String(userId)}:${job.jobId} failed: ${getErrorMessage(error)}`,
+        );
+      }
+    }
     try {
       for (let round = 0; item.master === null && round < MAX_IMPROVE_ROUNDS; round += 1) {
         const kit = insights.jobResume;
@@ -727,12 +791,12 @@ export class NightlyKitsService implements OnModuleInit {
     await this.prisma.jobResume.updateMany({
       where: { userId, jobId: job.jobId },
       data: {
-        usedMaster: item.master !== null,
+        usedMaster: item.master !== null && changes === null,
         costMicroUsd: cost?.costMicroUsd ?? null,
         savedMicroUsd: cost?.savedMicroUsd ?? null,
       },
     });
-    return { score: insights.jobResume?.score ?? null, cost, used, fellBack };
+    return { score: insights.jobResume?.score ?? null, cost, used, fellBack, changes };
   }
 
   private async failed(

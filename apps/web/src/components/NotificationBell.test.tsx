@@ -605,6 +605,9 @@ describe('NotificationBell', () => {
         belowTarget: 1,
         target: 90,
         usedMaster: 1,
+        rewritten: 1,
+        blocked: 2,
+        avgScore: 87,
         costCents: 31,
         savedPercent: 23,
         currency: 'EUR',
@@ -633,6 +636,12 @@ describe('NotificationBell', () => {
     expect(within(list).getByText('Cost €0.31')).toBeInTheDocument();
     expect(within(list).getByText('Cache saved 23%')).toBeInTheDocument();
     expect(within(list).getByText(/1 used your master resume as it is/)).toBeInTheDocument();
+    expect(
+      within(list).getByText(
+        '✅ 1 resume rewritten from your master resume · 0 new facts · average 87%',
+      ),
+    ).toBeInTheDocument();
+    expect(within(list).getByText(/The fact check blocked 2 lines/)).toBeInTheDocument();
     expect(within(list).getByRole('link', { name: /React Developer/ })).toBeInTheDocument();
     expect(within(list).getByText('Apply kits were not written')).toBeInTheDocument();
     expect(

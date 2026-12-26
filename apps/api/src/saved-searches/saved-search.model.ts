@@ -211,6 +211,9 @@ export class SavedSearch {
   @Field({ description: 'Claude writes the form answers' })
   kitWriteAnswers!: boolean;
 
+  @Field({ description: 'The resume is your master resume with checked line changes' })
+  kitRewrite!: boolean;
+
   @Field(() => KitRunCostModel, {
     nullable: true,
     description: 'What the latest kits run of this search cost. Null before its first run',
@@ -309,6 +312,14 @@ export class AutopilotInput {
   @IsOptional()
   @IsBoolean()
   kitWriteAnswers?: boolean;
+
+  @Field({
+    nullable: true,
+    description: 'Rewrite your master resume (true) or write a new one (false)',
+  })
+  @IsOptional()
+  @IsBoolean()
+  kitRewrite?: boolean;
 }
 
 @ObjectType()

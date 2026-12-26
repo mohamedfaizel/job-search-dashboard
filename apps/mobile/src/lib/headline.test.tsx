@@ -57,6 +57,23 @@ describe('useHeadline', () => {
     expect(say(notification({ id: 1, kind: 'KITS_READY', count: 2 }))).toBe(
       '2 apply kits are ready to check',
     );
+    expect(
+      say(notification({ id: 1, kind: 'KITS_READY', count: 2, rewritten: 2, avgScore: 87 })),
+    ).toBe('2 apply kits are ready to check. 2 resumes rewritten, 0 new facts, average 87%.');
+    expect(
+      say(
+        notification({
+          id: 1,
+          kind: 'KITS_READY',
+          count: 1,
+          rewritten: 1,
+          avgScore: 90,
+          blocked: 3,
+        }),
+      ),
+    ).toBe(
+      '1 apply kit is ready to check. 1 resume rewritten, 0 new facts, average 90%. The fact check blocked 3 lines.',
+    );
     expect(say(notification({ id: 1, kind: 'KITS_FAILED' }))).toBe('Apply kits were not written');
     expect(say(notification({ id: 1, kind: 'MAIL_AUTO', count: 2 }))).toBe(
       'Gmail moved 2 jobs in your tracker',

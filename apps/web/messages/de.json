@@ -35,8 +35,8 @@
     "account": "{initials}, Kontomenü von {name}",
     "accountMenu": "Konto",
     "language": "Sprache",
-    "install": "App installieren",
-    "installIos": "Zum Installieren: Teilen antippen, dann „Zum Home-Bildschirm“.",
+    "getApp": "App holen",
+    "getAppTip": "Handy-App und Computer-App",
     "adminPage": "Admin",
     "help": "Fragen und Vorschläge",
     "about": "Über uns"
@@ -433,6 +433,7 @@
     "tabs": {
       "keys": "API-Schlüssel",
       "gmail": "Google",
+      "kits": "Bewerbungssets",
       "notifications": "Benachrichtigungen",
       "account": "Konto"
     },
@@ -933,6 +934,19 @@
       "code": "Code",
       "cancel": "Abbrechen",
       "loading": "Wird geladen…"
+    },
+    "kits": {
+      "title": "Bewerbungssets",
+      "intro": "Was Autopilot für jeden Job in deiner Bewerbungsliste selbst schreibt. Diese Schalter ändern alle deine gespeicherten Suchen; der Autopilot jeder Suche zeigt sie auch.",
+      "resume": "Lebenslauf",
+      "resumeAlways": "Immer: aus deinem Haupt-Lebenslauf umgeschrieben",
+      "answers": "Formularantworten",
+      "answersTip": "An: mit dem Set geschrieben. Aus: geschrieben, wenn du auf 📋 Frage beantworten klickst.",
+      "cover": "Anschreiben",
+      "coverTip": "Aus: die meisten Jobs brauchen keins. Der CL-Knopf ist immer da und schreibt eins, wenn du klickst.",
+      "mixed": "Je nach Suche anders",
+      "noSearch": "Autopilot arbeitet mit einer gespeicherten Suche. Du hast noch keine.",
+      "addSearch": "Gespeicherte Suche anlegen"
     }
   },
   "Resume": {
@@ -1416,6 +1430,13 @@
       "hint": "Einstellungen für alle deine Lebensläufe",
       "maxPages": "Max. Seiten pro Lebenslauf",
       "keepHeadings": "Meine Überschriften behalten"
+    },
+    "pick": {
+      "title": "Wähle dein Design",
+      "hint": "Wähle unten in der Leiste ein Design und eine Schrift; das PDF zeigt sie. Deine Wahl gilt für jedes Bewerbungspaket, darum braucht der Bewerben-Tab keine Designliste.",
+      "use": "Dieses Design nehmen",
+      "useTip": "Dieses Design und diese Schrift als Standard für jeden Lebenslauf und jedes Bewerbungspaket speichern",
+      "saving": "Wird gespeichert…"
     }
   },
   "Jobs": {
@@ -1776,7 +1797,9 @@
         "close": "Schließen"
       },
       "copyPart": "Teil {part} von {total} kopieren",
-      "partsHint": "{ai} nimmt nur kürzere Texte an, deshalb kommt dieser Prompt in {total} Teilen. Füge jeden Teil ein und sende ihn: {ai} antwortet „OK“ bis zum letzten Teil und schreibt dann alles."
+      "partsHint": "{ai} nimmt nur kürzere Texte an, deshalb kommt dieser Prompt in {total} Teilen. Füge jeden Teil ein und sende ihn: {ai} antwortet „OK“ bis zum letzten Teil und schreibt dann alles.",
+      "changes": "{count, plural, one {# Änderung} other {# Änderungen}}",
+      "changesHint": "Sieh dir an, was die KI geändert hat, und nimm jede Zeile zurück."
     },
     "copy": {
       "copied": "Kopiert. {hint}",
@@ -2036,7 +2059,9 @@
       },
       "step2Builder": "Oder bearbeite eine Kopie deines Haupt-Lebenslaufs für diese Stelle im Lebenslauf-Editor",
       "copyPart": "Teil {part} von {total} kopieren",
-      "partsHint": "{ai} nimmt nur kürzere Texte an, deshalb kommt dieser Prompt in {total} Teilen. Füge jeden Teil ein und sende ihn: {ai} antwortet „OK“ bis zum letzten Teil und schreibt dann alles."
+      "partsHint": "{ai} nimmt nur kürzere Texte an, deshalb kommt dieser Prompt in {total} Teilen. Füge jeden Teil ein und sende ihn: {ai} antwortet „OK“ bis zum letzten Teil und schreibt dann alles.",
+      "newKit": "Stattdessen ein ganz neues Kit schreiben (neuer Lebenslauf, Anschreiben und Antworten in einem Chat)",
+      "newKitHint": "Der alte Weg: Ein Prompt schreibt einen neuen Lebenslauf. Für die meisten Jobs reicht das Umschreiben oben."
     },
     "reply": {
       "making": "Wird gespeichert…",
@@ -3007,6 +3032,90 @@
       "matches": "passt zu {terms}",
       "letter": "Im Anschreiben nutzen",
       "letterTip": "An: das Anschreiben darf ein oder zwei dieser Ergebnisse als Beleg nutzen, mit den echten Zahlen. Aus: deine Geschichten bleiben für diesen Job weg."
+    },
+    "rewrite": {
+      "label": "Lebenslauf umschreiben: prüfen",
+      "title": "Lebenslauf umschreiben",
+      "chips": "Was sich geändert hat",
+      "score": "Kit-Score {before} % → {after} %",
+      "noNewFacts": "0 neue Fakten",
+      "blockedCount": "{count, plural, one {# vom Faktencheck gestoppt} other {# vom Faktencheck gestoppt}}",
+      "none": "Dein Lebenslauf passt schon zu diesem Job: Keine Zeile musste geändert werden.",
+      "chooseError": "Deine Auswahl wurde nicht gespeichert: {error}",
+      "keepAllHint": "Behält jede Änderung, die der Faktencheck erlaubt hat",
+      "keepAll": "Alle markierten behalten ({count})",
+      "undoAllHint": "Stellt jede Zeile so wieder her, wie sie in deinem Master-Lebenslauf steht",
+      "undoAll": "Alle rückgängig",
+      "unchanged": "{count, plural, one {# Zeile unverändert} other {# Zeilen unverändert}}",
+      "locked": "Gesperrt: Arbeitgeber, Titel, Daten, Zahlen, Abschlüsse, Sprachen.",
+      "action": {
+        "REWORD": "Umformuliert",
+        "MOVE": "Nach oben: das Wichtigste zuerst",
+        "CUT": "Für diesen Job weggelassen"
+      },
+      "blocked": "Gestoppt:",
+      "blockedHint": "Der Faktencheck hat es gestoppt. Füge es zu Meine Skills hinzu, wenn du es wirklich kannst.",
+      "wasLine": "(war Zeile {line})",
+      "movedUp": "Nach oben: „{line}“",
+      "cut": "Für diesen Job weggelassen",
+      "keepHint": "Diese Änderung behalten",
+      "undoHint": "Meine alte Zeile wiederherstellen",
+      "keepLabel": "Änderung an Zeile {line} behalten",
+      "undoLabel": "Änderung an Zeile {line} rückgängig machen"
+    },
+    "applyCards": {
+      "label": "Für diesen Job bewerben",
+      "jobTitle": "{title} bei {company}",
+      "cvTitle": "⬇ Lebenslauf",
+      "cvNoResume": "Lege zuerst deinen Master-Lebenslauf an (Seite Lebenslauf).",
+      "cvWriting": "Dein Lebenslauf wird für diesen Job umgeschrieben…",
+      "tryAgain": "Noch einmal",
+      "cvFrom": "↑ von {before} %",
+      "changes": "{count, plural, one {# Änderung} other {# Änderungen}}",
+      "changesHint": "Jede geänderte Zeile ansehen: ✓ behält sie, ✕ stellt deine alte Zeile wieder her",
+      "scoreLabel": "Kit-Score {score} %",
+      "cvDownloadHint": "Lädt den Lebenslauf für diesen Job als PDF in deinem Design herunter",
+      "cvNotYet": "Dein Lebenslauf wird zuerst für diesen Job umgeschrieben",
+      "cvDownload": "Lebenslauf laden",
+      "copyFor": "Für den {ai}-Chat kopieren",
+      "copyPart": "Teil {part} von {total} für {ai} kopieren",
+      "pasteLabel": "Die Antwort des Chats",
+      "pastePlaceholder": "Füge hier die Antwort des Chats ein…",
+      "pasteSave": "Antwort lesen",
+      "noKeyHint": "Mit einem kostenlosen Gemini-Schlüssel entfällt dieser Schritt: Die App schreibt deinen Lebenslauf dann selbst um.",
+      "coverTitle": "⬇ Anschreiben",
+      "coverReady": "Für diesen Job fertig",
+      "coverNotYet": "Noch nicht. Wird beim Klick geschrieben.",
+      "coverNoKey": "Braucht deinen KI-Schlüssel (Einstellungen › API-Schlüssel).",
+      "coverDownloadHint": "Lädt das Anschreiben als PDF herunter",
+      "coverWriteHint": "Schreibt das Anschreiben mit deinem KI-Schlüssel und lädt es dann herunter",
+      "coverWriting": "Wird geschrieben…",
+      "coverDownload": "Herunterladen",
+      "coverWrite": "Schreiben + laden",
+      "answerTitle": "📋 Frage beantworten",
+      "answerSaved": "{count} gespeichert",
+      "answerQuestion": "Eine Frage aus dem echten Formular",
+      "answerPlaceholder": "Füge eine Frage aus dem echten Formular ein…",
+      "answerHint": "Kündigungsfrist, Gehalt und Ähnliches kommen aus deinem Profil (kostenlos). Andere Fragen bekommen eine kurze KI-Antwort, die für das nächste Mal gespeichert wird.",
+      "answerButton": "Beantworten + kopieren",
+      "answersLabel": "Deine Antworten für dieses Formular",
+      "copy": "Kopieren",
+      "copied": "Kopiert",
+      "source": {
+        "PROFILE": "Aus deinem Profil",
+        "SAVED": "Schon gespeichert",
+        "AI": "Von deiner KI, gespeichert"
+      },
+      "applyTitle": "↗ Bewerben",
+      "more": "Mehr",
+      "chrome": "Prompt für Claude in Chrome kopieren",
+      "chromeCopied": "Kopiert. Füge ihn in Claude in Chrome ein: Es füllt das Formular aus, schickt es aber nie ab.",
+      "copyFailed": "Der Browser hat das Kopieren blockiert. Versuche es noch einmal.",
+      "applied": "Als beworben markieren",
+      "applyHint": "Öffnet die Stellenanzeige. ⋯ enthält Claude in Chrome und Beworben.",
+      "openHint": "Öffnet die Stellenanzeige in einem neuen Tab",
+      "open": "Anzeige öffnen",
+      "noLink": "Dieser Job hat keinen Link zur Anzeige."
     }
   },
   "Tracker": {
@@ -3478,7 +3587,12 @@
         "rules": "Jobs aus diesen Alerts bekommen die Ausschlusswörter dieser Suche, und dein Deutschniveau wird geprüft. Welcher Alert zu welcher Suche gehört, erkennt die App am Betreff der E-Mail.",
         "off": "Die App liest diese E-Mails, sobald du „Jobs aus Job-Alert-E-Mails hinzufügen“ einschaltest.",
         "openSettings": "Einstellungen › Gmail öffnen"
-      }
+      },
+      "resumeMode": "Lebenslauf",
+      "rewriteMode": "Meinen Lebenslauf umschreiben (empfohlen)",
+      "rewriteModeHint": "Ändert deinen Haupt-Lebenslauf für jeden guten Job. Änderungen, die die Faktenprüfung bestehen, bleiben; du kannst jede Zeile später zurücknehmen.",
+      "newMode": "Neu schreiben",
+      "newModeHint": "Wie bisher, mit bis zu 2 extra Schlagwort-Runden bis zu deinem Zielwert."
     },
     "history": {
       "heading": "Import-Verlauf",
@@ -3741,7 +3855,14 @@
     "VIDEO_NOT_FOUND": "Dieses Video gibt es nicht mehr. Seite neu laden.",
     "VIDEO_LIST_FULL": "Die Liste fasst {max} Videos. Löschen Sie zuerst eins.",
     "VIDEO_ORDER": "Die Liste hat sich geändert. Seite neu laden und erneut versuchen.",
-    "NO_BOARD_FOR_COUNTRY": "Keine deiner Jobbörsen deckt dieses Land ab. Die Suche ohne Schlüssel deckt nur Deutschland und Nachbarländer ab. Füge einen JSearch- oder JobsPipe-Schlüssel hinzu, um dort zu suchen."
+    "NO_BOARD_FOR_COUNTRY": "Keine deiner Jobbörsen deckt dieses Land ab. Die Suche ohne Schlüssel deckt nur Deutschland und Nachbarländer ab. Füge einen JSearch- oder JobsPipe-Schlüssel hinzu, um dort zu suchen.",
+    "REWRITE_OTHER_LANGUAGE": "Für diesen Job brauchst du deinen Lebenslauf in einer anderen Sprache. Öffne unten „Stattdessen ein ganz neues Kit schreiben“.",
+    "REWRITE_REPLY_UNREADABLE": "In dieser Antwort steht keine Liste der Änderungen. Füge die ganze Antwort ein.",
+    "REWRITE_MISSING": "Lass den Lebenslauf zuerst umschreiben.",
+    "QUESTION_LENGTH": "Eine Frage hat 1 bis {max} Zeichen.",
+    "ANSWER_EMPTY": "Die KI hat keine Antwort geschickt. Versuche es noch einmal.",
+    "PHONE_APP_VERSION": "Die Version muss aus Zahlen bestehen, z. B. 0.3.0.",
+    "PHONE_APP_LINK": "Der Link muss mit https:// beginnen."
   },
   "Notifications": {
     "infoOnly": "Nur zur Info: nichts zu öffnen",
@@ -3846,7 +3967,9 @@
     "offerNotesHint": "Gehaltsspanne, eine Zahl zum Fragen und was du sagen kannst. Öffne den Gehalt-Tab des Jobs",
     "weeklyTips": "Such-Tuner: {count, plural, one {# Tipp} other {# Tipps}} aus den Jobs, die du ausgeblendet hast",
     "queueClosed": "{count, plural, one {Ein Job hat} other {# Jobs haben}} deine Bewerbungsliste verlassen: Die Anzeige ist geschlossen",
-    "queueClosedHint": "Dafür wurde kein Bewerbungsset geschrieben, also kein KI-Geld ausgegeben"
+    "queueClosedHint": "Dafür wurde kein Bewerbungsset geschrieben, also kein KI-Geld ausgegeben",
+    "kitsRewritten": "✅ {count, plural, one {# Lebenslauf} other {# Lebensläufe}} aus deinem Haupt-Lebenslauf umgeschrieben · 0 neue Fakten · im Schnitt {score} %",
+    "kitsBlocked": "⚠ Die Faktenprüfung hat {count, plural, one {# Zeile} other {# Zeilen}} gestoppt. Öffne bei einem Job ✎ Änderungen, um zu sehen, warum."
   },
   "Welcome": {
     "whatsNext": {
@@ -4005,7 +4128,8 @@
       "alarm": "Problem mit Hintergrundaufträgen",
       "failed": ", {count} in den letzten 24 Stunden aufgegeben",
       "asking": ", {count} bitten um einen Schlüssel",
-      "videos": "Videos"
+      "videos": "Videos",
+      "phone": "Handy-App"
     },
     "access": {
       "modeHeading": "Wer kann ein Konto erstellen?",
@@ -4355,6 +4479,25 @@
       "cancel": "Abbrechen",
       "open": "Auf YouTube öffnen",
       "added": "„{title}“ hinzugefügt."
+    },
+    "phone": {
+      "intro": "Füge nach einem neuen App-Build den Link ein. Über uns › App holen und alte Handys zeigen ihn sofort. Nur https-Links. Ohne Link zeigt die Karte „Kommt später“.",
+      "android": "Android",
+      "iphone": "iPhone",
+      "version": "Version",
+      "versionPlaceholder": "z. B. 1.0.0",
+      "url": "Link",
+      "androidPlaceholder": "APK-Link von Expo",
+      "iphonePlaceholder": "App-Store- oder TestFlight-Link",
+      "shown": "Wird gezeigt",
+      "soon": "Kommt später",
+      "fromEnv": "Aus der .env-Datei des Servers. Hier speichern, um ihn zu ändern.",
+      "saved": "Gespeichert {when}",
+      "save": "Speichern",
+      "clear": "Leeren und Download ausblenden",
+      "done": "Gespeichert.",
+      "cleared": "Geleert.",
+      "loading": "Lädt…"
     }
   },
   "Site": {
@@ -4556,6 +4699,29 @@
       "showFewer": "Weniger zeigen",
       "showAllTip": "Alle Video-Anleitungen zeigen",
       "showFewerTip": "Nur die ersten 3 Videos zeigen"
+    },
+    "getApp": {
+      "title": "App holen",
+      "sub": "Nutze Job Search Hunter auf dem Handy oder als App auf dem Computer. Gleiches Konto, gleiche Jobs.",
+      "android": "Android",
+      "iphone": "iPhone",
+      "computer": "Computer",
+      "version": "Version {version}",
+      "androidHow": "Herunterladen, Datei öffnen und einmal „Unbekannte Apps installieren“ erlauben.",
+      "download": "Für Android herunterladen",
+      "downloadTip": "Die Android-App (APK-Datei) herunterladen",
+      "iphoneDownload": "iPhone-App holen",
+      "iphoneDownloadTip": "Die Download-Seite der iPhone-App öffnen",
+      "scan": "Am Computer? Scanne das mit deinem Handy.",
+      "qr": "QR-Code des Download-Links",
+      "soon": "Kommt später",
+      "androidSoon": "Die Android-App kommt bald.",
+      "iphoneSoon": "Bis dahin: Öffne diese Website in Safari, tippe auf Teilen, dann „Zum Home-Bildschirm“.",
+      "computerHow": "Installiere die Website als App (Chrome oder Edge). Sie öffnet sich in einem eigenen Fenster.",
+      "install": "App installieren",
+      "installTip": "Diese Website als App auf diesem Computer installieren",
+      "installed": "Auf diesem Gerät schon installiert.",
+      "computerManual": "In Chrome oder Edge das Browser-Menü öffnen und „Job Search Hunter installieren“ wählen."
     }
   },
   "Messages": {
@@ -4671,6 +4837,7 @@
       "autopilotOnTip": "Autopilot für „{name}“ einschalten",
       "steps": {
         "resume": "Lebenslauf",
+        "design": "Lebenslauf-Design",
         "personal": "Persönliche Daten",
         "ai": "KI",
         "sources": "Jobquellen",
@@ -4683,6 +4850,7 @@
       },
       "hints": {
         "resume": "Lade deinen Haupt-Lebenslauf hoch (PDF oder Word).",
+        "design": "Wähle ein Design und eine Schrift für deinen Lebenslauf: jedes Bewerbungspaket nutzt sie.",
         "achievements": "Speichere mindestens 3 wahre Fakten mit Zahlen.",
         "personal": "Name, Telefon, Adresse, Arbeitserlaubnis und eine Sprache.",
         "ai": "Speichere deinen eigenen KI-Schlüssel oder den kostenlosen von Gemini.",

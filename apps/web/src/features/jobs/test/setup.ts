@@ -5,6 +5,7 @@ import {
   alertSkipped,
   applications,
   applyQueue,
+  rewrite,
   chromeJobs,
   deletedIds,
   downloads,
@@ -63,6 +64,7 @@ afterEach(() => {
   mailSuggestions.length = 0;
   Object.assign(gmailAccounts, { configured: false, count: 0, found: 0 });
   applyQueue.length = 0;
+  Object.assign(rewrite, { current: null, next: null, error: null });
   savedSearches.length = 0;
   kitRun.current = null;
   kitRunChange.current = {};

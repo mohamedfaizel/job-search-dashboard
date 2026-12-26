@@ -15,6 +15,7 @@ import type { JobFormat } from '../useJobFormat';
 import { useJobFormat } from '../useJobFormat';
 import { AiTag } from './AiLabels';
 import { AlsoDownload } from './AlsoDownload';
+import { ApplyCards } from './apply/ApplyCards';
 import { PRIMARY, ReplyInput, SavedReply } from './JobResumePanel';
 import { LanguagesBadge } from './LanguagesBadge';
 
@@ -283,8 +284,6 @@ function ApplyKit({
 
   return (
     <section aria-label={t('kitLabel')} className="space-y-5 text-sm">
-      <Stepper step={steps.step} onChoose={steps.choose} />
-
       {applied && (
         <p className="rounded-lg bg-emerald-50 px-3 py-2 text-emerald-800">
           <Icon icon={Check} inline />
@@ -316,135 +315,163 @@ function ApplyKit({
         </div>
       )}
 
-      {steps.step === 1 && (
-        <>
-          <Card title={t('step1Title')} intro={t('step1Intro')}>
-            <ul className="flex flex-wrap gap-1.5" aria-label={t('factsLabel')}>
-              {facts(data, p, t, f).map(({ text, warn }) => (
-                <li
-                  key={text}
-                  className={`rounded-md px-2.5 py-1 text-xs ring-1 ring-inset ${
-                    warn
-                      ? 'bg-orange-50 text-orange-800 ring-orange-200'
-                      : 'bg-slate-50 text-slate-700 ring-slate-200'
-                  }`}
+      <ApplyCards
+        job={job}
+        insights={data}
+        chromeText={chromePrompt(job)}
+        onApplied={() => {
+          onStatusChange('APPLIED');
+        }}
+        onApplyStarted={() => {
+          onApplyStarted(job);
+        }}
+      />
+
+      {/* The old three steps, for a whole new kit: most jobs need only the cards above. */}
+      <details className="space-y-5 rounded-xl border border-slate-200 p-3">
+        <summary className="cursor-pointer list-none font-medium text-brand-700 hover:underline">
+          {t('newKit')}
+        </summary>
+        <p className="mt-1 text-xs text-slate-600">{t('newKitHint')}</p>
+        <div className="mt-4 space-y-5">
+          <Stepper step={steps.step} onChoose={steps.choose} />
+
+          {steps.step === 1 && (
+            <>
+              <Card title={t('step1Title')} intro={t('step1Intro')}>
+                <ul className="flex flex-wrap gap-1.5" aria-label={t('factsLabel')}>
+                  {facts(data, p, t, f).map(({ text, warn }) => (
+                    <li
+                      key={text}
+                      className={`rounded-md px-2.5 py-1 text-xs ring-1 ring-inset ${
+                        warn
+                          ? 'bg-orange-50 text-orange-800 ring-orange-200'
+                          : 'bg-slate-50 text-slate-700 ring-slate-200'
+                      }`}
+                    >
+                      {text}
+                    </li>
+                  ))}
+                  <li>
+                    <LanguagesBadge insights={data} />
+                  </li>
+                </ul>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                  <button
+                    type="button"
+                    className={PRIMARY}
+                    onClick={() => {
+                      void copyClaudePrompt();
+                    }}
+                  >
+                    {COPY_ICON}
+                    {copier.total > 1
+                      ? t('copyPart', { part: copier.part, total: copier.total })
+                      : t('copyOpen')}
+                    {copier.part === 1 && <OpensElsewhere />}
+                  </button>
+                </div>
+                {copier.total > 1 && (
+                  <p className="rounded-lg bg-amber-50 px-3 py-2 text-amber-900">
+                    {t('partsHint', { total: copier.total })}
+                    {copyFailed && ` ${t('copyFailed')}`}
+                  </p>
+                )}
+                <PromptView text={data.prompt} />
+                <p className="text-slate-600">{t('step1Hint')}</p>
+              </Card>
+              {noAnswers && (
+                <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-amber-900">
+                  {t('noAnswers')}
+                </p>
+              )}
+            </>
+          )}
+
+          {steps.step === 2 && (
+            <>
+              <Card title={t('step2Title')} intro={t('step2Intro')}>
+                <ReplyInput jobId={job.id} onSaved={steps.saved} />
+              </Card>
+              <p className="text-slate-600">
+                {steps.copied && (copyFailed ? t('copyFailed') : t('copied'))}
+                <button
+                  type="button"
+                  className={LINK}
+                  onClick={() => {
+                    // A prompt in parts is copied again part by part, from step 1.
+                    if (copier.total > 1) {
+                      steps.choose(1);
+                      return;
+                    }
+                    void copyAndOpen(data.prompt, null).then((ok) => {
+                      setCopyFailed(!ok);
+                      steps.markCopied();
+                    });
+                  }}
                 >
-                  {text}
-                </li>
-              ))}
-              <li>
-                <LanguagesBadge insights={data} />
-              </li>
-            </ul>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-              <button
-                type="button"
-                className={PRIMARY}
-                onClick={() => {
-                  void copyClaudePrompt();
-                }}
-              >
-                {COPY_ICON}
-                {copier.total > 1
-                  ? t('copyPart', { part: copier.part, total: copier.total })
-                  : t('copyOpen')}
-                {copier.part === 1 && <OpensElsewhere />}
-              </button>
-            </div>
-            {copier.total > 1 && (
-              <p className="rounded-lg bg-amber-50 px-3 py-2 text-amber-900">
-                {t('partsHint', { total: copier.total })}
-                {copyFailed && ` ${t('copyFailed')}`}
+                  {t('copyAgain')}
+                </button>{' '}
+                ·{' '}
+                <a href={chat.url} target="_blank" rel="noreferrer" className={LINK}>
+                  {t('openClaude')}
+                  <OpensElsewhere />
+                </a>
               </p>
-            )}
-            <PromptView text={data.prompt} />
-            <p className="text-slate-600">{t('step1Hint')}</p>
-          </Card>
-          {noAnswers && (
-            <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-amber-900">
-              {t('noAnswers')}
-            </p>
+              {copyFailed && <PromptView text={data.prompt} />}
+              <p>
+                <Link href={`/resume?job=${encodeURIComponent(job.id)}&tab=match`} className={LINK}>
+                  {t('step2Builder')}
+                  <OpensElsewhere />
+                </Link>
+              </p>
+            </>
           )}
-        </>
-      )}
 
-      {steps.step === 2 && (
-        <>
-          <Card title={t('step2Title')} intro={t('step2Intro')}>
-            <ReplyInput jobId={job.id} onSaved={steps.saved} />
-          </Card>
-          <p className="text-slate-600">
-            {steps.copied && (copyFailed ? t('copyFailed') : t('copied'))}
-            <button
-              type="button"
-              className={LINK}
-              onClick={() => {
-                // A prompt in parts is copied again part by part, from step 1.
-                if (copier.total > 1) {
-                  steps.choose(1);
-                  return;
-                }
-                void copyAndOpen(data.prompt, null).then((ok) => {
-                  setCopyFailed(!ok);
-                  steps.markCopied();
-                });
-              }}
-            >
-              {t('copyAgain')}
-            </button>{' '}
-            ·{' '}
-            <a href={chat.url} target="_blank" rel="noreferrer" className={LINK}>
-              {t('openClaude')}
-              <OpensElsewhere />
-            </a>
-          </p>
-          {copyFailed && <PromptView text={data.prompt} />}
-          <p>
-            <Link href={`/resume?job=${encodeURIComponent(job.id)}&tab=match`} className={LINK}>
-              {t('step2Builder')}
-              <OpensElsewhere />
-            </Link>
-          </p>
-        </>
-      )}
-
-      {steps.step === 3 && (
-        <>
-          {data.jobResume ? (
-            <SavedReply insights={data} />
-          ) : (
-            <p className="rounded-lg bg-slate-50 px-3 py-2 text-slate-600">{t('noReply')}</p>
+          {steps.step === 3 && (
+            <>
+              {data.jobResume ? (
+                <SavedReply insights={data} />
+              ) : (
+                <p className="rounded-lg bg-slate-50 px-3 py-2 text-slate-600">{t('noReply')}</p>
+              )}
+              <Card title={t('step3Title')} intro={t('step3Intro')}>
+                {data.jobResume && <AlsoDownload on={alsoDownload} onChange={setAlsoDownload} />}
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                  <button
+                    type="button"
+                    className={PRIMARY}
+                    onClick={() => {
+                      if (data.jobResume && alsoDownload) void downloadKitPdfs(job.id);
+                      void copyAndOpen(chromePrompt(job), job.url);
+                      if (job.url) onApplyStarted(job);
+                    }}
+                  >
+                    {COPY_ICON}
+                    {job.url ? t('copyPosting') : t('copyChrome')}
+                    {job.url && <OpensElsewhere />}
+                  </button>
+                  <ShowText label={t('chromeBox')} text={chromePrompt(job)} />
+                </div>
+                <p className="text-xs text-slate-600">
+                  {t.rich('readsKit', {
+                    link: (chunks) => (
+                      <a
+                        href={applyKitUrl(job.id)}
+                        target="_blank"
+                        rel="noreferrer"
+                        className={LINK}
+                      >
+                        {chunks}
+                      </a>
+                    ),
+                  })}
+                </p>
+              </Card>
+            </>
           )}
-          <Card title={t('step3Title')} intro={t('step3Intro')}>
-            {data.jobResume && <AlsoDownload on={alsoDownload} onChange={setAlsoDownload} />}
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-              <button
-                type="button"
-                className={PRIMARY}
-                onClick={() => {
-                  if (data.jobResume && alsoDownload) void downloadKitPdfs(job.id);
-                  void copyAndOpen(chromePrompt(job), job.url);
-                  if (job.url) onApplyStarted(job);
-                }}
-              >
-                {COPY_ICON}
-                {job.url ? t('copyPosting') : t('copyChrome')}
-                {job.url && <OpensElsewhere />}
-              </button>
-              <ShowText label={t('chromeBox')} text={chromePrompt(job)} />
-            </div>
-            <p className="text-xs text-slate-600">
-              {t.rich('readsKit', {
-                link: (chunks) => (
-                  <a href={applyKitUrl(job.id)} target="_blank" rel="noreferrer" className={LINK}>
-                    {chunks}
-                  </a>
-                ),
-              })}
-            </p>
-          </Card>
-        </>
-      )}
+        </div>
+      </details>
     </section>
   );
 }

@@ -217,6 +217,18 @@ export class NotificationModel {
   })
   usedMaster!: number;
 
+  @Field(() => Int, { description: 'KITS_READY: resumes rewritten from your master resume' })
+  rewritten!: number;
+
+  @Field(() => Int, { description: 'KITS_READY: line changes the fact check blocked' })
+  blocked!: number;
+
+  @Field(() => Int, {
+    nullable: true,
+    description: 'KITS_READY: the average Kit score of the rewritten resumes',
+  })
+  avgScore!: number | null;
+
   @Field(() => Int, {
     nullable: true,
     description: 'KITS_READY: what the run cost, in cents (or pence) of `currency`. Null = unknown',

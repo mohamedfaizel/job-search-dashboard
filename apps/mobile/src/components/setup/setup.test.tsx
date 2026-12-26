@@ -41,6 +41,7 @@ function api({
   achievements = '',
   full = false,
   google = false,
+  design = true,
 } = {}) {
   const me = profile({
     resumeText,
@@ -55,6 +56,7 @@ function api({
       data: { gmailStatus: { configured: true, accounts: google ? [{ id: 1 }] : [] } },
     }),
     SavedSearches: () => ({ data: { savedSearches: searches } }),
+    DocumentStyle: () => ({ data: { documentStyle: { picked: design } } }),
     Stories: () => ({ data: { stories: full ? [STORY] : [] } }),
     MessageTemplates: () => ({
       data: {
@@ -79,9 +81,10 @@ describe('SetupCard', () => {
   it('shows the ring, a green Done per finished step, and Do it opens the right screen', async () => {
     api();
     await renderApp(<SetupCard />);
-    expect(await screen.findByText('11%')).toBeOnTheScreen();
-    expect(screen.getByText('1 of 9 done')).toBeOnTheScreen();
-    expect(screen.getByText('Done')).toBeOnTheScreen();
+    expect(await screen.findByText('20%')).toBeOnTheScreen();
+    expect(screen.getByText('2 of 10 done')).toBeOnTheScreen();
+    expect(screen.getAllByText('Done')).toHaveLength(2);
+    expect(screen.getByLabelText('Resume design: Done')).toBeOnTheScreen();
     // The first open step is marked as the next one.
     expect(screen.getByText('Next step')).toBeOnTheScreen();
     expect(screen.getByLabelText('Resume: Done')).toBeOnTheScreen();
@@ -126,6 +129,15 @@ describe('SetupCard', () => {
     expect((update?.variables.input as { achievements: string }).achievements).toContain(
       'Cut report run time by 40%',
     );
+  });
+
+  it('sends you to Resume to pick your design', async () => {
+    api({ design: false });
+    await renderApp(<SetupCard />);
+    expect(await screen.findByLabelText('Resume design: Not done yet')).toBeOnTheScreen();
+    const doIt = await screen.findAllByRole('button', { name: 'Do it' });
+    await fireEvent.press(doIt[0]!);
+    expect(router.push).toHaveBeenCalledWith('/resume');
   });
 
   it('sends you to Resume when there is no resume text yet', async () => {

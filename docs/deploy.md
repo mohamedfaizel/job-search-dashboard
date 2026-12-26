@@ -157,15 +157,11 @@ npx eas-cli update --channel preview --environment preview --message "What chang
 
 An update only reaches phones built with the same app `version` (in `apps/mobile/app.json`).
 When the phone's own parts change (a new package in `apps/mobile/package.json`), raise that
-version (for example `0.2.0` to `0.3.0`), build a new APK as above, and tell the server about it
-in `deploy/.env`. Phones on an older version then show **New app version › Download APK**:
-
-```bash
-PHONE_APK_VERSION=0.3.0
-PHONE_APK_URL=https://expo.dev/artifacts/eas/....apk
-```
-
-Then run `docker compose -f docker-compose.prod.yml up -d` so the API reads them.
+version (for example `0.2.0` to `0.3.0`), build a new APK as above, and paste its version and
+link in **Admin › Phone app**. It works at once: About us › Get the app shows the new download,
+and phones on an older version show **New app version › Download APK**. (`PHONE_APK_VERSION` and
+`PHONE_APK_URL` in `deploy/.env` still work when nothing is saved there.) An iPhone link (App
+Store or TestFlight) goes in the same tab later.
 
 **iPhone**: Apple charges $99 a year to share an app. Friends use the web app instead: open
 `https://<domain>` in Safari › Share › **Add to Home Screen**.

@@ -361,6 +361,81 @@ describe('apply kits', () => {
     });
   });
 
+  describe('rewrite my resume', () => {
+    const MASTER = 'Data Engineer\nPython, SQL.\nGerman: A2.';
+    const OTHERS =
+      '=== COVER LETTER ===\nDear team.\n=== FORM ANSWERS ===\nQ: A\n=== CHECK ===\nnone';
+    const CHANGES = JSON.stringify({
+      changes: [
+        {
+          line: 2,
+          do: 'reword',
+          text: 'Python and SQL data pipelines.',
+          why: 'The ad asks for it',
+        },
+        // A number your resume doesn't have: the fact check blocks it.
+        { line: 1, do: 'reword', text: 'Data Engineer with 7 years', why: 'Ad word' },
+      ],
+    });
+    const kitOf = () =>
+      t.prisma.jobResume.findUniqueOrThrow({ where: { userId_jobId: { userId: 1, jobId: 'a' } } });
+    const firstPrompt = () =>
+      (
+        JSON.parse(asked[0] ?? '{}') as { messages: { content: { text: string }[] }[] }
+      ).messages[0]!.content.map((c) => c.text).join('');
+
+    it('writes the other parts, then rewrites your master resume with the checked changes', async () => {
+      await setUp(MASTER);
+      await saveAiKey(t.gql);
+      replies.push(OTHERS, CHANGES);
+      const result = await kits.writeFor(1, [{ ...one(95)[0]!, rewrite: true }]);
+      expect(result).toMatchObject({ written: 1 });
+      // One call for the letter and answers, one for the line changes: no keyword rounds.
+      expect(asked).toHaveLength(2);
+      expect(firstPrompt()).not.toContain('=== RESUME ===');
+      const kit = await kitOf();
+      expect(kit.text).toContain('Python and SQL data pipelines.');
+      expect(kit.text).not.toContain('7 years');
+      expect(kit.coverLetter).toBe('Dear team.');
+      expect(kit.usedMaster).toBe(false);
+      const { data } = await t.gql<{
+        notifications: { items: { rewritten: number; blocked: number; avgScore: number | null }[] };
+      }>(`query { notifications { items { rewritten blocked avgScore } } }`);
+      expect(data!.notifications.items[0]).toMatchObject({ rewritten: 1, blocked: 1 });
+      expect(data!.notifications.items[0]!.avgScore).toEqual(expect.any(Number));
+      const queue = await t.gql<{
+        myApplyQueue: { jobId: string; rewriteChanges: number | null }[];
+      }>(`query { myApplyQueue { jobId rewriteChanges kitScore } }`);
+      expect(queue.errors).toBeUndefined();
+      expect(queue.data!.myApplyQueue.find((q) => q.jobId === 'a')?.rewriteChanges).toBe(1);
+      expect(queue.data!.myApplyQueue.find((q) => q.jobId === 'b')?.rewriteChanges).toBeNull();
+    });
+
+    it('keeps your master resume when the rewrite reply is unreadable', async () => {
+      await setUp(MASTER);
+      await saveAiKey(t.gql);
+      replies.push(OTHERS, 'Sorry, I can not.');
+      await kits.writeFor(1, [{ ...one()[0]!, rewrite: true }]);
+      const kit = await kitOf();
+      expect(kit.text).toContain('Python, SQL.');
+      expect(kit.usedMaster).toBe(true);
+    });
+
+    it('writes a new resume when the ad is in another language than your resume', async () => {
+      await setUp(MASTER);
+      await t.prisma.job.update({
+        where: { id: 'a' },
+        data: {
+          description:
+            'Wir suchen eine Dateningenieurin mit Python und SQL. Du arbeitest mit unserem Team in Berlin und baust Datenstrecken.',
+        },
+      });
+      await saveAiKey(t.gql);
+      await kits.writeFor(1, [{ ...one()[0]!, rewrite: true }]);
+      expect(firstPrompt()).toContain('=== RESUME ===');
+    });
+  });
+
   it('tells you when there is no key, or the key is refused', async () => {
     await setUp();
     expect(await kits.writeFor(1, jobs())).toBeNull();

@@ -240,6 +240,10 @@ describe('SavedSearches', () => {
     expect(card.queryByLabelText('Target score')).not.toBeInTheDocument();
 
     await userEvent.click(card.getByLabelText('Write apply kits for the jobs it queues'));
+    // Rewrite my resume is the default: your own words, no target score to push towards.
+    expect(card.getByRole('radio', { name: 'Rewrite my resume (recommended)' })).toBeChecked();
+    expect(card.queryByLabelText('Target score')).not.toBeInTheDocument();
+    await userEvent.click(card.getByRole('radio', { name: 'Write a new one' }));
     const target = card.getByLabelText('Target score');
     expect(target).toHaveValue('90');
     fireEvent.change(target, { target: { value: '85' } });
@@ -250,7 +254,12 @@ describe('SavedSearches', () => {
         operation: 'SetSavedSearchAutopilot',
         variables: {
           id: 1,
-          input: expect.objectContaining({ autopilot: true, autoKits: true, kitScoreTarget: 85 }),
+          input: expect.objectContaining({
+            autopilot: true,
+            autoKits: true,
+            kitScoreTarget: 85,
+            kitRewrite: false,
+          }),
         },
       });
     });
@@ -419,6 +428,7 @@ describe('SavedSearches', () => {
                 kitWriteResume: true,
                 kitWriteCover: true,
                 kitWriteAnswers: true,
+                kitRewrite: true,
                 lastKitRun: { kits: 6, costCents: 31, savedPercent: 23, currency: 'EUR' },
               },
             ],
@@ -446,6 +456,7 @@ describe('SavedSearches', () => {
             kitUseMaster: true,
             kitWriteResume: false,
             kitWriteAnswers: false,
+            kitRewrite: true,
           }),
         },
       });

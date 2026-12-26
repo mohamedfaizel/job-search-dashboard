@@ -17,6 +17,7 @@ import {
   FileUser,
   Link2,
   MessageSquareText,
+  Palette,
   Rocket,
   Trophy,
   UserRound,
@@ -31,6 +32,7 @@ import { Tip } from './Tip';
 /** Where each step's "Do it" goes. */
 export const STEP_LINKS: Record<SetupStepId, string> = {
   resume: '/resume?tab=files',
+  design: '/resume',
   achievements: '/profile?tab=achievements',
   stories: '/profile?tab=stories',
   templates: '/profile?tab=templates',
@@ -64,6 +66,7 @@ export function stepLink(step: SetupStep): string {
 
 export const STEP_ICONS: Record<SetupStepId, LucideIcon> = {
   resume: FileUser,
+  design: Palette,
   achievements: Trophy,
   stories: BookOpen,
   templates: MessageSquareText,

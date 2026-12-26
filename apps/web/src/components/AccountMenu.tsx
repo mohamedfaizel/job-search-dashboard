@@ -5,7 +5,6 @@ import { useSetLocale } from '@jobsearch/data';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useInstallApp } from '@/lib/install-app';
 import { useDismiss } from '@/lib/use-dismiss';
 import { LanguageSwitch } from './LanguageSwitch';
 import {
@@ -94,7 +93,6 @@ export function AccountMenu({
       element.removeEventListener('keydown', onKey);
     };
   }, [open]);
-  const app = useInstallApp();
 
   return (
     <div ref={box} className="relative">
@@ -160,25 +158,12 @@ export function AccountMenu({
               <GuidesIcon className="text-slate-600" />
               {tg('all.open')}
             </Link>
-            {app.state === 'prompt' && (
-              <button
-                type="button"
-                onClick={() => {
-                  close();
-                  void app.install();
-                }}
-                className={ITEM}
-              >
+            <Tip text={t('getAppTip')}>
+              <Link href="/about#get-app" onClick={close} className={ITEM}>
                 <InstallIcon className="text-slate-600" />
-                {t('install')}
-              </button>
-            )}
-            {app.state === 'ios' && (
-              <p className="flex items-start gap-2.5 px-2.5 py-2 text-xs text-slate-600">
-                <InstallIcon className="text-slate-600" />
-                {t('installIos')}
-              </p>
-            )}
+                {t('getApp')}
+              </Link>
+            </Tip>
           </nav>
           <div className="flex items-center justify-between gap-2 border-t border-slate-100 px-2.5 py-2 text-sm">
             <span className="flex items-center gap-2.5">

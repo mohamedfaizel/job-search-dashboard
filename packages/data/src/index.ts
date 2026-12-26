@@ -98,6 +98,16 @@ export {
 } from './api/translate';
 export type { JobTranslation } from './api/translate';
 export {
+  jobRewriteKey,
+  useAnswerFormQuestion,
+  useChooseRewrite,
+  useJobRewrite,
+  useRewritePrompt,
+  useRewriteResume,
+  useSaveRewriteReply,
+} from './api/rewrite';
+export type { FormAnswer, Rewrite, RewriteAction, RewriteChange } from './api/rewrite';
+export {
   adminVideoGuidesKey,
   useAddVideoGuide,
   useAdminVideoGuides,
@@ -375,6 +385,7 @@ export {
 export {
   documentPreviewUrl,
   PHOTO_URL,
+  RESUME_FONTS,
   RESUME_SWATCHES,
   styleInputOf,
   useDeleteMyDesign,
@@ -416,6 +427,8 @@ export {
   useSavedSearches,
   useSaveSearch,
   useSetAutopilot,
+  useSetKitWrites,
+  kitWritesOf,
   useSetSchedule,
   useSyncJobs,
   useSyncRuns,
@@ -554,5 +567,12 @@ export { LINKS } from './guides/links';
 export type { GuideText, GuideWords } from './guides/text';
 export { GUIDE_TEXT } from './guides/text';
 export { countriesIn, countryName } from './text/countries';
-export type { PhoneApp } from './api/phoneApp';
-export { isNewerVersion, usePhoneApp } from './api/phoneApp';
+export type { PhoneApp, PhoneAppLink, PhoneAppLinks, PhonePlatform } from './api/phoneApp';
+export {
+  isNewerVersion,
+  phoneAppLinksKey,
+  useClearPhoneAppLink,
+  usePhoneApp,
+  usePhoneAppLinks,
+  useSetPhoneAppLink,
+} from './api/phoneApp';

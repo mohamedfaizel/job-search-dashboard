@@ -185,6 +185,7 @@ export class AutopilotService {
             answers: search.kitWriteAnswers,
           },
           masterMin: search.kitUseMaster ? search.kitMasterMin : null,
+          rewrite: search.kitRewrite,
         })),
       );
     }

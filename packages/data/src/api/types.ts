@@ -354,6 +354,8 @@ export interface SavedSearch {
   kitWriteResume: boolean;
   kitWriteCover: boolean;
   kitWriteAnswers: boolean;
+  /** Rewrite your master resume line by line (true), or write a new one (false). */
+  kitRewrite: boolean;
   /** What the latest kits run of this search cost. Null before its first run. */
   lastKitRun: KitRunCost | null;
   createdAt: string;
@@ -386,7 +388,12 @@ export type AutopilotRules = Pick<
   Partial<
     Pick<
       SavedSearch,
-      'kitUseMaster' | 'kitMasterMin' | 'kitWriteResume' | 'kitWriteCover' | 'kitWriteAnswers'
+      | 'kitUseMaster'
+      | 'kitMasterMin'
+      | 'kitWriteResume'
+      | 'kitWriteCover'
+      | 'kitWriteAnswers'
+      | 'kitRewrite'
     >
   >;
 
@@ -889,6 +896,10 @@ export interface ApplyQueueItem {
   ready: boolean;
   /** True once the job has a cover letter; else the CL button writes one when you click it. */
   hasCover: boolean;
+  /** Line changes kept when your master resume was rewritten for this job; null: not rewritten. */
+  rewriteChanges?: number | null;
+  /** The Kit score of its resume. */
+  kitScore?: number | null;
   addedAt: string;
   /** Its number in your queue: 1 is applied for first. */
   number: number;
@@ -906,10 +917,12 @@ export interface DocumentStyle {
   coverLetterLayout: string;
   /** Six hex digits, e.g. "1F4E79". */
   accentColor: string;
-  /** auto, sans or serif */
+  /** auto (the template's own), sans, serif or a font id such as roboto (see RESUME_FONTS) */
   font: string;
   showPhoto: boolean;
   hasPhoto: boolean;
+  /** You saved a design once: it is the default for every Apply kit. */
+  picked: boolean;
   /** The look of your own resume, as settings. Null until you save one. */
   myDesign: MyDesign | null;
   /** Resume body text in points (9 to 12); null is the template's own. */
@@ -952,7 +965,7 @@ export interface MyDesign {
   twoColumns: boolean;
 }
 
-export type DocumentStyleInput = Omit<DocumentStyle, 'hasPhoto' | 'myDesign'> & {
+export type DocumentStyleInput = Omit<DocumentStyle, 'hasPhoto' | 'myDesign' | 'picked'> & {
   /** My design's own colour; left out, it stays as saved. */
   designAccent?: string | null;
 };
@@ -1080,6 +1093,11 @@ export interface AppNotification {
   target: number | null;
   /** KITS_READY: kits that used your master resume as it is (it already fit). */
   usedMaster: number;
+  /** KITS_READY: resumes rewritten from your master resume, changes the fact check blocked. */
+  rewritten?: number;
+  blocked?: number;
+  /** KITS_READY: the average Kit score of the rewritten resumes. */
+  avgScore?: number | null;
   /** KITS_READY: what the run cost, in cents of `currency`; null when unknown. */
   costCents: number | null;
   /** KITS_READY: what Claude's prompt cache saved, in %. */

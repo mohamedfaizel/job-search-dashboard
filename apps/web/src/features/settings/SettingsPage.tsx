@@ -6,13 +6,14 @@ import { useUrlTab } from '../../lib/use-url-tab';
 import type { TabItem } from '../profile/components/TabList';
 import { TabList } from '../profile/components/TabList';
 import { AccountSettings } from './components/AccountSettings';
+import { ApplyKitSettings } from './components/ApplyKitSettings';
 import { GmailAccounts } from './components/GmailAccounts';
 import { GoogleCalendarCard } from './components/GoogleCalendarCard';
 import { KeyList } from './components/KeyList';
 import { NotificationSettings } from './components/NotificationSettings';
 
-export type SettingsTab = 'keys' | 'gmail' | 'notifications' | 'account';
-const TAB_IDS: SettingsTab[] = ['keys', 'gmail', 'notifications', 'account'];
+export type SettingsTab = 'keys' | 'gmail' | 'kits' | 'notifications' | 'account';
+const TAB_IDS: SettingsTab[] = ['keys', 'gmail', 'kits', 'notifications', 'account'];
 
 /** The tab a link asks for: Google's sign-in comes back with ?gmail= or ?calendar=. */
 function tabFrom(params: URLSearchParams): SettingsTab | null {
@@ -62,6 +63,7 @@ export function SettingsPage() {
             <GoogleCalendarCard />
           </div>
         )}
+        {tab === 'kits' && <ApplyKitSettings />}
         {tab === 'notifications' && <NotificationSettings />}
         {tab === 'account' && <AccountSettings />}
       </div>

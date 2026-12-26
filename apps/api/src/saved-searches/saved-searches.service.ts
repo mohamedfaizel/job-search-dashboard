@@ -239,6 +239,26 @@ export class SavedSearchesService {
     return updated;
   }
 
+  /**
+   * Settings › Apply kits: the same cover letter and form answers switch for every saved search
+   * at once (each search's Autopilot shows it too). A search that would then write nothing
+   * keeps its resume part on.
+   */
+  async setKitWrites(userId: number, cover?: boolean, answers?: boolean): Promise<SavedSearch[]> {
+    await this.prisma.savedSearch.updateMany({
+      where: { userId },
+      data: {
+        ...(cover === undefined ? {} : { kitWriteCover: cover }),
+        ...(answers === undefined ? {} : { kitWriteAnswers: answers }),
+      },
+    });
+    await this.prisma.savedSearch.updateMany({
+      where: { userId, kitWriteResume: false, kitWriteCover: false, kitWriteAnswers: false },
+      data: { kitWriteResume: true },
+    });
+    return this.list(userId);
+  }
+
   /** Saves a search's Autopilot rules. Hiding must stay below the queue limit. */
   async setAutopilot(userId: number, id: number, input: AutopilotInput): Promise<SavedSearch> {
     const row = await this.findRow(userId, id);
@@ -277,6 +297,7 @@ export class SavedSearchesService {
         ...(input.kitWriteResume === undefined ? {} : { kitWriteResume: input.kitWriteResume }),
         ...(input.kitWriteCover === undefined ? {} : { kitWriteCover: input.kitWriteCover }),
         ...(input.kitWriteAnswers === undefined ? {} : { kitWriteAnswers: input.kitWriteAnswers }),
+        ...(input.kitRewrite === undefined ? {} : { kitRewrite: input.kitRewrite }),
       },
     });
     const updated = (await this.list(userId)).find((s) => s.id === id);

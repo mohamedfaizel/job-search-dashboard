@@ -258,6 +258,7 @@ const SAVED_SEARCH_FIELDS = /* GraphQL */ `
   kitWriteResume
   kitWriteCover
   kitWriteAnswers
+  kitRewrite
   lastKitRun {
     kits
     costCents
@@ -335,6 +336,14 @@ export const SET_SAVED_SEARCH_SCHEDULE = /* GraphQL */ `
 export const SET_SAVED_SEARCH_AUTOPILOT = /* GraphQL */ `
   mutation SetSavedSearchAutopilot($id: Int!, $input: AutopilotInput!) {
     setSavedSearchAutopilot(id: $id, input: $input) {
+      ${SAVED_SEARCH_FIELDS}
+    }
+  }
+`;
+
+export const SET_KIT_WRITES = /* GraphQL */ `
+  mutation SetKitWrites($cover: Boolean, $answers: Boolean) {
+    setKitWrites(cover: $cover, answers: $answers) {
       ${SAVED_SEARCH_FIELDS}
     }
   }
@@ -1003,6 +1012,8 @@ const APPLY_QUEUE_FIELDS = /* GraphQL */ `
   url
   ready
   hasCover
+  rewriteChanges
+  kitScore
   addedAt
   number
   postingStatus
@@ -1090,6 +1101,7 @@ const DOCUMENT_STYLE_FIELDS = /* GraphQL */ `
   font
   showPhoto
   hasPhoto
+  picked
   fontSize
   margin
   lineSpacing
@@ -1307,6 +1319,9 @@ export const NOTIFICATIONS = /* GraphQL */ `
         belowTarget
         target
         usedMaster
+        rewritten
+        blocked
+        avgScore
         costCents
         savedPercent
         currency

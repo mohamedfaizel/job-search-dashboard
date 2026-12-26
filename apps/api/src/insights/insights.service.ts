@@ -76,6 +76,18 @@ export interface JobResumeFile {
 
 const EMAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g;
 
+/**
+ * How many line changes of a saved rewrite are kept, or null when the resume was not rewritten
+ * or was changed another way since (then the changes no longer describe it).
+ */
+function keptChanges(text: string, rewrite: unknown): number | null {
+  const saved = rewrite as {
+    applied?: string;
+    changes?: { keep?: boolean; blocked?: string | null }[];
+  } | null;
+  if (!saved || saved.applied !== text || !Array.isArray(saved.changes)) return null;
+  return saved.changes.filter((c) => c.keep && !c.blocked).length;
+}
 @Injectable()
 export class InsightsService implements OnApplicationBootstrap {
   private readonly logger = new Logger(InsightsService.name);
@@ -159,11 +171,28 @@ export class InsightsService implements OnApplicationBootstrap {
     };
   }
 
+  /**
+   * What "Rewrite my resume" needs: the prompt input (your master resume in the job's language),
+   * what the fact check trusts, and the master resume's Kit score.
+   */
+  async rewriteInput(userId: number, jobId: string) {
+    const { insights, promptInput, factSources } = await this.analyse(userId, jobId);
+    return {
+      promptInput,
+      factSources: factSources ?? { sources: [promptInput.resume], jobSkills: [] },
+      score: insights.score,
+    };
+  }
+
   /** The job's insights, and what its Apply kit prompt is built from. */
   private async analyse(
     userId: number,
     jobId: string,
-  ): Promise<{ insights: JobInsightsModel; promptInput: PromptInput }> {
+  ): Promise<{
+    insights: JobInsightsModel;
+    promptInput: PromptInput;
+    factSources: { sources: string[]; jobSkills: string[] } | null;
+  }> {
     const [
       job,
       profile,
@@ -410,7 +439,7 @@ export class InsightsService implements OnApplicationBootstrap {
       })),
       storiesInLetter,
     };
-    return { insights, promptInput };
+    return { insights, promptInput, factSources };
   }
 
   /**
@@ -889,7 +918,16 @@ export class InsightsService implements OnApplicationBootstrap {
             url: true,
             postingStatus: true,
             company: { select: { name: true } },
-            jobResumes: { where: { userId }, select: { coverLetter: true, formAnswers: true } },
+            jobResumes: {
+              where: { userId },
+              select: {
+                coverLetter: true,
+                formAnswers: true,
+                text: true,
+                score: true,
+                rewrite: true,
+              },
+            },
             applications: { where: { userId }, select: { status: true } },
           },
         },
@@ -905,6 +943,8 @@ export class InsightsService implements OnApplicationBootstrap {
         url: job.url,
         ready: !!reply && (reply.coverLetter !== '' || reply.formAnswers !== ''),
         hasCover: !!reply && reply.coverLetter !== '',
+        rewriteChanges: reply ? keptChanges(reply.text, reply.rewrite) : null,
+        kitScore: reply?.score == null ? null : Math.round(reply.score),
         addedAt,
         postingStatus: job.postingStatus,
         applicationStatus: job.applications[0]?.status ?? 'NONE',

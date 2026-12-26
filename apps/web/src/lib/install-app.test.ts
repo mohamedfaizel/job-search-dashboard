@@ -72,4 +72,20 @@ describe('useInstallApp', () => {
     });
     expect(renderHook(() => useInstallApp()).result.current.state).toBe('installed');
   });
+
+  it('keeps an offer made before the page with the button opened', async () => {
+    const event = offer('accepted');
+    const { result } = renderHook(() => useInstallApp());
+    expect(result.current.state).toBe('prompt');
+    await act(() => result.current.install());
+    expect(event.prompt).toHaveBeenCalledOnce();
+    // Used once: a page opened later doesn't offer it again.
+    expect(renderHook(() => useInstallApp()).result.current.state).toBe('none');
+
+    offer('accepted');
+    act(() => {
+      window.dispatchEvent(new Event('appinstalled'));
+    });
+    expect(renderHook(() => useInstallApp()).result.current.state).toBe('none');
+  });
 });
