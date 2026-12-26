@@ -9,6 +9,7 @@ import { Icon, OpensElsewhere } from '../../../components/Icon';
 import { useErrorText } from '../../../i18n/useErrorText';
 import { useAiChat } from '../../../lib/ai-chat';
 import { downloadKitPdfs, useAlsoDownload } from '../../../lib/kit-downloads';
+import { usePromptCopy } from '../../../lib/use-prompt-copy';
 import { promptSections } from '../reply';
 import type { JobFormat } from '../useJobFormat';
 import { useJobFormat } from '../useJobFormat';
@@ -260,6 +261,7 @@ function ApplyKit({
   const [copyFailed, setCopyFailed] = useState(false);
   const [alsoDownload, setAlsoDownload] = useAlsoDownload();
   const data = insights.data;
+  const copier = usePromptCopy(data?.prompt);
 
   if (insights.isError) {
     return (
@@ -271,8 +273,12 @@ function ApplyKit({
   if (!data) return <p className="text-sm text-slate-600">{t('loading')}</p>;
 
   const copyClaudePrompt = async () => {
-    setCopyFailed(!(await copyAndOpen(data.prompt, chat.url)));
-    steps.markCopied();
+    // A prompt too long for your chat's paste box comes in parts: open the chat with part 1,
+    // and go on to step 2 after the last part.
+    const copied = await copier.copyNext();
+    setCopyFailed(!copied.ok);
+    if (copied.first) window.open(chat.url, '_blank', 'noopener');
+    if (copied.last) steps.markCopied();
   };
 
   return (
@@ -339,10 +345,18 @@ function ApplyKit({
                 }}
               >
                 {COPY_ICON}
-                {t('copyOpen')}
-                <OpensElsewhere />
+                {copier.total > 1
+                  ? t('copyPart', { part: copier.part, total: copier.total })
+                  : t('copyOpen')}
+                {copier.part === 1 && <OpensElsewhere />}
               </button>
             </div>
+            {copier.total > 1 && (
+              <p className="rounded-lg bg-amber-50 px-3 py-2 text-amber-900">
+                {t('partsHint', { total: copier.total })}
+                {copyFailed && ` ${t('copyFailed')}`}
+              </p>
+            )}
             <PromptView text={data.prompt} />
             <p className="text-slate-600">{t('step1Hint')}</p>
           </Card>
@@ -365,6 +379,11 @@ function ApplyKit({
               type="button"
               className={LINK}
               onClick={() => {
+                // A prompt in parts is copied again part by part, from step 1.
+                if (copier.total > 1) {
+                  steps.choose(1);
+                  return;
+                }
                 void copyAndOpen(data.prompt, null).then((ok) => {
                   setCopyFailed(!ok);
                   steps.markCopied();

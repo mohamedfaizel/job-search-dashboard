@@ -297,7 +297,7 @@ export {
   useSetWeeklyReport,
   useSetMailAutoStatus,
 } from './api/settings';
-export { useKitRun, useWriteApplyQueueKits } from './api/kits';
+export { useKitRun, useWriteApplyQueueKits, useWriteCoverLetter } from './api/kits';
 export {
   APPLY_QUEUE_URL,
   applyKitUrl,

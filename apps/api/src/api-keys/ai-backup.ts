@@ -16,11 +16,11 @@ export interface AiChoices {
 }
 
 /** Why the backup was asked, as a short code the bell turns into words. */
-export type BackupReason = 'DAILY_LIMIT' | 'BUSY' | 'UNREACHABLE' | 'KEY_REFUSED';
+export type BackupReason = 'DAILY_LIMIT' | 'BUSY' | 'UNREACHABLE' | 'KEY_REFUSED' | 'TRUNCATED';
 
 /**
  * Whether this failure is one the backup may help with: a daily limit, a busy or unreachable
- * provider, or a refused key. A bad request or an empty answer would fail the same way on the
+ * provider, a refused key, or an answer cut off at the size limit (another AI may write shorter). A bad request or an empty answer would fail the same way on the
  * backup, so those don't count.
  */
 export function backupReason(error: unknown): BackupReason | null {
@@ -28,6 +28,7 @@ export function backupReason(error: unknown): BackupReason | null {
   if (error.cause === 'DAILY_LIMIT') return 'DAILY_LIMIT';
   if (error.cause === 'KEY_REFUSED') return 'KEY_REFUSED';
   if (error.cause === 'UNREACHABLE') return 'UNREACHABLE';
+  if (error.cause === 'TRUNCATED') return 'TRUNCATED';
   if (error.status !== undefined && error.status >= 500) return 'BUSY';
   return null;
 }

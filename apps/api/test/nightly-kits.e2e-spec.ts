@@ -624,6 +624,68 @@ describe('apply kits', () => {
     });
   });
 
+  describe('cover letter on click', () => {
+    const WRITE_CL = `mutation($jobId: ID!) { writeCoverLetter(jobId: $jobId) }`;
+    const QUEUE = `query { myApplyQueue { jobId ready hasCover } }`;
+    type Queue = { myApplyQueue: { jobId: string; ready: boolean; hasCover: boolean }[] };
+
+    it('writes only the letter, keeps the resume, and the queue shows it has one', async () => {
+      await setUp();
+      await saveAiKey(t.gql);
+      await t.prisma.jobResume.create({
+        data: {
+          userId: 1,
+          jobId: 'a',
+          text: 'My tailored resume',
+          coverLetter: '',
+          formAnswers: 'Notice period: 1 month',
+        },
+      });
+      // A kit without a letter: the CL button writes it when you click it.
+      expect((await t.gql<Queue>(QUEUE)).data!.myApplyQueue[0]).toEqual({
+        jobId: 'a',
+        ready: true,
+        hasCover: false,
+      });
+      replies.push(
+        '=== COVER LETTER ===\nDear hiring team, I would like to join.\n=== CHECK ===\nok',
+      );
+
+      const res = await t.gql<{ writeCoverLetter: boolean }>(WRITE_CL, { jobId: 'a' });
+      expect(res.data!.writeCoverLetter).toBe(true);
+      expect(asked).toHaveLength(1);
+      // The prompt asks for the letter only, not a new resume.
+      expect(asked[0]).toContain('COVER LETTER');
+      const kit = await t.prisma.jobResume.findUniqueOrThrow({
+        where: { userId_jobId: { userId: 1, jobId: 'a' } },
+      });
+      expect(kit).toMatchObject({
+        text: 'My tailored resume',
+        coverLetter: 'Dear hiring team, I would like to join.',
+      });
+      expect((await t.gql<Queue>(QUEUE)).data!.myApplyQueue[0]!.hasCover).toBe(true);
+    });
+
+    it('uses your master resume as the CV when the job had no kit yet', async () => {
+      await setUp();
+      await saveAiKey(t.gql);
+      replies.push('=== COVER LETTER ===\nDear team.\n=== CHECK ===\nok');
+      await t.gql(WRITE_CL, { jobId: 'b' });
+      const kit = await t.prisma.jobResume.findUniqueOrThrow({
+        where: { userId_jobId: { userId: 1, jobId: 'b' } },
+      });
+      expect(kit.text).toContain('Data Engineer. Python, SQL. German: A2.');
+      expect(kit.coverLetter).toBe('Dear team.');
+    });
+
+    it('says there is no key, and asks the AI nothing', async () => {
+      await setUp();
+      const res = await t.gql(WRITE_CL, { jobId: 'a' });
+      expect(res.errors?.[0]?.extensions?.['apiCode']).toBe('AI_KEY_MISSING');
+      expect(asked).toHaveLength(0);
+    });
+  });
+
   describe('after a crash', () => {
     type Mark = (userId: number, job: KitJob, written: boolean) => Promise<boolean>;
     const runner = () => t.app.get(JobRunnerService);

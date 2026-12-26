@@ -30,6 +30,12 @@ export class ApplyQueueItemModel {
   })
   ready!: boolean;
 
+  @Field({
+    description:
+      'True when the job has a cover letter. Without one, CL writes it first (most jobs need none)',
+  })
+  hasCover!: boolean;
+
   @Field()
   addedAt!: Date;
 

@@ -6,7 +6,11 @@ import { makeState } from '../src/gmail/oauth-state';
 import { encryptToken, keyFrom } from '../src/gmail/token-crypto';
 import { JobRunnerService } from '../src/outbox/job-runner.service';
 import { BlockKeys } from '../src/people/block-keys.service';
-import { GMAIL_SEND_JOB, GmailSendService } from '../src/people/outreach/gmail-send.service';
+import {
+  GMAIL_SEND_JOB,
+  GmailSendService,
+  startOfUtcDay,
+} from '../src/people/outreach/gmail-send.service';
 import { QueueRegistry } from '../src/queue/queue-registry.service';
 import type { TestApp } from './helpers';
 import { createTestApp, resetDatabase, seedTestUsers, grant } from './helpers';
@@ -500,7 +504,9 @@ describe('Gmail sending (design v4, G1-G3)', () => {
           mailId: `<m${i}@x>`,
           status: 'SENT',
           approvedAt: new Date(),
-          sendingAt: new Date(Date.now() - i * MINUTE),
+          // Seconds apart, not minutes: the limit counts the UTC day, so just after midnight
+          // minutes would put some of them on yesterday.
+          sendingAt: new Date(Date.now() - i * 1000),
         },
       });
     }
@@ -678,7 +684,10 @@ describe('Gmail sending (design v4, G1-G3)', () => {
           mailId: `<d${String(i)}@x>`,
           status: 'SENT',
           approvedAt: new Date(),
-          sendingAt: new Date(Date.now() - 10 * MINUTE),
+          // Over 2 minutes ago (so the gap allows a send), but never before today's UTC midnight.
+          sendingAt: new Date(
+            Math.max(Date.now() - 3 * MINUTE, startOfUtcDay(new Date()).getTime()),
+          ),
         },
       });
     }

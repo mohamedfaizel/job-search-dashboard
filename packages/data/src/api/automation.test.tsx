@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { graphqlClient } from './client';
 import { useQueueKitRun } from './insights';
-import { useKitRun, useWriteApplyQueueKits } from './kits';
+import { useKitRun, useWriteApplyQueueKits, useWriteCoverLetter } from './kits';
 import { useUndoMailAuto } from './notifications';
 import { useSetBriefing, useSetMailAutoStatus, useSetWeeklyReport } from './settings';
 
@@ -97,5 +97,18 @@ describe('automation settings hooks', () => {
     });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['jobs', 'applyQueue'] });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['insights'] });
+  });
+
+  it('writes one cover letter and reloads the queue', async () => {
+    const request = vi
+      .spyOn(graphqlClient, 'request')
+      .mockResolvedValue({ writeCoverLetter: true });
+    const { invalidate, wrapper } = setup();
+    const { result } = renderHook(() => useWriteCoverLetter(), { wrapper });
+    await expect(act(() => result.current.mutateAsync('job-1'))).resolves.toBe(true);
+    expect(request).toHaveBeenCalledWith(expect.stringContaining('writeCoverLetter'), {
+      jobId: 'job-1',
+    });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['jobs', 'applyQueue'] });
   });
 });

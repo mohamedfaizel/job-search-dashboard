@@ -136,6 +136,7 @@ function queueItem(jobId: string): ApplyQueueItem | null {
     company: job.company.name,
     url: job.url,
     ready: jobId === 'job-1' && jobResume.current !== null,
+    hasCover: jobId === 'job-1' && !!jobResume.current?.coverLetter,
     addedAt: '2026-10-29T12:00:00.000Z',
     number: 0,
     postingStatus: job.postingStatus,
@@ -235,7 +236,10 @@ export const savedAnswers: SavedAnswer[] = [];
 
 /** The languages line the user edited for job-1; null = their profile's. */
 /** The AI the user picked in Settings, and the keys they saved. */
-export const me: { aiProvider: 'ANTHROPIC' | 'OPENAI'; keys: ('ANTHROPIC' | 'OPENAI')[] } = {
+export const me: {
+  aiProvider: 'ANTHROPIC' | 'OPENAI' | 'GEMINI';
+  keys: ('ANTHROPIC' | 'OPENAI' | 'GEMINI')[];
+} = {
   aiProvider: 'ANTHROPIC',
   keys: ['ANTHROPIC'],
 };

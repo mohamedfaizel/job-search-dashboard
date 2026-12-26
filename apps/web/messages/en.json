@@ -1774,7 +1774,9 @@
         "button": "Undo",
         "hint": "Put it back the way it was",
         "close": "Close"
-      }
+      },
+      "copyPart": "Copy part {part} of {total}",
+      "partsHint": "{ai} takes only shorter pastes, so this prompt comes in {total} parts. Paste each part and send it: {ai} answers “OK” until the last part, then writes everything."
     },
     "copy": {
       "copied": "Copied. {hint}",
@@ -2032,7 +2034,9 @@
         "customHint": "Edited for this job only. Reset goes back to your profile’s Languages.",
         "reset": "Reset"
       },
-      "step2Builder": "Or edit a copy of your master resume for this job in the Resume builder"
+      "step2Builder": "Or edit a copy of your master resume for this job in the Resume builder",
+      "copyPart": "Copy part {part} of {total}",
+      "partsHint": "{ai} takes only shorter pastes, so this prompt comes in {total} parts. Paste each part and send it: {ai} answers “OK” until the last part, then writes everything."
     },
     "reply": {
       "making": "Saving…",
@@ -2892,7 +2896,11 @@
       "coverShort": "CL",
       "alsoQueue": "Also download all files (one ZIP)",
       "zipMaking": "Making the ZIP with the files of {count, plural, one {# job} other {# jobs}}…",
-      "zipFailed": "The ZIP could not be made. Try again, or use the CV and CL buttons of each job."
+      "zipFailed": "The ZIP could not be made. Try again, or use the CV and CL buttons of each job.",
+      "coverWrite": "No cover letter yet: click to write it with your AI key, then it downloads",
+      "coverWriting": "Writing the cover letter…",
+      "coverWriteLabel": "Write and download a cover letter for {title}",
+      "coverFailed": "No cover letter: {error} Without an AI key, open the job and copy its Apply kit prompt into your AI chat."
     },
     "find": {
       "label": "Find jobs",
@@ -3621,6 +3629,7 @@
     "RESUME_REPLY_EMPTY": "Paste the AI chat’s reply first.",
     "SECTION_NOT_FOUND": "That section is not in this resume.",
     "AI_CALL_FAILED": "The AI provider did not answer: {reason}",
+    "COVER_LETTER_EMPTY": "The AI reply had no cover letter in it. Try again.",
     "SUGGESTION_UNREADABLE": "The AI reply has no resume text in it. Paste the whole reply.",
     "ACCOUNT_DISABLED": "This account is switched off. Ask the admin of this app.",
     "USER_NOT_FOUND": "This account no longer exists.",
@@ -3804,7 +3813,7 @@
     "kitsCostHint": "What these kits cost with your AI key. About: Claude bills in US dollars.",
     "kitsSaved": "Cache saved {percent}%",
     "kitsSavedHint": "Claude kept the part that is the same for every job, so later kits read it for a tenth of the price.",
-    "kitsBackup": "{count, plural, one {# kit was} other {# kits were}} written by {backupAi}: {mainAi} {reason, select, DAILY_LIMIT {hit its daily limit} BUSY {was busy} UNREACHABLE {could not be reached} KEY_REFUSED {refused your key} other {did not answer}}.",
+    "kitsBackup": "{count, plural, one {# kit was} other {# kits were}} written by {backupAi}: {mainAi} {reason, select, DAILY_LIMIT {hit its daily limit} BUSY {was busy} UNREACHABLE {could not be reached} KEY_REFUSED {refused your key} TRUNCATED {stopped too early} other {did not answer}}.",
     "kitsUsedMaster": "{count, plural, one {# used} other {# used}} your master resume as it is (it already fit).",
     "keyWait": "Token request received. Please come back in about {count} hours: then your key is set by itself.",
     "jsearchLow": "JSearch: only {count, plural, one {1 request} other {# requests}} left this month.",

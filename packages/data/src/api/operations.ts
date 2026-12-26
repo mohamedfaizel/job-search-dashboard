@@ -378,6 +378,12 @@ export const KIT_RUN = /* GraphQL */ `
   }
 `;
 
+export const WRITE_COVER_LETTER = /* GraphQL */ `
+  mutation WriteCoverLetter($jobId: ID!) {
+    writeCoverLetter(jobId: $jobId)
+  }
+`;
+
 export const WRITE_APPLY_QUEUE_KITS = /* GraphQL */ `
   mutation WriteApplyQueueKits($input: QueueKitsInput!) {
     writeApplyQueueKits(input: $input) {
@@ -996,6 +1002,7 @@ const APPLY_QUEUE_FIELDS = /* GraphQL */ `
   company
   url
   ready
+  hasCover
   addedAt
   number
   postingStatus

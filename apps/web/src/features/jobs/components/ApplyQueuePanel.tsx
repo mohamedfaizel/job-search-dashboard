@@ -7,6 +7,7 @@ import {
   useQueueActions,
   useSaveApplyQueueReply,
   useUpdateJobStatus,
+  useWriteCoverLetter,
 } from '@jobsearch/data';
 import {
   Check,
@@ -16,6 +17,7 @@ import {
   ExternalLink,
   Eye,
   EyeOff,
+  LoaderCircle,
   Pencil,
   X,
 } from 'lucide-react';
@@ -24,14 +26,15 @@ import { useState } from 'react';
 import { GuideTip } from '../../../components/GuideTip';
 import { Icon, OpensElsewhere } from '../../../components/Icon';
 import { Tip } from '../../../components/Tip';
+import { useToast } from '../../../components/Toasts';
 import { useErrorText } from '../../../i18n/useErrorText';
-import { useAiChat } from '../../../lib/ai-chat';
 import {
   downloadQueueZip,
   kitPdfUrls,
   saveFiles,
   useAlsoDownload,
 } from '../../../lib/kit-downloads';
+import { usePromptCopy } from '../../../lib/use-prompt-copy';
 import { AlsoDownload } from './AlsoDownload';
 import { CopyText } from './CopyText';
 import { GoneMark } from './StillOpen';
@@ -73,7 +76,6 @@ function EyeIcon() {
 function WriteAll({ waiting, onSaved }: { waiting: number; onSaved: (note: string) => void }) {
   const errorText = useErrorText();
   const t = useTranslations('Jobs.queue');
-  const chat = useAiChat();
   const prompt = useApplyQueuePrompt();
   const save = useSaveApplyQueueReply();
   const [note, setNote] = useState<string | null>(null);
@@ -84,15 +86,15 @@ function WriteAll({ waiting, onSaved }: { waiting: number; onSaved: (note: strin
   const count = data?.jobIds.length ?? 0;
   const jobs = t('jobs', { count });
 
+  const copier = usePromptCopy(data?.prompt);
   const copyAndOpen = async () => {
     if (!data) return;
-    try {
-      await navigator.clipboard.writeText(data.prompt);
-      setNote(t('copied', { jobs }));
-    } catch {
-      setNote(t('copyFailed'));
-    }
-    window.open(chat.url, '_blank', 'noopener');
+    // A prompt too long for your chat comes in parts; the chat opens with part 1.
+    const copied = await copier.copyNext();
+    if (!copied.ok) setNote(t('copyFailed'));
+    else if (copier.total > 1) setNote(t('partsHint', { total: copier.total }));
+    else setNote(t('copied', { jobs }));
+    if (copied.first) window.open(copier.chat.url, '_blank', 'noopener');
   };
   const saveReply = (reply: string) => {
     const before = waiting;
@@ -139,8 +141,10 @@ function WriteAll({ waiting, onSaved }: { waiting: number; onSaved: (note: strin
             }}
           >
             <CopyIcon />
-            {t('copyShort')}
-            <OpensElsewhere />
+            {copier.total > 1
+              ? t('copyPart', { part: copier.part, total: copier.total })
+              : t('copyShort')}
+            {copier.part === 1 && <OpensElsewhere />}
           </button>
         </Tip>
         <Tip text={t('pasteHint')}>
@@ -251,6 +255,8 @@ function StatusChip({ item, writing }: { item: ApplyQueueItem; writing: boolean 
 
 // Row icons stay grey until you point at the row; tick and X keep their colour.
 const GREY = 'border-slate-200 text-slate-500 group-hover:text-slate-800 hover:bg-slate-50';
+/** The CL half when the job has a cover letter: gold, so you see at once it is there. */
+const GOLD = 'border-amber-400 text-amber-800 hover:bg-amber-50';
 
 /**
  * One queued job on one line: number, title with company and status, then CV | CL, the job ad,
@@ -306,24 +312,49 @@ function QueueRow({
       <span className="flex w-full shrink-0 items-center justify-end gap-2 sm:w-auto">
         {/* CV and cover letter: one split button, each half downloads its own PDF. */}
         <span className="flex shrink-0">
-          {(['resume', 'cover'] as const).map((kind) => (
-            <Tip key={kind} text={item.ready ? tDownload(kind) : tDownload('noKit')}>
-              <button
-                type="button"
-                disabled={!item.ready || loading === `${item.jobId}:${kind}`}
-                onClick={() => {
-                  onSave(item.jobId, kind);
-                }}
-                className={`flex h-7 items-center gap-0.5 border bg-white px-1.5 text-xs font-semibold disabled:opacity-40 ${GREY} ${
-                  kind === 'resume' ? 'rounded-l-md' : '-ml-px rounded-r-md'
-                }`}
-                aria-label={tDownload(`${kind}Label`, { title: item.title })}
-              >
-                {kind === 'resume' && <Icon icon={Download} size="xs" />}
-                {tDownload(`${kind}Short`)}
-              </button>
-            </Tip>
-          ))}
+          {(['resume', 'cover'] as const).map((kind) => {
+            const busy = loading === `${item.jobId}:${kind}`;
+            // Kits leave the cover letter out by default: then CL writes it when you click,
+            // even before the job has a kit (your master resume is then its CV).
+            const toWrite = kind === 'cover' && !item.hasCover;
+            const tip =
+              busy && toWrite
+                ? tDownload('coverWriting')
+                : toWrite
+                  ? tDownload('coverWrite')
+                  : item.ready
+                    ? tDownload(kind)
+                    : tDownload('noKit');
+            return (
+              <Tip key={kind} text={tip}>
+                <button
+                  type="button"
+                  disabled={(!item.ready && !toWrite) || busy}
+                  aria-busy={busy}
+                  onClick={() => {
+                    onSave(item.jobId, kind);
+                  }}
+                  className={`flex h-7 items-center gap-0.5 border bg-white px-1.5 text-xs font-semibold disabled:opacity-40 ${
+                    kind === 'cover' && item.hasCover ? GOLD : GREY
+                  } ${kind === 'resume' ? 'rounded-l-md' : '-ml-px rounded-r-md'}`}
+                  aria-label={
+                    toWrite
+                      ? tDownload('coverWriteLabel', { title: item.title })
+                      : tDownload(`${kind}Label`, { title: item.title })
+                  }
+                >
+                  {kind === 'resume' && <Icon icon={Download} size="xs" />}
+                  {toWrite &&
+                    (busy ? (
+                      <Icon icon={LoaderCircle} size="xs" className="animate-spin" />
+                    ) : (
+                      <Icon icon={Pencil} size="xs" />
+                    ))}
+                  {tDownload(`${kind}Short`)}
+                </button>
+              </Tip>
+            );
+          })}
         </span>
         {item.url && (
           <Tip text={t('postingHint')}>
@@ -456,12 +487,22 @@ export function ApplyQueuePanel({
 
   // Which file is loading now ("<jobId>:resume"), so its button shows it is busy.
   const [loading, setLoading] = useState<string | null>(null);
+  const writeCover = useWriteCoverLetter();
+  const toast = useToast();
   const saveOne = (jobId: string, kind: 'resume' | 'cover') => {
     const key = `${jobId}:${kind}`;
     setLoading(key);
-    void saveFiles([kitPdfUrls(jobId)[kind]]).finally(() => {
-      setLoading((now) => (now === key ? null : now));
-    });
+    // No cover letter yet: your AI key writes it first, then it downloads like the CV.
+    const needsLetter = kind === 'cover' && !items.find((item) => item.jobId === jobId)?.hasCover;
+    const ready = needsLetter ? writeCover.mutateAsync(jobId) : Promise.resolve(true);
+    void ready
+      .then(() => saveFiles([kitPdfUrls(jobId)[kind]]))
+      .catch((error: unknown) => {
+        toast(tDownload('coverFailed', { error: errorText(error) }), { tone: 'error' });
+      })
+      .finally(() => {
+        setLoading((now) => (now === key ? null : now));
+      });
   };
 
   // With the box ticked, Copy prompt also downloads one ZIP with the PDFs of every job with a kit.
