@@ -497,6 +497,38 @@ describe('Settings > Notifications', () => {
     );
   });
 
+  it('lists The Jobs API first, with the jobs and requests left this month', async () => {
+    apiKeys.push({
+      kind: 'THEJOBSAPI',
+      last4: 'tj42',
+      model: null,
+      credits: 8420,
+      requestsLeft: 4960,
+      updatedAt: '2026-12-26T08:00:00.000Z',
+    });
+    server.use(
+      api.mutation('TestApiKey', () =>
+        HttpResponse.json({ data: { testApiKey: { ok: true, credits: 8419, error: null } } }),
+      ),
+    );
+    const user = userEvent.setup();
+    renderWithData(<SettingsPage />);
+    const sources = await screen.findByRole('list', { name: 'Job sources' });
+    expect(within(sources).getAllByRole('listitem')[0]).toHaveTextContent('The Jobs API');
+    expect(
+      within(sources).getByText('8,420 jobs left · 4,960 requests left this month'),
+    ).toBeVisible();
+
+    await open(user, 'The Jobs API');
+    const box = await card('The Jobs API key');
+    expect(box.getByRole('link', { name: /^Get your key here/ })).toHaveAttribute(
+      'href',
+      'https://thejobsapi.com/sign-up',
+    );
+    await user.click(box.getByRole('button', { name: 'Test' }));
+    expect(await screen.findByRole('status')).toHaveTextContent('Works · 8,419 jobs left');
+  });
+
   it('saves the Adzuna App ID and key together, with a link to get them', async () => {
     const user = userEvent.setup();
     renderWithData(<SettingsPage />);

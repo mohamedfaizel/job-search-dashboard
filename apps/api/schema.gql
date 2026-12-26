@@ -234,7 +234,9 @@ type AlertSummaryModel {
 }
 
 type ApiKey {
-  """JobHunter credits left, as it last said."""
+  """
+  JobHunter credits left, as it last said. The Jobs API: jobs left this month.
+  """
   credits: Int
   kind: ApiKeyKind!
 
@@ -252,6 +254,9 @@ type ApiKey {
 
   """Switched off on My Jobs: "Find jobs" skips this job board for now."""
   paused: Boolean!
+
+  """The Jobs API: requests left this month, as its last answer said."""
+  requestsLeft: Int
   updatedAt: DateTime!
 
   """JSearch: requests this app made with the key this month."""
@@ -268,10 +273,13 @@ enum ApiKeyKind {
   JSEARCH
   NOVA
   OPENAI
+  THEJOBSAPI
 }
 
 type ApiKeyTest {
-  """JobHunter credits left after the test."""
+  """
+  JobHunter credits left after the test. The Jobs API: jobs left this month.
+  """
   credits: Int
 
   """What the service said, when it failed."""
@@ -1077,7 +1085,7 @@ type ImportDayModel {
 }
 
 """
-Where an import looks for jobs. ARBEITSAGENTUR (Germany only) and COMPANY_BOARDS (Greenhouse, Lever, Ashby, Personio, SmartRecruiters, Recruitee) cost no credits. JSEARCH (Google for Jobs) uses your own JSearch key, 1 request per 10 jobs. ADZUNA uses your own Adzuna key, 1 call per title. ARBEITNOW is an open Berlin job board, free.
+Where an import looks for jobs. ARBEITSAGENTUR (Germany only) and COMPANY_BOARDS (Greenhouse, Lever, Ashby, Personio, SmartRecruiters, Recruitee) cost no credits. JSEARCH (Google for Jobs) uses your own JSearch key, 1 request per 10 jobs. ADZUNA uses your own Adzuna key, 1 call per title. ARBEITNOW is an open Berlin job board, free. THEJOBSAPI uses your own The Jobs API key, only in the US, Canada, the UK, Australia and Germany.
 """
 enum ImportSource {
   ADZUNA
@@ -1086,6 +1094,7 @@ enum ImportSource {
   COMPANY_BOARDS
   JOBHUNTER
   JSEARCH
+  THEJOBSAPI
 }
 
 input ImproveLetterInput {
@@ -1898,6 +1907,7 @@ enum JobSource {
   JOBHUNTER
   JSEARCH
   MANUAL
+  THEJOBSAPI
 }
 
 """One of your stories that fits a job"""
@@ -2799,7 +2809,7 @@ type Mutation {
   takeBackPoolKey(id: Int!, passOn: Boolean! = false): KeyPool!
 
   """
-  Tries a saved key: JobHunter with a one-job search (at most 1 credit), JSearch with one search (1 request), Adzuna with one search (1 call), Brave with one 1-result search (1 request), Claude, OpenAI, Gemini and Amazon Nova by listing their models (free).
+  Tries a saved key: JobHunter with a one-job search (at most 1 credit), JSearch with one search (1 request), Adzuna with one search (1 call), The Jobs API with one count (1 request, no jobs), Brave with one 1-result search (1 request), Claude, OpenAI, Gemini and Amazon Nova by listing their models (free).
   """
   testApiKey(kind: ApiKeyKind!): ApiKeyTest!
 
@@ -4513,7 +4523,7 @@ input SavedSearchInput {
   skipFluentGerman: Boolean! = false
 
   """
-  Where to look. ARBEITSAGENTUR, COMPANY_BOARDS and ARBEITNOW are free and use titles, locations, job type, remote, age and excludeTitles; COMPANY_BOARDS also needs boards. ADZUNA uses your own Adzuna key, 1 call per title.
+  Where to look. ARBEITSAGENTUR, COMPANY_BOARDS and ARBEITNOW are free and use titles, locations, job type, remote, age and excludeTitles; COMPANY_BOARDS also needs boards. ADZUNA uses your own Adzuna key, 1 call per title. THEJOBSAPI uses your own The Jobs API key: up to 100 jobs a search, only in the US, Canada, the UK, Australia and Germany.
   """
   source: ImportSource! = JOBHUNTER
 
@@ -4866,7 +4876,7 @@ input SyncJobsInput {
   skipFluentGerman: Boolean! = false
 
   """
-  Where to look. ARBEITSAGENTUR, COMPANY_BOARDS and ARBEITNOW are free and use titles, locations, job type, remote, age and excludeTitles; COMPANY_BOARDS also needs boards. ADZUNA uses your own Adzuna key, 1 call per title.
+  Where to look. ARBEITSAGENTUR, COMPANY_BOARDS and ARBEITNOW are free and use titles, locations, job type, remote, age and excludeTitles; COMPANY_BOARDS also needs boards. ADZUNA uses your own Adzuna key, 1 call per title. THEJOBSAPI uses your own The Jobs API key: up to 100 jobs a search, only in the US, Canada, the UK, Australia and Germany.
   """
   source: ImportSource! = JOBHUNTER
 

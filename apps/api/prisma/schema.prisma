@@ -26,6 +26,9 @@ enum JobSource {
   ARBEITNOW
   /// Read from a job alert email in the user's connected Gmail (StepStone, LinkedIn, Indeed...).
   EMAIL_ALERT
+  /// The Jobs API (employers' own career sites in the US, Canada, the UK, Australia and Germany),
+  /// with the user's own key.
+  THEJOBSAPI
 }
 
 /// Where a saved search or import looks for jobs.
@@ -36,6 +39,8 @@ enum ImportSource {
   JSEARCH
   ADZUNA
   ARBEITNOW
+  /// The Jobs API: only the US, Canada, the UK, Australia and Germany.
+  THEJOBSAPI
 }
 
 /// What the last "Is it still open?" check found when it opened the job's link.
@@ -109,6 +114,8 @@ enum ApiKeyKind {
   /// Brave Search API key: People "Find automatically" asks Brave for LinkedIn profiles.
   /// 1 request per search; results are shown, never stored (Brave's terms).
   BRAVE
+  /// The Jobs API key: each call is 1 request of the user's plan, each job returned 1 job.
+  THEJOBSAPI
 }
 
 /// A user's own key for a paid service, so each person spends their own credits.
@@ -122,8 +129,10 @@ model ApiKey {
   last4        String
   /// The AI model to use with this key, e.g. "claude-sonnet-5-5". Null for JobHunter.
   model        String?
-  /// JobHunter credits left, as its last answer said.
+  /// JobHunter credits left, as its last answer said. The Jobs API: jobs left this month.
   credits      Int?
+  /// The Jobs API: requests left this month, as its last answer said.
+  requestsLeft Int?
   /// JSearch: requests a month the user's plan allows (they type it; the API doesn't say).
   monthlyLimit Int?
   /// JSearch: requests this app made with the key in `usedMonth` ("2026-11").

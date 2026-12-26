@@ -11,7 +11,8 @@
     "boardNotFound": "{company} ({tool}): no career page found under this name. Check the spelling.",
     "boardDown": "{company} ({tool}): the career page isn’t answering right now. Try again later.",
     "tooMany": "{fit} jobs fit; only the newest {saved} were saved. Narrow the job title or places.",
-    "nearbyOnly": "Searching without a key only covers Germany and nearby countries."
+    "nearbyOnly": "Searching without a key only covers Germany and nearby countries.",
+    "theJobsApiOnly": "The Jobs API only covers the US, Canada, the UK, Australia and Germany, so it was skipped."
   },
   "ServerDown": {
     "title": "Can’t connect right now",
@@ -525,6 +526,16 @@
         "noneFreeTitle": "No key is free yet.",
         "noneFreeText": "You stay on the waiting list and get the next free key. You get a bell when it is set."
       },
+      "thejobsapi": {
+        "name": "The Jobs API key",
+        "hint": "Used when you search in the US, Canada, the UK, Australia or Germany, and when your saved searches run there. Each search uses 1 request and up to 100 jobs of your monthly plan. Other countries skip it.",
+        "testHint": "Test counts jobs once, which uses 1 request and no jobs.",
+        "paste": "Paste your The Jobs API key",
+        "getKey": "Get your key here (14 days at no cost, no card)",
+        "confirmDelete": "Delete this key? The Jobs API searches stop until you add one again.",
+        "jobsLeft": "{count, plural, one {1 job left} other {# jobs left}}",
+        "requestsLeft": "{count, plural, one {1 request left this month} other {# requests left this month}}"
+      },
       "jsearch": {
         "name": "JSearch key",
         "hint": "Used when you search with JSearch or your saved searches run. Each search uses 1 request of your plan.",
@@ -613,6 +624,7 @@
           "limit": "Limit used up"
         },
         "names": {
+          "THEJOBSAPI": "The Jobs API",
           "JOBHUNTER": "JobsPipe",
           "JSEARCH": "JSearch",
           "ADZUNA": "Adzuna",
@@ -625,6 +637,7 @@
           "NOVA": "Amazon Nova"
         },
         "desc": {
+          "THEJOBSAPI": "Jobs straight from employers' career sites. Only the US, Canada, the UK, Australia and Germany.",
           "JOBHUNTER": "Jobs worldwide. Paid credits, or a lent key from the key pool.",
           "JSEARCH": "LinkedIn, Indeed, StepStone and more through Google for Jobs.",
           "ADZUNA": "Many German job boards. Your own developer key.",
@@ -1700,6 +1713,8 @@
       "applyShort": "Kit",
       "matchShort": "AI",
       "matchHint": "AI matcher (Resume-Matcher) score for your resume. Click for details",
+      "viaTheJobsApi": "The Jobs API via {provider}",
+      "theJobsApi": "The Jobs API",
       "viaJSearch": "JSearch via {provider}",
       "jsearch": "JSearch",
       "byAdzuna": "Jobs by Adzuna",
@@ -2985,6 +3000,7 @@
       "companyMorePlaceholder": "https://jobs.lever.co/… or greenhouse:stripe",
       "extendIntro": "Want more jobs? Your search already works without keys. Add a key below to also search LinkedIn, Indeed, StepStone and more. Once a key is saved, Find jobs uses that board by itself.",
       "boards": {
+        "THEJOBSAPI": "Employer career sites · US, CA, UK, AU, DE",
         "JOBHUNTER": "LinkedIn, Indeed, StepStone and more · 1 credit a job",
         "JSEARCH": "LinkedIn, Indeed and Google Jobs · 200 searches a month",
         "ADZUNA": "Many German job boards · developer key, no cost"
@@ -3186,6 +3202,7 @@
         "COMPANY_BOARD": "Company career pages",
         "JSEARCH": "JSearch",
         "ADZUNA": "Adzuna",
+        "THEJOBSAPI": "The Jobs API",
         "ARBEITNOW": "Arbeitnow"
       },
       "hint": "A job counts for every step it reached: a rejection after an interview is still an interview. Percent = share of the step above."
@@ -3386,6 +3403,10 @@
         "ADZUNA": {
           "name": "Adzuna",
           "hint": "Many German boards · your own key"
+        },
+        "THEJOBSAPI": {
+          "name": "The Jobs API",
+          "hint": "US, CA, UK, AU, DE · your own key"
         },
         "ARBEITNOW": {
           "name": "Arbeitnow",
@@ -3618,6 +3639,7 @@
         "COMPANY_BOARDS": "Company",
         "JSEARCH": "JSearch",
         "ADZUNA": "Adzuna",
+        "THEJOBSAPI": "The Jobs API",
         "ARBEITNOW": "Arbeitnow"
       },
       "continue": "Continue ›",
@@ -3809,6 +3831,11 @@
     "ADZUNA_KEY_MISSING": "Add your Adzuna App ID and key in Settings › API keys first.",
     "ADZUNA_KEY_REJECTED": "Adzuna didn't accept your App ID and key. Check them in Settings › API keys.",
     "ADZUNA_BUSY": "Adzuna says you made too many calls for now. Try again later.",
+    "THEJOBSAPI_KEY_MISSING": "Add your The Jobs API key in Settings › API keys first.",
+    "THEJOBSAPI_KEY_REJECTED": "The Jobs API did not accept your key. Check it in Settings › API keys or get a new one.",
+    "THEJOBSAPI_LIMIT_REACHED": "Your The Jobs API plan is used up for this month. Its searches wait until next month. Other sources still work.",
+    "THEJOBSAPI_BUSY": "The Jobs API asked for a short pause. Try again in a minute.",
+    "THEJOBSAPI_COUNTRY_NOT_IN_PLAN": "Your The Jobs API plan doesn't include this country.",
     "OUTREACH_DISABLED": "Outreach is not switched on for your account yet.",
     "OUTREACH_NOT_FOUND": "This message is not there any more.",
     "OUTREACH_PURPOSE_NOT_ALLOWED": "This kind of message does not fit yet. A referral needs your line on how you know them; a follow-up needs an application; a thank-you needs an interview.",
@@ -4604,7 +4631,7 @@
               "5": "Google Calendar, only if you connect it: the app adds, moves and removes the interview events it made. Nothing else in your calendar.",
               "6": "Phone alerts, only if you allow them: your phone's push token goes to Expo's push service, which hands the alert to Apple or Google.",
               "7": "netcup GmbH, Emmy-Noether-Straße 10, 76131 Karlsruhe, Germany, hosts our server in one of its data centres in the EU. It stores the data for us under a data processing agreement (Art. 28 GDPR) and may not use it for anything else.",
-              "8": "Other job and people search services you add your own key for (for example Adzuna, JSearch, Hunter or Brave Search): your search words or a company name, sent with your key."
+              "8": "Other job and people search services you add your own key for (for example The Jobs API, Adzuna, JSearch, Hunter or Brave Search): your search words or a company name, sent with your key."
             }
           },
           "4": {

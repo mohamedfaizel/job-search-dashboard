@@ -1433,6 +1433,7 @@ export const MY_API_KEYS = /* GraphQL */ `
       last4
       model
       credits
+      requestsLeft
       paused
       updatedAt
       monthlyLimit

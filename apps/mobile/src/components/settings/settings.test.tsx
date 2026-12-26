@@ -83,7 +83,25 @@ describe('API keys', () => {
     expect(
       screen.getByText(/lent JobsPipe key from the key pool \(500 credits\)/),
     ).toBeOnTheScreen();
-    expect(screen.getAllByText('No key saved')).toHaveLength(8);
+    expect(screen.getAllByText('No key saved')).toHaveLength(9);
+  });
+
+  it('lists The Jobs API first, with what is left of the plan this month', async () => {
+    settings({
+      MyApiKeys: () => ({
+        data: {
+          myApiKeys: [
+            { ...KEY, kind: 'THEJOBSAPI', last4: 'tj42', credits: 8420, requestsLeft: 4960 },
+          ],
+        },
+      }),
+    });
+    await renderApp(<SettingsScreen />);
+    expect(await screen.findByText('Saved: ends in tj42')).toBeOnTheScreen();
+    expect(screen.getByText('8,420 jobs and 4,960 requests left this month')).toBeOnTheScreen();
+    expect(
+      screen.getAllByText(/^(The Jobs API|JobsPipe)$/).map((n) => String(n.props.children)),
+    ).toEqual(['The Jobs API', 'JobsPipe']);
   });
 
   it('opens the page where you get a key, for each key not saved yet', async () => {
@@ -100,7 +118,7 @@ describe('API keys', () => {
     const calls = settings({ SaveApiKey: () => ({ data: { saveApiKey: KEY } }) });
     await renderApp(<SettingsScreen />);
     const add = await screen.findAllByRole('button', { name: 'Add key' });
-    await fireEvent.press(add[0]!);
+    await fireEvent.press(add[1]!);
     await fireEvent.changeText(screen.getByLabelText('JobsPipe key'), ' jp_123 ');
     await fireEvent.press(screen.getByRole('button', { name: 'Save the JobsPipe key' }));
     await waitFor(() => {

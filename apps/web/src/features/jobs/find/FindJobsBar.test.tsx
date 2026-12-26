@@ -178,7 +178,10 @@ describe('Find jobs on My Jobs', () => {
             syncJobs:
               calls === 1
                 ? result({
-                    warnings: ['Searching without a key only covers Germany and nearby countries.'],
+                    warnings: [
+                      'Searching without a key only covers Germany and nearby countries.',
+                      'The Jobs API only covers the US, Canada, the UK, Australia and Germany, so it was skipped.',
+                    ],
                     bySource: [
                       {
                         source: 'JOBHUNTER',
@@ -203,6 +206,11 @@ describe('Find jobs on My Jobs', () => {
     await user.click(screen.getByRole('button', { name: 'Find jobs' }));
     expect(
       await screen.findByText('Searching without a key only covers Germany and nearby countries.'),
+    ).toBeVisible();
+    expect(
+      screen.getByText(
+        'The Jobs API only covers the US, Canada, the UK, Australia and Germany, so it was skipped.',
+      ),
     ).toBeVisible();
     expect(screen.getByText(/next 100 from JobsPipe · up to 100 credits/)).toBeVisible();
 
@@ -381,20 +389,30 @@ describe('Find jobs on My Jobs', () => {
     await user.click(await screen.findByRole('button', { name: 'Advanced' }));
     await user.click(screen.getByRole('tab', { name: 'Extend job search' }));
     expect(screen.getByText(/Your search already works without keys/)).toBeVisible();
-    expect(screen.getByText('JobsPipe')).toBeVisible();
-    expect(screen.getByText('JSearch')).toBeVisible();
-    expect(screen.getByText('Adzuna')).toBeVisible();
+    // The Jobs API comes first, before JobsPipe.
+    const names = screen
+      .getAllByRole('listitem')
+      .map((item) => item.querySelector('span span')?.textContent);
+    expect(names).toEqual(['The Jobs API', 'JobsPipe', 'JSearch', 'Adzuna']);
+    expect(screen.getByText('Employer career sites · US, CA, UK, AU, DE')).toBeVisible();
     // The boards that need no key always run, so they are not listed.
     expect(screen.queryByText('Arbeitsagentur')).not.toBeInTheDocument();
 
     const add = screen.getAllByRole('button', { name: 'Add key' });
-    await user.click(add[1] as HTMLElement);
-    expect(await screen.findByText(/Paste your JSearch/i)).toBeVisible();
+    await user.click(add[0] as HTMLElement);
+    expect(await screen.findByPlaceholderText('Paste your The Jobs API key')).toBeVisible();
+    expect(screen.getByRole('link', { name: /Get your key here \(14 days/ })).toHaveAttribute(
+      'href',
+      'https://thejobsapi.com/sign-up',
+    );
     await user.click(screen.getByRole('button', { name: 'Close' }));
     await user.click(add[2] as HTMLElement);
+    expect(await screen.findByText(/Paste your JSearch/i)).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Close' }));
+    await user.click(add[3] as HTMLElement);
     expect((await screen.findAllByText(/App ID/))[0]).toBeVisible();
-    await user.click(add[0] as HTMLElement);
-    await user.click(add[0] as HTMLElement);
+    await user.click(add[1] as HTMLElement);
+    await user.click(add[1] as HTMLElement);
   });
 
   it('uses a saved key by itself, and its switch pauses it without deleting it', async () => {

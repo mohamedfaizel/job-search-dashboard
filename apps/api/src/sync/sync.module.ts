@@ -8,6 +8,7 @@ import { JobHunterModule } from '../jobhunter/jobhunter.module';
 import { JobsModule } from '../jobs/jobs.module';
 import { JSearchSyncModule } from '../jsearch/jsearch-sync.module';
 import { KeyPoolModule } from '../key-pool/key-pool.module';
+import { TheJobsApiSyncModule } from '../thejobsapi/thejobsapi-sync.module';
 import { SyncResolver } from './sync.resolver';
 import { SyncService } from './sync.service';
 
@@ -22,6 +23,7 @@ import { SyncService } from './sync.service';
     JSearchSyncModule,
     AdzunaSyncModule,
     ArbeitnowModule,
+    TheJobsApiSyncModule,
   ],
   providers: [SyncService, SyncResolver],
   exports: [SyncService],

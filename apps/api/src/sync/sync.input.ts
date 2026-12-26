@@ -23,7 +23,7 @@ export class SyncJobsInput {
   @Field(() => ImportSource, {
     defaultValue: ImportSource.JOBHUNTER,
     description:
-      'Where to look. ARBEITSAGENTUR, COMPANY_BOARDS and ARBEITNOW are free and use titles, locations, job type, remote, age and excludeTitles; COMPANY_BOARDS also needs boards. ADZUNA uses your own Adzuna key, 1 call per title.',
+      'Where to look. ARBEITSAGENTUR, COMPANY_BOARDS and ARBEITNOW are free and use titles, locations, job type, remote, age and excludeTitles; COMPANY_BOARDS also needs boards. ADZUNA uses your own Adzuna key, 1 call per title. THEJOBSAPI uses your own The Jobs API key: up to 100 jobs a search, only in the US, Canada, the UK, Australia and Germany.',
   })
   @IsEnum(ImportSource)
   source: ImportSource = ImportSource.JOBHUNTER;

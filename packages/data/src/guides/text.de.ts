@@ -24,6 +24,7 @@ export const GUIDE_TEXT_DE: GuideText = {
     admin: 'Admin',
   },
   get: {
+    THEJOBSAPI: 'Schlüssel für The Jobs API holen',
     JOBHUNTER: 'JobsPipe-Schlüssel holen',
     JSEARCH: 'JSearch-Schlüssel holen',
     ADZUNA: 'Adzuna-Schlüssel holen',
@@ -90,6 +91,12 @@ export const GUIDE_TEXT_DE: GuideText = {
       s1: 'In {keys} auf Token anfragen drücken',
       s2: 'Auf die Glocke warten',
       s3: 'Der Schlüssel wird von selbst gesetzt. Bitte sparsam nutzen, er wird geteilt',
+    },
+    theJobsApiKey: {
+      title: 'Schlüssel für The Jobs API hinzufügen',
+      text: 'Jobs direkt von den Karriereseiten der Arbeitgeber in den USA, Kanada, Großbritannien, Australien und Deutschland.',
+      s1: 'Schlüssel für The Jobs API holen (14 Tage ohne Kosten, ohne Karte)',
+      s2: 'In {keys} einfügen',
     },
     jsearchKey: {
       title: 'JSearch-Schlüssel hinzufügen',

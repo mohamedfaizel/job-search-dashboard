@@ -144,7 +144,11 @@ describe('Find jobs on the phone', () => {
                 ? {
                     ...RESULT,
                     hasMore: true,
-                    warnings: ['Searching without a key only covers Germany and nearby countries.'],
+                    warnings: [
+                      'Searching without a key only covers Germany and nearby countries.',
+                      'The Jobs API only covers the US, Canada, the UK, Australia and Germany, so it was skipped.',
+                      'Something else.',
+                    ],
                     bySource: [
                       {
                         source: 'JSEARCH',
@@ -166,6 +170,15 @@ describe('Find jobs on the phone', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Find jobs' }));
     expect(
       await screen.findByText('Searching without a key only covers Germany and nearby countries.'),
+    ).toBeOnTheScreen();
+    expect(
+      screen.getByText(
+        'The Jobs API only covers the US, Canada, the UK, Australia and Germany, so it was skipped.',
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.getByText('Something else.')).toBeOnTheScreen();
+    expect(
+      screen.getByText('Searching without a key only covers Germany and nearby countries.'),
     ).toBeOnTheScreen();
     expect(screen.getByText(/next 100 from JSearch/)).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'More jobs' }));

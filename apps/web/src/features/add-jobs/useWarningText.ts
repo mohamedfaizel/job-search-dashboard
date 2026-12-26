@@ -1,4 +1,4 @@
-import { NEARBY_ONLY_WARNING } from '@jobsearch/data';
+import { NEARBY_ONLY_WARNING, THEJOBSAPI_ONLY_WARNING } from '@jobsearch/data';
 import { useTranslations } from 'next-intl';
 import { useCallback } from 'react';
 
@@ -39,6 +39,7 @@ export function useWarningText() {
       const tooMany = TOO_MANY.exec(warning);
       if (tooMany) return t('tooMany', { fit: tooMany[1] ?? '', saved: tooMany[2] ?? '' });
       if (warning === NEARBY_ONLY_WARNING) return t('nearbyOnly');
+      if (warning === THEJOBSAPI_ONLY_WARNING) return t('theJobsApiOnly');
       return warning;
     },
     [t],

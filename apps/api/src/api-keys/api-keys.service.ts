@@ -15,6 +15,7 @@ const SELECT = {
   last4: true,
   model: true,
   credits: true,
+  requestsLeft: true,
   updatedAt: true,
   monthlyLimit: true,
   used: true,
@@ -36,6 +37,7 @@ type KeyRow = {
   last4: string;
   model: string | null;
   credits: number | null;
+  requestsLeft: number | null;
   updatedAt: Date;
   monthlyLimit: number | null;
   used: number;
@@ -67,6 +69,7 @@ function toModel(row: KeyRow, now = new Date()): ApiKeyModel {
     last4: row.last4,
     model: row.model,
     credits: row.credits,
+    requestsLeft: row.requestsLeft,
     paused: row.paused,
     updatedAt: row.updatedAt,
   };
@@ -222,6 +225,7 @@ export class ApiKeysService {
       last4: plain.slice(-4),
       model: model?.trim() || null,
       credits: null,
+      requestsLeft: null,
     };
     return this.prisma.apiKey
       .upsert({
@@ -386,6 +390,19 @@ export class ApiKeysService {
   async noteCredits(userId: number, kind: ApiKeyKind, credits: number | null): Promise<void> {
     if (credits === null) return;
     await this.prisma.apiKey.updateMany({ where: { userId, kind }, data: { credits } });
+  }
+
+  /** Remembers what is left of The Jobs API plan this month, so Settings can show it. */
+  async noteTheJobsApi(
+    userId: number,
+    usage: { jobsLeft: number | null; requestsLeft: number | null },
+  ): Promise<void> {
+    const data = {
+      ...(usage.jobsLeft === null ? {} : { credits: usage.jobsLeft }),
+      ...(usage.requestsLeft === null ? {} : { requestsLeft: usage.requestsLeft }),
+    };
+    if (Object.keys(data).length === 0) return;
+    await this.prisma.apiKey.updateMany({ where: { userId, kind: 'THEJOBSAPI' }, data });
   }
 
   /** Copies each old .env key into the first account's Settings, once. */

@@ -1,4 +1,5 @@
 import { ADZUNA_COUNTRIES } from '../adzuna/adzuna';
+import { theJobsApiCountry } from '../thejobsapi/thejobsapi.mapper';
 import { ImportSource } from './import-source';
 
 /**
@@ -14,6 +15,10 @@ const NEARBY: Partial<Record<ImportSource, readonly string[]>> = {
 export const NEARBY_ONLY_WARNING =
   'Searching without a key only covers Germany and nearby countries.';
 
+/** Shown under the result when The Jobs API was left out because of the country. */
+export const THEJOBSAPI_ONLY_WARNING =
+  'The Jobs API only covers the US, Canada, the UK, Australia and Germany, so it was skipped.';
+
 /** Adzuna's code for a country: it says "gb" where everyone else says "uk". */
 export function adzunaCode(country: string): string {
   const code = country.toLowerCase();
@@ -27,6 +32,9 @@ export function covers(source: ImportSource, countryCodes: readonly string[] | u
   if (source === ImportSource.ADZUNA) {
     return codes.some((code) => (ADZUNA_COUNTRIES as readonly string[]).includes(adzunaCode(code)));
   }
+  if (source === ImportSource.THEJOBSAPI) {
+    return codes.some((code) => theJobsApiCountry(code) !== null);
+  }
   const nearby = NEARBY[source];
   return nearby ? codes.some((code) => nearby.includes(code)) : true;
 }
@@ -35,8 +43,13 @@ export function covers(source: ImportSource, countryCodes: readonly string[] | u
 export function byCoverage(
   sources: readonly ImportSource[],
   countryCodes: readonly string[] | undefined,
-): { run: ImportSource[]; nearbyLeftOut: boolean } {
+): { run: ImportSource[]; nearbyLeftOut: boolean; warnings: string[] } {
   const run = sources.filter((source) => covers(source, countryCodes));
-  const nearbyLeftOut = sources.some((source) => !run.includes(source) && source in NEARBY);
-  return { run, nearbyLeftOut };
+  const leftOut = sources.filter((source) => !run.includes(source));
+  const nearbyLeftOut = leftOut.some((source) => source in NEARBY);
+  const warnings = [
+    ...(nearbyLeftOut ? [NEARBY_ONLY_WARNING] : []),
+    ...(leftOut.includes(ImportSource.THEJOBSAPI) ? [THEJOBSAPI_ONLY_WARNING] : []),
+  ];
+  return { run, nearbyLeftOut, warnings };
 }

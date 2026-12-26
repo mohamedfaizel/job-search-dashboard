@@ -10,7 +10,7 @@ import type { BoardRef } from '../company-boards/company-boards.types';
  * Job-source doctor: a nightly check that each free job source still gives jobs, using the
  * app's own readers. A source that fails or finds nothing gets a GitHub issue
  * "Source broken: <name>", which the twice-weekly Claude Code run picks up and fixes (PR only).
- * Paid sources (JobsPipe, JSearch, Adzuna) need keys, so they are not checked here.
+ * Paid sources (The Jobs API, JobsPipe, JSearch, Adzuna) need keys, so they are not checked here.
  */
 
 /** One source to check. `boards`: career pages tried for it; it is broken only if all fail. */

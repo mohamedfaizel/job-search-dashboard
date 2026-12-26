@@ -345,6 +345,30 @@ describe('JobsDashboard', () => {
     expect(tipOf(screen.getByText('+ Arbeitnow'))).toBe('Also found on Arbeitnow. Saved once.');
   });
 
+  it('says which hiring system a job from The Jobs API came through', async () => {
+    server.use(
+      api.query('JobsPage', () =>
+        HttpResponse.json({
+          data: {
+            jobsPage: {
+              items: [
+                makeJob({ id: '1', source: 'THEJOBSAPI', provider: 'workday' }),
+                makeJob({ id: '2', title: 'Second job', source: 'THEJOBSAPI', provider: null }),
+              ],
+              total: 2,
+              page: 1,
+              pageSize: 25,
+            },
+          },
+        }),
+      ),
+    );
+    localStorage.setItem('jobsearch.dashboard.columns', JSON.stringify({ provider: true }));
+    renderDashboard();
+    expect(await screen.findByText('The Jobs API via Workday')).toBeVisible();
+    expect(screen.getByText('The Jobs API')).toBeVisible();
+  });
+
   it('tags jobs from job alert emails with the board that sent the alert', async () => {
     server.use(
       api.query('JobsPage', () =>

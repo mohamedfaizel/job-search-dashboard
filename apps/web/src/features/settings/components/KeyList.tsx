@@ -24,6 +24,8 @@ import {
   HunterKey,
   JobHunterKeys,
   JSearchKey,
+  TheJobsApiKey,
+  useLeftText,
   MODELS,
 } from './ApiKeys';
 import type { KeyService, ServiceGroup } from './keyServices';
@@ -305,10 +307,11 @@ function GroupTitle({ name }: { name: ServiceGroup }) {
 function Usage({ service, view }: { service: KeyService; view: ServiceView }) {
   const l = useTranslations('Settings.keys.list');
   const t = useTranslations('Settings.keys');
+  const leftText = useLeftText();
   const key = view.saved(service);
   if (!key) return <span className="text-xs text-slate-400">—</span>;
   if (key.credits !== null) {
-    return <span className="text-xs text-slate-600">{t('credits', { count: key.credits })}</span>;
+    return <span className="text-xs text-slate-600">{leftText(key, key.credits)}</span>;
   }
   if (service.kind === 'JSEARCH') {
     const limit = key.monthlyLimit ?? 200;
@@ -642,6 +645,8 @@ function ServiceBox({ service, view }: { service: KeyService; view: ServiceView 
   const saved = view.saved(service);
   if (service.ai) return <AiKeyCard provider={service.ai} saved={saved} />;
   switch (service.kind) {
+    case 'THEJOBSAPI':
+      return <TheJobsApiKey saved={saved} />;
     case 'JOBHUNTER':
       return <JobHunterKeys saved={saved} />;
     case 'JSEARCH':

@@ -19,6 +19,7 @@ import { TipButton } from '../ui/TipButton';
 
 /** The keys the phone can save, in the website's order: job sources, AI, then people. */
 export const KEY_KINDS: readonly ApiKeyKind[] = [
+  'THEJOBSAPI',
   'JOBHUNTER',
   'JSEARCH',
   'ADZUNA',
@@ -57,6 +58,12 @@ export function KeyRow({ kind, saved }: { kind: ApiKeyKind; saved: ApiKey | null
           </View>
           <Text style={s.muted}>{t(`desc.${kind}`)}</Text>
           <Text style={s.muted}>{saved ? t('saved', { last4: saved.last4 }) : t('notSaved')}</Text>
+          {/* The Jobs API says what is left of your plan this month. */}
+          {kind === 'THEJOBSAPI' && typeof saved?.credits === 'number' && (
+            <Text style={s.muted}>
+              {t('left', { jobs: saved.credits, requests: saved.requestsLeft ?? 0 })}
+            </Text>
+          )}
         </View>
         {!open && (
           <TipButton

@@ -26,6 +26,7 @@ export interface KeyService {
  * short description in English and German (`Settings.keys.list`), and its own key box.
  */
 export const KEY_SERVICES: readonly KeyService[] = [
+  { id: 'THEJOBSAPI', group: 'sources', initials: 'TJ', kind: 'THEJOBSAPI' },
   { id: 'JOBHUNTER', group: 'sources', initials: 'JP', kind: 'JOBHUNTER' },
   { id: 'JSEARCH', group: 'sources', initials: 'JS', kind: 'JSEARCH' },
   { id: 'ADZUNA', group: 'sources', initials: 'AZ', kind: 'ADZUNA' },

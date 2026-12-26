@@ -30,6 +30,7 @@ import {
   moreInput,
   moreSource,
   NEARBY_ONLY_WARNING,
+  THEJOBSAPI_ONLY_WARNING,
   NO_BOARD_FOR_COUNTRY,
   savedSearchToFind,
   useMyApiKeys,
@@ -141,13 +142,19 @@ function SearchResult({
   const t = useTranslations('Market');
   const tSource = useTranslations('Find.sources');
   const source = last ? moreSource(result, last) : null;
+  const warningText = (warning: string) =>
+    warning === NEARBY_ONLY_WARNING
+      ? t('nearbyOnly')
+      : warning === THEJOBSAPI_ONLY_WARNING
+        ? t('theJobsApiOnly')
+        : warning;
   const count = last ? moreCount(last) : 0;
   return (
     <View style={styles.result} accessibilityLiveRegion="polite">
       <Text style={s.text}>{t('found', { fetched: result.fetched, created: result.created })}</Text>
       {result.warnings.map((warning) => (
         <Text key={warning} style={s.muted}>
-          {warning === NEARBY_ONLY_WARNING ? t('nearbyOnly') : warning}
+          {warningText(warning)}
         </Text>
       ))}
       {source && (

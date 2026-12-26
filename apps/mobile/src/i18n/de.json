@@ -1080,6 +1080,7 @@
     "sources": {
       "ARBEITSAGENTUR": "Arbeitsagentur",
       "COMPANY_BOARDS": "Firmen-Karriereseiten",
+      "THEJOBSAPI": "The Jobs API",
       "JOBHUNTER": "JobsPipe",
       "JSEARCH": "JSearch",
       "ADZUNA": "Adzuna",
@@ -1303,6 +1304,7 @@
     "save": "{name}-Schlüssel speichern",
     "cancel": "Abbrechen",
     "names": {
+      "THEJOBSAPI": "The Jobs API",
       "JOBHUNTER": "JobsPipe",
       "JSEARCH": "JSearch",
       "ADZUNA": "Adzuna",
@@ -1314,6 +1316,7 @@
       "BRAVE": "Brave Search"
     },
     "desc": {
+      "THEJOBSAPI": "Jobs direkt von den Karriereseiten der Arbeitgeber. Nur USA, Kanada, Großbritannien, Australien und Deutschland.",
       "JOBHUNTER": "Jobs weltweit. Bezahlte Credits oder ein geliehener Schlüssel aus dem Pool.",
       "JSEARCH": "LinkedIn, Indeed, StepStone und mehr über Google for Jobs.",
       "ADZUNA": "Viele deutsche Jobbörsen. Dein eigener Entwicklerschlüssel.",
@@ -1323,7 +1326,8 @@
       "NOVA": "Die KI von Amazon. Ein gutes Backup, wenn eine andere KI ausgelastet ist.",
       "HUNTER": "Geschäftliche E-Mails von Recruitern aus öffentlichen Webseiten.",
       "BRAVE": "Findet LinkedIn-Profile für „Automatisch finden“."
-    }
+    },
+    "left": "{jobs, plural, one {1 Job} other {# Jobs}} und {requests, plural, one {1 Abfrage} other {# Abfragen}} übrig diesen Monat"
   },
   "Google": {
     "title": "Google",
@@ -1632,12 +1636,14 @@
     "switchTip": "Schalte es aus, um diese Jobbörse zu überspringen. Dein Schlüssel bleibt gespeichert.",
     "lent": "Geliehener Schlüssel aus dem Schlüssel-Pool: immer an.",
     "boardNames": {
+      "THEJOBSAPI": "The Jobs API",
       "JOBHUNTER": "JobsPipe",
       "JSEARCH": "JSearch",
       "ADZUNA": "Adzuna"
     },
     "loadTip": "Übernimmt diese gespeicherte Suche in Jobs finden",
     "nearbyOnly": "Die Suche ohne Schlüssel deckt nur Deutschland und Nachbarländer ab.",
+    "theJobsApiOnly": "The Jobs API deckt nur die USA, Kanada, Großbritannien, Australien und Deutschland ab und wurde deshalb ausgelassen.",
     "more": "Mehr Jobs",
     "moreTip": "Holt die nächsten Jobs dieser Suche, dort wo sie aufgehört hat.",
     "moreHint": "die nächsten {count} von {source}",

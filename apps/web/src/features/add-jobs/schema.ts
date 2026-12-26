@@ -180,6 +180,7 @@ export function pickedSources(values: {
  * search's badge ("JSearch", or none for one that uses credits) still tells the truth.
  */
 const MAIN_ORDER: readonly ImportSource[] = [
+  'THEJOBSAPI',
   'JOBHUNTER',
   'JSEARCH',
   'ADZUNA',

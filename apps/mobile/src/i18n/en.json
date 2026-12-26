@@ -1080,6 +1080,7 @@
     "sources": {
       "ARBEITSAGENTUR": "Arbeitsagentur",
       "COMPANY_BOARDS": "Company career pages",
+      "THEJOBSAPI": "The Jobs API",
       "JOBHUNTER": "JobsPipe",
       "JSEARCH": "JSearch",
       "ADZUNA": "Adzuna",
@@ -1303,6 +1304,7 @@
     "save": "Save the {name} key",
     "cancel": "Cancel",
     "names": {
+      "THEJOBSAPI": "The Jobs API",
       "JOBHUNTER": "JobsPipe",
       "JSEARCH": "JSearch",
       "ADZUNA": "Adzuna",
@@ -1314,6 +1316,7 @@
       "BRAVE": "Brave Search"
     },
     "desc": {
+      "THEJOBSAPI": "Jobs straight from employers' career sites. Only the US, Canada, the UK, Australia and Germany.",
       "JOBHUNTER": "Jobs worldwide. Paid credits, or a lent key from the key pool.",
       "JSEARCH": "LinkedIn, Indeed, StepStone and more through Google for Jobs.",
       "ADZUNA": "Many German job boards. Your own developer key.",
@@ -1323,7 +1326,8 @@
       "NOVA": "Amazon's AI. A good backup when another AI is busy.",
       "HUNTER": "Work emails of recruiters, found on public web pages.",
       "BRAVE": "Finds LinkedIn profiles for \"Find automatically\"."
-    }
+    },
+    "left": "{jobs, plural, one {1 job} other {# jobs}} and {requests, plural, one {1 request} other {# requests}} left this month"
   },
   "Google": {
     "title": "Google",
@@ -1632,12 +1636,14 @@
     "switchTip": "Switch it off to skip this board. Your key stays saved.",
     "lent": "Lent key from the Key pool: always on.",
     "boardNames": {
+      "THEJOBSAPI": "The Jobs API",
       "JOBHUNTER": "JobsPipe",
       "JSEARCH": "JSearch",
       "ADZUNA": "Adzuna"
     },
     "loadTip": "Puts this saved search into Find jobs",
     "nearbyOnly": "Searching without a key only covers Germany and nearby countries.",
+    "theJobsApiOnly": "The Jobs API only covers the US, Canada, the UK, Australia and Germany, so it was skipped.",
     "more": "More jobs",
     "moreTip": "Get the next jobs of this search from where it stopped.",
     "moreHint": "next {count} from {source}",

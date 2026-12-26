@@ -4,7 +4,12 @@ import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { HelpInfo } from '../../../components/HelpInfo';
-import { AdzunaKey, JobHunterKeys, JSearchKey } from '../../settings/components/ApiKeys';
+import {
+  AdzunaKey,
+  JobHunterKeys,
+  JSearchKey,
+  TheJobsApiKey,
+} from '../../settings/components/ApiKeys';
 import { GROUP_LABEL } from './Field';
 
 const NO_KEY = NO_KEY_SOURCES;
@@ -59,6 +64,7 @@ export function SourcePicker({ value, onChange, error }: Props) {
       >
         {adding && sources.includes(adding) && addingStatus === 'off' && (
           <div className="col-span-full space-y-2 rounded-md border border-slate-900 bg-white p-3">
+            {adding === 'THEJOBSAPI' && <TheJobsApiKey saved={saved('THEJOBSAPI')} nested />}
             {adding === 'JOBHUNTER' && <JobHunterKeys saved={saved('JOBHUNTER')} nested />}
             {adding === 'JSEARCH' && <JSearchKey saved={saved('JSEARCH')} nested />}
             {adding === 'ADZUNA' && <AdzunaKey saved={saved('ADZUNA')} nested />}
