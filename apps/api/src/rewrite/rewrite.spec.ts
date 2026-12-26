@@ -7,10 +7,12 @@ import {
   blockReason,
   buildRewritePrompt,
   checkChanges,
+  editLine,
   headingOf,
   MAX_CHANGES,
   numbered,
   parseChanges,
+  previewLines,
   resumeLines,
 } from './rewrite';
 
@@ -212,5 +214,46 @@ describe('applyChanges', () => {
 
   it('gives back the master resume when nothing is kept', () => {
     expect(applyChanges(RESUME, [change({ keep: false })])).toBe(RESUME);
+  });
+});
+
+describe('previewLines and editLine', () => {
+  const base = ['# Jane', '- one', '- two', '', 'Python'].join('\n');
+  const change = (over: Partial<RewriteChange>): RewriteChange => ({
+    line: 2,
+    action: 'REWORD',
+    old: '- one',
+    text: '- ONE',
+    before: null,
+    why: 'ad words',
+    keep: true,
+    blocked: null,
+    ...over,
+  });
+
+  it('marks reworded and moved lines, by their master line', () => {
+    const lines = previewLines(base, [
+      change({}),
+      change({ line: 3, action: 'MOVE', old: '- two', text: '', before: 2 }),
+    ]);
+    expect(lines.map((l) => [l.line, l.text, l.changed])).toEqual([
+      [1, '# Jane', false],
+      [3, '- two', true],
+      [2, '- ONE', true],
+      [4, '', false],
+      [5, 'Python', false],
+    ]);
+  });
+
+  it('puts your wording in place of a change, as yours, and takes it away again', () => {
+    const lines = resumeLines(base);
+    const mine = editLine([change({ keep: false, blocked: 'no' })], lines, 2, ' - my one ');
+    expect(mine).toEqual([change({ text: '- my one', mine: true })]);
+    expect(previewLines(base, mine!)[1]).toMatchObject({ text: '- my one', mine: true });
+    const added = editLine([], lines, 5, 'Python, SQL');
+    expect(added?.[0]).toMatchObject({ line: 5, old: 'Python', why: '', mine: true });
+    expect(editLine(mine!, lines, 2, '- one')).toEqual([]);
+    expect(editLine([], lines, 4, 'x')).toBeNull();
+    expect(editLine([], lines, 9, 'x')).toBeNull();
   });
 });

@@ -598,6 +598,34 @@ export class InsightsService implements OnApplicationBootstrap {
    * as you changed them in the preview. The uploaded file (if any) stays as the original; the
    * resume is scored again, and the old Resume-Matcher check no longer fits, so it is cleared.
    */
+  /**
+   * Saves your edits to this job's cover letter only. The resume and its score stay as they are,
+   * so a "Rewrite my resume" of this job stays valid.
+   */
+  async saveCoverLetter(userId: number, jobId: string, coverLetter: string) {
+    const text = coverLetter.trim();
+    if (!text || text.length > MAX_REPLY_PART_CHARS) {
+      throw apiError(
+        BadRequestException,
+        'REPLY_PART_TOO_LONG',
+        `A cover letter or form answers are at most ${String(MAX_REPLY_PART_CHARS)} characters`,
+        { max: MAX_REPLY_PART_CHARS },
+      );
+    }
+    const { count } = await this.prisma.jobResume.updateMany({
+      where: { userId, jobId },
+      data: { coverLetter: text },
+    });
+    if (count === 0) {
+      throw apiError(
+        BadRequestException,
+        'JOB_RESUME_MISSING',
+        'Save the Apply kit reply for this job first.',
+      );
+    }
+    return this.forJob(userId, jobId);
+  }
+
   async editJobResume(
     userId: number,
     jobId: string,

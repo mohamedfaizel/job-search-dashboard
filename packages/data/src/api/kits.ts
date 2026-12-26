@@ -45,9 +45,10 @@ export function useWriteCoverLetter() {
     mutationFn: async (jobId: string) =>
       (await graphqlClient.request<{ writeCoverLetter: boolean }>(WRITE_COVER_LETTER, { jobId }))
         .writeCoverLetter,
-    onSuccess: () => {
-      // The same key as applyQueueKey in insights.ts (which imports this file).
+    onSuccess: (_written, jobId) => {
+      // The same keys as applyQueueKey and jobInsightsKey in insights.ts (which imports this file).
       void queryClient.invalidateQueries({ queryKey: ['jobs', 'applyQueue'] });
+      void queryClient.invalidateQueries({ queryKey: ['insights', jobId] });
     },
   });
 }

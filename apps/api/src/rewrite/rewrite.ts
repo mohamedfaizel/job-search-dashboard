@@ -29,6 +29,8 @@ export interface RewriteChange {
   keep: boolean;
   /** Why the app stopped it, e.g. "Kubernetes is not in your resume or My skills". */
   blocked: string | null;
+  /** You changed this line yourself, in the resume preview. Not in older saved rewrites. */
+  mine?: boolean;
 }
 
 /** What is saved with the job: the resume the changes apply to, and the changes. */
@@ -42,7 +44,7 @@ export interface SavedRewrite {
 /** More changes than this are usually a new resume in disguise: the rest are dropped. */
 export const MAX_CHANGES = 15;
 /** Longest line the app takes: a resume line is short. */
-const MAX_LINE = 600;
+export const MAX_LINE = 600;
 
 /** The lines of a resume that hold text. Empty lines are kept apart, not numbered. */
 export function resumeLines(text: string): string[] {
@@ -214,14 +216,22 @@ export function checkChanges(
   });
 }
 
-/** Your master resume with the kept changes: new wording, moves, then cuts. */
-export function applyChanges(base: string, changes: RewriteChange[]): string {
+/** One line of the resume as it is saved for the job, for the preview. */
+export interface PreviewLine {
+  /** Its line in your master resume, counted from 1: the line a change or an edit names. */
+  line: number;
+  text: string;
+  /** Reworded or moved by a kept change. */
+  changed: boolean;
+  /** You wrote it yourself. */
+  mine: boolean;
+}
+
+/** Your master resume with the kept changes, line by line: new wording, moves, then cuts. */
+export function previewLines(base: string, changes: RewriteChange[]): PreviewLine[] {
   const lines = resumeLines(base);
   const kept = changes.filter((c) => c.keep && !c.blocked);
-  const text = new Map<number, string>(lines.map((line, i) => [i + 1, line]));
-  for (const change of kept) {
-    if (change.action === 'REWORD') text.set(change.line, change.text);
-  }
+  const byLine = new Map<number, RewriteChange>(kept.map((c) => [c.line, c]));
   const cut = new Set(kept.filter((c) => c.action === 'CUT').map((c) => c.line));
   // A moved line goes right before its target; lines moved before the same target keep their order.
   // A move to a line that is itself moved stays where it was, so no line gets lost. A move to a
@@ -230,13 +240,60 @@ export function applyChanges(base: string, changes: RewriteChange[]): string {
   const movingAway = new Set(asked.map((c) => c.line));
   const moves = asked.filter((c) => c.before !== null && !movingAway.has(c.before));
   const moved = new Set(moves.map((c) => c.line));
-  const out: string[] = [];
+  const lineAt = (n: number, isMoved: boolean): PreviewLine => {
+    const change = byLine.get(n);
+    const reworded = change?.action === 'REWORD';
+    return {
+      line: n,
+      text: reworded ? change.text : (lines[n - 1] ?? ''),
+      changed: reworded || isMoved,
+      mine: change?.mine === true,
+    };
+  };
+  const out: PreviewLine[] = [];
   for (let n = 1; n <= lines.length; n++) {
     for (const move of moves) {
-      if (move.before === n && !cut.has(move.line)) out.push(text.get(move.line) ?? '');
+      if (move.before === n && !cut.has(move.line)) out.push(lineAt(move.line, true));
     }
     if (moved.has(n) || cut.has(n)) continue;
-    out.push(text.get(n) ?? '');
+    out.push(lineAt(n, false));
   }
-  return out.join('\n');
+  return out;
+}
+
+/** Your master resume with the kept changes, as one text. */
+export function applyChanges(base: string, changes: RewriteChange[]): string {
+  return previewLines(base, changes)
+    .map((line) => line.text)
+    .join('\n');
+}
+
+/**
+ * Your own wording for one line of the master resume. It replaces any change of that line and is
+ * kept at once; it is not fact checked, because these are your words. Writing the master
+ * resume's line again takes your change away. Returns null when the line is not there or empty.
+ */
+export function editLine(
+  changes: RewriteChange[],
+  lines: string[],
+  line: number,
+  text: string,
+): RewriteChange[] | null {
+  const old = lines[line - 1];
+  if (old === undefined || !old.trim()) return null;
+  const rest = changes.filter((c) => c.line !== line);
+  if (text.trim() === old.trim()) return rest;
+  const was = changes.find((c) => c.line === line);
+  const mine: RewriteChange = {
+    line,
+    action: 'REWORD',
+    old,
+    text: text.trim(),
+    before: null,
+    why: was?.why ?? '',
+    keep: true,
+    blocked: null,
+    mine: true,
+  };
+  return [...rest, mine].sort((a, b) => a.line - b.line);
 }

@@ -104,10 +104,22 @@ export async function createTestApp(env: Record<string, string> = {}): Promise<T
   };
 }
 
+const TRUNCATE_ALL =
+  'TRUNCATE "Job", "Company", "SyncRun", "SavedSearch", "User", "AppSetting", "Invite", "BackgroundJob", "CompanySite", "CompanySitePage", "VideoGuide" RESTART IDENTITY CASCADE';
+
 export async function resetDatabase(prisma: PrismaService): Promise<void> {
-  await prisma.$executeRawUnsafe(
-    'TRUNCATE "Job", "Company", "SyncRun", "SavedSearch", "User", "AppSetting", "Invite", "BackgroundJob", "CompanySite", "CompanySitePage", "VideoGuide" RESTART IDENTITY CASCADE',
-  );
+  // Work the last test started in the background (a queued job, a fire-and-forget write) can
+  // still hold row locks. TRUNCATE then meets it and Postgres stops one side with a deadlock
+  // (40P01). Nothing was changed, so trying again a moment later is safe.
+  for (let attempt = 1; ; attempt++) {
+    try {
+      await prisma.$executeRawUnsafe(TRUNCATE_ALL);
+      return;
+    } catch (error) {
+      if (attempt >= 5 || !String(error).includes('40P01')) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 100 * attempt));
+    }
+  }
 }
 
 /** Rows for the users behind the minted sessions (1 = admin, 2 = user), for tables that link to them. */
