@@ -8,13 +8,43 @@ import {
   useFloating,
 } from '@floating-ui/react';
 import type { FocusEvent, ReactNode } from 'react';
-import { useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 
 /** Space kept between a tooltip and the screen's edge, and between it and its button. */
 export const EDGE = 8;
 const GAP = 8;
-/** The short tip's colour, also used for its arrow. */
-const TIP_FILL = '#111111';
+/** The gold of the tip's top edge (brand-400), for its arrow. */
+const GOLD = '#ffce00';
+
+/** The event every tooltip sends when it opens, so the one that was open before closes. */
+const OPEN_EVENT = 'app-tip-open';
+
+/**
+ * Tells every other tooltip to close: only one tip is ever on the screen. The inner one opens
+ * last (the pointer enters the outer element first), so the tip closest to the pointer wins.
+ */
+export function announceTip(owner: string) {
+  document.dispatchEvent(new CustomEvent(OPEN_EVENT, { detail: owner }));
+}
+
+/**
+ * Closes this tooltip when another one opens, and when anything is clicked (the click acts on
+ * the element, so its tip has done its job).
+ */
+export function useOneTip(owner: string, open: boolean, close: () => void, closeOnClick = true) {
+  useEffect(() => {
+    if (!open) return;
+    const other = (event: Event) => {
+      if ((event as CustomEvent<string>).detail !== owner) close();
+    };
+    document.addEventListener(OPEN_EVENT, other);
+    if (closeOnClick) document.addEventListener('pointerdown', close);
+    return () => {
+      document.removeEventListener(OPEN_EVENT, other);
+      document.removeEventListener('pointerdown', close);
+    };
+  }, [owner, open, close, closeOnClick]);
+}
 
 /**
  * Shows a tooltip while the pointer is on its button or the button has focus (a tap on a phone).
@@ -22,13 +52,16 @@ const TIP_FILL = '#111111';
  */
 export function useTip<T extends HTMLElement>() {
   const anchor = useRef<T>(null);
+  const owner = useId();
   const [open, setOpen] = useState(false);
   const show = useCallback(() => {
+    announceTip(owner);
     setOpen(true);
-  }, []);
+  }, [owner]);
   const hide = useCallback(() => {
     setOpen(false);
   }, []);
+  useOneTip(owner, open, hide);
   return {
     anchor,
     open,
@@ -46,7 +79,9 @@ export function useTip<T extends HTMLElement>() {
 }
 
 /**
- * The app's short tooltip: black, rounded, with a small arrow that points at its button.
+ * The app's short tooltip: white with a gold top edge and a small arrow that points at its
+ * button. Every tooltip in the app has this one look (the guide cards too), so there is no
+ * colour to choose.
  * Floating UI places it: next to the button, flipped to the other side when there is no room,
  * and moved in from the screen's edges, so it is never cut off and never makes the page wider.
  * It follows the button while the page scrolls. It stays in the page (hidden until shown), so
@@ -58,7 +93,6 @@ export function FloatTip({
   anchor,
   children,
   wrap = false,
-  light = false,
   prefer = 'below',
 }: {
   id: string;
@@ -67,8 +101,6 @@ export function FloatTip({
   children: ReactNode;
   /** Long text: up to 16rem wide, on several lines. Short text stays on one line. */
   wrap?: boolean;
-  /** A white card with a gold top edge, for a longer explanation. */
-  light?: boolean;
   prefer?: 'above' | 'below';
 }) {
   // State, not a ref: Floating UI reads the arrow while it renders.
@@ -107,11 +139,7 @@ export function FloatTip({
       ref={setFloating}
       role="tooltip"
       style={floatingStyles}
-      className={`pointer-events-none z-[70] w-max rounded-lg px-2.5 py-1.5 text-xs font-semibold shadow-lg ${
-        light
-          ? 'border border-t-4 border-slate-200 border-t-brand-400 bg-white text-slate-800'
-          : 'bg-[#111] text-white'
-      } ${
+      className={`pointer-events-none z-[70] w-max rounded-lg px-2.5 py-1.5 text-xs font-semibold shadow-lg border border-t-4 border-slate-200 border-t-brand-400 bg-white text-slate-800 ${
         wrap ? 'max-w-[min(16rem,calc(100vw-1rem))] font-normal' : 'max-w-[calc(100vw-1rem)]'
       } ${open ? 'block' : 'hidden'}`}
     >
@@ -119,7 +147,10 @@ export function FloatTip({
       <FloatingArrow
         ref={setArrowEl}
         context={context}
-        fill={light ? 'white' : TIP_FILL}
+        // Under its button the arrow sits on the gold top edge, so it is gold too.
+        fill={context.placement.startsWith('bottom') ? GOLD : 'white'}
+        stroke={context.placement.startsWith('bottom') ? GOLD : '#e2e8f0'}
+        strokeWidth={1}
         width={10}
         height={5}
       />

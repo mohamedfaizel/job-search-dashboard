@@ -8,7 +8,6 @@ import {
 } from '@jobsearch/data';
 import { useTranslations } from 'next-intl';
 import { GuideTip } from '../../../components/GuideTip';
-import { InfoTip } from '../../../components/InfoTip';
 import { AgainIcon, PlayIcon } from '../../../components/RowIcons';
 import { TipButton } from '../../../components/TipButton';
 import { useErrorText } from '../../../i18n/useErrorText';
@@ -52,8 +51,11 @@ export function ResumeMatcherStatus() {
           <h3 id="rm-status-title" className="text-sm font-semibold text-slate-900">
             Resume-Matcher
           </h3>
-          <InfoTip label="Resume-Matcher" text={`${t('intro')} ${t('testHint')}`} />
-          <GuideTip id="resumeMatch" />
+          <GuideTip
+            id="resumeMatch"
+            label="Resume-Matcher"
+            text={`${t('intro')} ${t('testHint')}`}
+          />
           <StatusMark ok={ready} label={label} />
         </span>
         <div className={rowMiddle}>{ready && <MatcherResumePanel />}</div>

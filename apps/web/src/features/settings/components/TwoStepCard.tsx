@@ -12,7 +12,6 @@ import { useState } from 'react';
 import { CodeBoxes } from '@/components/CodeBoxes';
 import { GuideTip } from '@/components/GuideTip';
 import { Icon } from '@/components/Icon';
-import { InfoTip } from '@/components/InfoTip';
 import { useErrorText } from '@/i18n/useErrorText';
 import { Tip } from '../../../components/Tip';
 
@@ -73,8 +72,7 @@ export function TwoStepCard() {
         <h2 id="two-step-title" className="text-sm font-semibold text-slate-900">
           {t('title')}
         </h2>
-        <InfoTip label={t('title')} text={t('tip')} />
-        <GuideTip id="twoStep" />
+        <GuideTip id="twoStep" label={t('title')} text={t('tip')} />
         <span className="min-w-0 flex-1 text-xs text-slate-600">
           {status.isPending
             ? t('loading')
@@ -123,18 +121,16 @@ export function TwoStepCard() {
             <code className="break-all rounded bg-white px-1.5 py-0.5 font-mono text-slate-900">
               {setup.secret}
             </code>
-            <Tip text={t('copyKey')}>
-              <button
-                type="button"
-                onClick={() => {
-                  copy(setup.secret, 'key');
-                }}
-                className={BUTTON}
-              >
-                <Icon icon={Copy} size="xs" />
-                {copied === 'key' ? t('copied') : t('copyKey')}
-              </button>
-            </Tip>
+            <button
+              type="button"
+              onClick={() => {
+                copy(setup.secret, 'key');
+              }}
+              className={BUTTON}
+            >
+              <Icon icon={Copy} size="xs" />
+              {copied === 'key' ? t('copied') : t('copyKey')}
+            </button>
           </p>
           <p className="text-sm text-slate-800">{t('enterCode')}</p>
           <CodeBoxes
@@ -177,18 +173,16 @@ export function TwoStepCard() {
             ))}
           </ul>
           <div className="flex flex-wrap gap-2">
-            <Tip text={t('copyCodes')}>
-              <button
-                type="button"
-                onClick={() => {
-                  copy(codes.join('\n'), 'codes');
-                }}
-                className={BUTTON}
-              >
-                <Icon icon={Copy} size="xs" />
-                {copied === 'codes' ? t('copied') : t('copyCodes')}
-              </button>
-            </Tip>
+            <button
+              type="button"
+              onClick={() => {
+                copy(codes.join('\n'), 'codes');
+              }}
+              className={BUTTON}
+            >
+              <Icon icon={Copy} size="xs" />
+              {copied === 'codes' ? t('copied') : t('copyCodes')}
+            </button>
             <Tip text={t('downloadTip')}>
               <button
                 type="button"

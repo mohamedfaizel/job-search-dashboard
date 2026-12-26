@@ -240,7 +240,7 @@ function ResumeStep({ profile, onNext }: { profile: Profile | null; onNext: () =
       buttons={
         <>
           <span />
-          <Tip text={hasResume ? common('nextTip') : t('needFile')}>
+          <Tip text={hasResume ? undefined : t('needFile')}>
             <button type="button" disabled={!hasResume} onClick={onNext} className={GOLD}>
               {common('next')} ›
             </button>
@@ -397,7 +397,7 @@ function DetailsStep({
             {open.length > 0 && (
               <span className="text-xs text-amber-800">{t('left', { count: open.length })}</span>
             )}
-            <Tip text={open.length ? t('fillGold') : common('nextTip')}>
+            <Tip text={open.length ? t('fillGold') : undefined}>
               <button
                 type="button"
                 disabled={open.length > 0 || update.isPending}
@@ -480,7 +480,7 @@ function AiStep({
                 </button>
               </Tip>
             )}
-            <Tip text={saved ? t('finishTip') : t('needKey')}>
+            <Tip text={saved ? undefined : t('needKey')}>
               <button
                 type="button"
                 disabled={!saved || finishing}

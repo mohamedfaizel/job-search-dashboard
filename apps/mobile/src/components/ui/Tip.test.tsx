@@ -31,6 +31,11 @@ describe('Tip (phone)', () => {
     await fireEvent(button, 'longPress');
     expect(onLongPress).toHaveBeenCalled();
     expect(screen.getByTestId('phone-tip')).toHaveStyle({ top: 150 });
+    // The one tooltip look, as on the website: white with a gold top edge.
+    expect(screen.getByText('Hide this job')).toHaveStyle({
+      backgroundColor: '#FFFFFF',
+      borderTopColor: '#FFCE00',
+    });
     await fireEvent.press(screen.getByText('Hide this job'));
     expect(screen.queryByTestId('phone-tip')).toBeNull();
   });

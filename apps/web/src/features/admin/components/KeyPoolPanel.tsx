@@ -374,8 +374,11 @@ function Keys({ pool }: { pool: KeyPool }) {
     <section aria-labelledby="pool-keys" className={CARD}>
       <h2 id="pool-keys" className="mb-2 flex items-center gap-2 font-semibold text-slate-900">
         {t('keys', { count: pool.keys.length })}
-        <InfoTip label={t('keys', { count: pool.keys.length })} text={t('keysHint')} />
-        <GuideTip id="adminKeyPool" />
+        <GuideTip
+          id="adminKeyPool"
+          label={t('keys', { count: pool.keys.length })}
+          text={t('keysHint')}
+        />
       </h2>
       <AddKeys />
       <div className="mb-2 flex flex-wrap gap-1.5">

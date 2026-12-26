@@ -272,22 +272,20 @@ export function ContactCard({
           <ul aria-label={tm('messagesTip')} className="flex flex-wrap gap-1.5">
             {contact.threads.map((thread) => (
               <li key={thread.id}>
-                <Tip text={tm('openTip')}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onDraft(contact, thread.id);
-                    }}
-                    className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs ring-1 ${
-                      thread.status === 'FOLLOW_UP_DUE'
-                        ? 'bg-amber-50 font-semibold text-amber-900 ring-amber-300'
-                        : 'bg-slate-50 text-slate-700 ring-slate-200 hover:bg-slate-100'
-                    }`}
-                  >
-                    <Icon icon={Mail} size="xs" inline />
-                    {tm(`purpose.${thread.purpose}`)} · {tm(`status.${thread.status}`)}
-                  </button>
-                </Tip>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onDraft(contact, thread.id);
+                  }}
+                  className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs ring-1 ${
+                    thread.status === 'FOLLOW_UP_DUE'
+                      ? 'bg-amber-50 font-semibold text-amber-900 ring-amber-300'
+                      : 'bg-slate-50 text-slate-700 ring-slate-200 hover:bg-slate-100'
+                  }`}
+                >
+                  <Icon icon={Mail} size="xs" inline />
+                  {tm(`purpose.${thread.purpose}`)} · {tm(`status.${thread.status}`)}
+                </button>
               </li>
             ))}
           </ul>

@@ -1,8 +1,8 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { FloatTip } from './FloatTip';
+import { announceTip, FloatTip, useOneTip } from './FloatTip';
 
 /** The attribute a `title` moves to, so the browser's own grey tooltip never shows. */
 const TIP_ATTR = 'data-tip';
@@ -36,7 +36,7 @@ export function takeTitle(owner: HTMLElement): string {
 
 /**
  * One tooltip for every `title` in the app (over 300 of them): instead of the browser's slow
- * grey box, the app's own black tip shows next to the element, inside the screen. The page
+ * grey box, the app's own white tip shows next to the element, inside the screen. The page
  * keeps writing plain `title=`; this listens once on the whole document. Inside an open
  * dialog the tip is drawn in the dialog, since a dialog sits above everything else.
  */
@@ -44,6 +44,12 @@ export function GlobalTips() {
   const anchor = useRef<HTMLElement | null>(null);
   const [tip, setTip] = useState<{ text: string; root: HTMLElement; n: number } | null>(null);
   const count = useRef(0);
+  const closeTip = useCallback(() => {
+    anchor.current = null;
+    setTip(null);
+  }, []);
+  // Another tip opening closes this one; clicks are handled below.
+  useOneTip(TIP_ID, tip !== null, closeTip, false);
 
   useEffect(() => {
     const show = (event: Event) => {
@@ -54,6 +60,7 @@ export function GlobalTips() {
       anchor.current = owner;
       owner.setAttribute('aria-describedby', TIP_ID);
       count.current += 1;
+      announceTip(TIP_ID);
       setTip({ text, root: owner.closest('dialog') ?? document.body, n: count.current });
     };
     const hide = (event: Event) => {

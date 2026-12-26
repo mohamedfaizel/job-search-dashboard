@@ -1,6 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { HttpResponse } from 'msw';
+import { guideText } from '../../../test/tips';
 import { renderWithData } from '../../profile/test/render';
 import { api, apiKeys, me, poolKey, PROFILE, requests, server } from '../../profile/test/server';
 import { SettingsPage } from '../SettingsPage';
@@ -223,7 +224,9 @@ describe('Settings > API keys > AI', () => {
     });
     const gemini = await card('Gemini API key');
     expect(gemini.getByLabelText('Model')).toHaveAttribute('placeholder', 'gemini-3.8-flash');
-    expect(gemini.getByText(/aistudio\.google\.com/)).toBeVisible();
+    expect(guideText(gemini.getByRole('button', { name: 'About Gemini API key' }))).toMatch(
+      /aistudio\.google\.com/,
+    );
     // No key yet: a link in words to where you get one.
     expect(gemini.getByRole('link', { name: /^Get a free Gemini key/ })).toHaveAttribute(
       'href',
@@ -250,7 +253,9 @@ describe('Settings > API keys > AI', () => {
     });
     const nova = await card('Amazon Nova API key');
     expect(nova.getByLabelText('Model')).toHaveAttribute('placeholder', 'nova-2-lite-v1');
-    expect(nova.getByText(/nova\.amazon\.com\/dev/)).toBeVisible();
+    expect(guideText(nova.getByRole('button', { name: 'About Amazon Nova API key' }))).toMatch(
+      /nova\.amazon\.com\/dev/,
+    );
   });
 
   it('offers Amazon Nova as the backup AI once a Nova key is saved', async () => {
@@ -267,9 +272,9 @@ describe('Settings > API keys > AI', () => {
 
     const backup = await screen.findByRole('checkbox', { name: 'Backup AI: Amazon Nova' });
     expect(backup).not.toBeChecked();
-    expect(
-      screen.getByRole('button', { name: 'Backup AI: Amazon Nova' }),
-    ).toHaveAccessibleDescription(/If Claude hits its daily limit/);
+    expect(guideText(screen.getByRole('button', { name: 'Backup AI: Amazon Nova' }))).toMatch(
+      /If Claude hits its daily limit/,
+    );
     await user.click(backup);
     expect(requests).toContainEqual({ operation: 'SetAiBackup', variables: { provider: 'NOVA' } });
     expect(backup).toBeChecked();
@@ -558,7 +563,9 @@ describe('Settings > Notifications', () => {
     renderWithData(<SettingsPage />);
     await open(user, 'Brave Search');
     const brave = await card('Brave Search key (optional)');
-    expect(brave.getByText(/at most 10 a day/)).toBeVisible();
+    expect(guideText(brave.getAllByRole('button', { name: /^About / })[0]!)).toMatch(
+      /at most 10 a day/,
+    );
     expect(
       brave.getByRole('link', { name: /^Get your key here \(plan "Search"\)/ }),
     ).toHaveAttribute('href', 'https://api-dashboard.search.brave.com/app/keys');

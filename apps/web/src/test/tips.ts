@@ -23,3 +23,16 @@ export function withTip(
     return typeof text === 'string' ? tip === text : text.test(tip);
   });
 }
+
+/**
+ * The text of an ⓘ guide card (GuideTip), read as a user sees it: the card opens on a click and
+ * closes on the next one. It holds the place's own short text and then the guide's steps.
+ */
+export function guideText(button: Element): string {
+  fireEvent.click(button);
+  const id = button.getAttribute('aria-controls');
+  const card = id ? document.getElementById(id) : null;
+  const text = card?.textContent ?? '';
+  fireEvent.click(button);
+  return text;
+}

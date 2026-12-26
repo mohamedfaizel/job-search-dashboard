@@ -453,18 +453,16 @@ function ApplyCard({ job, chromeText, onApplied, onApplyStarted }: Props) {
         </p>
       )}
       {job.url ? (
-        <Tip text={t('openHint')}>
-          <a
-            href={job.url}
-            target="_blank"
-            rel="noreferrer"
-            onClick={onApplyStarted}
-            className="mt-auto inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-amber-400 px-3 text-sm font-semibold text-slate-900 hover:bg-amber-300"
-          >
-            <Icon icon={ExternalLink} />
-            {t('open')}
-          </a>
-        </Tip>
+        <a
+          href={job.url}
+          target="_blank"
+          rel="noreferrer"
+          onClick={onApplyStarted}
+          className="mt-auto inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-amber-400 px-3 text-sm font-semibold text-slate-900 hover:bg-amber-300"
+        >
+          <Icon icon={ExternalLink} />
+          {t('open')}
+        </a>
       ) : (
         <p className="mt-auto text-xs text-slate-300">{t('noLink')}</p>
       )}

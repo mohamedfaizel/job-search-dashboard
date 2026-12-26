@@ -334,7 +334,7 @@ export function OtherResumes({ profile }: { profile: Profile }) {
             ({t('optional')})
           </span>
         </h2>
-        <InfoTip light label={tProfile('moreAbout', { field: t('heading') })} text={t('intro')} />
+        <InfoTip label={tProfile('moreAbout', { field: t('heading') })} text={t('intro')} />
       </div>
       {profile.otherResumes.map((resume) => (
         // key includes the save time, so the row starts again from a newly saved version.

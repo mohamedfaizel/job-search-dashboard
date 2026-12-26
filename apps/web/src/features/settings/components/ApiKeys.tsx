@@ -566,8 +566,7 @@ export function KeyCard({
       <div className={keyLine}>
         <span className={rowName}>
           <h3 className="text-sm font-semibold text-slate-900">{name}</h3>
-          <InfoTip label={t('about', { name })} text={tips} />
-          <GuideTip id={KEY_GUIDE[kind]} prefer="below" />
+          <GuideTip id={KEY_GUIDE[kind]} label={t('about', { name })} text={tips} prefer="below" />
           <StatusMark ok={saved !== null} label={saved ? t('saved') : t('notSet')} />
         </span>
         <div className={rowMiddle}>

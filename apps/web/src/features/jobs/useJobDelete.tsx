@@ -243,17 +243,15 @@ export function DeleteJobsDialog({
           </div>
         )}
         <div className="flex justify-end gap-2 pt-1">
-          <Tip text={t('keepHint')}>
-            <button
-              type="button"
-              ref={keep}
-              onClick={onCancel}
-              className="rounded-md px-3 py-2 text-sm font-medium text-slate-700 ring-1 ring-slate-300 hover:bg-slate-50"
-            >
-              <Icon icon={X} size="xs" inline />
-              {t('keep')}
-            </button>
-          </Tip>
+          <button
+            type="button"
+            ref={keep}
+            onClick={onCancel}
+            className="rounded-md px-3 py-2 text-sm font-medium text-slate-700 ring-1 ring-slate-300 hover:bg-slate-50"
+          >
+            <Icon icon={X} size="xs" inline />
+            {t('keep')}
+          </button>
           <Tip text={t('confirmHint')}>
             <button
               type="button"

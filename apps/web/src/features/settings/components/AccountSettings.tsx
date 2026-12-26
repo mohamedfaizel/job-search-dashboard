@@ -52,11 +52,11 @@ export function AccountSettings({
           <h2 id="my-data-title" className="text-sm font-semibold text-slate-900">
             {t('download.title')}
           </h2>
-          <InfoTip
+          <GuideTip
+            id="exportData"
             label={t('download.title')}
             text={`${t('download.intro')} ${t('download.inside')} ${t('download.notInside')}`}
           />
-          <GuideTip id="exportData" />
           <span className="flex-1" />
           <TipButton
             tip={download.isPending ? t('download.working') : t('download.button')}

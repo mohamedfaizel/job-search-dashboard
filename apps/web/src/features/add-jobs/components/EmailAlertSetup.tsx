@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { GuideTip } from '../../../components/GuideTip';
 import { Icon, OpensElsewhere } from '../../../components/Icon';
-import { InfoTip } from '../../../components/InfoTip';
 import { Tip } from '../../../components/Tip';
 
 /**
@@ -26,8 +25,7 @@ export function EmailAlertSetup({ search }: { search: SavedSearch }) {
           <Icon icon={Mail} inline />
           {t('title')}
         </span>
-        <InfoTip label={t('title')} text={t('hint')} />
-        <GuideTip id="emailAlerts" />
+        <GuideTip id="emailAlerts" label={t('title')} text={t('hint')} />
       </p>
       <ul className="space-y-1">
         {boards.data.map((board) => (

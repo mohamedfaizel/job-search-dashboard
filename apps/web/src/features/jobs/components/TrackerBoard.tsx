@@ -93,37 +93,39 @@ function FollowUp({ app, onFollowedUp }: { app: Application; onFollowedUp: (job:
   };
 
   return (
-    <Tip text={t('hint')}>
-      <div className="flex flex-wrap items-center gap-2 rounded-md bg-amber-50 px-2 py-1 text-xs ring-1 ring-amber-200 ring-inset">
+    <div className="flex flex-wrap items-center gap-2 rounded-md bg-amber-50 px-2 py-1 text-xs ring-1 ring-amber-200 ring-inset">
+      {/* The hint sits on the label only, not the whole box, so it never covers the buttons'
+            own tips. */}
+      <Tip text={t('hint')}>
         <span className="font-medium text-amber-800">{t('badge')}</span>
+      </Tip>
+      <button
+        type="button"
+        onClick={() => {
+          void copy();
+        }}
+        className="text-amber-900 underline hover:text-amber-700"
+      >
+        {t('copy')}
+      </button>
+      <Tip text={t('done')}>
         <button
           type="button"
+          aria-label={t('done')}
           onClick={() => {
-            void copy();
+            onFollowedUp(app.job);
           }}
-          className="text-amber-900 underline hover:text-amber-700"
+          className="inline-flex h-6 w-6 items-center justify-center rounded text-emerald-700 hover:bg-emerald-50"
         >
-          {t('copy')}
+          <Icon icon={Check} />
         </button>
-        <Tip text={t('done')}>
-          <button
-            type="button"
-            aria-label={t('done')}
-            onClick={() => {
-              onFollowedUp(app.job);
-            }}
-            className="inline-flex h-6 w-6 items-center justify-center rounded text-emerald-700 hover:bg-emerald-50"
-          >
-            <Icon icon={Check} />
-          </button>
-        </Tip>
-        {copied && (
-          <span role="status" className="basis-full text-amber-800">
-            {copied === 'yes' ? t('copied') : t('copyFailed')}
-          </span>
-        )}
-      </div>
-    </Tip>
+      </Tip>
+      {copied && (
+        <span role="status" className="basis-full text-amber-800">
+          {copied === 'yes' ? t('copied') : t('copyFailed')}
+        </span>
+      )}
+    </div>
   );
 }
 

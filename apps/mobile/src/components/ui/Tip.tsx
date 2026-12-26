@@ -71,7 +71,7 @@ export function measureTip(
 }
 
 /**
- * The black tip with its small arrow, shown after a long press. It sits in a see-through Modal,
+ * The white tip (gold top edge) with its small arrow, shown after a long press. It sits in a see-through Modal,
  * above every card and scroll view, so nothing cuts it off. A tap anywhere closes it.
  */
 export function TipBubble({
@@ -195,12 +195,18 @@ const styles = StyleSheet.create({
     borderLeftColor: 'transparent',
     borderRightColor: 'transparent',
   },
-  arrowUp: { borderBottomWidth: 6, borderBottomColor: colors.black },
-  arrowDown: { borderTopWidth: 6, borderTopColor: colors.black },
+  // The arrow above meets the gold top edge; the one below meets the white card.
+  arrowUp: { borderBottomWidth: 6, borderBottomColor: colors.gold },
+  arrowDown: { borderTopWidth: 6, borderTopColor: colors.white },
   tip: {
     maxWidth: 260,
-    backgroundColor: colors.black,
-    color: colors.white,
+    // The one tooltip look, same as the website: white, a gold top edge, dark text.
+    backgroundColor: colors.white,
+    color: colors.text,
+    borderWidth: 1,
+    borderColor: colors.line,
+    borderTopWidth: 4,
+    borderTopColor: colors.gold,
     fontSize: 13,
     fontWeight: '600',
     lineHeight: 18,

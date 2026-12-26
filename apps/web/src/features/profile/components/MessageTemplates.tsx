@@ -154,19 +154,17 @@ function TemplateBox({
               </button>
             </Tip>
           )}
-          <Tip text={t('saveTip')}>
-            <button
-              type="button"
-              disabled={save.isPending || (!changed && saved !== null)}
-              onClick={() => {
-                save.mutate({ kind, language, body: text });
-              }}
-              className="inline-flex h-8 items-center gap-1 rounded-md bg-brand-400 px-3 text-xs font-semibold text-black hover:bg-brand-300 disabled:opacity-50"
-            >
-              <Icon icon={Check} size="xs" />
-              {t('save')}
-            </button>
-          </Tip>
+          <button
+            type="button"
+            disabled={save.isPending || (!changed && saved !== null)}
+            onClick={() => {
+              save.mutate({ kind, language, body: text });
+            }}
+            className="inline-flex h-8 items-center gap-1 rounded-md bg-brand-400 px-3 text-xs font-semibold text-black hover:bg-brand-300 disabled:opacity-50"
+          >
+            <Icon icon={Check} size="xs" />
+            {t('save')}
+          </button>
         </span>
       </div>
       {save.isError && (

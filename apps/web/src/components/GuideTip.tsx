@@ -29,8 +29,8 @@ import { ArrowRight, ExternalLink, Info } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
-import { useCallback, useId, useMemo, useState } from 'react';
-import { EDGE } from './FloatTip';
+import { useCallback, useEffect, useId, useMemo, useState } from 'react';
+import { announceTip, EDGE, useOneTip } from './FloatTip';
 import { Icon } from './Icon';
 import type { QuickTab } from './quickPanelEvents';
 import { openQuickPanel } from './quickPanelEvents';
@@ -136,10 +136,13 @@ export function GuideBody({
   id,
   onGo,
   showTitle = true,
+  intro,
 }: {
   id: GuideId;
   onGo?: (() => void) | undefined;
   showTitle?: boolean;
+  /** The place's own short text, shown first (it used to be a second ⓘ next to this one). */
+  intro?: string | undefined;
 }) {
   const t = useTranslations(`Guide.guides.${id}`);
   const places = usePlaceNames();
@@ -147,7 +150,9 @@ export function GuideBody({
   return (
     <>
       {showTitle && <p className="mb-1 text-[13px] font-semibold text-slate-900">{t('title')}</p>}
-      <p className="text-slate-700">{t('text', places)}</p>
+      {intro && <p className="mb-1.5 text-slate-800">{intro}</p>}
+      {/* The guide's own line is left out when the place's text already says it. */}
+      {!intro?.includes(t('text', places)) && <p className="text-slate-700">{t('text', places)}</p>}
       {steps.length > 0 && (
         <ol className="my-1.5 list-decimal space-y-0.5 pl-4 text-slate-700">
           {steps.map((step) => (
@@ -172,12 +177,18 @@ export function GuideBody({
 export function GuideTip({
   id,
   label,
+  text,
   children,
   prefer = 'above',
 }: {
   id: GuideId;
   /** The ⓘ button's name for screen readers. */
-  label?: string;
+  label?: string | undefined;
+  /**
+   * This place's own short text, shown at the top of the card. One ⓘ holds both, so a title
+   * never gets two ⓘ side by side.
+   */
+  text?: string | undefined;
   children?: ReactNode;
   prefer?: 'above' | 'below';
 }) {
@@ -186,6 +197,15 @@ export function GuideTip({
   // State, not a ref: Floating UI reads the arrow while it renders.
   const [arrowEl, setArrowEl] = useState<SVGSVGElement | null>(null);
   const cardId = useId();
+  // Only one tip on the screen: opening the card closes any other tip, and another tip opening
+  // closes the card. A click inside the card keeps it open (its buttons are made to be clicked).
+  const close = useCallback(() => {
+    setOpen(false);
+  }, []);
+  useOneTip(cardId, open, close, false);
+  useEffect(() => {
+    if (open) announceTip(cardId);
+  }, [open, cardId]);
   const { refs, floatingStyles, context } = useFloating({
     open,
     onOpenChange: setOpen,
@@ -254,6 +274,7 @@ export function GuideTip({
           >
             <GuideBody
               id={id}
+              intro={text}
               onGo={() => {
                 setOpen(false);
               }}
@@ -261,8 +282,8 @@ export function GuideTip({
             <FloatingArrow
               ref={setArrowEl}
               context={context}
-              fill="white"
-              stroke="#e2e8f0"
+              fill={context.placement.startsWith('bottom') ? '#ffce00' : 'white'}
+              stroke={context.placement.startsWith('bottom') ? '#ffce00' : '#e2e8f0'}
               strokeWidth={1}
               width={14}
               height={7}

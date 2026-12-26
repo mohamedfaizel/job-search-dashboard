@@ -870,37 +870,38 @@ function DesignForm({
               </option>
             ))}
           </select>
-          <span aria-hidden className={BAR_LABEL}>
-            {t('bar.colour')}
-          </span>
+          {/* The Word note sits on the "Colour" word, not on the dots: each dot has its own tip. */}
           <Tip text={draft.resumeTemplate === 'mine' ? t('wordColours') : undefined}>
-            <div role="radiogroup" aria-label={t('colour')} className="flex items-center gap-1.5">
-              {SWATCHES.map((s) => (
-                <Tip text={t(`swatches.${s.name}`)} key={s.hex}>
-                  <button
-                    type="button"
-                    role="radio"
-                    aria-checked={colour.toUpperCase() === s.hex}
-                    aria-label={t(`swatches.${s.name}`)}
-                    onClick={() => {
-                      setColour(s.hex);
-                    }}
-                    className="h-5 w-5 rounded-full ring-offset-1 aria-checked:ring-2 aria-checked:ring-slate-900"
-                    style={{ backgroundColor: `#${s.hex}` }}
-                  />
-                </Tip>
-              ))}
-              <input
-                type="color"
-                aria-label={t('ownColour')}
-                value={`#${colour.replace(/^#/, '')}`}
-                onChange={(e) => {
-                  setColour(e.target.value.replace(/^#/, '').toUpperCase());
-                }}
-                className="h-6 w-7 cursor-pointer rounded border border-slate-300 bg-white"
-              />
-            </div>
+            <span aria-hidden className={BAR_LABEL}>
+              {t('bar.colour')}
+            </span>
           </Tip>
+          <div role="radiogroup" aria-label={t('colour')} className="flex items-center gap-1.5">
+            {SWATCHES.map((s) => (
+              <Tip text={t(`swatches.${s.name}`)} key={s.hex}>
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={colour.toUpperCase() === s.hex}
+                  aria-label={t(`swatches.${s.name}`)}
+                  onClick={() => {
+                    setColour(s.hex);
+                  }}
+                  className="h-5 w-5 rounded-full ring-offset-1 aria-checked:ring-2 aria-checked:ring-slate-900"
+                  style={{ backgroundColor: `#${s.hex}` }}
+                />
+              </Tip>
+            ))}
+            <input
+              type="color"
+              aria-label={t('ownColour')}
+              value={`#${colour.replace(/^#/, '')}`}
+              onChange={(e) => {
+                setColour(e.target.value.replace(/^#/, '').toUpperCase());
+              }}
+              className="h-6 w-7 cursor-pointer rounded border border-slate-300 bg-white"
+            />
+          </div>
           <label htmlFor={fontId} className={BAR_LABEL}>
             {t('type')}
           </label>

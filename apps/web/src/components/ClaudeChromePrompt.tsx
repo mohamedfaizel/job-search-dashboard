@@ -4,7 +4,6 @@ import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { GuideTip } from './GuideTip';
-import { InfoTip } from './InfoTip';
 
 /** One job for the prompt: its ad link, and the email job it completes when there is one. */
 export interface PromptJob {
@@ -90,8 +89,11 @@ export function ClaudeChromePrompt({
         >
           {label}
         </button>
-        {about && <InfoTip label={t('about')} text={t('tip')} />}
-        <GuideTip id="claudeChrome" />
+        <GuideTip
+          id="claudeChrome"
+          label={about ? t('about') : undefined}
+          text={about ? t('tip') : undefined}
+        />
       </div>
       {copied === 'yes' && (
         <p role="status" className="rounded-md bg-emerald-50 p-2 text-xs text-emerald-800">
