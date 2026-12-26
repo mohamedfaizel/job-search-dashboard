@@ -35,8 +35,8 @@
     "account": "{initials}, account menu for {name}",
     "accountMenu": "Account",
     "language": "Language",
-    "install": "Install app",
-    "installIos": "To install: tap Share, then \"Add to Home Screen\".",
+    "getApp": "Get the app",
+    "getAppTip": "Phone app and computer app",
     "adminPage": "Admin",
     "help": "Queries and suggestions",
     "about": "About us"
@@ -3741,7 +3741,9 @@
     "VIDEO_NOT_FOUND": "This video is gone. Reload the page.",
     "VIDEO_LIST_FULL": "The list holds {max} videos. Delete one first.",
     "VIDEO_ORDER": "The list changed. Reload the page and try again.",
-    "NO_BOARD_FOR_COUNTRY": "None of your job boards covers this country. Searching without a key only covers Germany and nearby countries. Add a JSearch or JobsPipe key to search there."
+    "NO_BOARD_FOR_COUNTRY": "None of your job boards covers this country. Searching without a key only covers Germany and nearby countries. Add a JSearch or JobsPipe key to search there.",
+    "PHONE_APP_VERSION": "The version must be numbers like 0.3.0.",
+    "PHONE_APP_LINK": "The link must start with https://."
   },
   "Notifications": {
     "infoOnly": "Just for your information: nothing to open",
@@ -4005,7 +4007,8 @@
       "alarm": "Problem with background jobs",
       "failed": ", {count} gave up in the last 24 hours",
       "asking": ", {count} asking for a key",
-      "videos": "Videos"
+      "videos": "Videos",
+      "phone": "Phone app"
     },
     "access": {
       "modeHeading": "Who can make an account?",
@@ -4355,6 +4358,25 @@
       "cancel": "Cancel",
       "open": "Open on YouTube",
       "added": "Added “{title}”."
+    },
+    "phone": {
+      "intro": "Paste the link after a new app build. About us › Get the app and old phones show it at once. Only https links. An empty link means that card says “Coming later”.",
+      "android": "Android",
+      "iphone": "iPhone",
+      "version": "Version",
+      "versionPlaceholder": "e.g. 1.0.0",
+      "url": "Link",
+      "androidPlaceholder": "APK link from Expo",
+      "iphonePlaceholder": "App Store or TestFlight link",
+      "shown": "Shown",
+      "soon": "Coming later",
+      "fromEnv": "From the server’s .env file. Save here to change it.",
+      "saved": "Saved {when}",
+      "save": "Save",
+      "clear": "Clear and hide the download",
+      "done": "Saved.",
+      "cleared": "Cleared.",
+      "loading": "Loading…"
     }
   },
   "Site": {
@@ -4556,6 +4578,29 @@
       "showFewer": "Show fewer",
       "showAllTip": "Show every video guide",
       "showFewerTip": "Show only the first 3 videos"
+    },
+    "getApp": {
+      "title": "Get the app",
+      "sub": "Use Job Search Hunter on your phone or as an app on your computer. Same account, same jobs.",
+      "android": "Android",
+      "iphone": "iPhone",
+      "computer": "Computer",
+      "version": "Version {version}",
+      "androidHow": "Download, open the file, and allow “Install unknown apps” once.",
+      "download": "Download for Android",
+      "downloadTip": "Download the Android app (APK file)",
+      "iphoneDownload": "Get the iPhone app",
+      "iphoneDownloadTip": "Open the iPhone app’s download page",
+      "scan": "On a computer? Scan this with your phone.",
+      "qr": "QR code of the download link",
+      "soon": "Coming later",
+      "androidSoon": "The Android app is on its way.",
+      "iphoneSoon": "For now: open this website in Safari, tap Share, then “Add to Home Screen”.",
+      "computerHow": "Install the website as an app (Chrome or Edge). It opens in its own window.",
+      "install": "Install app",
+      "installTip": "Install this website as an app on this computer",
+      "installed": "Already installed on this device.",
+      "computerManual": "In Chrome or Edge, open the browser menu and pick “Install Job Search Hunter”."
     }
   },
   "Messages": {

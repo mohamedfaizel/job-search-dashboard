@@ -436,6 +436,11 @@ describe('Admin › Limits', () => {
     await user.keyboard('{ArrowLeft}');
     expect(screen.getByRole('tab', { name: 'Overview' })).toHaveAttribute('aria-selected', 'true');
     await user.keyboard('{ArrowLeft}');
+    expect(screen.getByRole('tab', { name: 'Phone app' })).toHaveAttribute('aria-selected', 'true');
+    expect(
+      await within(screen.getByRole('tabpanel')).findByText(/Paste the link after a new app build/),
+    ).toBeInTheDocument();
+    await user.keyboard('{ArrowLeft}');
     expect(screen.getByRole('tab', { name: 'Videos' })).toHaveAttribute('aria-selected', 'true');
     await user.keyboard('{ArrowLeft}');
     expect(screen.getByRole('tab', { name: 'Key pool' })).toHaveAttribute('aria-selected', 'true');

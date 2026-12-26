@@ -192,6 +192,8 @@ export const API_ERROR_CODES = [
   'VIDEO_NOT_FOUND',
   'VIDEO_LIST_FULL',
   'VIDEO_ORDER',
+  'PHONE_APP_VERSION',
+  'PHONE_APP_LINK',
 ] as const;
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];

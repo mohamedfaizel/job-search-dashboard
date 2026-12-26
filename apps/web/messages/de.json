@@ -35,8 +35,8 @@
     "account": "{initials}, Kontomenü von {name}",
     "accountMenu": "Konto",
     "language": "Sprache",
-    "install": "App installieren",
-    "installIos": "Zum Installieren: Teilen antippen, dann „Zum Home-Bildschirm“.",
+    "getApp": "App holen",
+    "getAppTip": "Handy-App und Computer-App",
     "adminPage": "Admin",
     "help": "Fragen und Vorschläge",
     "about": "Über uns"
@@ -3741,7 +3741,9 @@
     "VIDEO_NOT_FOUND": "Dieses Video gibt es nicht mehr. Seite neu laden.",
     "VIDEO_LIST_FULL": "Die Liste fasst {max} Videos. Löschen Sie zuerst eins.",
     "VIDEO_ORDER": "Die Liste hat sich geändert. Seite neu laden und erneut versuchen.",
-    "NO_BOARD_FOR_COUNTRY": "Keine deiner Jobbörsen deckt dieses Land ab. Die Suche ohne Schlüssel deckt nur Deutschland und Nachbarländer ab. Füge einen JSearch- oder JobsPipe-Schlüssel hinzu, um dort zu suchen."
+    "NO_BOARD_FOR_COUNTRY": "Keine deiner Jobbörsen deckt dieses Land ab. Die Suche ohne Schlüssel deckt nur Deutschland und Nachbarländer ab. Füge einen JSearch- oder JobsPipe-Schlüssel hinzu, um dort zu suchen.",
+    "PHONE_APP_VERSION": "Die Version muss aus Zahlen bestehen, z. B. 0.3.0.",
+    "PHONE_APP_LINK": "Der Link muss mit https:// beginnen."
   },
   "Notifications": {
     "infoOnly": "Nur zur Info: nichts zu öffnen",
@@ -4005,7 +4007,8 @@
       "alarm": "Problem mit Hintergrundaufträgen",
       "failed": ", {count} in den letzten 24 Stunden aufgegeben",
       "asking": ", {count} bitten um einen Schlüssel",
-      "videos": "Videos"
+      "videos": "Videos",
+      "phone": "Handy-App"
     },
     "access": {
       "modeHeading": "Wer kann ein Konto erstellen?",
@@ -4355,6 +4358,25 @@
       "cancel": "Abbrechen",
       "open": "Auf YouTube öffnen",
       "added": "„{title}“ hinzugefügt."
+    },
+    "phone": {
+      "intro": "Füge nach einem neuen App-Build den Link ein. Über uns › App holen und alte Handys zeigen ihn sofort. Nur https-Links. Ohne Link zeigt die Karte „Kommt später“.",
+      "android": "Android",
+      "iphone": "iPhone",
+      "version": "Version",
+      "versionPlaceholder": "z. B. 1.0.0",
+      "url": "Link",
+      "androidPlaceholder": "APK-Link von Expo",
+      "iphonePlaceholder": "App-Store- oder TestFlight-Link",
+      "shown": "Wird gezeigt",
+      "soon": "Kommt später",
+      "fromEnv": "Aus der .env-Datei des Servers. Hier speichern, um ihn zu ändern.",
+      "saved": "Gespeichert {when}",
+      "save": "Speichern",
+      "clear": "Leeren und Download ausblenden",
+      "done": "Gespeichert.",
+      "cleared": "Geleert.",
+      "loading": "Lädt…"
     }
   },
   "Site": {
@@ -4556,6 +4578,29 @@
       "showFewer": "Weniger zeigen",
       "showAllTip": "Alle Video-Anleitungen zeigen",
       "showFewerTip": "Nur die ersten 3 Videos zeigen"
+    },
+    "getApp": {
+      "title": "App holen",
+      "sub": "Nutze Job Search Hunter auf dem Handy oder als App auf dem Computer. Gleiches Konto, gleiche Jobs.",
+      "android": "Android",
+      "iphone": "iPhone",
+      "computer": "Computer",
+      "version": "Version {version}",
+      "androidHow": "Herunterladen, Datei öffnen und einmal „Unbekannte Apps installieren“ erlauben.",
+      "download": "Für Android herunterladen",
+      "downloadTip": "Die Android-App (APK-Datei) herunterladen",
+      "iphoneDownload": "iPhone-App holen",
+      "iphoneDownloadTip": "Die Download-Seite der iPhone-App öffnen",
+      "scan": "Am Computer? Scanne das mit deinem Handy.",
+      "qr": "QR-Code des Download-Links",
+      "soon": "Kommt später",
+      "androidSoon": "Die Android-App kommt bald.",
+      "iphoneSoon": "Bis dahin: Öffne diese Website in Safari, tippe auf Teilen, dann „Zum Home-Bildschirm“.",
+      "computerHow": "Installiere die Website als App (Chrome oder Edge). Sie öffnet sich in einem eigenen Fenster.",
+      "install": "App installieren",
+      "installTip": "Diese Website als App auf diesem Computer installieren",
+      "installed": "Auf diesem Gerät schon installiert.",
+      "computerManual": "In Chrome oder Edge das Browser-Menü öffnen und „Job Search Hunter installieren“ wählen."
     }
   },
   "Messages": {
