@@ -319,7 +319,7 @@ function CoverCard({ insights }: { insights: JobInsights }) {
     <Card title={t('cover')}>
       {!letter && <Text style={s.muted}>{t('coverNotYet')}</Text>}
       {!letter && !hasKey && keys.isSuccess && <Text style={s.muted}>{t('coverNoKey')}</Text>}
-      {letter && draft === null && (
+      {Boolean(letter) && draft === null && (
         <>
           <Text style={s.text}>{letter}</Text>
           <CopyShare text={letter} title={t('cover')} />
