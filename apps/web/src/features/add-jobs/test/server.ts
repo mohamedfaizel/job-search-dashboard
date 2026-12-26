@@ -73,6 +73,7 @@ export const SAVED: SavedSearch = {
   kitWriteResume: true,
   kitWriteCover: true,
   kitWriteAnswers: true,
+  kitRewrite: true,
   lastKitRun: null,
   createdAt: '2026-10-25T08:00:00.000Z',
   lastRun: LAST_RUN,

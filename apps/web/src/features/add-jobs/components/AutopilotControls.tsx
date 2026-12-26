@@ -31,6 +31,8 @@ export interface KitCostRules {
   kitWriteResume?: boolean;
   kitWriteCover?: boolean;
   kitWriteAnswers?: boolean;
+  /** Rewrite your master resume line by line (true), or write a new one (false). */
+  kitRewrite?: boolean;
 }
 interface KitCostRun {
   kits: number;
@@ -48,6 +50,7 @@ const COST_KEYS = [
   'kitWriteResume',
   'kitWriteCover',
   'kitWriteAnswers',
+  'kitRewrite',
 ] as const;
 
 export const rulesOf = (search: Search): Rules => {
@@ -366,6 +369,48 @@ export function SearchSettings({ search }: { search: Search }) {
 }
 
 /**
+ * Saved search › Autopilot › Resume: rewrite your master resume line by line (recommended:
+ * fact-checked changes, your own words) or write a new one (today's way, with keyword rounds).
+ */
+function ResumeMode({
+  id,
+  rewrite,
+  onChange,
+}: {
+  id: string;
+  rewrite: boolean;
+  onChange: (rewrite: boolean) => void;
+}) {
+  const t = useTranslations('AddJobs.saved');
+  const options = [
+    { value: true, label: t('rewriteMode'), hint: t('rewriteModeHint') },
+    { value: false, label: t('newMode'), hint: t('newModeHint') },
+  ];
+  return (
+    <fieldset className="space-y-0.5 text-xs">
+      <legend className="font-semibold">{t('resumeMode')}</legend>
+      {options.map((option) => (
+        <div key={String(option.value)}>
+          <label className="flex items-center gap-1.5 font-medium">
+            <input
+              type="radio"
+              name={`${id}-resume-mode`}
+              checked={rewrite === option.value}
+              onChange={() => {
+                onChange(option.value);
+              }}
+              className="accent-neutral-900"
+            />
+            {option.label}
+          </label>
+          <p className="pl-5 text-[11px] text-amber-900/80">{option.hint}</p>
+        </div>
+      ))}
+    </fieldset>
+  );
+}
+
+/**
  * The gold "Write apply kits" box inside Autopilot: the jobs it queues get their kit right after
  * the run, written with your own AI key, aiming at the target score. Its Fit % and daily limit
  * are Autopilot's own.
@@ -432,18 +477,30 @@ function KitsBox({
       )}
       {on && (
         <>
-          <Slider
-            id={`${id}-target`}
-            label={t('kitsTarget')}
-            short={t('targetShort')}
-            hint={t('tipTarget')}
-            min={70}
-            max={95}
-            value={rules.kitScoreTarget}
-            onChange={(kitScoreTarget) => {
-              set({ kitScoreTarget });
-            }}
-          />
+          {rules.kitRewrite !== undefined && rules.kitWriteResume !== false && (
+            <ResumeMode
+              id={id}
+              rewrite={rules.kitRewrite}
+              onChange={(kitRewrite) => {
+                set({ kitRewrite });
+              }}
+            />
+          )}
+          {/* Rewrite keeps your own words: no extra keyword rounds, so no target to reach. */}
+          {rules.kitRewrite !== true && (
+            <Slider
+              id={`${id}-target`}
+              label={t('kitsTarget')}
+              short={t('targetShort')}
+              hint={t('tipTarget')}
+              min={70}
+              max={95}
+              value={rules.kitScoreTarget}
+              onChange={(kitScoreTarget) => {
+                set({ kitScoreTarget });
+              }}
+            />
+          )}
           {rules.kitUseMaster !== undefined && (
             <>
               <label className="flex items-center gap-1.5 text-xs">

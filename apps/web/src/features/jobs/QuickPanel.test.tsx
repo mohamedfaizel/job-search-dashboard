@@ -102,6 +102,24 @@ describe('QuickPanel', () => {
     expect(within(panel).getByRole('tabpanel', { name: 'One click' })).toBeInTheDocument();
   });
 
+  it('shows the line changes of a rewritten resume, which open the job', async () => {
+    applyQueue.push({
+      ...queued('job-1', 'Senior Frontend Engineer'),
+      rewriteChanges: 9,
+      kitScore: 89,
+    });
+    const user = userEvent.setup();
+    renderPanel();
+    await user.click(
+      await screen.findByRole('button', { name: 'Open the Quick panel, 1 thing to do' }),
+    );
+    const queue = screen.getByRole('tabpanel', { name: 'Apply queue' });
+    const changes = within(queue).getByRole('button', { name: /9 changes/ });
+    expect(changes).toHaveTextContent('· 89%');
+    expect(tipOf(changes)).toBe('See what the AI changed and undo any line.');
+    await user.click(changes);
+  });
+
   it('hides a job whose page does not open, and it leaves the queue at once', async () => {
     applyQueue.push(queued('job-1', 'Senior Frontend Engineer'), queued('job-2', 'Data Analyst'));
     const user = userEvent.setup();

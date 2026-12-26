@@ -168,7 +168,9 @@
     "offerNotesHint": "Tipp auf den Job, dann auf den Gehalt-Tab.",
     "weeklyTips": "Such-Tuner: {count, plural, one {# Tipp} other {# Tipps}} im Finden-Tab",
     "queueClosed": "{count, plural, one {Ein Job hat} other {# Jobs haben}} deine Bewerbungsliste verlassen: Die Anzeige ist geschlossen",
-    "queueClosedHint": "Dafür wurde kein Bewerbungsset geschrieben, also kein KI-Geld ausgegeben"
+    "queueClosedHint": "Dafür wurde kein Bewerbungsset geschrieben, also kein KI-Geld ausgegeben",
+    "kitsRewritten": "{count, plural, one {# Lebenslauf} other {# Lebensläufe}} umgeschrieben, 0 neue Fakten, im Schnitt {score} %.",
+    "kitsBlocked": "Die Faktenprüfung hat {count, plural, one {# Zeile} other {# Zeilen}} gestoppt."
   },
   "Maker": {
     "help": "Fragen und Vorschläge"
@@ -1093,6 +1095,18 @@
       "no": "Nicht mehr fragen",
       "yesLabel": "Ja",
       "noLabel": "Nein"
+    },
+    "kits": {
+      "resume": "Lebenslauf",
+      "rewrite": "Lebenslauf umschreiben",
+      "rewriteTip": "Empfohlen: ändert deinen Haupt-Lebenslauf für jeden guten Job. Änderungen, die die Faktenprüfung bestehen, bleiben; du kannst jede Zeile zurücknehmen.",
+      "new": "Neu schreiben",
+      "newTip": "Wie bisher, mit bis zu 2 extra Schlagwort-Runden.",
+      "writes": "Die KI schreibt auch",
+      "answers": "Formularantworten",
+      "answersTip": "Aus: geschrieben, wenn du auf Frage beantworten tippst.",
+      "cover": "Anschreiben",
+      "coverTip": "Aus: die meisten Jobs brauchen keins. CL schreibt eins, wenn du tippst."
     }
   },
   "Today": {
@@ -1639,6 +1653,7 @@
     "steps": "Schritte des Bewerbungssets",
     "stepsTip": "Wähle einen Schritt des Bewerbungssets",
     "step": {
+      "rewrite": "{n} Lebenslauf umschreiben",
       "prepare": "{n} Stichwörter und schreiben",
       "reply": "{n} Antwort einfügen",
       "send": "{n} PDFs und bewerben"
@@ -1695,7 +1710,41 @@
     "covered": "{term}: in deinem Lebenslauf",
     "alsoDownload": "Auch Lebenslauf + Anschreiben herunterladen (PDF)",
     "alsoDownloadTip": "Angehakt: Beide PDFs landen beim Öffnen der Anzeige in deinem Download-Ordner, bereit zum Anhängen. Deine Wahl bleibt auf diesem Handy gespeichert.",
-    "downloadFailed": "Die PDFs konnten nicht heruntergeladen werden. Nutze den Download-Knopf oben."
+    "downloadFailed": "Die PDFs konnten nicht heruntergeladen werden. Nutze den Download-Knopf oben.",
+    "rewrite": {
+      "title": "Meinen Lebenslauf umschreiben",
+      "intro": "Dein Haupt-Lebenslauf deckt {score} % dieses Jobs ab. Die KI ändert nur die Zeilen, die helfen, in deinen Worten.",
+      "scoreLabel": "Set-Wert {score} %",
+      "from": "↑ von {before} % · {count, plural, one {# Zeile} other {# Zeilen}} unverändert",
+      "run": "Meinen Lebenslauf umschreiben",
+      "again": "Neu umschreiben",
+      "writing": "Wird umgeschrieben…",
+      "runTip": "Deine KI ändert nur einige Zeilen deines Haupt-Lebenslaufs. Nichts wird erfunden.",
+      "keepAll": "Alle angehakten behalten",
+      "keepAllTip": "Jede Änderung behalten, die die Faktenprüfung durchgelassen hat",
+      "undoAll": "Alle zurücknehmen",
+      "undoAllTip": "Zurück zu deinem Haupt-Lebenslauf, wie er ist",
+      "keepTip": "Änderung an Zeile {line} behalten",
+      "undoTip": "Änderung an Zeile {line} zurücknehmen",
+      "cut": "(Zeile entfernt)",
+      "move": "(vor Zeile {line} verschoben)",
+      "blocked": "Gestoppt: {why}",
+      "paste": "Antwort des Chats einfügen",
+      "pasteTip": "Nimmt die Antwort aus deiner Zwischenablage",
+      "reply": "Antwort des Chats",
+      "read": "Antwort lesen",
+      "readTip": "Liest die Änderungen aus der Antwort deines KI-Chats",
+      "answerTitle": "📋 Frage beantworten",
+      "question": "Eine Frage aus dem echten Formular",
+      "answer": "Antworten + kopieren",
+      "answering": "Antwortet…",
+      "answerTip": "Zuerst deine gespeicherten Antworten und dein Profil, dann eine kurze KI-Antwort. Sie wird für dich kopiert.",
+      "source": {
+        "PROFILE": "aus deinem Profil",
+        "SAVED": "früher gespeichert",
+        "AI": "KI, jetzt gespeichert"
+      }
+    }
   },
   "AdminPanels": {
     "tabs": {

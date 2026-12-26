@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
-import type { AiChoices } from '../api-keys/ai-backup';
+import type { AiChoice, AiChoices } from '../api-keys/ai-backup';
 import { completeWithBackup } from '../api-keys/ai-backup';
+import type { AiUsage } from '../api-keys/ai-providers';
 import { AiCallError } from '../api-keys/ai-providers';
 import { ApiKeysService } from '../api-keys/api-keys.service';
 import { apiError } from '../common/api-error';
@@ -105,6 +106,39 @@ export class RewriteService {
     const input = await this.input(userId, jobId);
     const reply = await this.ask(ai, buildRewritePrompt(input.promptInput), REWRITE_MAX_TOKENS);
     return this.fromReply(userId, jobId, input, reply);
+  }
+
+  /**
+   * Autopilot: can this job's resume be rewritten line by line? Not without a master resume,
+   * nor when the ad is in another language than your resume (then a new one is written).
+   */
+  async canRewrite(userId: number, jobId: string): Promise<boolean> {
+    try {
+      await this.input(userId, jobId);
+      return true;
+    } catch (error) {
+      if (error instanceof BadRequestException) return false;
+      throw error;
+    }
+  }
+
+  /**
+   * Autopilot: rewrites with the AI the kit run uses, keeping every change the fact check lets
+   * through (you can still undo any line). An AI failure is thrown as it is, for the kit run to
+   * count. Returns what the call used, for the cost, and the rewrite.
+   */
+  async rewriteWith(
+    userId: number,
+    jobId: string,
+    ai: AiChoices,
+  ): Promise<{ rewrite: RewriteModel; usage: AiUsage; used: AiChoice }> {
+    const input = await this.input(userId, jobId);
+    const answer = await completeWithBackup(ai, buildRewritePrompt(input.promptInput), {
+      maxTokens: REWRITE_MAX_TOKENS,
+      timeoutMs: REWRITE_TIMEOUT_MS,
+    });
+    const rewrite = await this.fromReply(userId, jobId, input, answer.text);
+    return { rewrite, usage: answer.usage, used: answer.used };
   }
 
   /** Reads a reply you pasted from your AI chat, like the one your key would get. */

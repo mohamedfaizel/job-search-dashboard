@@ -168,7 +168,9 @@
     "offerNotesHint": "Tap the job, then the Salary tab.",
     "weeklyTips": "Search tuner: {count, plural, one {# tip} other {# tips}} on the Find tab",
     "queueClosed": "{count, plural, one {A job} other {# jobs}} left your Apply queue: the ad is closed",
-    "queueClosedHint": "No apply kit was written for it, so no AI money was spent"
+    "queueClosedHint": "No apply kit was written for it, so no AI money was spent",
+    "kitsRewritten": "{count, plural, one {# resume} other {# resumes}} rewritten, 0 new facts, average {score}%.",
+    "kitsBlocked": "The fact check blocked {count, plural, one {# line} other {# lines}}."
   },
   "Maker": {
     "help": "Queries and suggestions"
@@ -1093,6 +1095,18 @@
       "no": "Don't ask this again",
       "yesLabel": "Yes",
       "noLabel": "No"
+    },
+    "kits": {
+      "resume": "Resume",
+      "rewrite": "Rewrite my resume",
+      "rewriteTip": "Recommended: edits your master resume for each good job. Changes that pass the fact check are kept; you can undo any line.",
+      "new": "Write a new one",
+      "newTip": "Today's way, with up to 2 extra keyword rounds.",
+      "writes": "AI writes too",
+      "answers": "Form answers",
+      "answersTip": "Off: written when you tap Answer a question.",
+      "cover": "Cover letter",
+      "coverTip": "Off: most jobs need none. CL writes one when you tap it."
     }
   },
   "Today": {
@@ -1639,6 +1653,7 @@
     "steps": "Apply kit steps",
     "stepsTip": "Pick a step of the Apply kit",
     "step": {
+      "rewrite": "{n} Rewrite my resume",
       "prepare": "{n} Keywords and write",
       "reply": "{n} Paste the reply",
       "send": "{n} PDFs and apply"
@@ -1695,7 +1710,41 @@
     "covered": "{term}: in your resume",
     "alsoDownload": "Also download resume + cover letter (PDF)",
     "alsoDownloadTip": "Ticked: both PDFs go to your downloads folder as the ad opens, ready to attach. Your choice is kept on this phone.",
-    "downloadFailed": "Could not download the PDFs. Use the download button above."
+    "downloadFailed": "Could not download the PDFs. Use the download button above.",
+    "rewrite": {
+      "title": "Rewrite my resume",
+      "intro": "Your master resume covers {score}% of this job. The AI changes only the lines that help, in your own words.",
+      "scoreLabel": "Kit score {score}%",
+      "from": "↑ from {before}% · {count, plural, one {# line} other {# lines}} unchanged",
+      "run": "Rewrite my resume",
+      "again": "Rewrite again",
+      "writing": "Rewriting…",
+      "runTip": "Your AI changes only some lines of your master resume. Nothing new is made up.",
+      "keepAll": "Keep all ticked",
+      "keepAllTip": "Keep every change the fact check let through",
+      "undoAll": "Undo all",
+      "undoAllTip": "Go back to your master resume as it is",
+      "keepTip": "Keep the change to line {line}",
+      "undoTip": "Undo the change to line {line}",
+      "cut": "(line taken out)",
+      "move": "(moved before line {line})",
+      "blocked": "Blocked: {why}",
+      "paste": "Paste the chat's reply",
+      "pasteTip": "Takes the reply from your clipboard",
+      "reply": "The chat's reply",
+      "read": "Read the reply",
+      "readTip": "Reads the changes from your AI chat's reply",
+      "answerTitle": "📋 Answer a question",
+      "question": "A question from the real form",
+      "answer": "Answer + copy",
+      "answering": "Answering…",
+      "answerTip": "Your saved answers and profile first, then one short AI answer. It is copied for you.",
+      "source": {
+        "PROFILE": "from your profile",
+        "SAVED": "saved before",
+        "AI": "AI, now saved"
+      }
+    }
   },
   "AdminPanels": {
     "tabs": {

@@ -307,6 +307,23 @@ function QueueRow({
         <span className="flex min-w-0 items-center gap-1.5 text-xs text-slate-600">
           <span className="truncate">{item.company}</span>
           <StatusChip item={item} writing={writing} />
+          {item.rewriteChanges != null && (
+            <Tip text={t('changesHint')}>
+              <button
+                type="button"
+                onClick={() => {
+                  onOpenJob(item.jobId);
+                }}
+                className="inline-flex shrink-0 items-center gap-0.5 rounded-full border border-amber-500 bg-brand-50 px-1.5 text-[11px] font-semibold text-slate-900 hover:bg-brand-100"
+              >
+                <Icon icon={Pencil} size="xs" />
+                {t('changes', { count: item.rewriteChanges })}
+                {item.kitScore != null && (
+                  <span className="font-normal text-slate-600"> · {item.kitScore}%</span>
+                )}
+              </button>
+            </Tip>
+          )}
         </span>
       </span>
       <span className="flex w-full shrink-0 items-center justify-end gap-2 sm:w-auto">

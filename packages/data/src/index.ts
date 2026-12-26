@@ -427,6 +427,8 @@ export {
   useSavedSearches,
   useSaveSearch,
   useSetAutopilot,
+  useSetKitWrites,
+  kitWritesOf,
   useSetSchedule,
   useSyncJobs,
   useSyncRuns,

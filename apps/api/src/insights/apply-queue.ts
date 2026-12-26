@@ -36,6 +36,16 @@ export class ApplyQueueItemModel {
   })
   hasCover!: boolean;
 
+  @Field(() => Int, {
+    nullable: true,
+    description:
+      'The line changes kept when your master resume was rewritten for this job. Null: not rewritten',
+  })
+  rewriteChanges!: number | null;
+
+  @Field(() => Int, { nullable: true, description: 'The Kit score of its resume' })
+  kitScore!: number | null;
+
   @Field()
   addedAt!: Date;
 

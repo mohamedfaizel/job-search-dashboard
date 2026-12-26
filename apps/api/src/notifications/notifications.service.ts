@@ -43,6 +43,10 @@ export interface NotificationData {
   target?: number;
   /** KITS_READY: kits that used your master resume as it is (it already scored high enough). */
   usedMaster?: number;
+  /** KITS_READY: resumes rewritten line by line, changes the fact check blocked, their avg score. */
+  rewritten?: number;
+  blocked?: number;
+  avgScore?: number;
   /** KITS_READY: what the run cost in cents (or pence) of `currency`, and what the cache saved. */
   costCents?: number;
   savedPercent?: number;
@@ -100,6 +104,9 @@ function toModel(row: {
     belowTarget: data.belowTarget ?? 0,
     target: data.target ?? null,
     usedMaster: data.usedMaster ?? 0,
+    rewritten: data.rewritten ?? 0,
+    blocked: data.blocked ?? 0,
+    avgScore: data.avgScore ?? null,
     costCents: data.costCents ?? null,
     savedPercent: data.savedPercent ?? 0,
     currency: data.currency ?? null,
