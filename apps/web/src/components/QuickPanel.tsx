@@ -22,11 +22,12 @@ import { SidePanel } from './SidePanel';
 import { Tip } from './Tip';
 
 const JOBS = '/jobs';
-const TABS: readonly Tab[] = ['oneClick', 'queue', 'saved'];
+// Apply queue first: it is what you work through every day.
+const TABS: readonly Tab[] = ['queue', 'oneClick', 'saved'];
 
 /**
  * The Quick panel: one button in the top bar, on every page, with the number of things to do.
- * It opens a side panel with tabs for the jobs that need one click, the Apply queue and your saved
+ * It opens a side panel with tabs for the Apply queue, the jobs that need one click and your saved
  * searches, so these lists no longer push the page down.
  */
 export function QuickPanel() {
@@ -40,8 +41,8 @@ export function QuickPanel() {
   const saved = useSavedSearches().data?.length ?? 0;
   const [open, setOpen] = useState(false);
   const [picked, setPicked] = useState<Tab | null>(null);
-  // Until you pick a tab, it opens where there is work: one click first, else the queue.
-  const tab: Tab = picked ?? (oneClick > 0 || queued === 0 ? 'oneClick' : 'queue');
+  // Until you pick a tab, it opens at the Apply queue.
+  const tab: Tab = picked ?? 'queue';
   const total = oneClick + queued;
   const counts: Record<Tab, number> = { oneClick, queue: queued, saved };
 

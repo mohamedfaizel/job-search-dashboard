@@ -14,7 +14,7 @@ import { ResumeSuggestions } from './ResumeSuggestions';
 import { ResumeUpload } from './ResumeUpload';
 
 const card = 'space-y-2 border-b border-slate-200 pb-4';
-const SELECT = 'rounded border border-slate-300 bg-white px-1.5 py-0.5 text-xs';
+const SELECT = 'min-w-0 rounded border border-slate-300 bg-white px-1.5 py-0.5 text-xs';
 /**
  * The Resume setup panel: 1 your master resume (file, language, suggestions) and 2 your resumes
  * in other languages. The page limit and "keep my headings" sit in the Config menu of the panel's
@@ -77,10 +77,13 @@ function FilesForm({ profile }: { profile: Profile }) {
           <div className={FILE_ROW}>
             <FileBadge name={profile.resumeFileName} />
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium text-slate-900">
+              <p
+                className="truncate text-sm font-medium text-slate-900"
+                data-tip={profile.resumeFileName ?? undefined}
+              >
                 {profile.resumeFileName ?? tFiles('noFile')}
               </p>
-              <div className="flex flex-wrap items-center gap-1 text-xs text-slate-600">
+              <div className="mt-0.5 flex items-center gap-1 text-xs text-slate-600">
                 <label htmlFor="resumeLanguage" className="sr-only">
                   {t('resume.language')}
                 </label>

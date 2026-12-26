@@ -1,6 +1,7 @@
+import { RESUME_UPLOAD_URL } from '@jobsearch/data';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { HttpResponse } from 'msw';
+import { http, HttpResponse } from 'msw';
 import { renderWithData } from '../../profile/test/render';
 import { api, PROFILE, rejectUpload, requests, server, syncs } from '../../profile/test/server';
 import { ResumeConfig } from './ResumeConfig';
@@ -112,6 +113,34 @@ describe('Resume files tab', () => {
     await waitFor(() => {
       expect(syncs).toHaveLength(1);
     });
+  });
+
+  it('shows messages after an upload on their own line, below the file row', async () => {
+    server.use(
+      http.post(RESUME_UPLOAD_URL, () =>
+        HttpResponse.json(
+          {
+            ...PROFILE,
+            resumeFileName: 'Senior_Frontend_Developer_Mohamed_Faizel.pdf',
+            resumeText: 'Ada\n• Cut page load time by 40%\n• Led a team of 6 developers',
+            achievements: '',
+          },
+          { status: 201 },
+        ),
+      ),
+    );
+    const user = await renderFiles();
+    await user.upload(screen.getByLabelText('Replace'), pdf());
+
+    const name = await screen.findByText('Senior_Frontend_Developer_Mohamed_Faizel.pdf');
+    // A long name is cut with "…", so the full name shows on hover.
+    expect(name).toHaveAttribute('data-tip', 'Senior_Frontend_Developer_Mohamed_Faizel.pdf');
+    const offer = await screen.findByRole('region', { name: 'Save these to your achievements?' });
+    // The offer takes a full line, not a corner next to the Replace button.
+    expect(offer.parentElement).toHaveClass('basis-full');
+    expect(offer.parentElement?.contains(screen.getByLabelText('Replace'))).toBe(false);
+    await user.click(within(offer).getByRole('button', { name: 'Save ticked (2)' }));
+    expect(await screen.findByText('2 achievements saved to My profile.')).toBeVisible();
   });
 
   it('explains when a file can’t be used', async () => {

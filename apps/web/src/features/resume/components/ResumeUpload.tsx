@@ -29,9 +29,12 @@ export function ResumeUpload({ fileName, label, bare = false, onUploaded }: Prop
   const inputId = useId();
   const [tooBig, setTooBig] = useState(false);
 
+  const showMessages = upload.isSuccess || tooBig || upload.isError;
   return (
-    <div className="space-y-2">
-      <div className="flex flex-wrap items-center gap-3">
+    // Bare (inside a file row): the button sits in the row and the messages take a full line
+    // below it, so a long message never squeezes the file name or the language box.
+    <div className={bare ? 'contents' : 'space-y-2'}>
+      <div className="flex shrink-0 flex-wrap items-center gap-3">
         <label
           htmlFor={inputId}
           className="cursor-pointer rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-brand-500"
@@ -68,20 +71,24 @@ export function ResumeUpload({ fileName, label, bare = false, onUploaded }: Prop
           </span>
         )}
       </div>
-      {upload.isSuccess && (
-        <AchievementOffer key={`offer-${String(upload.submittedAt)}`} profile={upload.data} />
-      )}
-      {upload.isSuccess && (
-        <AutoHide key={`read-${String(upload.submittedAt)}`}>
-          <p role="status" className="text-sm text-emerald-700">
-            {t('read')}
-          </p>
-        </AutoHide>
-      )}
-      {(tooBig || upload.isError) && (
-        <p role="alert" className="text-sm text-red-700">
-          {tooBig ? t('tooBig') : errorText(upload.error)}
-        </p>
+      {showMessages && (
+        <div className={bare ? 'basis-full space-y-2' : 'space-y-2'}>
+          {upload.isSuccess && (
+            <AchievementOffer key={`offer-${String(upload.submittedAt)}`} profile={upload.data} />
+          )}
+          {upload.isSuccess && (
+            <AutoHide key={`read-${String(upload.submittedAt)}`}>
+              <p role="status" className="text-sm text-emerald-700">
+                {t('read')}
+              </p>
+            </AutoHide>
+          )}
+          {(tooBig || upload.isError) && (
+            <p role="alert" className="text-sm text-red-700">
+              {tooBig ? t('tooBig') : errorText(upload.error)}
+            </p>
+          )}
+        </div>
       )}
     </div>
   );
