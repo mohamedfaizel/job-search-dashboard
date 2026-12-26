@@ -89,8 +89,11 @@ export class DocumentStyleModel {
   @Field({ description: 'Six hex digits, e.g. "1F4E79"' })
   accentColor!: string;
 
-  @Field({ description: 'auto (the template’s own), sans or serif' })
+  @Field({ description: 'auto (the template’s own), sans, serif or a font id (see FONTS)' })
   font!: string;
+
+  @Field({ description: 'You saved a design once: it is your default for every kit' })
+  picked!: boolean;
 
   @Field()
   showPhoto!: boolean;
@@ -162,7 +165,7 @@ export class DocumentStyleInput {
   designAccent?: string | null;
 
   @Field()
-  @IsIn([...FONTS], { message: 'The font is auto, sans or serif' })
+  @IsIn([...FONTS], { message: 'Pick a font from the list' })
   font!: string;
 
   @Field()

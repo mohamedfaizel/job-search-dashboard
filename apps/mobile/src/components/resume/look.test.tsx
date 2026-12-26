@@ -21,6 +21,7 @@ const STYLE = {
   font: 'auto',
   showPhoto: false,
   hasPhoto: false,
+  picked: true,
   myDesign: null,
   fontSize: null,
   margin: null,
@@ -122,7 +123,7 @@ describe('Resume tab', () => {
     expect(await screen.findByText(/^2 pages/)).toBeOnTheScreen();
     await pickFromMenu('Template', 'Sharp');
     await fireEvent.press(screen.getByRole('radio', { name: 'Teal' }));
-    await fireEvent.press(screen.getByRole('radio', { name: 'Serif' }));
+    await pickFromMenu('Font', 'Roboto');
     await fireEvent.press(screen.getByRole('radio', { name: '11 pt' }));
     await waitFor(() => {
       expect(calls).toContainEqual({
@@ -131,7 +132,7 @@ describe('Resume tab', () => {
           input: expect.objectContaining({
             resumeTemplate: 'sharp',
             accentColor: '0E7C66',
-            font: 'serif',
+            font: 'roboto',
             fontSize: 11,
           }) as object,
         },
@@ -156,7 +157,8 @@ describe('Resume tab', () => {
     await renderApp(<ResumeScreen />);
     await screen.findByText('Ada Lovelace');
     await pickFromMenu('Resume', '2 Look');
-    await fireEvent.press(await screen.findByRole('radio', { name: 'Sans' }));
+    await screen.findByTestId('pdf');
+    await pickFromMenu('Font', 'Sans');
     expect(await screen.findByText(/Not saved/)).toBeOnTheScreen();
   });
 });

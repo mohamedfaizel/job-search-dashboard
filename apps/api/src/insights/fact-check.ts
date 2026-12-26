@@ -62,7 +62,7 @@ const DURATION_AFTER = new RegExp(`^\\+?\\s*${DURATION}\\b`, 'i');
  * Every number-like piece of a text, keyed, and whether it is worth checking: not a bare single
  * digit like a list number or "Top 3", unless it counts time ("7 years").
  */
-function numbersIn(text: string): { raw: string; key: string; claim: boolean }[] {
+export function numbersIn(text: string): { raw: string; key: string; claim: boolean }[] {
   const clean = text.replace(MONTH_BEFORE_YEAR, '');
   return [...clean.matchAll(NUMBER)].map((m) => {
     const raw = m[0].trim();

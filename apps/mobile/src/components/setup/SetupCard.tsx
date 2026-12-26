@@ -19,6 +19,7 @@ import {
   FileUser,
   Link2,
   MessageSquareText,
+  Palette,
   Rocket,
   Trophy,
   UserRound,
@@ -38,6 +39,7 @@ import { AchievementOffer } from './AchievementOffer';
 /** Where each step's "Do it" goes on the phone. Achievements opens the offer sheet instead. */
 export const STEP_ROUTES: Record<Exclude<SetupStepId, 'achievements'>, Href> = {
   resume: '/resume',
+  design: '/resume',
   personal: '/profile',
   ai: '/settings',
   sources: '/',
@@ -52,6 +54,7 @@ export const STEP_ROUTES: Record<Exclude<SetupStepId, 'achievements'>, Href> = {
 
 const STEP_ICONS: Record<SetupStepId, LucideIcon> = {
   resume: FileUser,
+  design: Palette,
   achievements: Trophy,
   personal: UserRound,
   ai: Bot,

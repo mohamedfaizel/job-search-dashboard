@@ -159,11 +159,28 @@ export class InsightsService implements OnApplicationBootstrap {
     };
   }
 
+  /**
+   * What "Rewrite my resume" needs: the prompt input (your master resume in the job's language),
+   * what the fact check trusts, and the master resume's Kit score.
+   */
+  async rewriteInput(userId: number, jobId: string) {
+    const { insights, promptInput, factSources } = await this.analyse(userId, jobId);
+    return {
+      promptInput,
+      factSources: factSources ?? { sources: [promptInput.resume], jobSkills: [] },
+      score: insights.score,
+    };
+  }
+
   /** The job's insights, and what its Apply kit prompt is built from. */
   private async analyse(
     userId: number,
     jobId: string,
-  ): Promise<{ insights: JobInsightsModel; promptInput: PromptInput }> {
+  ): Promise<{
+    insights: JobInsightsModel;
+    promptInput: PromptInput;
+    factSources: { sources: string[]; jobSkills: string[] } | null;
+  }> {
     const [
       job,
       profile,
@@ -410,7 +427,7 @@ export class InsightsService implements OnApplicationBootstrap {
       })),
       storiesInLetter,
     };
-    return { insights, promptInput };
+    return { insights, promptInput, factSources };
   }
 
   /**

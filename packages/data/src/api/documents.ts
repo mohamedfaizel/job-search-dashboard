@@ -151,3 +151,25 @@ export const styleInputOf = (style: DocumentStyle): DocumentStyleInput => ({
   bulletStyle: style.bulletStyle,
   designAccent: style.myDesign?.accent ?? null,
 });
+
+/**
+ * The resume fonts, in the order the font list shows them. `family` is the font's own name,
+ * so each name can be shown in its own type. auto (the template's own), sans and serif have no
+ * family: the app names them in your language. Same ids as FONTS in the API's templates.ts.
+ */
+export const RESUME_FONTS: { id: string; family: string | null; serif: boolean }[] = [
+  { id: 'auto', family: null, serif: false },
+  { id: 'roboto', family: 'Roboto', serif: false },
+  { id: 'inter', family: 'Inter', serif: false },
+  { id: 'opensans', family: 'Open Sans', serif: false },
+  { id: 'lato', family: 'Lato', serif: false },
+  { id: 'sourcesans', family: 'Source Sans 3', serif: false },
+  { id: 'plex', family: 'IBM Plex Sans', serif: false },
+  { id: 'montserrat', family: 'Montserrat', serif: false },
+  { id: 'noto', family: 'Noto Sans', serif: false },
+  { id: 'merriweather', family: 'Merriweather', serif: true },
+  { id: 'sourceserif', family: 'Source Serif 4', serif: true },
+  { id: 'garamond', family: 'EB Garamond', serif: true },
+  { id: 'sans', family: null, serif: false },
+  { id: 'serif', family: null, serif: true },
+];

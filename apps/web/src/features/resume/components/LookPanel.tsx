@@ -8,6 +8,7 @@ import type {
 import {
   documentPreviewUrl,
   PHOTO_URL,
+  RESUME_FONTS,
   RESUME_SWATCHES,
   styleInputOf,
   useDeleteMyDesign,
@@ -363,6 +364,31 @@ const inputOf = styleInputOf;
 const sameInput = (a: DocumentStyleInput, b: DocumentStyleInput) =>
   JSON.stringify({ ...a, accentColor: a.accentColor.toUpperCase() }) ===
   JSON.stringify({ ...b, accentColor: b.accentColor.toUpperCase() });
+
+/**
+ * The resume fonts for a font list. Each name is shown in its own type where the browser has the
+ * font; the PDF always has it, because the renderer installs them all.
+ */
+function FontOptions() {
+  const t = useTranslations('Resume.look');
+  const named = { auto: t('fontAuto'), sans: t('fontSans'), serif: t('fontSerif') } as Record<
+    string,
+    string
+  >;
+  return RESUME_FONTS.map((font) => (
+    <option
+      key={font.id}
+      value={font.id}
+      style={
+        font.family
+          ? { fontFamily: `'${font.family}', ${font.serif ? 'serif' : 'sans-serif'}` }
+          : undefined
+      }
+    >
+      {font.family ?? named[font.id]}
+    </option>
+  ));
+}
 
 /** A slider that shows its value; at null it sits on the template's own value. */
 function Slider({
@@ -757,9 +783,7 @@ function DesignForm({
           }}
           className={SELECT}
         >
-          <option value="auto">{t('fontAuto')}</option>
-          <option value="sans">{t('fontSans')}</option>
-          <option value="serif">{t('fontSerif')}</option>
+          <FontOptions />
         </select>
       </div>
     </div>
@@ -888,9 +912,7 @@ function DesignForm({
             }}
             className={BAR_SELECT}
           >
-            <option value="auto">{t('fontAuto')}</option>
-            <option value="sans">{t('fontSans')}</option>
-            <option value="serif">{t('fontSerif')}</option>
+            <FontOptions />
           </select>
           <Popover
             label={t('spacing')}

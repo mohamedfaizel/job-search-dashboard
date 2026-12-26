@@ -9,6 +9,7 @@ import { asciiDates, letterParagraphs, parseResume } from './resume-doc';
 import {
   coverLetterTex,
   hexColor,
+  isFont,
   letterDate,
   RESUME_TEMPLATES,
   resumeTex,
@@ -154,6 +155,15 @@ describe('templates', () => {
     expect(resumeTex(doc, { ...look, template: 'classic', font: 'sans' })).toContain(
       'TeX Gyre Heros',
     );
+    // The open resume fonts by their real names, as the renderer has them installed.
+    expect(resumeTex(doc, { ...look, template: 'classic', font: 'roboto' })).toContain(
+      '\\setmainfont{Roboto}',
+    );
+    expect(resumeTex(doc, { ...look, template: 'jake', font: 'garamond' })).toContain(
+      '\\setmainfont{EB Garamond 12}',
+    );
+    expect(isFont('sourceserif')).toBe(true);
+    expect(isFont('aptos')).toBe(false);
     for (const { id: template } of RESUME_TEMPLATES) {
       const tex = resumeTex(doc, { ...look, template });
       expect(tex).toContain('\\begin{document}');

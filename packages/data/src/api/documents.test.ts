@@ -11,6 +11,7 @@ describe('styleInputOf', () => {
       font: 'auto',
       showPhoto: false,
       hasPhoto: true,
+      picked: true,
       myDesign: { accent: '0E7C66' },
       fontSize: 10,
       margin: null,

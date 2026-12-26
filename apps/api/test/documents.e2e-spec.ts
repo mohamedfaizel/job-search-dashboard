@@ -12,7 +12,7 @@ import { createTestApp, listAllJobsFor, resetDatabase, seedTestUsers } from './h
 const RENDERER = 'http://pdf-renderer.test';
 const CREATE_JOB = `mutation ($input: CreateJobInput!) { createJob(input: $input) { id } }`;
 const SAVE_TEXT = `mutation ($jobId: ID!, $text: String!) { saveJobResumeText(jobId: $jobId, text: $text) { jobId } }`;
-const STYLE_FIELDS = 'resumeTemplate coverLetterLayout accentColor font showPhoto hasPhoto';
+const STYLE_FIELDS = 'resumeTemplate coverLetterLayout accentColor font showPhoto hasPhoto picked';
 const STYLE = `query { documentStyle { ${STYLE_FIELDS} } }`;
 const UPDATE = `mutation ($input: DocumentStyleInput!) { updateDocumentStyle(input: $input) { ${STYLE_FIELDS} } }`;
 const TEMPLATES = `query { documentTemplates { resumeTemplates { id name } coverLetterLayouts { id } wordTemplate { fileName usable sections warnings } rendererConfigured rendererAvailable } }`;
@@ -122,20 +122,24 @@ describe('resume and cover letter templates', () => {
       font: 'auto',
       showPhoto: false,
       hasPhoto: false,
+      picked: false,
     });
     const input = {
       resumeTemplate: 'modern',
       coverLetterLayout: 'din',
       accentColor: '#0e7c66',
-      font: 'serif',
+      font: 'roboto',
       showPhoto: false,
     };
     const saved = await t.asUser<{ updateDocumentStyle: Record<string, unknown> }>(UPDATE, {
       input,
     });
+    // Saving once is picking your design: the set-up check item is done.
     expect(saved.data!.updateDocumentStyle).toMatchObject({
       resumeTemplate: 'modern',
       accentColor: '0E7C66',
+      font: 'roboto',
+      picked: true,
     });
     const admin = await t.gql<{ documentStyle: { resumeTemplate: string } }>(STYLE);
     expect(admin.data!.documentStyle.resumeTemplate).toBe('classic');

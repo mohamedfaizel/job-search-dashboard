@@ -14,6 +14,7 @@ import type {
   MailSuggestion,
   Profile,
   RemovedTerm,
+  Rewrite,
   SavedAnswer,
   TailoredResume,
   SavedSearch,
@@ -123,6 +124,63 @@ export const gmailAccounts: { configured: boolean; count: number; found: number 
 
 /** The test user's saved searches, shown in the Quick panel's third tab. */
 export const savedSearches: SavedSearch[] = [];
+
+/** The job's "Rewrite my resume" changes; null until rewritten. Tests set `next` for the AI reply. */
+export const rewrite: { current: Rewrite | null; next: Rewrite | null; error: string | null } = {
+  current: null,
+  next: null,
+  error: null,
+};
+
+/** A rewrite with one kept change, one undone and one blocked, scored 71% → 89%. */
+export const REWRITE: Rewrite = {
+  changes: [
+    {
+      line: 4,
+      action: 'REWORD',
+      old: '- Wrote unit tests for the app.',
+      text: '- Wrote unit tests with Jest for the GraphQL checkout flow.',
+      before: null,
+      why: 'Jest is on My skills',
+      keep: true,
+      blocked: null,
+    },
+    {
+      line: 6,
+      action: 'MOVE',
+      old: '- Cut page load time by 40%.',
+      text: '',
+      before: 3,
+      why: 'most relevant first',
+      keep: true,
+      blocked: null,
+    },
+    {
+      line: 8,
+      action: 'CUT',
+      old: '- Maintained the admin tool.',
+      text: '',
+      before: null,
+      why: 'not relevant',
+      keep: false,
+      blocked: null,
+    },
+    {
+      line: 10,
+      action: 'REWORD',
+      old: 'React, TypeScript',
+      text: 'React, TypeScript, Kubernetes',
+      before: null,
+      why: 'the ad asks for it',
+      keep: false,
+      blocked: '"Kubernetes" is not in your resume or My skills',
+    },
+  ],
+  scoreBefore: 71,
+  scoreAfter: 89,
+  unchanged: 12,
+  text: 'Rewritten resume',
+};
 
 /** The test user's Apply queue. Marking a job Applied takes it out, like the real API. */
 export const applyQueue: ApplyQueueItem[] = [];
@@ -392,6 +450,64 @@ export const syncRunCount = { current: 1 };
 export const messageTemplates: { kind: string; language: string; body: string }[] = [];
 
 const handlers = [
+  api.query('JobRewrite', () => HttpResponse.json({ data: { jobRewrite: rewrite.current } })),
+  api.query('RewritePrompt', () =>
+    HttpResponse.json({ data: { rewritePrompt: 'Rewrite my resume for this job.' } }),
+  ),
+  api.mutation('RewriteResume', ({ variables }) => {
+    requests.push({ operation: 'RewriteResume', variables });
+    if (!rewrite.error) rewrite.current = rewrite.next ?? REWRITE;
+    if (rewrite.error)
+      return HttpResponse.json({
+        errors: [{ message: 'x', extensions: { apiCode: rewrite.error } }],
+      });
+    return HttpResponse.json({ data: { rewriteResume: rewrite.current } });
+  }),
+  api.mutation('SaveRewriteReply', ({ variables }) => {
+    requests.push({ operation: 'SaveRewriteReply', variables });
+    if (!rewrite.error) rewrite.current = REWRITE;
+    if (rewrite.error)
+      return HttpResponse.json({
+        errors: [{ message: 'x', extensions: { apiCode: rewrite.error } }],
+      });
+    return HttpResponse.json({ data: { saveRewriteReply: rewrite.current } });
+  }),
+  api.mutation('ChooseRewrite', ({ variables }) => {
+    requests.push({ operation: 'ChooseRewrite', variables });
+    const line = variables['line'] as number | null;
+    const keep = variables['keep'] as boolean;
+    if (rewrite.current) {
+      rewrite.current = {
+        ...rewrite.current,
+        changes: rewrite.current.changes.map((c) =>
+          (line === null || c.line === line) && !c.blocked ? { ...c, keep } : c,
+        ),
+      };
+    }
+    if (rewrite.error)
+      return HttpResponse.json({
+        errors: [{ message: 'x', extensions: { apiCode: rewrite.error } }],
+      });
+    return HttpResponse.json({ data: { chooseRewrite: rewrite.current } });
+  }),
+  api.mutation('AnswerFormQuestion', ({ variables }) => {
+    requests.push({ operation: 'AnswerFormQuestion', variables });
+    const question = variables['question'] as string;
+    if (rewrite.error)
+      return HttpResponse.json({
+        errors: [{ message: 'x', extensions: { apiCode: rewrite.error } }],
+      });
+    const notice = /notice/i.test(question);
+    return HttpResponse.json({
+      data: {
+        answerFormQuestion: {
+          question,
+          answer: notice ? '1 month' : 'I like your product.',
+          source: notice ? 'PROFILE' : 'AI',
+        },
+      },
+    });
+  }),
   api.query('MessageTemplates', () =>
     HttpResponse.json({ data: { messageTemplates: [...messageTemplates] } }),
   ),
@@ -586,6 +702,7 @@ const handlers = [
           font: 'auto',
           showPhoto: false,
           hasPhoto: false,
+          picked: true,
           myDesign: null,
         },
       },
