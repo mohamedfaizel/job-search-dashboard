@@ -7,10 +7,11 @@ import { GuideTip } from '../../../components/GuideTip';
 import { Icon } from '../../../components/Icon';
 import { KeyCheckBox } from '../../../components/KeyCheckBox';
 import { Tip } from '../../../components/Tip';
-import { AdzunaKey, JSearchKey } from '../../settings/components/ApiKeys';
+import { AdzunaKey, JSearchKey, TheJobsApiKey } from '../../settings/components/ApiKeys';
 
 /** The key box of one board, the same one Settings › API keys shows. */
 function KeyBox({ source }: { source: ImportSource }) {
+  if (source === 'THEJOBSAPI') return <TheJobsApiKey saved={null} nested />;
   if (source === 'JSEARCH') return <JSearchKey saved={null} nested />;
   if (source === 'ADZUNA') return <AdzunaKey saved={null} nested />;
   // JobsPipe: check the token once and show its credits, without the Key pool box.
@@ -33,7 +34,7 @@ export function ExtendBoards({ boards }: { boards: readonly KeyedBoard[] }) {
   return (
     <div className="space-y-2">
       <p className="text-sm text-slate-700">{t('extendIntro')}</p>
-      <ul className="grid gap-2 sm:grid-cols-3">
+      <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
         {boards.map((board) => {
           const name = names(board.source);
           const on = !board.paused;

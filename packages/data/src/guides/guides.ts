@@ -7,6 +7,7 @@ import type { LinkId } from './links';
  * links never differ between them.
  */
 export const KEY_SIGNUP: Record<ApiKeyKind, string> = {
+  THEJOBSAPI: 'https://thejobsapi.com/sign-up',
   JOBHUNTER: 'https://jobspipe.dev',
   JSEARCH: 'https://app.openwebninja.com/api/jsearch',
   ADZUNA: 'https://developer.adzuna.com/signup',
@@ -78,6 +79,7 @@ export const GUIDES = {
   openaiKey: { group: 'keys', place: 'keys', key: 'OPENAI' },
   novaKey: { group: 'keys', place: 'keys', key: 'NOVA' },
   backupAi: { group: 'keys', place: 'keys', key: 'GEMINI' },
+  theJobsApiKey: { group: 'keys', place: 'keys', key: 'THEJOBSAPI' },
   jobsPipeKey: { group: 'keys', place: 'keys', key: 'JOBHUNTER' },
   poolKey: { group: 'keys', place: 'keys' },
   jsearchKey: { group: 'keys', place: 'keys', key: 'JSEARCH' },
@@ -153,6 +155,7 @@ export function guidesFor({ admin, web }: { admin: boolean; web: boolean }): Gui
 
 /** The guide for each kind of key: how to get it and where to paste it. */
 export const KEY_GUIDE: Record<ApiKeyKind, GuideId> = {
+  THEJOBSAPI: 'theJobsApiKey',
   JOBHUNTER: 'jobsPipeKey',
   JSEARCH: 'jsearchKey',
   ADZUNA: 'adzunaKey',
@@ -188,6 +191,8 @@ const ERROR_GUIDES: Record<string, GuideId> = {
   BRAVE_KEY_MISSING: 'braveKey',
   HUNTER_KEY_MISSING: 'hunterKey',
   BRAVE_KEY_REJECTED: 'braveKey',
+  THEJOBSAPI_KEY_MISSING: 'theJobsApiKey',
+  THEJOBSAPI_KEY_REJECTED: 'theJobsApiKey',
   JSEARCH_KEY_MISSING: 'jsearchKey',
   JSEARCH_KEY_REJECTED: 'jsearchKey',
   ADZUNA_KEY_MISSING: 'adzunaKey',

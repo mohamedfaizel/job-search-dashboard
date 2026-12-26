@@ -27,6 +27,7 @@ export const GUIDE_TEXT_EN: GuideText = {
     admin: 'Admin',
   },
   get: {
+    THEJOBSAPI: 'Get a key for The Jobs API',
     JOBHUNTER: 'Get a JobsPipe key',
     JSEARCH: 'Get a JSearch key',
     ADZUNA: 'Get an Adzuna key',
@@ -93,6 +94,12 @@ export const GUIDE_TEXT_EN: GuideText = {
       s1: 'Press Request a token in {keys}',
       s2: 'Wait for the bell',
       s3: 'The key is set by itself. Use it with care, it is shared',
+    },
+    theJobsApiKey: {
+      title: 'Add your key for The Jobs API',
+      text: "Jobs straight from employers' career sites in the US, Canada, the UK, Australia and Germany.",
+      s1: 'Get a key for The Jobs API (14 days at no cost, no card)',
+      s2: 'Paste it in {keys}',
     },
     jsearchKey: {
       title: 'Add your JSearch key',

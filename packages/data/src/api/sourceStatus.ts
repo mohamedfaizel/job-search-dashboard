@@ -8,10 +8,17 @@ export const NO_KEY_SOURCES: readonly ImportSource[] = [
   'COMPANY_BOARDS',
   'ARBEITNOW',
 ];
-export const KEY_SOURCES: readonly ImportSource[] = ['JOBHUNTER', 'JSEARCH', 'ADZUNA'];
+/** The Jobs API first: it is the main source wherever it has jobs. */
+export const KEY_SOURCES: readonly ImportSource[] = [
+  'THEJOBSAPI',
+  'JOBHUNTER',
+  'JSEARCH',
+  'ADZUNA',
+];
 
 /** The key each keyed source reads. */
 const KEY_OF: Partial<Record<ImportSource, ApiKeyKind>> = {
+  THEJOBSAPI: 'THEJOBSAPI',
   JOBHUNTER: 'JOBHUNTER',
   JSEARCH: 'JSEARCH',
   ADZUNA: 'ADZUNA',

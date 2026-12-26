@@ -11,7 +11,8 @@
     "boardNotFound": "{company} ({tool}): unter diesem Namen gibt es keine Karriereseite. Prüfe die Schreibweise.",
     "boardDown": "{company} ({tool}): die Karriereseite antwortet gerade nicht. Versuche es später erneut.",
     "tooMany": "{fit} Jobs passen; nur die neuesten {saved} wurden gespeichert. Grenze den Jobtitel oder die Orte ein.",
-    "nearbyOnly": "Die Suche ohne Schlüssel deckt nur Deutschland und Nachbarländer ab."
+    "nearbyOnly": "Die Suche ohne Schlüssel deckt nur Deutschland und Nachbarländer ab.",
+    "theJobsApiOnly": "The Jobs API deckt nur die USA, Kanada, Großbritannien, Australien und Deutschland ab und wurde deshalb ausgelassen."
   },
   "ServerDown": {
     "title": "Gerade keine Verbindung",
@@ -525,6 +526,16 @@
         "noneFreeTitle": "Noch ist kein Schlüssel frei.",
         "noneFreeText": "Du bleibst auf der Warteliste und bekommst den nächsten freien Schlüssel. Du bekommst eine Glocke, wenn er eingetragen ist."
       },
+      "thejobsapi": {
+        "name": "The Jobs API-Schlüssel",
+        "hint": "Wird genutzt, wenn du in den USA, Kanada, Großbritannien, Australien oder Deutschland suchst und deine gespeicherten Suchen dort laufen. Jede Suche braucht 1 Abfrage und bis zu 100 Jobs deines Monatsplans. Andere Länder lassen ihn aus.",
+        "testHint": "Der Test zählt einmal Jobs. Das braucht 1 Abfrage und keine Jobs.",
+        "paste": "Füge deinen The Jobs API-Schlüssel ein",
+        "getKey": "Schlüssel hier holen (14 Tage ohne Kosten, ohne Karte)",
+        "confirmDelete": "Diesen Schlüssel löschen? Suchen mit The Jobs API stoppen, bis du wieder einen hinzufügst.",
+        "jobsLeft": "{count, plural, one {1 Job übrig} other {# Jobs übrig}}",
+        "requestsLeft": "{count, plural, one {1 Abfrage übrig diesen Monat} other {# Abfragen übrig diesen Monat}}"
+      },
       "jsearch": {
         "name": "JSearch-Schlüssel",
         "hint": "Wird genutzt, wenn du mit JSearch suchst oder deine gespeicherten Suchen laufen. Jede Suche nutzt 1 Anfrage deines Plans.",
@@ -613,6 +624,7 @@
           "limit": "Limit erreicht"
         },
         "names": {
+          "THEJOBSAPI": "The Jobs API",
           "JOBHUNTER": "JobsPipe",
           "JSEARCH": "JSearch",
           "ADZUNA": "Adzuna",
@@ -625,6 +637,7 @@
           "NOVA": "Amazon Nova"
         },
         "desc": {
+          "THEJOBSAPI": "Jobs direkt von den Karriereseiten der Arbeitgeber. Nur USA, Kanada, Großbritannien, Australien und Deutschland.",
           "JOBHUNTER": "Jobs weltweit. Bezahlte Credits oder ein geliehener Schlüssel aus dem Pool.",
           "JSEARCH": "LinkedIn, Indeed, StepStone und mehr über Google for Jobs.",
           "ADZUNA": "Viele deutsche Jobbörsen. Dein eigener Entwicklerschlüssel.",
@@ -1700,6 +1713,8 @@
       "applyShort": "Kit",
       "matchShort": "KI",
       "matchHint": "Bewertung des KI-Matchers (Resume-Matcher) für deinen Lebenslauf. Klick für Details",
+      "viaTheJobsApi": "The Jobs API über {provider}",
+      "theJobsApi": "The Jobs API",
       "viaJSearch": "JSearch über {provider}",
       "jsearch": "JSearch",
       "byAdzuna": "Jobs von Adzuna",
@@ -2985,6 +3000,7 @@
       "companyMorePlaceholder": "https://jobs.lever.co/… oder greenhouse:stripe",
       "extendIntro": "Mehr Jobs gewünscht? Deine Suche funktioniert schon ohne Schlüssel. Füge unten einen Schlüssel hinzu, um auch LinkedIn, Indeed, StepStone und mehr zu durchsuchen. Sobald ein Schlüssel gespeichert ist, nutzt Jobs finden diese Jobbörse von selbst.",
       "boards": {
+        "THEJOBSAPI": "Karriereseiten der Arbeitgeber · US, CA, UK, AU, DE",
         "JOBHUNTER": "LinkedIn, Indeed, StepStone und mehr · 1 Credit pro Job",
         "JSEARCH": "LinkedIn, Indeed und Google Jobs · 200 Suchen im Monat",
         "ADZUNA": "Viele deutsche Jobbörsen · Entwicklerschlüssel, ohne Kosten"
@@ -3186,6 +3202,7 @@
         "COMPANY_BOARD": "Karriereseiten von Firmen",
         "JSEARCH": "JSearch",
         "ADZUNA": "Adzuna",
+        "THEJOBSAPI": "The Jobs API",
         "ARBEITNOW": "Arbeitnow"
       },
       "hint": "Eine Stelle zählt für jeden Schritt, den sie erreicht hat: eine Absage nach einem Gespräch bleibt ein Gespräch. Prozent = Anteil am Schritt darüber."
@@ -3386,6 +3403,10 @@
         "ADZUNA": {
           "name": "Adzuna",
           "hint": "Viele deutsche Jobbörsen · eigener Schlüssel"
+        },
+        "THEJOBSAPI": {
+          "name": "The Jobs API",
+          "hint": "US, CA, UK, AU, DE · dein eigener Schlüssel"
         },
         "ARBEITNOW": {
           "name": "Arbeitnow",
@@ -3618,6 +3639,7 @@
         "COMPANY_BOARDS": "Firmen",
         "JSEARCH": "JSearch",
         "ADZUNA": "Adzuna",
+        "THEJOBSAPI": "The Jobs API",
         "ARBEITNOW": "Arbeitnow"
       },
       "continue": "Weiter ›",
@@ -3809,6 +3831,11 @@
     "ADZUNA_KEY_MISSING": "Füge zuerst deine Adzuna App ID und deinen Schlüssel unter Einstellungen › API-Schlüssel hinzu.",
     "ADZUNA_KEY_REJECTED": "Adzuna hat deine App ID und deinen Schlüssel nicht angenommen. Prüfe sie unter Einstellungen › API-Schlüssel.",
     "ADZUNA_BUSY": "Adzuna meldet zu viele Abfragen. Versuche es später noch einmal.",
+    "THEJOBSAPI_KEY_MISSING": "Füge zuerst deinen The Jobs API-Schlüssel unter Einstellungen › API-Schlüssel hinzu.",
+    "THEJOBSAPI_KEY_REJECTED": "The Jobs API hat deinen Schlüssel nicht angenommen. Prüfe ihn unter Einstellungen › API-Schlüssel oder hol einen neuen.",
+    "THEJOBSAPI_LIMIT_REACHED": "Dein The Jobs API-Plan ist für diesen Monat aufgebraucht. Seine Suchen warten bis nächsten Monat. Andere Quellen funktionieren weiter.",
+    "THEJOBSAPI_BUSY": "The Jobs API bittet um eine kurze Pause. Versuche es in einer Minute noch einmal.",
+    "THEJOBSAPI_COUNTRY_NOT_IN_PLAN": "Dein The Jobs API-Plan enthält dieses Land nicht.",
     "OUTREACH_DISABLED": "Outreach ist für dein Konto noch nicht eingeschaltet.",
     "OUTREACH_NOT_FOUND": "Diese Nachricht gibt es nicht mehr.",
     "OUTREACH_PURPOSE_NOT_ALLOWED": "Diese Art Nachricht passt noch nicht. Eine Empfehlung braucht deine Zeile, woher du die Person kennst; ein Nachfassen braucht eine Bewerbung; ein Dank braucht ein Vorstellungsgespräch.",

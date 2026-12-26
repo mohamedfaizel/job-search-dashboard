@@ -78,6 +78,51 @@ export function JobHunterKeys({
   );
 }
 
+/** The Jobs API's sign-up page: each user gets their own key, 14 days at no cost, no card. */
+const THEJOBSAPI_SIGNUP = 'https://thejobsapi.com/sign-up';
+
+/**
+ * Your The Jobs API key. It only has jobs in the US, Canada, the UK, Australia and Germany, so
+ * searches elsewhere skip it. What is left this month comes from The Jobs API's own answers.
+ */
+export function TheJobsApiKey({
+  saved,
+  nested = false,
+}: {
+  saved: ApiKey | null;
+  nested?: boolean;
+}) {
+  const t = useTranslations('Settings.keys.thejobsapi');
+  return (
+    <KeyCard
+      kind="THEJOBSAPI"
+      name={t('name')}
+      hint={t('hint')}
+      testHint={t('testHint')}
+      paste={t('paste')}
+      confirmDelete={t('confirmDelete')}
+      saved={saved}
+      nested={nested}
+      link={{ href: THEJOBSAPI_SIGNUP, label: t('getKey') }}
+    />
+  );
+}
+
+/**
+ * What is left of a key, in its own words: The Jobs API counts jobs (and requests) left this
+ * month, JobsPipe credits.
+ */
+export function useLeftText() {
+  const t = useTranslations('Settings.keys');
+  return (key: Pick<ApiKey, 'kind' | 'requestsLeft'>, count: number): string => {
+    if (key.kind !== 'THEJOBSAPI') return t('credits', { count });
+    const jobs = t('thejobsapi.jobsLeft', { count });
+    return typeof key.requestsLeft === 'number'
+      ? `${jobs} · ${t('thejobsapi.requestsLeft', { count: key.requestsLeft })}`
+      : jobs;
+  };
+}
+
 /** JSearch's own sign-up page, where each user gets their own key. */
 const JSEARCH_SIGNUP = 'https://app.openwebninja.com/api/jsearch';
 
@@ -439,6 +484,7 @@ export function KeyCard({
 }: CardProps) {
   const errorText = useErrorText();
   const t = useTranslations('Settings.keys');
+  const leftText = useLeftText();
   const tg = useTranslations('Guide');
   const inputId = useId();
   const modelId = useId();
@@ -576,7 +622,7 @@ export function KeyCard({
           )}
           {saved && saved.credits !== null && (
             <span className="text-xs whitespace-nowrap text-slate-600">
-              {t('credits', { count: saved.credits })}
+              {leftText(saved, saved.credits)}
             </span>
           )}
           {children}
@@ -676,7 +722,7 @@ export function KeyCard({
           {test.data.ok
             ? test.data.credits === null
               ? t('works')
-              : `${t('works')} · ${t('credits', { count: test.data.credits })}`
+              : `${t('works')} · ${leftText({ kind, requestsLeft: null }, test.data.credits)}`
             : t('testFailed', { error: test.data.error ?? '' })}
         </p>
       )}

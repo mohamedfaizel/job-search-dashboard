@@ -46,12 +46,33 @@ describe('Find jobs', () => {
       [{ kind: 'JSEARCH', paused: true }],
     );
     expect(boards).toEqual([
+      { source: 'THEJOBSAPI', status: 'mine', paused: false },
       { source: 'JOBHUNTER', status: 'shared', paused: false },
       { source: 'JSEARCH', status: 'mine', paused: true },
       { source: 'ADZUNA', status: 'off', paused: false },
     ]);
     // Paused and keyless boards stay out; the no-key boards always run.
-    expect(findSources(boards)).toEqual(['JOBHUNTER', 'ARBEITSAGENTUR', 'ARBEITNOW']);
+    expect(findSources(boards)).toEqual(['THEJOBSAPI', 'JOBHUNTER', 'ARBEITSAGENTUR', 'ARBEITNOW']);
+  });
+
+  it('puts The Jobs API first, before JobsPipe, and sends it skills and pay', () => {
+    const form = {
+      ...emptyFind(false),
+      titles: ['Dev'],
+      skills: ['React'],
+      countries: ['US'],
+      minSalaryEur: 60000,
+    };
+    expect(findInput(form, findSources([board('JOBHUNTER'), board('THEJOBSAPI')]))).toMatchObject({
+      source: 'THEJOBSAPI',
+      extraSources: ['JOBHUNTER', 'ARBEITSAGENTUR', 'ARBEITNOW'],
+      skills: ['React'],
+      minSalaryEur: 60000,
+    });
+    expect(findInput(form, ['THEJOBSAPI'])).toMatchObject({
+      source: 'THEJOBSAPI',
+      skills: ['React'],
+    });
   });
 
   it('sends JobsPipe everything, with up to 100 jobs', () => {
@@ -150,6 +171,9 @@ describe('Find jobs', () => {
     // After "More jobs" there is one board and no counts.
     expect(moreSource(result({ hasMore: true }), last)).toBe('JOBHUNTER');
     expect(moreSource(result({ hasMore: true }), { ...last, source: 'ADZUNA' })).toBeNull();
+    expect(moreSource(result({ hasMore: true }), { ...last, source: 'THEJOBSAPI' })).toBe(
+      'THEJOBSAPI',
+    );
     expect(moreSource(result({ hasMore: false }), last)).toBeNull();
 
     const more = moreInput({ ...last, boards: ['lever:n26'] }, 'JOBHUNTER');

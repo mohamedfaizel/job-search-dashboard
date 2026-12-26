@@ -169,7 +169,13 @@ function ProviderCell({
 }) {
   const t = useTranslations('Jobs.row');
   const label =
-    source === 'JSEARCH' ? (
+    source === 'THEJOBSAPI' ? (
+      provider ? (
+        t('viaTheJobsApi', { provider: capitalize(provider) })
+      ) : (
+        t('theJobsApi')
+      )
+    ) : source === 'JSEARCH' ? (
       provider ? (
         t('viaJSearch', { provider })
       ) : (

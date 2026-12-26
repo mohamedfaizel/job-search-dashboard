@@ -506,6 +506,7 @@ export {
   moreInput,
   moreSource,
   NEARBY_ONLY_WARNING,
+  THEJOBSAPI_ONLY_WARNING,
   NO_BOARD_FOR_COUNTRY,
   savedSearchToFind,
 } from './api/findJobs';

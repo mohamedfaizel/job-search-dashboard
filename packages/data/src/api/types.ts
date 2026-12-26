@@ -32,7 +32,9 @@ export type JobSource =
   | 'ADZUNA'
   | 'ARBEITNOW'
   /** Read from a job alert email in your Gmail (StepStone, LinkedIn, Indeed…). */
-  | 'EMAIL_ALERT';
+  | 'EMAIL_ALERT'
+  /** The Jobs API: employers' own career sites in the US, Canada, the UK, Australia, Germany. */
+  | 'THEJOBSAPI';
 
 export type JobSortField =
   'POSTED_AT' | 'TITLE' | 'COMPANY' | 'SENIORITY' | 'CITY' | 'SALARY' | 'WORKPLACE' | 'FIT';
@@ -203,7 +205,8 @@ export type EmploymentType = (typeof EMPLOYMENT_TYPES)[number];
  * Where an import looks for jobs, in the order the import page shows them. ARBEITSAGENTUR
  * (Germany only), COMPANY_BOARDS (companies' own career pages) and ARBEITNOW cost no credits;
  * JSEARCH (Google for Jobs) uses your own JSearch key, 1 request per 10 jobs; ADZUNA your own
- * Adzuna key, 1 call per title.
+ * Adzuna key, 1 call per title; THEJOBSAPI your own The Jobs API key, only in the US, Canada, the
+ * UK, Australia and Germany.
  */
 export const IMPORT_SOURCES = [
   'ARBEITSAGENTUR',
@@ -212,6 +215,7 @@ export const IMPORT_SOURCES = [
   'JSEARCH',
   'ADZUNA',
   'ARBEITNOW',
+  'THEJOBSAPI',
 ] as const;
 export type ImportSource = (typeof IMPORT_SOURCES)[number];
 
@@ -603,7 +607,8 @@ export type ApiKeyKind =
   | 'GEMINI'
   | 'NOVA'
   | 'HUNTER'
-  | 'BRAVE';
+  | 'BRAVE'
+  | 'THEJOBSAPI';
 
 /** A key you saved in Settings. The key itself never leaves the server. */
 export interface ApiKey {
@@ -611,8 +616,10 @@ export interface ApiKey {
   /** The last 4 characters, e.g. "a9F2". */
   last4: string;
   model: string | null;
-  /** JobHunter credits left, as it last said. */
+  /** JobHunter credits left, as it last said. The Jobs API: jobs left this month. */
   credits: number | null;
+  /** The Jobs API: requests left this month, as its last answer said. */
+  requestsLeft?: number | null;
   /** Switched off on My Jobs: "Find jobs" skips this job board for now. The key stays. */
   paused?: boolean;
   updatedAt: string;

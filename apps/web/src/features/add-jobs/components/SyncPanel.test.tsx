@@ -25,7 +25,7 @@ describe('SyncPanel', () => {
       'Arbeitnow',
     ]);
     expect(groupNames('With your key')).toEqual(['JobsPipe']);
-    expect(groupNames('Add a key to use')).toEqual(['JSearch', 'Adzuna']);
+    expect(groupNames('Add a key to use')).toEqual(['The Jobs API', 'JSearch', 'Adzuna']);
     // No key: shown, but can't be ticked. The old notices and Settings links are gone.
     expect(source('JSearch')).toBeDisabled();
     expect(source('Adzuna')).toBeDisabled();

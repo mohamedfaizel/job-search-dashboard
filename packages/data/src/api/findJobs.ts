@@ -48,8 +48,13 @@ export const FIND_TOP_COUNTRIES = ['DE', 'AT', 'CH', 'NL'] as const;
 /** The boards that need no key. They always run, so the screens don't list them. */
 const ALWAYS: readonly ImportSource[] = ['ARBEITSAGENTUR', 'ARBEITNOW'];
 
-/** The order a run's boards go in: those with a key first, so the main source is a keyed one. */
+/**
+ * The order a run's boards go in: those with a key first, so the main source is a keyed one.
+ * The Jobs API comes first; where it has no jobs (not the US, Canada, the UK, Australia or
+ * Germany) the server leaves it out and the next board leads.
+ */
 const MAIN_ORDER: readonly ImportSource[] = [
+  'THEJOBSAPI',
   'JOBHUNTER',
   'JSEARCH',
   'ADZUNA',
@@ -57,6 +62,9 @@ const MAIN_ORDER: readonly ImportSource[] = [
   'COMPANY_BOARDS',
   'ARBEITNOW',
 ];
+
+/** The boards that search by skills and pay. */
+const SKILLED: readonly ImportSource[] = ['JOBHUNTER', 'THEJOBSAPI'];
 
 /** JSearch and Adzuna look in one country a search. */
 const ONE_COUNTRY: readonly ImportSource[] = ['JSEARCH', 'ADZUNA'];
@@ -84,7 +92,7 @@ export interface KeyedBoard {
   paused: boolean;
 }
 
-/** JobsPipe, JSearch and Adzuna with what you can do with each right now. */
+/** The Jobs API, JobsPipe, JSearch and Adzuna with what you can do with each right now. */
 export function keyedBoards(
   status: (source: ImportSource) => SourceStatus,
   keys: readonly Pick<ApiKey, 'kind' | 'paused'>[],
@@ -119,7 +127,8 @@ export function findInput(
   const picked = orderSources(boards.length ? [...sources, 'COMPANY_BOARDS'] : sources);
   const source = picked[0] ?? 'ARBEITSAGENTUR';
   const extraSources = picked.slice(1);
-  const free = !picked.includes('JOBHUNTER');
+  // Skills and pay only go to boards that can search by them.
+  const free = !picked.some((s) => SKILLED.includes(s));
   const jsearchOnly = source === 'JSEARCH' && picked.length === 1;
   const city = form.countries.length === 1 ? form.city.trim() : '';
   const excludeTitles = form.excludeTitles.filter((word) => word.trim());
@@ -184,11 +193,15 @@ export function findProblem(form: FindForm): 'titles' | null {
 export const NEARBY_ONLY_WARNING =
   'Searching without a key only covers Germany and nearby countries.';
 
+/** The API's warning when The Jobs API was left out because of the countries you picked. */
+export const THEJOBSAPI_ONLY_WARNING =
+  'The Jobs API only covers the US, Canada, the UK, Australia and Germany, so it was skipped.';
+
 /** The API's error code when no board you can use has jobs in the countries you picked. */
 export const NO_BOARD_FOR_COUNTRY = 'NO_BOARD_FOR_COUNTRY';
 
 /** The boards a search can go on with from where it stopped ("More jobs"). */
-const CONTINUES: readonly ImportSource[] = ['JOBHUNTER', 'JSEARCH', 'ARBEITSAGENTUR'];
+const CONTINUES: readonly ImportSource[] = ['THEJOBSAPI', 'JOBHUNTER', 'JSEARCH', 'ARBEITSAGENTUR'];
 
 /**
  * The board "More jobs" goes on with after a search: the first one that had more jobs than one
