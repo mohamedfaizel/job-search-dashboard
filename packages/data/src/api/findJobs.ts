@@ -1,3 +1,4 @@
+import { allCountriesIn, countryName as countryLabel } from '../text/countries';
 import type { SourceStatus } from './sourceStatus';
 import { KEY_SOURCES } from './sourceStatus';
 import type {
@@ -42,8 +43,33 @@ export const FIND_PAGE_SIZE = 25;
 export const FIND_PAGES = 4;
 /** The choices of "Posted", in days. */
 export const FIND_DAY_STEPS = [1, 3, 7, 14, 30] as const;
-/** The countries listed first in the Country menu; the rest are found by typing. */
-export const FIND_TOP_COUNTRIES = ['DE', 'AT', 'CH', 'NL'] as const;
+/** The countries listed first in the Country menu; every other country follows, A to Z. */
+export const FIND_TOP_COUNTRIES = ['DE', 'AT', 'CH', 'NL', 'GB', 'US'] as const;
+
+/**
+ * The Country menu of Find jobs: the common countries first, then every other country A to Z, in
+ * your language. Typing keeps only the countries whose name (or 2-letter code) matches, plus the
+ * ones you already ticked, so a tick never disappears.
+ */
+export function findCountries(
+  locale: string,
+  query: string,
+  picked: readonly string[],
+): { top: [string, string][]; rest: [string, string][] } {
+  const q = query.trim().toLowerCase();
+  const keep = ([code, label]: readonly [string, string]) =>
+    q === '' ||
+    picked.includes(code) ||
+    label.toLowerCase().includes(q) ||
+    code.toLowerCase() === q;
+  const top = (FIND_TOP_COUNTRIES as readonly string[]).map(
+    (code) => [code, countryLabel(code, locale)] as [string, string],
+  );
+  const rest = allCountriesIn(locale)
+    .filter(([code]) => !(FIND_TOP_COUNTRIES as readonly string[]).includes(code))
+    .map(([code, label]) => [code, label] as [string, string]);
+  return { top: top.filter(keep), rest: rest.filter(keep) };
+}
 
 /** The boards that need no key. They always run, so the screens don't list them. */
 const ALWAYS: readonly ImportSource[] = ['ARBEITSAGENTUR', 'ARBEITNOW'];

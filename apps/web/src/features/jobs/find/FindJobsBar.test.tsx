@@ -288,8 +288,11 @@ describe('Find jobs on My Jobs', () => {
     expect(city).toBeDisabled();
     expect(city).toHaveAttribute('placeholder', 'Pick one country first');
 
-    // Typing finds the countries that are not on the short list.
+    // Every country is listed, A to Z under the common ones; typing narrows the list.
+    expect(within(list).getByRole('checkbox', { name: 'Bahrain' })).toBeVisible();
+    expect(within(list).getByText('All countries A to Z')).toBeVisible();
     await user.type(within(list).getByRole('searchbox'), 'fra');
+    expect(within(list).queryByRole('checkbox', { name: 'Bahrain' })).toBeNull();
     await user.click(within(list).getByRole('checkbox', { name: 'France' }));
     await user.click(within(list).getByRole('checkbox', { name: 'Austria' }));
     await user.click(within(list).getByRole('checkbox', { name: 'Germany' }));
@@ -298,6 +301,7 @@ describe('Find jobs on My Jobs', () => {
     expect(screen.getByRole('button', { name: 'Country: Worldwide' })).toBeVisible();
 
     // A region ticks all its countries at once, and shows by its name.
+    await user.clear(within(list).getByRole('searchbox'));
     await user.click(within(list).getByRole('checkbox', { name: 'DACH' }));
     expect(within(list).getByRole('checkbox', { name: 'Austria' })).toBeChecked();
     expect(screen.getByRole('button', { name: 'Country: DACH' })).toBeVisible();
