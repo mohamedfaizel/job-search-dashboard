@@ -370,16 +370,16 @@ export function FindJobsBar() {
   const mine = profileLanguageCodes(profile?.languages ?? []);
   const others = AD_LANGUAGES.filter((code) => !mine.includes(code));
   const lq = languageQuery.trim().toLowerCase();
-  const matches = (code: string) =>
+  const languageMatches = (code: string) =>
     lq === '' || languageLabel(code).toLowerCase().includes(lq) || form.languages.includes(code);
   const languageOptions: PickOption[] = [
     { value: ANY_LANGUAGE, label: t('languageAny') },
-    ...mine.filter(matches).map((code, i) => ({
+    ...mine.filter(languageMatches).map((code, i) => ({
       value: code,
       label: languageLabel(code),
       ...(i === 0 ? { heading: t('languageMine') } : {}),
     })),
-    ...others.filter(matches).map((code, i) => ({
+    ...others.filter(languageMatches).map((code, i) => ({
       value: code,
       label: languageLabel(code),
       ...(i === 0 && mine.length ? { heading: t('languageOther') } : {}),
