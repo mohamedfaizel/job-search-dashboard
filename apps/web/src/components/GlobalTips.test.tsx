@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { GlobalTips, takeTitle, tipOwner } from './GlobalTips';
+import { GlobalTips, isCut, takeTitle, tipOwner } from './GlobalTips';
 
 function page() {
   return render(
@@ -72,6 +72,34 @@ describe('GlobalTips', () => {
       fireEvent.mouseOut(document.body);
     });
     expect(screen.queryByRole('tooltip')).toBeNull();
+  });
+
+  it('shows a cut-off-only tip just when the text does not fit', () => {
+    render(
+      <>
+        <GlobalTips />
+        <span data-tip="A very long job title" data-tip-cut>
+          A very long job title
+        </span>
+      </>,
+    );
+    const title = screen.getByText('A very long job title');
+    // The test page has no layout: the text fits, so no tip.
+    act(() => {
+      fireEvent.mouseOver(title);
+    });
+    expect(screen.queryByRole('tooltip')).toBeNull();
+    act(() => {
+      fireEvent.mouseOut(title, { relatedTarget: document.body });
+    });
+    // Now it is wider than its cell.
+    Object.defineProperty(title, 'scrollWidth', { configurable: true, value: 300 });
+    Object.defineProperty(title, 'clientWidth', { configurable: true, value: 120 });
+    expect(isCut(title)).toBe(true);
+    act(() => {
+      fireEvent.mouseOver(title);
+    });
+    expect(screen.getByRole('tooltip')).toHaveTextContent('A very long job title');
   });
 
   it('reads a tip that already moved to data-tip', () => {

@@ -230,3 +230,77 @@ export function moreInput(last: SyncJobsInput, source: ImportSource): SyncJobsIn
 export function moreCount(last: SyncJobsInput): number {
   return (last.pageSize ?? FIND_PAGE_SIZE) * (last.maxPages ?? FIND_PAGES);
 }
+
+/** Every board "Get more jobs" goes on with: the ones that had more than one search fetches. */
+export function moreSources(result: SyncJobsResult, last: SyncJobsInput): ImportSource[] {
+  if (result.bySource?.length) {
+    return result.bySource
+      .filter((count) => count.hasMore && CONTINUES.includes(count.source))
+      .map((count) => count.source);
+  }
+  const one = moreSource(result, last);
+  return one ? [one] : [];
+}
+
+/**
+ * A board left out because you have no key for it. The result alert doesn't list it: you chose
+ * not to use that board. An expired key or used-up credits is listed, with a link to fix it.
+ */
+export function noKeySkip(code: string | null): boolean {
+  return code !== null && /(_KEY_MISSING|_TOKEN_MISSING|^NO_KEY)$/.test(code);
+}
+
+/** A skip you fix on the API keys page (a refused key, no credits left, a limit reached). */
+export function keySkip(code: string | null): boolean {
+  return code !== null && !noKeySkip(code) && /KEY|TOKEN|CREDIT|LIMIT|QUOTA/.test(code);
+}
+
+/** One row of the result alert: a board and what it brought, or why it was skipped. */
+export interface FindRow {
+  source: ImportSource;
+  created: number;
+  skipped: string | null;
+}
+
+/** The result alert's rows: each board that ran, or that has a key problem to fix. */
+export function findRows(result: SyncJobsResult, last: SyncJobsInput | null): FindRow[] {
+  if (result.bySource?.length) {
+    return result.bySource
+      .filter((count) => !noKeySkip(count.skipped))
+      .map(({ source, created, skipped }) => ({ source, created, skipped }));
+  }
+  return [{ source: last?.source ?? 'JOBHUNTER', created: result.created, skipped: null }];
+}
+
+/**
+ * Adds what "Get more jobs" brought on one board to the result the alert shows, so the alert
+ * keeps one total and one row per board.
+ */
+export function addMore(
+  shown: SyncJobsResult,
+  source: ImportSource,
+  more: SyncJobsResult,
+): SyncJobsResult {
+  const bySource = shown.bySource?.length
+    ? shown.bySource.map((count) =>
+        count.source === source
+          ? {
+              ...count,
+              fetched: count.fetched + more.fetched,
+              created: count.created + more.created,
+              merged: count.merged + (more.merged ?? 0),
+              hasMore: more.hasMore,
+            }
+          : count,
+      )
+    : shown.bySource;
+  return {
+    ...shown,
+    fetched: shown.fetched + more.fetched,
+    created: shown.created + more.created,
+    merged: (shown.merged ?? 0) + (more.merged ?? 0),
+    hasMore: bySource?.length ? bySource.some((count) => count.hasMore) : more.hasMore,
+    warnings: [...new Set([...shown.warnings, ...more.warnings])],
+    bySource,
+  };
+}

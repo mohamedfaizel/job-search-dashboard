@@ -5,17 +5,22 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { graphqlClient } from './client';
 import type { KeyedBoard } from './findJobs';
 import {
+  addMore,
   emptyFind,
   FIND_DAYS,
   FIND_FIRST_DAYS,
   findInput,
   findProblem,
+  findRows,
   findSavedInput,
   findSources,
   keyedBoards,
+  keySkip,
   moreCount,
   moreInput,
   moreSource,
+  moreSources,
+  noKeySkip,
   savedSearchToFind,
 } from './findJobs';
 import { apiKeysKey, useSetApiKeyPaused } from './settings';
@@ -183,6 +188,103 @@ describe('Find jobs', () => {
     expect(moreCount(last)).toBe(100);
     expect(moreCount({ titles: ['Dev'], pageSize: 10, maxPages: 1 })).toBe(10);
     expect(moreCount({ titles: ['Dev'] })).toBe(100);
+  });
+
+  describe('the result alert', () => {
+    const count = (
+      source: SourceCount['source'],
+      over: Partial<SourceCount> = {},
+    ): SourceCount => ({
+      source,
+      fetched: 50,
+      created: 5,
+      merged: 1,
+      skipped: null,
+      hasMore: false,
+      ...over,
+    });
+    const result = (over: Partial<SyncJobsResult>) =>
+      ({
+        fetched: 0,
+        created: 0,
+        merged: 0,
+        hasMore: false,
+        warnings: [],
+        ...over,
+      }) as SyncJobsResult;
+    const last = findInput({ ...emptyFind(false), titles: ['Dev'] }, ['JOBHUNTER'], []);
+
+    it('gets more from every board that has more', () => {
+      const shown = result({
+        bySource: [
+          count('JOBHUNTER', { hasMore: true }),
+          count('ARBEITNOW', { hasMore: true }),
+          count('THEJOBSAPI', { hasMore: true }),
+          count('JSEARCH'),
+        ],
+      });
+      expect(moreSources(shown, last)).toEqual(['JOBHUNTER', 'THEJOBSAPI']);
+      expect(moreSources(result({ hasMore: true }), last)).toEqual(['JOBHUNTER']);
+      expect(moreSources(result({}), last)).toEqual([]);
+    });
+
+    it('hides boards with no key, and marks key problems', () => {
+      expect(noKeySkip('ADZUNA_KEY_MISSING')).toBe(true);
+      expect(noKeySkip('JOBHUNTER_TOKEN_MISSING')).toBe(true);
+      expect(noKeySkip('NO_KEY')).toBe(true);
+      expect(noKeySkip(null)).toBe(false);
+      expect(keySkip('JOBHUNTER_NO_CREDITS')).toBe(true);
+      expect(keySkip('THEJOBSAPI_KEY_REJECTED')).toBe(true);
+      expect(keySkip('JSEARCH_KEY_MISSING')).toBe(false);
+      expect(keySkip('SOURCE_DOWN')).toBe(false);
+      expect(keySkip(null)).toBe(false);
+
+      const rows = findRows(
+        result({
+          bySource: [
+            count('JOBHUNTER', { created: 12 }),
+            count('ADZUNA', { skipped: 'ADZUNA_KEY_MISSING' }),
+            count('JSEARCH', { skipped: 'JSEARCH_LIMIT_REACHED' }),
+          ],
+        }),
+        last,
+      );
+      expect(rows).toEqual([
+        { source: 'JOBHUNTER', created: 12, skipped: null },
+        { source: 'JSEARCH', created: 5, skipped: 'JSEARCH_LIMIT_REACHED' },
+      ]);
+      expect(findRows(result({ created: 3 }), { ...last, source: 'THEJOBSAPI' })).toEqual([
+        { source: 'THEJOBSAPI', created: 3, skipped: null },
+      ]);
+      expect(findRows(result({ created: 3 }), null)[0]?.source).toBe('JOBHUNTER');
+    });
+
+    it('adds what "Get more jobs" brought to the board and the total', () => {
+      const shown = result({
+        fetched: 100,
+        created: 10,
+        merged: 2,
+        hasMore: true,
+        warnings: ['a'],
+        bySource: [count('JOBHUNTER', { hasMore: true }), count('THEJOBSAPI', { hasMore: true })],
+      });
+      const after = addMore(
+        shown,
+        'JOBHUNTER',
+        result({ fetched: 40, created: 4, merged: null, hasMore: false, warnings: ['a', 'b'] }),
+      );
+      expect(after).toMatchObject({ fetched: 140, created: 14, merged: 2, hasMore: true });
+      expect(after.warnings).toEqual(['a', 'b']);
+      expect(after.bySource?.[0]).toMatchObject({ created: 9, fetched: 90, hasMore: false });
+      expect(after.bySource?.[1]).toMatchObject({ created: 5, hasMore: true });
+
+      const one = addMore(
+        result({ created: 2, fetched: 5, merged: null, hasMore: true }),
+        'JOBHUNTER',
+        result({ created: 1, fetched: 5, merged: 1, hasMore: false }),
+      );
+      expect(one).toMatchObject({ created: 3, fetched: 10, merged: 1, hasMore: false });
+    });
   });
 
   it('saves a search by name and loads it back', () => {

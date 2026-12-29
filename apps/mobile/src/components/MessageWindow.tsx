@@ -22,7 +22,6 @@ import { MAKER } from '../lib/maker';
 import { colors } from '../lib/theme';
 import { useErrorText } from '../lib/useErrorText';
 import { Icon } from './Icon';
-import { Tip } from './ui/Tip';
 
 export const TOPICS: readonly MessageTopic[] = ['QUESTION', 'SUGGESTION', 'BROKEN'];
 /** The server takes up to 2,000 characters, like the website's box. */
@@ -111,17 +110,16 @@ export function MessageWindow() {
           </Text>
           <Text style={styles.sub}>{t('sub')}</Text>
         </View>
-        <Tip text={t('close')}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('close')}
-            hitSlop={8}
-            onPress={close}
-            style={({ pressed }) => [styles.close, pressed && styles.closePressed]}
-          >
-            <Icon icon={X} size="md" color={colors.gold} />
-          </Pressable>
-        </Tip>
+        {/* No tooltip: everyone knows the ✕. */}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('close')}
+          hitSlop={8}
+          onPress={close}
+          style={({ pressed }) => [styles.close, pressed && styles.closePressed]}
+        >
+          <Icon icon={X} size="md" color={colors.gold} />
+        </Pressable>
       </View>
 
       <KeyboardAvoidingView

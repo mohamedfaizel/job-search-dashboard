@@ -3,6 +3,7 @@
 import type { FocusEvent, MouseEvent, ReactElement, Ref } from 'react';
 import { cloneElement, useCallback, useEffect, useId, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { needlessTip } from '../lib/needless-tip';
 import { announceTip, FloatTip, useOneTip } from './FloatTip';
 
 /** The props Tip adds to its child: any plain element (button, link, span…) has them. */
@@ -79,6 +80,8 @@ export function Tip({
 
   if (!tip) return children;
   const show = (event: MouseEvent<HTMLElement> | FocusEvent<HTMLElement>) => {
+    // The same words as on the element, or a ✕: the tip would only repeat what is seen.
+    if (needlessTip(event.currentTarget, tip)) return;
     announceTip(id);
     setRoot(event.currentTarget.closest('dialog') ?? document.body);
   };

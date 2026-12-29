@@ -47,7 +47,8 @@ export function fromGreenhouse(feed: GreenhouseFeed): BoardPosting[] {
         company: job.company_name?.trim() || null,
         location,
         remote: looksRemote(location) ? true : null,
-        postedAt: date(job.first_published ?? job.updated_at),
+        // updated_at changes on every edit, so an old job would look new; no date means first seen.
+        postedAt: date(job.first_published),
         employmentType: null,
         department: job.departments?.[0]?.name ?? null,
         description: plainText(job.content ? unescapeHtml(job.content) : undefined),

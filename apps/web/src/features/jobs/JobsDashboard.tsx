@@ -42,7 +42,6 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ExportMenu } from '@/components/ExportMenu';
-import { InfoTip } from '@/components/InfoTip';
 import { openQuickPanel } from '@/components/quickPanelEvents';
 import { SetupBar } from '@/components/SetupRing';
 import { WhatsNewCard } from '@/features/welcome/WhatsNewCard';
@@ -380,12 +379,20 @@ export function JobsDashboard() {
 
   return (
     <section aria-labelledby="job-posts-heading" className="space-y-4">
-      {/* One line: the title, the status chips and two small tools. On a phone the chips go
-          to their own line and scroll sideways. */}
+      {/* The search line comes first, then one line over the table: the time it shows, the
+          status chips and a few tools. The title is only for screen readers. */}
+      {!showingHidden && <FindJobsBar />}
+      {!showingHidden && <SetupBar />}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <h1 id="job-posts-heading" className="text-xl font-semibold tracking-tight text-slate-900">
+        <h1 id="job-posts-heading" className="sr-only">
           {showingSkipped ? t('skippedTitle') : showingHidden ? t('hiddenTitle') : t('title')}
         </h1>
+        {!isPhone && !showingHidden && (
+          <PostedSelect
+            postedWithinDays={tableState.postedWithinDays}
+            onPostedWithin={(days) => dispatch(setPostedWithinDays(days))}
+          />
+        )}
         <StatCards
           className="order-last w-full md:order-none md:w-auto md:min-w-0 md:flex-1"
           total={foundQuery.data?.total}
@@ -398,12 +405,6 @@ export function JobsDashboard() {
           newOnly={tableState.newOnly}
           onToggleNew={showingHidden ? undefined : () => dispatch(setNewOnly(!tableState.newOnly))}
         />
-        {!isPhone && !showingHidden && (
-          <PostedSelect
-            postedWithinDays={tableState.postedWithinDays}
-            onPostedWithin={(days) => dispatch(setPostedWithinDays(days))}
-          />
-        )}
         <div className="ml-auto flex items-center gap-2">
           {!isPhone && activeFilterCount > 0 && (
             <span className="flex items-center gap-2 text-sm whitespace-nowrap">
@@ -429,11 +430,8 @@ export function JobsDashboard() {
               onShowAll={columnVisibility.showAll}
             />
           )}
-          {!showingHidden && <InfoTip label={t('infoLabel')} text={t('intro')} />}
         </div>
       </div>
-      {!showingHidden && <FindJobsBar />}
-      {!showingHidden && <SetupBar />}
       {showingSkipped && (
         <p className="text-sm text-slate-600">
           {t('skippedIntro')}{' '}

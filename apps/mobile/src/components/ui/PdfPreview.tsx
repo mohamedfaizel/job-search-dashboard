@@ -144,18 +144,17 @@ export function PdfPreview({
       >
         <View style={styles.fullBar}>
           <Text style={styles.fullTitle}>{title}</Text>
-          <Tip text={t('close')}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t('close')}
-              hitSlop={10}
-              onPress={() => {
-                setFull(false);
-              }}
-            >
-              <Icon icon={X} size="md" color={colors.gold} />
-            </Pressable>
-          </Tip>
+          {/* No tooltip: everyone knows the ✕. */}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('close')}
+            hitSlop={10}
+            onPress={() => {
+              setFull(false);
+            }}
+          >
+            <Icon icon={X} size="md" color={colors.gold} />
+          </Pressable>
         </View>
         <Pdf source={{ uri }} style={styles.fullPdf} maxScale={4} />
       </Modal>

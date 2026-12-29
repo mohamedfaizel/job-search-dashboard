@@ -897,8 +897,8 @@
     "filtersTitle": "Filter",
     "fit": "Passung mindestens",
     "fitAtLeast": "Passung {fit}%+",
-    "posted": "Veröffentlicht in den",
-    "postedDays": "{days, plural, one {Letzten 24 Stunden} other {Letzten # Tagen}}",
+    "posted": "Anzeigen",
+    "postedDays": "{days, plural, one {Letzte 24 Stunden} other {Letzte # Tage}}",
     "any": "Egal",
     "workplace": "Arbeitsort",
     "remove": "Filter {filter} entfernen",
@@ -909,7 +909,9 @@
     "webMore": "Weitere Filter (Firma, Skills, Sprache…) gibt es auf der Website.",
     "removeTitle": "Titel {title} entfernen",
     "addSimilar": "Ähnliche hinzufügen",
-    "addSimilarTip": "Fügt ähnliche Titel hinzu: {titles}"
+    "addSimilarTip": "Fügt ähnliche Titel hinzu: {titles}",
+    "showing": "Anzeigen: {when}",
+    "anyTime": "Jederzeit"
   },
   "Row": {
     "bookmark": "Merken",
@@ -1586,7 +1588,6 @@
     "saveConfirm": "Speichern",
     "saveConfirmTip": "Speichert die Suche unter diesem Namen",
     "saved": "Gespeichert. Du findest sie im Schnellzugriff unter Gespeicherte Suchen.",
-    "found": "{fetched, plural, one {# Job} other {# Jobs}} gefunden, {created} neu.",
     "linkIntro": "Füge den Link einer Stellenanzeige ein. Die App liest die Anzeige und speichert den Job.",
     "linkLabel": "Link zur Stellenanzeige",
     "linkPlaceholder": "https://…",
@@ -1614,9 +1615,9 @@
     },
     "tabs": {
       "filters": "Filter",
-      "company": "Nach Firma",
-      "manual": "Manuell",
-      "extend": "Erweitern"
+      "company": "Firmen",
+      "manual": "Job hinzufügen",
+      "extend": "Mehr Jobbörsen"
     },
     "minSalary": "Mindestgehalt (€ pro Jahr)",
     "leaveOut": "Titel weglassen mit",
@@ -1646,15 +1647,22 @@
     "loadTip": "Übernimmt diese gespeicherte Suche in Jobs finden",
     "nearbyOnly": "Die Suche ohne Schlüssel deckt nur Deutschland und Nachbarländer ab.",
     "theJobsApiOnly": "The Jobs API deckt nur die USA, Kanada, Großbritannien, Australien und Deutschland ab und wurde deshalb ausgelassen.",
-    "more": "Mehr Jobs",
-    "moreTip": "Holt die nächsten Jobs dieser Suche, dort wo sie aufgehört hat.",
-    "moreHint": "die nächsten {count} von {source}",
     "moreCredits": "bis zu {count} Credits",
-    "moreCreditsTip": "Holt die nächsten Jobs dieser Suche. JobsPipe berechnet bis zu 1 Credit pro Job; schon bezahlte Jobs kosten nichts.",
     "moreLoading": "Hole mehr Jobs…",
     "noBoard": "Keine deiner Jobbörsen deckt dieses Land ab.",
     "noBoardAddKey": "Schlüssel hinzufügen",
-    "noBoardAddKeyTip": "Öffnet „Jobsuche erweitern“, um einen JSearch- oder JobsPipe-Schlüssel hinzuzufügen"
+    "noBoardAddKeyTip": "Öffnet „Jobsuche erweitern“, um einen JSearch- oder JobsPipe-Schlüssel hinzuzufügen",
+    "advanced": "Erweitert",
+    "advancedTip": "Filter, Suche nach Firma, Job hinzufügen, mehr Jobbörsen",
+    "moreOptions": "Mehr Suchoptionen",
+    "alertTitle": "{count, plural, =0 {Keine neuen Jobs} one {# neuer Job} other {# neue Jobs}}",
+    "alertNone": "Nichts gefunden. Versuche mehr Tage oder einen anderen Titel.",
+    "alertPill": "{count} neu",
+    "alertOpen": "Suchergebnis öffnen: {what}",
+    "alertFix": "Beheben",
+    "closeResult": "Diese Meldung schließen",
+    "moreAll": "Mehr Jobs holen",
+    "moreAllTip": "Holt die nächsten {count} Jobs von jeder Jobbörse, die mehr hat, dort wo die Suche aufgehört hat."
   },
   "Kit": {
     "loading": "Wird geladen…",

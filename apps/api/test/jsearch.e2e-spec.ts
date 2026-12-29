@@ -77,7 +77,7 @@ const job = (n: number, over: Record<string, unknown> = {}) => ({
   job_apply_link: `https://www.linkedin.com/jobs/view/${n}`,
   job_description: 'We build web apps with React and TypeScript for our customers in Berlin.',
   work_arrangement: 'hybrid',
-  job_posted_at_datetime_utc: '2026-11-20T00:00:00.000Z',
+  job_posted_at_datetime_utc: new Date(Date.now() - 86_400_000).toISOString(),
   job_location: 'Berlin, Germany',
   job_city: 'Berlin',
   job_country: 'DE',

@@ -287,6 +287,7 @@ export function JobCell({ job }: { job: Job }) {
             }}
             className="line-clamp-2 block max-w-[15rem] cursor-pointer rounded-sm text-left text-sm font-semibold text-slate-900 decoration-brand-400 decoration-2 underline-offset-4 transition-colors hover:text-brand-700 hover:underline focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:outline-none"
             data-tip={job.title}
+            data-tip-cut
           >
             {job.title}
           </button>
@@ -330,7 +331,7 @@ export function JobCell({ job }: { job: Job }) {
               </button>
             </Tip>
           )}
-          <span className="truncate" data-tip={job.company.name}>
+          <span className="truncate" data-tip={job.company.name} data-tip-cut>
             {job.company.name}
           </span>
         </span>
@@ -350,11 +351,11 @@ export function LocationCell({ job }: { job: Job }) {
   if (!top && !below) return dash;
   return (
     <div className="max-w-40 whitespace-nowrap">
-      <span className="block truncate text-slate-700" data-tip={top ?? undefined}>
+      <span className="block truncate text-slate-700" data-tip={top ?? undefined} data-tip-cut>
         {top ?? f.workplace('REMOTE')}
       </span>
       {below && top && (
-        <span className="block truncate text-xs text-slate-600" data-tip={below}>
+        <span className="block truncate text-xs text-slate-600" data-tip={below} data-tip-cut>
           {below}
         </span>
       )}

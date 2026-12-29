@@ -56,6 +56,7 @@ export class ArbeitnowSyncService {
         ),
       ),
       options.userId,
+      { maxAgeDays: input.maxAgeDays, now: startedAt },
     );
     const result = doneResult(pages, wanted.length, saved);
     await recordRun(this.prisma, ImportSource.ARBEITNOW, input, result, {

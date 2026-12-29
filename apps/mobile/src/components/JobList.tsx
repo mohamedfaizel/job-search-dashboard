@@ -1,5 +1,12 @@
 import type { Job } from '@jobsearch/data';
-import { searchOf, useJobsPage, useJobsVisit } from '@jobsearch/data';
+import {
+  searchOf,
+  setPostedWithinDays,
+  useAppDispatch,
+  useAppSelector,
+  useJobsPage,
+  useJobsVisit,
+} from '@jobsearch/data';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { useTranslations } from 'use-intl';
@@ -48,7 +55,11 @@ export function JobList() {
   const [search, setSearch] = useState('');
   const [titles, setTitles] = useState<string[]>([]);
   const [view, setView] = useState<JobView>('all');
-  const [query, setQuery] = useState<JobQuery>(DEFAULT_QUERY);
+  const [picked, setQuery] = useState<JobQuery>(DEFAULT_QUERY);
+  // "Showing" lives in the shared store: Find jobs sets it to the search's Posted days.
+  const dispatch = useAppDispatch();
+  const postedDays = useAppSelector((state) => state.jobsTable.postedWithinDays);
+  const query: JobQuery = { ...picked, postedDays };
   // Title chips and the words being typed go to the API as one comma list: any of them matches.
   const words = useSettled(searchOf([...titles, search]), SEARCH_DELAY_MS);
   const visit = useJobsVisit();
@@ -130,6 +141,7 @@ export function JobList() {
             query={query}
             onQuery={(next) => {
               setQuery(next);
+              if (next.postedDays !== postedDays) dispatch(setPostedWithinDays(next.postedDays));
               setSize(PAGE_SIZE);
             }}
             extra={<ExportButton filter={filter} sort={sort} />}

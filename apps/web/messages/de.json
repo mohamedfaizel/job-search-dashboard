@@ -1455,7 +1455,6 @@
   "Jobs": {
     "title": "Meine Jobs",
     "hiddenTitle": "Ausgeblendete Jobs",
-    "intro": "Durchsuche, filtere und verfolge die Jobs, die du importiert hast. Klick auf einen Titel für Details.",
     "hiddenIntro": "Nur du siehst diese nicht mehr. Blende einen Job wieder ein, um ihn zurück in deine Tabelle zu holen, oder klick auf „Alle Jobs“, um zurückzugehen.",
     "jobName": "{title} bei {company}",
     "delete": {
@@ -1585,15 +1584,15 @@
       "country": "Land",
       "remote": "Remote",
       "seniority": "Karrierestufe",
-      "posted": "Veröffentlicht",
-      "anyTime": "Veröffentlicht: jederzeit",
+      "posted": "Anzeigen",
+      "anyTime": "Jederzeit",
       "within": {
-        "d1": "Veröffentlicht: letzte 24 Stunden",
-        "d3": "Veröffentlicht: letzte 3 Tage",
-        "d7": "Veröffentlicht: letzte Woche",
-        "d30": "Veröffentlicht: letzter Monat"
-      },
-      "postedHint": "Zeigt die Jobs, die in dieser Zeit veröffentlicht wurden. Standard sind 3 Tage."
+        "d1": "Letzte 24 Stunden",
+        "d3": "Letzte 3 Tage",
+        "d7": "Letzte Woche",
+        "d14": "Letzte 2 Wochen",
+        "d30": "Letzter Monat"
+      }
     },
     "toolbar": {
       "search": "Jobs suchen",
@@ -2398,7 +2397,6 @@
       "chatHint": "KI-Chat: du fügst einen Prompt in Claude, ChatGPT oder einen anderen KI-Chat ein",
       "openSettings": "Einstellungen › API-Schlüssel öffnen"
     },
-    "infoLabel": "Über diese Seite",
     "oneClick": {
       "title": "Jobs, die einen Klick brauchen",
       "get": "Jetzt holen",
@@ -2966,9 +2964,9 @@
       "tabsLabel": "Erweiterte Suche",
       "tabs": {
         "filters": "Filter",
-        "company": "Nach Firma",
-        "manual": "Manuell hinzufügen",
-        "extend": "Jobsuche erweitern"
+        "company": "Firmen",
+        "manual": "Job hinzufügen",
+        "extend": "Mehr Jobbörsen"
       },
       "jobType": "Jobart",
       "jobTypeAny": "Alle",
@@ -3014,7 +3012,6 @@
       "switchTip": "Schalte {name} aus, um es bei Jobs finden zu überspringen. Dein Schlüssel bleibt gespeichert.",
       "failed": "Die Suche ist fehlgeschlagen: {error}",
       "noNew": "Diesmal keine neuen Jobs. Versuche mehr Tage unter Veröffentlicht oder einen anderen Titel.",
-      "found": "{fetched, plural, one {# Job gefunden} other {# Jobs gefunden}}, {created} neu in deiner Liste.",
       "mySearches": "Meine Suchen",
       "regions": "Regionen",
       "countries": "Länder",
@@ -3024,14 +3021,21 @@
       "savedLabel": "Meine gespeicherten Suchen ({count})",
       "savedPick": "Klicken, um sie in die Suchzeile zu laden",
       "savedManage": "Gespeicherte Suchen verwalten",
-      "moreTip": "Holt die nächsten Jobs dieser Suche, dort wo sie aufgehört hat.",
-      "moreHint": "die nächsten {count} von {source}",
       "moreCredits": "bis zu {count} Credits",
-      "moreCreditsTip": "Holt die nächsten Jobs dieser Suche. JobsPipe berechnet bis zu 1 Credit pro Job; schon bezahlte Jobs kosten nichts.",
       "moreLoading": "Hole mehr Jobs…",
       "noBoard": "Keine deiner Jobbörsen deckt dieses Land ab.",
       "noBoardAddKey": "Schlüssel hinzufügen",
-      "noBoardAddKeyTip": "Öffnet „Jobsuche erweitern“, um einen JSearch- oder JobsPipe-Schlüssel hinzuzufügen"
+      "noBoardAddKeyTip": "Öffnet „Jobsuche erweitern“, um einen JSearch- oder JobsPipe-Schlüssel hinzuzufügen",
+      "moreOptions": "Mehr Suchoptionen",
+      "moreOptionsClose": "Mehr Suchoptionen schließen",
+      "alertTitle": "{count, plural, =0 {Keine neuen Jobs} one {# neuer Job} other {# neue Jobs}}",
+      "alertNone": "Nichts gefunden",
+      "alertPill": "{count} neu",
+      "alertOpen": "Suchergebnis öffnen: {what}",
+      "alertFix": "Beheben",
+      "alertProblem": "Problem bei der Suche",
+      "moreAll": "Mehr Jobs holen",
+      "moreAllTip": "Holt die nächsten {count} Jobs von jeder Jobbörse, die mehr hat, dort wo die Suche aufgehört hat."
     },
     "peopleGuide": {
       "title": "Die Führungskraft von selbst finden",

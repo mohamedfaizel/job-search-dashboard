@@ -5,6 +5,8 @@ import {
   ArrowUpDown,
   Ban,
   Bookmark,
+  CalendarDays,
+  ChevronDown,
   CircleCheck,
   EyeOff,
   Layers,
@@ -72,7 +74,7 @@ export function JobFilters({
 }) {
   const t = useTranslations('Filters');
   const tJobs = useTranslations('Jobs');
-  const [sheet, setSheet] = useState<'sort' | 'filters' | null>(null);
+  const [sheet, setSheet] = useState<'sort' | 'filters' | 'posted' | null>(null);
   const filters = countFilters(query);
   const close = () => {
     setSheet(null);
@@ -95,7 +97,7 @@ export function JobFilters({
   const ideas = titles.length ? similarTitles(titles).slice(0, 4) : [];
   const fitLabel = (fit: number | null) => (fit === null ? t('any') : t('fitAtLeast', { fit }));
   const postedLabel = (days: number | null) =>
-    days === null ? t('any') : t('postedDays', { days });
+    days === null ? t('anyTime') : t('postedDays', { days });
 
   const active = [
     ...(query.minFit === null
@@ -106,17 +108,6 @@ export function JobFilters({
             label: fitLabel(query.minFit),
             clear: () => {
               set({ minFit: null });
-            },
-          },
-        ]),
-    ...(query.postedDays === null
-      ? []
-      : [
-          {
-            key: 'posted',
-            label: postedLabel(query.postedDays),
-            clear: () => {
-              set({ postedDays: null });
             },
           },
         ]),
@@ -204,6 +195,21 @@ export function JobFilters({
           )}
         </View>
       )}
+      {/* "Showing: last 3 days ▾" first, like the website: no ✕, Any time is in the list. */}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t('showing', { when: postedLabel(query.postedDays) })}
+        onPress={() => {
+          setSheet('posted');
+        }}
+        style={[chipStyles.chip, styles.showing, query.postedDays !== null && styles.showingOn]}
+      >
+        <Icon icon={CalendarDays} size="xs" color={colors.text} />
+        <Text style={[chipStyles.chipText, styles.showingText]}>
+          {t('showing', { when: postedLabel(query.postedDays) })}
+        </Text>
+        <Icon icon={ChevronDown} size="xs" color={colors.text} />
+      </Pressable>
       <MenuPicker
         title={t('menu')}
         tip={t('menuTip')}
@@ -228,6 +234,18 @@ export function JobFilters({
         </View>
       )}
 
+      <Sheet open={sheet === 'posted'} title={t('posted')} onClose={close}>
+        <ChoiceChips
+          options={POSTED_STEPS}
+          value={query.postedDays as (typeof POSTED_STEPS)[number]}
+          label={postedLabel}
+          onPick={(postedDays) => {
+            set({ postedDays });
+            close();
+          }}
+        />
+      </Sheet>
+
       <Sheet open={sheet === 'sort'} title={t('sortTitle')} onClose={close}>
         <ChoiceChips
           options={SORTS}
@@ -249,15 +267,6 @@ export function JobFilters({
             label={fitLabel}
             onPick={(minFit) => {
               set({ minFit });
-            }}
-          />
-          <Text style={styles.label}>{t('posted')}</Text>
-          <ChoiceChips
-            options={POSTED_STEPS}
-            value={query.postedDays as (typeof POSTED_STEPS)[number]}
-            label={postedLabel}
-            onPick={(postedDays) => {
-              set({ postedDays });
             }}
           />
           <Text style={styles.label}>{t('workplace')}</Text>
@@ -315,6 +324,9 @@ const styles = StyleSheet.create({
   },
   input: { flex: 1, minHeight: 42, fontSize: 15, color: colors.text },
   activeChip: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  showing: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start' },
+  showingOn: { borderColor: colors.gold, backgroundColor: colors.orangeBg },
+  showingText: { fontWeight: '600' },
   sheetBody: { gap: 8, paddingBottom: 8 },
   label: { fontSize: 13, fontWeight: '700', color: colors.text, marginTop: 6 },
   sheetButtons: { flexDirection: 'row', gap: 8, justifyContent: 'flex-end', marginTop: 8 },

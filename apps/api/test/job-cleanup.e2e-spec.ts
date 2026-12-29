@@ -18,9 +18,15 @@ const DAY = 24 * 60 * 60 * 1000;
 const NOW = new Date('2026-12-10T03:00:00Z');
 
 function posting(externalId: string): MappedJob {
+  // A title of its own: one board's same company and title is saved once.
   return {
     company: { name: 'Acme', domain: null, logoUrl: null },
-    job: { externalId, source: 'JOBHUNTER', title: 'Frontend Engineer', postedAt: new Date() },
+    job: {
+      externalId,
+      source: 'JOBHUNTER',
+      title: `Frontend Engineer ${externalId}`,
+      postedAt: new Date(),
+    },
   };
 }
 

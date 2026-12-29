@@ -7,6 +7,7 @@ import type {
   SyncJobsResult,
 } from '@jobsearch/data';
 import {
+  addMore,
   chipsOf,
   countriesIn,
   countryName,
@@ -21,12 +22,12 @@ import {
   findSources,
   getErrorCode,
   keyedBoards,
-  moreCount,
   moreInput,
-  moreSource,
   NO_BOARD_FOR_COUNTRY,
   savedSearchToFind,
   searchOf,
+  setPostedWithinDays,
+  useAppDispatch,
   useMyProfile,
   useSavedSearches,
   useSaveSearch,
@@ -34,31 +35,21 @@ import {
   useSyncJobs,
   useSyncRuns,
 } from '@jobsearch/data';
-import {
-  CalendarDays,
-  Check,
-  Download,
-  Plus,
-  RotateCcw,
-  Search,
-  Settings,
-  SlidersHorizontal,
-  X,
-} from 'lucide-react';
+import { CalendarDays, Check, Plus, RotateCcw, Search, SlidersHorizontal, X } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useId, useState } from 'react';
 import { ChipField } from '../../../components/ChipField';
 import { Icon } from '../../../components/Icon';
 import { EDIT_SAVED_SEARCH } from '../../../components/quickPanelEvents';
+import { SidePanel } from '../../../components/SidePanel';
 import { Tip } from '../../../components/Tip';
 import { useErrorText } from '../../../i18n/useErrorText';
 import { CompanyPicker } from '../../add-jobs/catalog/CompanyPicker';
 import { AddJobForm } from '../../add-jobs/components/AddJobForm';
-import { SourceCounts } from '../../add-jobs/components/SourceCounts';
 import { groupPicked, pickedIn, REGIONS } from '../../add-jobs/regions';
 import { splitBoards } from '../../add-jobs/schema';
-import { useWarningText } from '../../add-jobs/useWarningText';
 import { ExtendBoards } from './ExtendBoards';
+import { FindAlert, FloatingAlert } from './FindAlert';
 import type { PickOption } from './MultiPick';
 import { MultiPick } from './MultiPick';
 import { SavedSearchMenu } from './SavedSearchMenu';
@@ -137,6 +128,7 @@ export function FindJobsBar() {
   const sync = useSyncJobs();
   const save = useSaveSearch();
   const formId = useId();
+  const dispatch = useAppDispatch();
 
   const [form, setForm] = useState<FindForm>(() => emptyFind(false));
   const [companies, setCompanies] = useState('');
@@ -154,9 +146,14 @@ export function FindJobsBar() {
   const [naming, setNaming] = useState(false);
   const [name, setName] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
-  // The result box you closed with ✕; the next search shows its own again.
-  const [closedResult, setClosedResult] = useState<SyncJobsResult | null>(null);
-  // The search last sent, so "More jobs" can go on with it.
+  // What the last search found, with what "Get more jobs" added; null once closed with ✕.
+  const [shown, setShown] = useState<SyncJobsResult | null>(null);
+  // Each search opens its alert again, even after you folded the last one.
+  const [alertKey, setAlertKey] = useState(0);
+  const [gettingMore, setGettingMore] = useState(false);
+  // The error you closed with ✕; the next search shows its own again.
+  const [closedError, setClosedError] = useState<unknown>(null);
+  // The search last sent, so "Get more jobs" can go on with it on each board.
   const [lastInput, setLastInput] = useState<SyncJobsInput | null>(null);
   // Adjusting state while rendering, once each: the profile's job titles fill an empty line, and
   // the very first search looks back a week. Not the profile's skills: those tune your resume,
@@ -218,14 +215,33 @@ export function FindJobsBar() {
     setProblem(null);
     const next = input();
     setLastInput(next);
-    sync.mutate(next);
+    // The table shows the same days the search looked at, so old jobs don't mix in.
+    dispatch(setPostedWithinDays(next.maxAgeDays ?? null));
+    setShown(null);
+    sync.mutate(next, {
+      onSuccess: (result) => {
+        setShown(result);
+        setAlertKey((key) => key + 1);
+      },
+    });
   };
-  // "More jobs": the same search on the board that had more, from where it stopped.
-  const more = (source: ImportSource) => {
-    if (!lastInput) return;
-    const next = moreInput(lastInput, source);
-    setLastInput(next);
-    sync.mutate(next);
+  // "Get more jobs": the same search on every board that had more, one after the other, each
+  // from where it stopped. The alert adds up what they bring.
+  const more = async (sources: ImportSource[]) => {
+    if (!lastInput || !shown) return;
+    setGettingMore(true);
+    let total = shown;
+    try {
+      for (const source of sources) {
+        const found = await sync.mutateAsync(moreInput(lastInput, source));
+        total = addMore(total, source, found);
+        setShown(total);
+      }
+    } catch {
+      // The error shows in its own alert; what came in before it stays.
+    } finally {
+      setGettingMore(false);
+    }
   };
   const openExtend = () => {
     setAdvanced(true);
@@ -449,8 +465,20 @@ export function FindJobsBar() {
       </form>
 
       {advanced && (
-        <div className="rounded-lg border border-slate-200 bg-white p-2.5">
-          <div role="tablist" aria-label={t('tabsLabel')} className="flex flex-wrap gap-1.5 pb-2.5">
+        <SidePanel
+          title={t('moreOptions')}
+          wide
+          closeLabel={t('moreOptionsClose')}
+          onClose={() => {
+            setAdvanced(false);
+          }}
+        >
+          {/* Tabs in one row; a row too long for a phone scrolls sideways, so none is hidden. */}
+          <div
+            role="tablist"
+            aria-label={t('tabsLabel')}
+            className="-mx-4 -mt-4 mb-4 flex gap-4 overflow-x-auto border-b border-slate-200 px-4"
+          >
             {TABS.map((id) => (
               <button
                 key={id}
@@ -461,17 +489,12 @@ export function FindJobsBar() {
                   setTab(id);
                   if (id === 'extend') seeExtend();
                 }}
-                className={`relative inline-flex h-8 items-center gap-1 rounded-full border px-3 text-sm font-medium ${id === 'extend' && glow ? 'gold-pulse' : ''} ${
-                  id === 'extend'
-                    ? tab === id
-                      ? 'border-brand-500 bg-brand-400 text-black'
-                      : 'border-brand-400 bg-brand-50 text-black hover:bg-brand-100'
-                    : tab === id
-                      ? 'border-slate-900 bg-slate-900 text-white'
-                      : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
+                className={`relative -mb-px inline-flex shrink-0 items-center gap-1 border-b-[3px] py-2.5 text-sm whitespace-nowrap ${id === 'extend' && glow ? 'gold-pulse' : ''} ${
+                  tab === id
+                    ? 'border-brand-400 font-semibold text-slate-900'
+                    : 'border-transparent text-slate-600 hover:text-slate-900'
                 }`}
               >
-                {id === 'extend' && <Icon icon={Settings} size="xs" />}
                 {t(`tabs.${id}`)}
                 {id === 'extend' && glow && <GlowDot />}
               </button>
@@ -619,7 +642,18 @@ export function FindJobsBar() {
             {tab === 'manual' && <AddJobForm folded />}
             {tab === 'extend' && <ExtendBoards boards={boards} />}
           </div>
-        </div>
+          {(tab === 'filters' || tab === 'company') && (
+            <button
+              type="submit"
+              form={formId}
+              disabled={sync.isPending}
+              className={`${GOLD} mt-4 w-full justify-center`}
+            >
+              <Icon icon={Search} />
+              {findLabel}
+            </button>
+          )}
+        </SidePanel>
       )}
 
       {problem && (
@@ -637,100 +671,36 @@ export function FindJobsBar() {
           {errorText(save.error)}
         </p>
       )}
-      {sync.isError && getErrorCode(sync.error)?.code === NO_BOARD_FOR_COUNTRY && (
-        <NoBoard onAddKey={openExtend} />
-      )}
-      {sync.isError && getErrorCode(sync.error)?.code !== NO_BOARD_FOR_COUNTRY && (
-        <p role="alert" className="rounded-md bg-red-50 p-2.5 text-sm text-red-800">
-          {t('failed', { error: errorText(sync.error) })}
-        </p>
-      )}
-      {sync.data && sync.data !== closedResult && (
-        <FindResult
-          result={sync.data}
-          last={lastInput}
-          busy={sync.isPending}
-          onMore={more}
+      {sync.isError && sync.error !== closedError && (
+        <FloatingAlert
+          tone="warn"
+          pill={t('alertProblem')}
           onClose={() => {
-            setClosedResult(sync.data);
+            setClosedError(sync.error);
+          }}
+        >
+          {getErrorCode(sync.error)?.code === NO_BOARD_FOR_COUNTRY ? (
+            <NoBoard onAddKey={openExtend} />
+          ) : (
+            <p className="pr-8 text-red-800">{t('failed', { error: errorText(sync.error) })}</p>
+          )}
+        </FloatingAlert>
+      )}
+      {shown && (
+        <FindAlert
+          key={alertKey}
+          result={shown}
+          last={lastInput}
+          busy={gettingMore || sync.isPending}
+          onMore={(sources) => {
+            void more(sources);
+          }}
+          onClose={() => {
+            setShown(null);
           }}
         />
       )}
     </section>
-  );
-}
-
-/** After a search: how many jobs came in, from where, and anything that went wrong. */
-function FindResult({
-  result,
-  last,
-  busy,
-  onMore,
-  onClose,
-}: {
-  result: SyncJobsResult;
-  last: SyncJobsInput | null;
-  busy: boolean;
-  onMore: (source: ImportSource) => void;
-  onClose: () => void;
-}) {
-  const t = useTranslations('Jobs.find');
-  const tSource = useTranslations('AddJobs.sync.sources');
-  const warningText = useWarningText();
-  const source = last ? moreSource(result, last) : null;
-  const count = last ? moreCount(last) : 0;
-  return (
-    <div
-      role="status"
-      className="relative space-y-1 rounded-md bg-emerald-50 p-2.5 pr-10 text-sm text-emerald-800"
-    >
-      <Tip text={t('closeResult')}>
-        <button
-          type="button"
-          aria-label={t('closeResult')}
-          onClick={onClose}
-          className="absolute top-2 right-2 inline-flex h-7 w-7 items-center justify-center rounded-md border border-emerald-200 text-emerald-800 hover:bg-emerald-100"
-        >
-          <Icon icon={X} size="xs" />
-        </button>
-      </Tip>
-      <p>
-        {result.fetched === 0
-          ? t('noNew')
-          : t('found', { fetched: result.fetched, created: result.created })}
-      </p>
-      {result.bySource && result.bySource.length > 0 && <SourceCounts counts={result.bySource} />}
-      {result.warnings.length > 0 && (
-        <ul className="list-disc pl-5 text-amber-900">
-          {result.warnings.map((warning) => (
-            <li key={warning}>{warningText(warning)}</li>
-          ))}
-        </ul>
-      )}
-      {source && (
-        <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
-          <Tip text={source === 'JOBHUNTER' ? t('moreCreditsTip') : t('moreTip')}>
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => {
-                onMore(source);
-              }}
-              className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-slate-900 px-3 text-sm font-semibold text-brand-400 hover:bg-slate-800 disabled:opacity-50"
-            >
-              <Icon icon={Download} size="xs" />
-              {busy ? t('moreLoading') : t('more')}
-            </button>
-          </Tip>
-          <span>
-            {[
-              t('moreHint', { count, source: tSource(`${source}.name`) }),
-              ...(source === 'JOBHUNTER' ? [t('moreCredits', { count })] : []),
-            ].join(' · ')}
-          </span>
-        </div>
-      )}
-    </div>
   );
 }
 
@@ -739,10 +709,7 @@ function NoBoard({ onAddKey }: { onAddKey: () => void }) {
   const t = useTranslations('Jobs.find');
   const tw = useTranslations('ImportWarnings');
   return (
-    <div
-      role="alert"
-      className="space-y-2 rounded-md border border-amber-300 bg-amber-50 p-2.5 text-sm text-amber-900"
-    >
+    <div className="space-y-2 pr-8 text-sm text-amber-900">
       <p>
         <span className="font-semibold">{t('noBoard')}</span> {tw('nearbyOnly')}
       </p>

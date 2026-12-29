@@ -5,7 +5,6 @@ import { X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useEffect, useId, useRef } from 'react';
 import { Icon } from './Icon';
-import { Tip } from './Tip';
 
 /**
  * A panel that slides in from the right over the page (full screen on a phone). Esc, the ✕ and
@@ -34,18 +33,24 @@ export function SidePanel({
   const titleId = useId();
   const close = useRef<HTMLButtonElement>(null);
 
+  // The latest onClose, so a new function on each render doesn't move the focus back to ✕.
+  const closeRef = useRef(onClose);
+  useEffect(() => {
+    closeRef.current = onClose;
+  }, [onClose]);
+
   useEffect(() => {
     const before = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     close.current?.focus();
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
+      if (event.key === 'Escape') closeRef.current();
     };
     window.addEventListener('keydown', onKey);
     return () => {
       window.removeEventListener('keydown', onKey);
       before?.focus();
     };
-  }, [onClose]);
+  }, []);
 
   return (
     <div className="fixed inset-0 z-40">
@@ -72,17 +77,16 @@ export function SidePanel({
           {note && <span className="text-xs text-slate-600">{note}</span>}
           <div className="ml-auto flex items-center gap-1">
             {actions}
-            <Tip text={closeLabel}>
-              <button
-                ref={close}
-                type="button"
-                aria-label={closeLabel}
-                onClick={onClose}
-                className="rounded-md px-2 py-1 text-lg leading-none text-slate-600 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-brand-500"
-              >
-                <Icon icon={X} />
-              </button>
-            </Tip>
+            {/* No tooltip: everyone knows the ✕, and a tip on it only gets in the way. */}
+            <button
+              ref={close}
+              type="button"
+              aria-label={closeLabel}
+              onClick={onClose}
+              className="rounded-md px-2 py-1 text-lg leading-none text-slate-600 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-brand-500"
+            >
+              <Icon icon={X} />
+            </button>
           </div>
         </div>
         <div className="flex-1 overflow-y-auto px-4 py-4">{children}</div>

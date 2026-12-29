@@ -23,6 +23,7 @@ describe('job sort and filters', () => {
       workplaces: ['REMOTE'],
       postedAfter: '2026-12-12T10:00:00.000Z',
     });
-    expect(countFilters({ ...query, workplaces: ['REMOTE', 'HYBRID'] })).toBe(4);
+    // "Showing" has its own chip, so it is not counted on the Filters button.
+    expect(countFilters({ ...query, workplaces: ['REMOTE', 'HYBRID'] })).toBe(3);
   });
 });

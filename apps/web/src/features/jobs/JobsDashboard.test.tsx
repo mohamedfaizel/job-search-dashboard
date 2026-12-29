@@ -1175,20 +1175,21 @@ describe('JobsDashboard', () => {
     expect(screen.getByRole('button', { name: 'Filter Scores' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^Filter Posted/ })).toBeInTheDocument();
     // Clear all goes back to "any time": no Posted filter at all.
-    const posted = screen.getByRole('button', { name: 'Posted: Posted: any time' });
+    // "Showing" goes first in the bar and looks like All jobs; no ✕, Any time is in the list.
+    const posted = screen.getByRole('button', { name: 'Showing: Any time' });
     expect(lastJobsPageVariables()?.['filter']).not.toHaveProperty('postedAfter');
     await user.click(posted);
-    expect(screen.getByRole('button', { name: 'Posted: any time' })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: 'Any time' })).toHaveAttribute(
       'aria-pressed',
       'true',
     );
-    await user.click(screen.getByRole('button', { name: 'Posted: last week' }));
+    await user.click(screen.getByRole('button', { name: 'Last 2 weeks' }));
     await waitFor(() => {
       expect(lastJobsPageVariables()?.['filter']).toHaveProperty('postedAfter');
     });
-    expect(screen.queryByRole('button', { name: 'Posted: last week' })).not.toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Posted: Posted: last week' }));
-    await user.click(screen.getByRole('button', { name: 'Posted: any time' }));
+    expect(screen.queryByRole('button', { name: 'Last 2 weeks' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Showing: Last 2 weeks' }));
+    await user.click(screen.getByRole('button', { name: 'Any time' }));
     await waitFor(() => {
       expect(lastJobsPageVariables()?.['filter']).not.toHaveProperty('postedAfter');
     });

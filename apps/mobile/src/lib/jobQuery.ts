@@ -14,8 +14,8 @@ const SORT_OF: Record<SortKey, JobSortInput> = {
 
 /** Fit % at least: Any, then the website's steps. */
 export const FIT_STEPS = [null, 50, 70, 80, 90] as const;
-/** Posted within so many days, or Any. */
-export const POSTED_STEPS = [1, 3, 7, 30, null] as const;
+/** "Showing" jobs posted within so many days, or Any time: the same steps as Find jobs. */
+export const POSTED_STEPS = [null, 1, 3, 7, 14, 30] as const;
 
 /** What the Sort and Filters sheet picked. */
 export interface JobQuery {
@@ -53,9 +53,10 @@ export function withQuery(filter: JobFilterInput, query: JobQuery, now = Date.no
   return next;
 }
 
-/** How many filters are on: the number on the Filters button. Sorting is not a filter. */
+/**
+ * How many filters are on: the number on the Filters button. Sorting is not a filter, and
+ * neither is "Showing", which has its own chip above the list.
+ */
 export function countFilters(query: JobQuery): number {
-  return (
-    (query.minFit === null ? 0 : 1) + (query.postedDays === null ? 0 : 1) + query.workplaces.length
-  );
+  return (query.minFit === null ? 0 : 1) + query.workplaces.length;
 }

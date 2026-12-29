@@ -3,6 +3,7 @@ import { apiError } from '../common/api-error';
 import { ImportSource } from '../generated/prisma/enums';
 import type { MappedJob } from '../jobhunter/jobhunter.mapper';
 import { JobsService } from '../jobs/jobs.service';
+import { tooOld } from '../jobs/twins';
 import { PrismaService } from '../prisma/prisma.service';
 import type { SyncJobsInput, SyncJobsResult } from '../sync/sync.input';
 import { ArbeitsagenturClient } from './arbeitsagentur.client';
@@ -128,7 +129,7 @@ export class ArbeitsagenturSyncService {
       const wanted = listings.filter(
         (l) => ![...skip].some((word) => l.titel.toLowerCase().includes(word)),
       );
-      const saved = await this.save(wanted, options.userId);
+      const saved = await this.save(wanted, options.userId, input.maxAgeDays);
       result.created += saved.created;
       result.updated += saved.updated;
       result.merged = (result.merged ?? 0) + saved.merged;
@@ -201,6 +202,7 @@ export class ArbeitsagenturSyncService {
   private async save(
     listings: Parameters<typeof mapArbeitsagenturJob>[0][],
     userId?: number,
+    maxAgeDays?: number,
   ): Promise<{ created: number; updated: number; merged: number; detailsFailed: number }> {
     if (listings.length === 0) return { created: 0, updated: 0, merged: 0, detailsFailed: 0 };
     const known = await this.prisma.job.findMany({
@@ -208,13 +210,23 @@ export class ArbeitsagenturSyncService {
       select: {
         id: true,
         externalId: true,
+        postedAt: true,
         listedFor: { where: { userId: userId ?? -1 }, select: { userId: true } },
       },
     });
     const knownIds = new Set(known.map((job) => job.externalId));
     const fresh = listings.filter((l) => !knownIds.has(baExternalId(l.refnr)));
     // Saved before (maybe by someone else) but not on this user's list yet.
-    const notMine = userId === undefined ? [] : known.filter((job) => job.listedFor.length === 0);
+    // Only a job still young enough goes on this list.
+    const now = new Date();
+    const notMine =
+      userId === undefined
+        ? []
+        : known.filter(
+            (job) =>
+              job.listedFor.length === 0 &&
+              (maxAgeDays === undefined || !tooOld(job, maxAgeDays, now)),
+          );
     if (userId !== undefined)
       await this.jobs.list(
         userId,
@@ -238,8 +250,9 @@ export class ArbeitsagenturSyncService {
       });
       if (i + DETAIL_PARALLEL < fresh.length) await wait(PAUSE_MS);
     }
-    const merged = (await this.jobs.upsertMany(mapped, userId)).merged ?? 0;
-    const created = fresh.length + notMine.length - merged;
+    const saved = await this.jobs.upsertMany(mapped, userId, { maxAgeDays, now });
+    const merged = saved.merged ?? 0;
+    const created = fresh.length + notMine.length - merged - (saved.tooOld ?? 0);
     return { created, updated: listings.length - created - merged, merged, detailsFailed };
   }
 
