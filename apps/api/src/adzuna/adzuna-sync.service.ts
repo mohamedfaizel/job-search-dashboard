@@ -121,7 +121,7 @@ export class AdzunaSyncService {
         ),
       ),
       options.userId,
-      { maxAgeDays: input.maxAgeDays, now: startedAt },
+      { maxAgeDays: input.maxAgeDays, now: startedAt, languages: input.languages },
     );
     const result = doneResult(calls.length, wanted.length, saved);
     await recordRun(this.prisma, ImportSource.ADZUNA, input, result, { startedAt, ...options });

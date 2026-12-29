@@ -56,6 +56,7 @@ export function companyBoardsKey(input: SyncJobsInput, boards: BoardRef[]): stri
     titles: norm(input.titles),
     locations: norm(input.locations),
     ...(input.remoteOnly ? { remoteOnly: true } : {}),
+    ...(norm(input.languages).length ? { languages: norm(input.languages) } : {}),
     ...(norm(input.employmentTypes).length ? { employmentTypes: norm(input.employmentTypes) } : {}),
   });
 }
@@ -121,6 +122,7 @@ export class CompanyBoardsSyncService {
     const saved = await this.jobs.upsertMany(cut, options.userId, {
       maxAgeDays: input.maxAgeDays,
       now: startedAt,
+      languages: input.languages,
     });
 
     await this.prisma.syncRun.create({
@@ -133,7 +135,7 @@ export class CompanyBoardsSyncService {
           skills: [],
           countryCodes: [],
           locations: input.locations ?? [],
-          languages: [],
+          languages: input.languages ?? [],
           skipFluentGerman: false,
           remoteOnly: input.remoteOnly,
           excludeTitles: input.excludeTitles ?? [],

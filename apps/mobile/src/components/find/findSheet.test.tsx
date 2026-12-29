@@ -103,11 +103,20 @@ describe('Find jobs on the phone', () => {
     expect(screen.getByRole('button', { name: 'Country: Germany · Berlin' })).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('checkbox', { name: 'Austria' }));
     expect(screen.getByRole('button', { name: 'Country: 2 countries' })).toBeOnTheScreen();
-    await fireEvent.changeText(screen.getByLabelText('Type to find another country'), 'fra');
+    // Every country is listed under the common ones; typing narrows the list.
+    expect(screen.getByText('All countries A to Z')).toBeOnTheScreen();
+    expect(screen.getByRole('checkbox', { name: 'Bahrain' })).toBeOnTheScreen();
+    await fireEvent.changeText(screen.getByLabelText('Type to find a country'), 'fra');
+    expect(screen.queryByRole('checkbox', { name: 'Bahrain' })).toBeNull();
     await fireEvent.press(screen.getByRole('checkbox', { name: 'France' }));
     await fireEvent.press(screen.getByRole('checkbox', { name: 'France' }));
     await fireEvent.press(screen.getByRole('checkbox', { name: 'Austria' }));
     await fireEvent.press(screen.getByRole('checkbox', { name: 'Germany' }));
+    expect(screen.getByRole('button', { name: 'Country: Worldwide' })).toBeOnTheScreen();
+    await fireEvent.changeText(screen.getByLabelText('Type to find a country'), '');
+    // Worldwide clears every tick in one go.
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'Bahrain' }));
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'Worldwide' }));
     expect(screen.getByRole('button', { name: 'Country: Worldwide' })).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('checkbox', { name: 'Germany' }));
 
@@ -118,12 +127,22 @@ describe('Find jobs on the phone', () => {
     expect(screen.getByRole('button', { name: 'Job type: 2 types' })).toBeOnTheScreen();
 
     await fireEvent.press(screen.getByRole('radio', { name: '7 days' }));
-    // Skills, salary and words to leave out sit in More search options › Filters.
+    // Skills sit right under the job titles.
+    await addChip('Skills', 'SQL');
+    // Language, salary and words to leave out sit in More search options › Filters.
     await advanced();
     expect(screen.getByRole('tab', { name: 'Filters' })).toBeSelected();
-    await addChip('Skills', 'SQL');
+    await fireEvent.press(screen.getByRole('button', { name: 'Language of the ad: Any language' }));
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'English' }));
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'German' }));
+    expect(
+      screen.getByRole('button', { name: 'Language of the ad: English, German' }),
+    ).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'German' }));
     await fireEvent.changeText(screen.getByLabelText('Min. salary (€ a year)'), '50.000');
     await addChip('Leave out titles with', 'senior');
+    // The Advanced button counts the filters that are on inside it.
+    expect(screen.getByRole('button', { name: 'Advanced (3)' })).toBeOnTheScreen();
     await fireEvent.press(findButton());
     // The sheets close; the result floats over the list with a row per board.
     expect(await screen.findByText('5 new jobs')).toBeOnTheScreen();
@@ -139,6 +158,7 @@ describe('Find jobs on the phone', () => {
       remoteOnly: true,
       employmentTypes: ['full-time'],
       excludeTitles: ['senior'],
+      languages: ['en'],
       maxAgeDays: 7,
     });
     // Skills only go to JobsPipe; with no JobsPipe key they are left out.

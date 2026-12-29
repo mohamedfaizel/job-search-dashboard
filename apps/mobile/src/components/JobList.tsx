@@ -1,6 +1,7 @@
 import type { Job } from '@jobsearch/data';
 import {
   searchOf,
+  setFilterValues,
   setPostedWithinDays,
   useAppDispatch,
   useAppSelector,
@@ -20,6 +21,9 @@ import { ExportButton } from './ExportButton';
 import { JobFilters } from './JobFilters';
 import { JobRow } from './JobRow';
 import { SwipeRow } from './SwipeRow';
+
+/** No language picked: the same empty list each time, so nothing re-renders for it. */
+const NO_LANGUAGES: string[] = [];
 
 /** How many jobs one scroll to the end adds. */
 export const PAGE_SIZE = 30;
@@ -59,7 +63,8 @@ export function JobList() {
   // "Showing" lives in the shared store: Find jobs sets it to the search's Posted days.
   const dispatch = useAppDispatch();
   const postedDays = useAppSelector((state) => state.jobsTable.postedWithinDays);
-  const query: JobQuery = { ...picked, postedDays };
+  const languages = useAppSelector((state) => state.jobsTable.filters.languages) ?? NO_LANGUAGES;
+  const query: JobQuery = { ...picked, postedDays, languages };
   // Title chips and the words being typed go to the API as one comma list: any of them matches.
   const words = useSettled(searchOf([...titles, search]), SEARCH_DELAY_MS);
   const visit = useJobsVisit();
@@ -142,6 +147,8 @@ export function JobList() {
             onQuery={(next) => {
               setQuery(next);
               if (next.postedDays !== postedDays) dispatch(setPostedWithinDays(next.postedDays));
+              if (next.languages !== languages)
+                dispatch(setFilterValues({ key: 'languages', values: next.languages }));
               setSize(PAGE_SIZE);
             }}
             extra={<ExportButton filter={filter} sort={sort} />}

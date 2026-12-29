@@ -8,7 +8,6 @@ import { TabList } from '../profile/components/TabList';
 import { AccountSettings } from './components/AccountSettings';
 import { ApplyKitSettings } from './components/ApplyKitSettings';
 import { GmailAccounts } from './components/GmailAccounts';
-import { GoogleCalendarCard } from './components/GoogleCalendarCard';
 import { KeyList } from './components/KeyList';
 import { NotificationSettings } from './components/NotificationSettings';
 
@@ -57,12 +56,7 @@ export function SettingsPage() {
       <div id="settings-panel" role="tabpanel" aria-labelledby={`settings-tab-${tab}`}>
         {tab === 'keys' && <KeyList />}
         {/* Only while open: it asks the server about Gmail, which other tabs don't need. */}
-        {tab === 'gmail' && (
-          <div className="space-y-4">
-            <GmailAccounts />
-            <GoogleCalendarCard />
-          </div>
-        )}
+        {tab === 'gmail' && <GmailAccounts />}
         {tab === 'kits' && <ApplyKitSettings />}
         {tab === 'notifications' && <NotificationSettings />}
         {tab === 'account' && <AccountSettings />}

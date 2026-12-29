@@ -1,6 +1,7 @@
 import {
   useDisconnectGmail,
   useGmailStatus,
+  useGoogleCalendar,
   useMe,
   useMyProfile,
   useSetMailAutoStatus,
@@ -15,6 +16,12 @@ import { useErrorText } from '../../../i18n/useErrorText';
 import { AlertJobsSettings } from './AlertJobsSettings';
 import { DraftResultNote, draftCameBackWith, GmailDraftControls } from './GmailDraftControls';
 import { GmailSendControls, SendResultNote, sendCameBackWith } from './GmailSendControls';
+import {
+  CalendarOnlyRow,
+  CalendarResultNote,
+  calendarCameBackWith,
+  GoogleCalendarControls,
+} from './GoogleCalendarControls';
 import { GoogleExplainer } from './GoogleExplainer';
 import { CardTitle, SwitchRow } from './SettingRow';
 
@@ -28,18 +35,20 @@ function cameBackWith(): Result | null {
   return RESULTS.find((known) => known === value) ?? null;
 }
 
-/** Takes ?gmail=, ?gmailSend= and ?gmailDrafts= out of the address so a reload keeps them away. */
+/** Takes ?gmail=, ?gmailSend=, ?gmailDrafts= and ?calendar= out of the address so a reload keeps them away. */
 function clearCameBack(): void {
   const url = new URL(window.location.href);
-  const keys = ['gmail', 'gmailSend', 'gmailDrafts'];
+  const keys = ['gmail', 'gmailSend', 'gmailDrafts', 'calendar'];
   if (!keys.some((key) => url.searchParams.has(key))) return;
   for (const key of keys) url.searchParams.delete(key);
   window.history.replaceState(null, '', url);
 }
 
 /**
- * Settings > Gmail: connect as many Gmail accounts as you like (read-only). Checking them for
- * employer replies happens on the Tracker, next to the suggestions it finds.
+ * Settings > Google: connect as many Gmail accounts as you like. Each row shows what that
+ * account allows (drafts, sending, Calendar). Checking them for employer replies happens on the
+ * Tracker, next to the suggestions it finds. Calendar lives here too, not in a card of its own:
+ * the one "Continue with Google" already asks for it.
  */
 export function GmailAccounts() {
   const errorText = useErrorText();
@@ -52,6 +61,8 @@ export function GmailAccounts() {
   const [result] = useState(cameBackWith);
   const [sendResult] = useState(sendCameBackWith);
   const [draftResult] = useState(draftCameBackWith);
+  const [calendarResult] = useState(calendarCameBackWith);
+  const calendar = useGoogleCalendar().data;
   // After the page has drawn: changing the address while drawing makes Next.js complain.
   useEffect(clearCameBack, []);
   // "Connect" first shows what each Google permission is for, then goes to Google.
@@ -59,6 +70,11 @@ export function GmailAccounts() {
 
   const accounts = status.data?.accounts ?? [];
   const configured = status.data?.configured ?? false;
+  // The calendar's address has no Gmail row: give it its own row in the same list.
+  const calendarOnly =
+    calendar?.email && !accounts.some((account) => account.email === calendar.email)
+      ? calendar
+      : null;
 
   return (
     <section
@@ -102,6 +118,7 @@ export function GmailAccounts() {
       )}
       {sendResult && <SendResultNote result={sendResult} />}
       {draftResult && <DraftResultNote result={draftResult} />}
+      {calendarResult && <CalendarResultNote result={calendarResult} />}
 
       {status.isPending ? (
         <p className="text-sm text-slate-600">{t('loading')}</p>
@@ -122,7 +139,7 @@ export function GmailAccounts() {
               }
             />
           )}
-          {accounts.length === 0 ? (
+          {accounts.length === 0 && !calendarOnly ? (
             !configured && <p className="text-sm text-slate-600">{t('none')}</p>
           ) : (
             <ul className="divide-y divide-slate-100 rounded-md border border-slate-200">
@@ -148,6 +165,7 @@ export function GmailAccounts() {
                   </div>
                   <GmailDraftControls account={account} />
                   <GmailSendControls account={account} />
+                  <GoogleCalendarControls email={account.email} calendar={calendar} />
                   <TipButton
                     tip={t('disconnectLabel', { email: account.email })}
                     tone="no"
@@ -160,6 +178,7 @@ export function GmailAccounts() {
                   </TipButton>
                 </li>
               ))}
+              {calendarOnly && <CalendarOnlyRow calendar={calendarOnly} />}
             </ul>
           )}
 

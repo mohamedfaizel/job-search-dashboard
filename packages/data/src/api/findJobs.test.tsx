@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { graphqlClient } from './client';
 import type { KeyedBoard } from './findJobs';
 import {
+  findCountries,
   addMore,
   emptyFind,
   FIND_DAYS,
@@ -287,6 +288,14 @@ describe('Find jobs', () => {
     });
   });
 
+  it('sends the languages you picked, and none when you picked any language', () => {
+    const form = { ...emptyFind(false), titles: ['Dev'] };
+    expect(findInput(form, ['ARBEITNOW'])).not.toHaveProperty('languages');
+    expect(findInput({ ...form, languages: ['en', 'de'] }, ['ARBEITNOW'])).toMatchObject({
+      languages: ['en', 'de'],
+    });
+  });
+
   it('saves a search by name and loads it back', () => {
     const form = { ...emptyFind(false), titles: ['Dev'] };
     expect(findSavedInput(' Mine ', form, ['ARBEITSAGENTUR'])).toMatchObject({
@@ -303,6 +312,7 @@ describe('Find jobs', () => {
       minSalaryEur: null,
       maxAgeDays: 7,
       excludeTitles: ['intern'],
+      languages: ['en'],
       boards: ['lever:n26'],
     } as unknown as SavedSearch;
     expect(savedSearchToFind(saved)).toEqual({
@@ -316,6 +326,7 @@ describe('Find jobs', () => {
         minSalaryEur: null,
         maxAgeDays: 7,
         excludeTitles: ['intern'],
+        languages: ['en'],
       },
       boards: ['lever:n26'],
     });
@@ -371,5 +382,23 @@ describe('useSetApiKeyPaused', () => {
       expect(result.current.isError).toBe(true);
     });
     expect(queryClient.getQueryData<ApiKey[]>(apiKeysKey)?.[0]?.paused).toBe(false);
+  });
+});
+
+describe('findCountries', () => {
+  it('lists the common countries first, then every other country A to Z', () => {
+    const { top, rest } = findCountries('en', '', []);
+    expect(top.map(([code]) => code)).toEqual(['DE', 'AT', 'CH', 'NL', 'GB', 'US']);
+    expect(rest.length).toBeGreaterThan(200);
+    expect(rest.some(([code]) => code === 'DE')).toBe(false);
+    expect(rest).toContainEqual(['BH', 'Bahrain']);
+  });
+
+  it('narrows by name or code when you type, and keeps ticked countries', () => {
+    const { top, rest } = findCountries('en', ' bah ', ['DE']);
+    expect(top).toEqual([['DE', 'Germany']]);
+    expect(rest.map(([code]) => code)).toEqual(['BS', 'BH']);
+    expect(findCountries('en', 'GB', []).top).toEqual([['GB', 'United Kingdom']]);
+    expect(findCountries('de', 'deutsch', []).top).toEqual([['DE', 'Deutschland']]);
   });
 });

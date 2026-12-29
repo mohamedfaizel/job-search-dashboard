@@ -2,7 +2,7 @@ import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { apiError } from '../common/api-error';
 import { ImportSource } from '../generated/prisma/enums';
 import type { MappedJob } from '../jobhunter/jobhunter.mapper';
-import { JobsService } from '../jobs/jobs.service';
+import { JobsService, otherLanguage } from '../jobs/jobs.service';
 import { tooOld } from '../jobs/twins';
 import { PrismaService } from '../prisma/prisma.service';
 import type { SyncJobsInput, SyncJobsResult } from '../sync/sync.input';
@@ -33,6 +33,7 @@ export function arbeitsagenturKey(input: SyncJobsInput): string {
     titles: norm(input.titles),
     locations: norm(input.locations),
     ...(input.remoteOnly ? { remoteOnly: true } : {}),
+    ...(norm(input.languages).length ? { languages: norm(input.languages) } : {}),
     ...(norm(input.employmentTypes).length ? { employmentTypes: norm(input.employmentTypes) } : {}),
   });
 }
@@ -129,7 +130,7 @@ export class ArbeitsagenturSyncService {
       const wanted = listings.filter(
         (l) => ![...skip].some((word) => l.titel.toLowerCase().includes(word)),
       );
-      const saved = await this.save(wanted, options.userId, input.maxAgeDays);
+      const saved = await this.save(wanted, options.userId, input.maxAgeDays, input.languages);
       result.created += saved.created;
       result.updated += saved.updated;
       result.merged = (result.merged ?? 0) + saved.merged;
@@ -161,7 +162,7 @@ export class ArbeitsagenturSyncService {
           skills: [],
           countryCodes: [],
           locations: input.locations ?? [],
-          languages: [],
+          languages: input.languages ?? [],
           skipFluentGerman: false,
           remoteOnly: input.remoteOnly,
           excludeTitles: input.excludeTitles ?? [],
@@ -203,6 +204,7 @@ export class ArbeitsagenturSyncService {
     listings: Parameters<typeof mapArbeitsagenturJob>[0][],
     userId?: number,
     maxAgeDays?: number,
+    languages?: string[],
   ): Promise<{ created: number; updated: number; merged: number; detailsFailed: number }> {
     if (listings.length === 0) return { created: 0, updated: 0, merged: 0, detailsFailed: 0 };
     const known = await this.prisma.job.findMany({
@@ -211,6 +213,7 @@ export class ArbeitsagenturSyncService {
         id: true,
         externalId: true,
         postedAt: true,
+        language: true,
         listedFor: { where: { userId: userId ?? -1 }, select: { userId: true } },
       },
     });
@@ -225,7 +228,8 @@ export class ArbeitsagenturSyncService {
         : known.filter(
             (job) =>
               job.listedFor.length === 0 &&
-              (maxAgeDays === undefined || !tooOld(job, maxAgeDays, now)),
+              (maxAgeDays === undefined || !tooOld(job, maxAgeDays, now)) &&
+              !otherLanguage(job.language, languages),
           );
     if (userId !== undefined)
       await this.jobs.list(
@@ -250,9 +254,10 @@ export class ArbeitsagenturSyncService {
       });
       if (i + DETAIL_PARALLEL < fresh.length) await wait(PAUSE_MS);
     }
-    const saved = await this.jobs.upsertMany(mapped, userId, { maxAgeDays, now });
+    const saved = await this.jobs.upsertMany(mapped, userId, { maxAgeDays, now, languages });
     const merged = saved.merged ?? 0;
-    const created = fresh.length + notMine.length - merged - (saved.tooOld ?? 0);
+    const left = (saved.tooOld ?? 0) + (saved.otherLanguage ?? 0);
+    const created = fresh.length + notMine.length - merged - left;
     return { created, updated: listings.length - created - merged, merged, detailsFailed };
   }
 

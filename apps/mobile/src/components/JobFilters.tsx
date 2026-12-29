@@ -1,14 +1,16 @@
 import type { Workplace } from '@jobsearch/data';
-import { chipsOf, similarTitles, WORKPLACES } from '@jobsearch/data';
+import { adLanguageName, chipsOf, similarTitles, WORKPLACES } from '@jobsearch/data';
 import type { LucideIcon } from 'lucide-react-native';
 import {
   ArrowUpDown,
   Ban,
   Bookmark,
   CalendarDays,
+  Check,
   ChevronDown,
   CircleCheck,
   EyeOff,
+  Languages,
   Layers,
   Search,
   SlidersHorizontal,
@@ -18,7 +20,7 @@ import {
 import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { useTranslations } from 'use-intl';
+import { useLocale, useTranslations } from 'use-intl';
 import type { JobView } from '../lib/jobActions';
 import { JOB_VIEWS } from '../lib/jobActions';
 import type { JobQuery } from '../lib/jobQuery';
@@ -41,6 +43,9 @@ const VIEW_ICONS: Record<JobView, LucideIcon> = {
   skipped: Ban,
   hidden: EyeOff,
 };
+
+/** The first choice in the Language sheet: every language again. */
+const ANY_LANGUAGE = 'any';
 
 const WORKPLACE_KEY = { REMOTE: 'remote', HYBRID: 'hybrid', ONSITE: 'onSite' } as const;
 
@@ -74,7 +79,8 @@ export function JobFilters({
 }) {
   const t = useTranslations('Filters');
   const tJobs = useTranslations('Jobs');
-  const [sheet, setSheet] = useState<'sort' | 'filters' | 'posted' | null>(null);
+  const locale = useLocale();
+  const [sheet, setSheet] = useState<'sort' | 'filters' | 'posted' | 'language' | null>(null);
   const filters = countFilters(query);
   const close = () => {
     setSheet(null);
@@ -96,6 +102,7 @@ export function JobFilters({
   };
   const ideas = titles.length ? similarTitles(titles).slice(0, 4) : [];
   const fitLabel = (fit: number | null) => (fit === null ? t('any') : t('fitAtLeast', { fit }));
+  const languageNames = query.languages.map((code) => adLanguageName(code, locale)).join(', ');
   const postedLabel = (days: number | null) =>
     days === null ? t('anyTime') : t('postedDays', { days });
 
@@ -210,6 +217,23 @@ export function JobFilters({
         </Text>
         <Icon icon={ChevronDown} size="xs" color={colors.text} />
       </Pressable>
+      {/* "Language: English, German ▾" while Find jobs picked languages; Any language in its list. */}
+      {query.languages.length > 0 && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('language', { names: languageNames })}
+          onPress={() => {
+            setSheet('language');
+          }}
+          style={[chipStyles.chip, styles.showing, styles.showingOn]}
+        >
+          <Icon icon={Languages} size="xs" color={colors.text} />
+          <Text style={[chipStyles.chipText, styles.showingText]}>
+            {t('language', { names: languageNames })}
+          </Text>
+          <Icon icon={ChevronDown} size="xs" color={colors.text} />
+        </Pressable>
+      )}
       <MenuPicker
         title={t('menu')}
         tip={t('menuTip')}
@@ -244,6 +268,34 @@ export function JobFilters({
             close();
           }}
         />
+      </Sheet>
+
+      <Sheet open={sheet === 'language'} title={t('languageTitle')} onClose={close}>
+        {[ANY_LANGUAGE, ...query.languages].map((code) => {
+          const on = code !== ANY_LANGUAGE;
+          const label = on ? adLanguageName(code, locale) : t('anyLanguage');
+          return (
+            <Pressable
+              key={code}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: on }}
+              accessibilityLabel={label}
+              onPress={() => {
+                // Any language shows all again; a ticked language comes off.
+                set({
+                  languages: on ? query.languages.filter((picked) => picked !== code) : [],
+                });
+                close();
+              }}
+              style={styles.languageRow}
+            >
+              <View style={styles.languageTick}>
+                {on && <Icon icon={Check} size="xs" color={colors.text} />}
+              </View>
+              <Text style={chipStyles.chipText}>{label}</Text>
+            </Pressable>
+          );
+        })}
       </Sheet>
 
       <Sheet open={sheet === 'sort'} title={t('sortTitle')} onClose={close}>
@@ -327,6 +379,8 @@ const styles = StyleSheet.create({
   showing: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start' },
   showingOn: { borderColor: colors.gold, backgroundColor: colors.orangeBg },
   showingText: { fontWeight: '600' },
+  languageRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 },
+  languageTick: { width: 18, alignItems: 'center' },
   sheetBody: { gap: 8, paddingBottom: 8 },
   label: { fontSize: 13, fontWeight: '700', color: colors.text, marginTop: 6 },
   sheetButtons: { flexDirection: 'row', gap: 8, justifyContent: 'flex-end', marginTop: 8 },

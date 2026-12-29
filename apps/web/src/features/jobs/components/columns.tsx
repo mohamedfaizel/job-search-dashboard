@@ -240,6 +240,26 @@ function LanguageBadge({ code }: { code: string }) {
   return <Badge tone="purple">{f.language(code)}</Badge>;
 }
 
+/**
+ * The ad's language, and the German level it asks for when it names one: "German · C1" for a
+ * German ad, or "English" with "German B2" for an English ad that needs German. "≈" marks a
+ * level read from words like "fließend" instead of named.
+ */
+export function LanguageCell({ code, level }: { code: string | null; level: string | null }) {
+  const f = useJobFormat();
+  if (!code && !level) return dash;
+  const shown = level?.replace('~', '≈') ?? null;
+  const german = f.language('de');
+  if (code === 'de' || !code)
+    return <Badge tone="purple">{shown ? `${german} · ${shown}` : german}</Badge>;
+  return (
+    <span className="inline-flex gap-1">
+      <LanguageBadge code={code} />
+      {shown && <Badge tone="purple">{`${german} ${shown}`}</Badge>}
+    </span>
+  );
+}
+
 function WorkplaceBadge({ workplace }: { workplace: NonNullable<Job['workplace']> }) {
   const f = useJobFormat();
   return <Badge tone={workplace === 'HYBRID' ? 'blue' : 'red'}>{f.workplace(workplace)}</Badge>;
@@ -823,10 +843,9 @@ export const columns = helper.columns([
   }),
   helper.accessor('language', {
     header: () => <ColumnName id="language" />,
-    cell: (info) => {
-      const value = info.getValue();
-      return value ? <LanguageBadge code={value} /> : dash;
-    },
+    cell: (info) => (
+      <LanguageCell code={info.getValue()} level={info.row.original.germanLevel ?? null} />
+    ),
   }),
   helper.accessor('workplace', {
     header: () => <ColumnName id="workplace" />,
