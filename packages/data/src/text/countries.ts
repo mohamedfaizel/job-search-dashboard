@@ -1,3 +1,5 @@
+import { WORLD_COUNTRIES } from './world-countries';
+
 /** The countries JobHunter suggests, in its own order: [2-letter code, name]. */
 const COUNTRIES: readonly (readonly [string, string])[] = [
   ['US', 'United States'],
@@ -48,7 +50,8 @@ const COUNTRIES: readonly (readonly [string, string])[] = [
   ['ZA', 'South Africa'],
 ];
 
-const NAMES = new Map(COUNTRIES);
+// JobHunter's own names win ("Hong Kong SAR"); every other country keeps its English name.
+const NAMES = new Map([...WORLD_COUNTRIES, ...COUNTRIES]);
 
 /**
  * "DE" → "Germany" / "Deutschland". English keeps JobHunter's names; other languages get the
@@ -69,4 +72,11 @@ export function countryName(code: string, locale = 'en'): string {
 /** JobHunter's countries in its own order, named in your language. */
 export function countriesIn(locale: string): (readonly [string, string])[] {
   return COUNTRIES.map(([code]) => [code, countryName(code, locale)] as const);
+}
+
+/** Every country in the world, named in your language and sorted A to Z by that name. */
+export function allCountriesIn(locale: string): (readonly [string, string])[] {
+  return WORLD_COUNTRIES.map(([code]) => [code, countryName(code, locale)] as const).sort((a, b) =>
+    a[1].localeCompare(b[1], locale),
+  );
 }

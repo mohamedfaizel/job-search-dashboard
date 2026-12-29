@@ -9,13 +9,12 @@ import type {
 import {
   addMore,
   chipsOf,
-  countriesIn,
   countryName,
   EMPLOYMENT_TYPES,
   emptyFind,
   FIND_DAY_STEPS,
   FIND_FIRST_DAYS,
-  FIND_TOP_COUNTRIES,
+  findCountries,
   findInput,
   findProblem,
   findSavedInput,
@@ -273,9 +272,10 @@ export function FindJobsBar() {
     );
   };
 
-  // Country: Worldwide, then whole regions (DACH, European Union…), then the near countries, and
-  // every other country once you type. A region is ticked when all its countries are.
-  const q = countryQuery.trim().toLowerCase();
+  // Country: Worldwide, then whole regions (DACH, European Union…), then the common countries,
+  // then every other country A to Z. Typing narrows the list. A region is ticked when all its
+  // countries are.
+  const countryList = findCountries(locale, countryQuery, form.countries);
   const countryOptions: PickOption[] = [
     { value: WORLDWIDE, label: t('countryAll') },
     ...REGIONS.map((region, i) => ({
@@ -283,18 +283,16 @@ export function FindJobsBar() {
       label: tRegion(region.id),
       ...(i === 0 ? { heading: t('regions') } : {}),
     })),
-    ...FIND_TOP_COUNTRIES.map((code, i) => ({
-      value: code,
-      label: countryName(code, locale),
+    ...countryList.top.map(([value, label], i) => ({
+      value,
+      label,
       ...(i === 0 ? { heading: t('countries') } : {}),
     })),
-    ...countriesIn(locale)
-      .filter(([code, label]) => {
-        if ((FIND_TOP_COUNTRIES as readonly string[]).includes(code)) return false;
-        if (form.countries.includes(code)) return true;
-        return q !== '' && (label.toLowerCase().includes(q) || code.toLowerCase() === q);
-      })
-      .map(([code, label]) => ({ value: code, label })),
+    ...countryList.rest.map(([value, label], i) => ({
+      value,
+      label,
+      ...(i === 0 ? { heading: t('allCountries') } : {}),
+    })),
   ];
   const countriesPicked = [
     ...(form.countries.length === 0 ? [WORLDWIDE] : []),

@@ -103,11 +103,20 @@ describe('Find jobs on the phone', () => {
     expect(screen.getByRole('button', { name: 'Country: Germany · Berlin' })).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('checkbox', { name: 'Austria' }));
     expect(screen.getByRole('button', { name: 'Country: 2 countries' })).toBeOnTheScreen();
-    await fireEvent.changeText(screen.getByLabelText('Type to find another country'), 'fra');
+    // Every country is listed under the common ones; typing narrows the list.
+    expect(screen.getByText('All countries A to Z')).toBeOnTheScreen();
+    expect(screen.getByRole('checkbox', { name: 'Bahrain' })).toBeOnTheScreen();
+    await fireEvent.changeText(screen.getByLabelText('Type to find a country'), 'fra');
+    expect(screen.queryByRole('checkbox', { name: 'Bahrain' })).toBeNull();
     await fireEvent.press(screen.getByRole('checkbox', { name: 'France' }));
     await fireEvent.press(screen.getByRole('checkbox', { name: 'France' }));
     await fireEvent.press(screen.getByRole('checkbox', { name: 'Austria' }));
     await fireEvent.press(screen.getByRole('checkbox', { name: 'Germany' }));
+    expect(screen.getByRole('button', { name: 'Country: Worldwide' })).toBeOnTheScreen();
+    await fireEvent.changeText(screen.getByLabelText('Type to find a country'), '');
+    // Worldwide clears every tick in one go.
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'Bahrain' }));
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'Worldwide' }));
     expect(screen.getByRole('button', { name: 'Country: Worldwide' })).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('checkbox', { name: 'Germany' }));
 

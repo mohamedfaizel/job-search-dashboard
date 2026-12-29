@@ -11,13 +11,12 @@ import type {
 import {
   CATALOG_GROUPS,
   COMPANY_CATALOG,
-  countriesIn,
   countryName,
   EMPLOYMENT_TYPES,
   emptyFind,
   FIND_DAY_STEPS,
   FIND_FIRST_DAYS,
-  FIND_TOP_COUNTRIES,
+  findCountries,
   findInput,
   findProblem,
   findSavedInput,
@@ -331,15 +330,8 @@ export function FindSheet({
             .filter(Boolean)
             .join(' · ')
         : t('countryCount', { count: form.countries.length });
-  const q = countryQuery.trim().toLowerCase();
-  const countryOptions = [
-    ...FIND_TOP_COUNTRIES.map((code) => [code, countryName(code, locale)] as const),
-    ...countriesIn(locale).filter(([code, label]) => {
-      if ((FIND_TOP_COUNTRIES as readonly string[]).includes(code)) return false;
-      if (form.countries.includes(code)) return true;
-      return q !== '' && label.toLowerCase().includes(q);
-    }),
-  ];
+  // The common countries first, then every other country A to Z. Typing narrows the list.
+  const countryList = findCountries(locale, countryQuery, form.countries);
   const types = [...form.jobTypes, ...(form.remote ? [REMOTE] : [])];
   const typeName = (type: string) => (type === REMOTE ? t('remote') : t(`jobTypes.${type}`));
   const typeSummary =
@@ -408,16 +400,35 @@ export function FindSheet({
             onChangeText={setCountryQuery}
             style={s.input}
           />
-          {countryOptions.map(([code, label]) => (
-            <TickRow
-              key={code}
-              label={label}
-              on={form.countries.includes(code)}
-              onPress={() => {
-                set('countries', toggle(form.countries, code));
-              }}
-            />
-          ))}
+          <TickRow
+            label={t('countryAll')}
+            on={form.countries.length === 0}
+            onPress={() => {
+              set('countries', []);
+            }}
+          />
+          {(
+            [
+              [t('countriesCommon'), countryList.top],
+              [t('countriesAll'), countryList.rest],
+            ] as const
+          ).map(([heading, list]) =>
+            list.length === 0 ? null : (
+              <View key={heading}>
+                <Text style={s.label}>{heading}</Text>
+                {list.map(([code, label]) => (
+                  <TickRow
+                    key={code}
+                    label={label}
+                    on={form.countries.includes(code)}
+                    onPress={() => {
+                      set('countries', toggle(form.countries, code));
+                    }}
+                  />
+                ))}
+              </View>
+            ),
+          )}
           <Text style={s.label}>{t('city')}</Text>
           <TextInput
             accessibilityLabel={t('city')}
