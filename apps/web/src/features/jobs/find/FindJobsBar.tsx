@@ -435,7 +435,7 @@ export function FindJobsBar() {
               set('skills', chipsOf(value));
             }}
             placeholder={t('skillsPlaceholder')}
-            morePlaceholder={t('more')}
+            morePlaceholder={t('moreSkills')}
             fold={2}
           />
         </label>
