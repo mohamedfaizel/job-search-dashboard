@@ -32,6 +32,8 @@ export interface FindForm {
   maxAgeDays: number;
   /** Skip jobs whose title has any of these words. */
   excludeTitles: string[];
+  /** Languages the ad is written in (ISO 639-1, "en"). Empty means any language. */
+  languages: string[];
 }
 
 /** Your very first search looks back a week, so you start with plenty of jobs. */
@@ -107,6 +109,7 @@ export function emptyFind(firstSearch: boolean): FindForm {
     minSalaryEur: null,
     maxAgeDays: firstSearch ? FIND_FIRST_DAYS : FIND_DAYS,
     excludeTitles: [],
+    languages: [],
   };
 }
 
@@ -174,6 +177,8 @@ export function findInput(
     ...(form.remote ? { remoteOnly: true } : {}),
     ...(excludeTitles.length ? { excludeTitles } : {}),
     ...(form.jobTypes.length ? { employmentTypes: form.jobTypes } : {}),
+    // JobsPipe filters by language itself; the server keeps only matching ads from the rest.
+    ...(form.languages.length ? { languages: form.languages } : {}),
     ...(form.minSalaryEur && !free ? { minSalaryEur: form.minSalaryEur } : {}),
     maxAgeDays: form.maxAgeDays,
     pageSize: jsearchOnly ? 10 : FIND_PAGE_SIZE,
@@ -205,6 +210,7 @@ export function savedSearchToFind(search: SavedSearch): { form: FindForm; boards
       minSalaryEur: search.minSalaryEur,
       maxAgeDays: search.maxAgeDays,
       excludeTitles: search.excludeTitles,
+      languages: search.languages,
     },
     boards: search.boards,
   };

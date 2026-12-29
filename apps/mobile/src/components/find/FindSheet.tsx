@@ -9,6 +9,8 @@ import type {
   SyncJobsResult,
 } from '@jobsearch/data';
 import {
+  AD_LANGUAGES,
+  adLanguageName,
   CATALOG_GROUPS,
   COMPANY_CATALOG,
   countryName,
@@ -25,7 +27,9 @@ import {
   keyedBoards,
   MAX_TITLES,
   NO_BOARD_FOR_COUNTRY,
+  profileLanguageCodes,
   savedSearchToFind,
+  setFilterValues,
   setPostedWithinDays,
   useAppDispatch,
   useMyApiKeys,
@@ -65,6 +69,8 @@ import { chipStyles } from './chips';
 type FindTab = 'filters' | 'company' | 'manual' | 'extend';
 const TABS: readonly FindTab[] = ['filters', 'company', 'manual', 'extend'];
 const REMOTE = 'remote';
+/** The Language list's first line: nothing ticked means every language. */
+const ANY_LANGUAGE = 'any';
 
 function toggle<T>(list: readonly T[], value: T): T[] {
   return list.includes(value) ? list.filter((v) => v !== value) : [...list, value];
@@ -287,6 +293,7 @@ export function FindSheet({
       onSuccess: (result) => {
         // The list shows the same days the search looked at, so old jobs don't mix in.
         dispatch(setPostedWithinDays(input.maxAgeDays ?? null));
+        dispatch(setFilterValues({ key: 'languages', values: input.languages ?? [] }));
         setAdvanced(false);
         onClose();
         onFound(result, input);
@@ -341,6 +348,25 @@ export function FindSheet({
         ? typeName(types[0] ?? '')
         : t('jobTypeCount', { count: types.length });
 
+  // Language of the ad: any, then your profile's languages, then the others.
+  const mine = profileLanguageCodes(profile?.languages ?? []);
+  const languageOptions: (readonly [string, string])[] = [
+    [ANY_LANGUAGE, t('languageAny')],
+    ...[...mine, ...AD_LANGUAGES.filter((code) => !mine.includes(code))].map(
+      (code) => [code, adLanguageName(code, locale)] as const,
+    ),
+  ];
+  const languageSummary =
+    form.languages.length === 0
+      ? t('languageAny')
+      : form.languages.map((code) => adLanguageName(code, locale)).join(', ');
+  // Filters on behind Advanced, as a number on its button.
+  const advancedCount = [
+    form.minSalaryEur !== null,
+    form.excludeTitles.length > 0,
+    form.languages.length > 0,
+  ].filter(Boolean).length;
+
   const findLabel =
     tab === 'company' && advanced ? t('searchCompanies', { count: companies.length }) : t('find');
   const findButton = (
@@ -389,6 +415,14 @@ export function FindSheet({
           max={MAX_TITLES}
           onChange={(titles) => {
             set('titles', titles);
+          }}
+        />
+        <ChipInput
+          label={t('skills')}
+          placeholder={t('skillsPlaceholder')}
+          values={form.skills}
+          onChange={(skills) => {
+            set('skills', skills);
           }}
         />
         <Dropdown label={t('country')} summary={countrySummary}>
@@ -466,7 +500,7 @@ export function FindSheet({
         </Dropdown>
 
         <TipButton
-          label={t('advanced')}
+          label={advancedCount ? t('advancedOn', { count: advancedCount }) : t('advanced')}
           tip={t('advancedTip')}
           lead={SlidersHorizontal}
           onPress={() => {
@@ -579,14 +613,22 @@ export function FindSheet({
           </View>
           {tab === 'filters' && (
             <View style={styles.section}>
-              <ChipInput
-                label={t('skills')}
-                placeholder={t('skillsPlaceholder')}
-                values={form.skills}
-                onChange={(skills) => {
-                  set('skills', skills);
-                }}
-              />
+              <Dropdown label={t('language')} summary={languageSummary}>
+                {languageOptions.map(([code, label]) => (
+                  <TickRow
+                    key={code}
+                    label={label}
+                    on={
+                      code === ANY_LANGUAGE
+                        ? form.languages.length === 0
+                        : form.languages.includes(code)
+                    }
+                    onPress={() => {
+                      set('languages', code === ANY_LANGUAGE ? [] : toggle(form.languages, code));
+                    }}
+                  />
+                ))}
+              </Dropdown>
               <Text style={s.label}>{t('minSalary')}</Text>
               <TextInput
                 accessibilityLabel={t('minSalary')}

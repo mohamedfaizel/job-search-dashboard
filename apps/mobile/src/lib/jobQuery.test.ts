@@ -17,13 +17,20 @@ describe('job sort and filters', () => {
 
   it('adds Fit, workplaces and "posted within", counted from the hour', () => {
     const now = Date.parse('2026-12-15T10:42:00.000Z');
-    const query = { sort: 'newest', minFit: 70, postedDays: 3, workplaces: ['REMOTE'] } as const;
-    expect(withQuery({}, { ...query, workplaces: ['REMOTE'] }, now)).toEqual({
+    const query = {
+      sort: 'newest',
+      minFit: 70,
+      postedDays: 3,
+      workplaces: ['REMOTE'],
+      languages: ['en'],
+    } as const;
+    expect(withQuery({}, { ...query, workplaces: ['REMOTE'], languages: ['en'] }, now)).toEqual({
       minFit: 70,
       workplaces: ['REMOTE'],
+      languages: ['en'],
       postedAfter: '2026-12-12T10:00:00.000Z',
     });
-    // "Showing" has its own chip, so it is not counted on the Filters button.
-    expect(countFilters({ ...query, workplaces: ['REMOTE', 'HYBRID'] })).toBe(3);
+    // "Showing" and "Language" have their own chips, so they are not counted on Filters.
+    expect(countFilters({ ...query, workplaces: ['REMOTE', 'HYBRID'], languages: ['en'] })).toBe(3);
   });
 });

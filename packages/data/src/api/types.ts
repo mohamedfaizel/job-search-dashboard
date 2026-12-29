@@ -69,6 +69,8 @@ export interface Job {
   alsoOn: string[];
   /** False while an alert email job still waits for its full ad (missing in old tests). */
   hasAd?: boolean;
+  /** The German level the ad asks for ("C1", or "~C1" when guessed from its words). */
+  germanLevel?: string | null;
   workplace: Workplace | null;
   /** Read from the description; null for a job the API hasn't checked yet. */
   visa: VisaSponsorship | null;

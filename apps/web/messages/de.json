@@ -1583,6 +1583,8 @@
       "seniority": "Karrierestufe",
       "posted": "Anzeigen",
       "anyTime": "Jederzeit",
+      "language": "Sprache",
+      "anyLanguage": "Jede Sprache",
       "within": {
         "d1": "Letzte 24 Stunden",
         "d3": "Letzte 3 Tage",
@@ -2942,7 +2944,8 @@
       "titles": "Jobtitel",
       "titlesPlaceholder": "z. B. Frontend-Entwickler",
       "skills": "Kenntnisse",
-      "skillsPlaceholder": "Nur für die Jobsuche, z. B. React",
+      "skillsPlaceholder": "z. B. React",
+      "moreSkills": "Weitere Kenntnisse",
       "more": "Mehr Jobs",
       "country": "Land",
       "countryAll": "Weltweit",
@@ -2957,6 +2960,7 @@
       "findTip": "Sucht auf jeder Jobbörse, die du nutzen kannst, und fügt die neuen Jobs dieser Liste hinzu",
       "searchCompanies": "{count, plural, =0 {Firmen durchsuchen} one {# Firma durchsuchen} other {# Firmen durchsuchen}}",
       "advanced": "Erweitert",
+      "advancedOn": "{count, plural, one {# Filter an} other {# Filter an}}",
       "advancedTip": "Filter, Suche nach Firma, Job von Hand hinzufügen, mehr Jobbörsen",
       "tabsLabel": "Erweiterte Suche",
       "tabs": {
@@ -2975,6 +2979,11 @@
         "contract": "Befristet",
         "internship": "Praktikum"
       },
+      "language": "Sprache der Anzeige",
+      "languageAny": "Jede Sprache",
+      "languageMine": "Deine Sprachen",
+      "languageOther": "Andere Sprachen",
+      "languageSearch": "Sprache eingeben",
       "minSalary": "Mindestgehalt (€ pro Jahr)",
       "posted": "Veröffentlicht",
       "postedDays": "{days, plural, one {Letzte 24 Stunden} other {Letzte # Tage}}",

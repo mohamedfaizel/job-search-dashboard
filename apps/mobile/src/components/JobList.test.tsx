@@ -1,5 +1,7 @@
+import { setFilterValues, useAppDispatch } from '@jobsearch/data';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
+import { useEffect } from 'react';
 import { fakeApi, job, user } from '../test/fakeApi';
 import { pickFromMenu } from '../test/menu';
 import { renderApp } from '../test/render';
@@ -196,6 +198,43 @@ describe('JobList', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Showing: Last 7 days' }));
     await fireEvent.press(screen.getByRole('radio', { name: 'Any time' }));
     expect(screen.getByRole('button', { name: 'Showing: Any time' })).toBeOnTheScreen();
+  });
+
+  it('shows the languages Find jobs picked as a chip, and Any language clears them', async () => {
+    // What Find jobs does after a search with English and German ads.
+    function PickedLanguages() {
+      const dispatch = useAppDispatch();
+      useEffect(() => {
+        dispatch(setFilterValues({ key: 'languages', values: ['en', 'de'] }));
+      }, [dispatch]);
+      return null;
+    }
+    const calls = api();
+    await renderApp(
+      <>
+        <PickedLanguages />
+        <JobList />
+      </>,
+    );
+    await screen.findByText('Data Engineer');
+    const chip = await screen.findByRole('button', { name: 'Language: English, German' });
+    await waitFor(() => {
+      expect(calls).toContainEqual(
+        expect.objectContaining({
+          operation: 'JobsPage',
+          variables: expect.objectContaining({
+            filter: expect.objectContaining({ languages: ['en', 'de'] }) as object,
+          }),
+        }),
+      );
+    });
+    // Untick one language, then Any language takes the chip away.
+    await fireEvent.press(chip);
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'German' }));
+    expect(screen.getByRole('button', { name: 'Language: English' })).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Language: English' }));
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'Any language' }));
+    expect(screen.queryByRole('button', { name: /^Language:/ })).toBeNull();
   });
 
   it('searches once you stop typing', async () => {

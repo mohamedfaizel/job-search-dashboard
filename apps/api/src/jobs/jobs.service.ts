@@ -77,6 +77,8 @@ export interface UpsertResult {
   merged?: number;
   /** Postings older than the search's "Posted" days, so not saved. */
   tooOld?: number;
+  /** Postings in a language the search did not ask for, so not saved. */
+  otherLanguage?: number;
 }
 
 export interface UpsertOptions {
@@ -84,6 +86,17 @@ export interface UpsertOptions {
   maxAgeDays?: number | undefined;
   /** When the search started, for the age check. */
   now?: Date;
+  /** The search's languages (ISO 639-1). Empty or missing = every language. */
+  languages?: string[] | undefined;
+}
+
+/**
+ * True when a posting is in a language the search did not ask for. A posting whose language
+ * we could not tell (too short) is kept, so a good job is never lost.
+ */
+export function otherLanguage(language: string | null | undefined, wanted?: string[]): boolean {
+  if (!wanted?.length || !language) return false;
+  return !wanted.some((code) => code.toLowerCase() === language.toLowerCase());
 }
 
 // Kept here too, because other features import it from the jobs service.
@@ -547,16 +560,20 @@ export class JobsService implements OnApplicationBootstrap {
     // Jobs this user deleted are not saved or counted again for them.
     const removed = new Set(userId === undefined ? [] : await this.removedIds(userId));
     const notRemoved = postings.filter((m) => !removed.has(m.job.externalId));
+    // Only boards without their own language filter send other languages; they stop here.
+    const inLanguage = notRemoved.filter((m) => !otherLanguage(m.job.language, options.languages));
+    const wrong = notRemoved.length - inLanguage.length;
     const fresh =
       maxAgeDays === undefined
-        ? notRemoved
-        : notRemoved.filter((m) => !tooOld(m.job, maxAgeDays, now));
-    const old = notRemoved.length - fresh.length;
+        ? inLanguage
+        : inLanguage.filter((m) => !tooOld(m.job, maxAgeDays, now));
+    const old = inLanguage.length - fresh.length;
+    // What was left out, for the counts each board shows.
+    const left = { ...(old ? { tooOld: old } : {}), ...(wrong ? { otherLanguage: wrong } : {}) };
     // The same job twice in this batch is saved once.
     const batch = twinsInBatch(fresh);
     const mapped = batch.kept;
-    if (mapped.length === 0)
-      return { created: 0, updated: 0, merged: batch.dropped, ...(old ? { tooOld: old } : {}) };
+    if (mapped.length === 0) return { created: 0, updated: 0, merged: batch.dropped, ...left };
 
     const existing = await this.prisma.job.findMany({
       where: { externalId: { in: mapped.map((m) => m.job.externalId) } },
@@ -606,8 +623,7 @@ export class JobsService implements OnApplicationBootstrap {
     if (userId !== undefined) await this.list(userId, [...new Set(twins.ids.values())]);
     const rest = mapped.filter((m) => !twins.ids.has(m.job.externalId));
     const merged = twins.ids.size + batch.dropped;
-    if (rest.length === 0)
-      return { created: 0, updated: 0, merged, ...(old ? { tooOld: old } : {}) };
+    if (rest.length === 0) return { created: 0, updated: 0, merged, ...left };
 
     const saved = await this.prisma.$transaction(
       rest.map(({ company, job }) => {
@@ -645,7 +661,7 @@ export class JobsService implements OnApplicationBootstrap {
       created,
       updated: rest.length - created,
       merged,
-      ...(old ? { tooOld: old } : {}),
+      ...left,
     };
   }
 

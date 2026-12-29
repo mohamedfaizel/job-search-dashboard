@@ -11,6 +11,7 @@ import {
 } from '@nestjs/graphql';
 import type { SessionUser } from '../auth/auth.decorators';
 import { CurrentUser } from '../auth/auth.decorators';
+import { germanRequirement } from '../insights/german';
 import { CreateJobInput } from './dto/create-job.input';
 import { JobsArgs } from './dto/jobs.args';
 import { JobsService } from './jobs.service';
@@ -29,6 +30,17 @@ export class JobsResolver {
   })
   hasAd(@Parent() job: Job): boolean {
     return Boolean(job.description?.trim());
+  }
+
+  @ResolveField(() => String, {
+    nullable: true,
+    description:
+      'The German level the ad asks for, e.g. "C1", read from its text; "~C1" when only guessed from words like "fließend". Null when it asks for no level.',
+  })
+  germanLevel(@Parent() job: Job): string | null {
+    const german = germanRequirement(job.description ?? null, job.language);
+    if (!german.level) return null;
+    return german.levelEstimated ? `~${german.level}` : german.level;
   }
 
   @Query(() => JobPage, { description: 'Jobs for the dashboard table: filter, sort and paginate' })

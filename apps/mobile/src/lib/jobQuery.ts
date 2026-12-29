@@ -23,6 +23,8 @@ export interface JobQuery {
   minFit: number | null;
   postedDays: number | null;
   workplaces: Workplace[];
+  /** Languages of the ad (ISO 639-1); empty = any. Find jobs sets them, like Showing. */
+  languages: string[];
 }
 
 export const DEFAULT_QUERY: JobQuery = {
@@ -30,6 +32,7 @@ export const DEFAULT_QUERY: JobQuery = {
   minFit: null,
   postedDays: null,
   workplaces: [],
+  languages: [],
 };
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -46,6 +49,7 @@ export function withQuery(filter: JobFilterInput, query: JobQuery, now = Date.no
   const next: JobFilterInput = { ...filter };
   if (query.minFit !== null) next.minFit = query.minFit;
   if (query.workplaces.length > 0) next.workplaces = query.workplaces;
+  if (query.languages.length > 0) next.languages = query.languages;
   if (query.postedDays !== null) {
     const hour = Math.floor(now / HOUR_MS) * HOUR_MS;
     next.postedAfter = new Date(hour - query.postedDays * DAY_MS).toISOString();
@@ -55,7 +59,7 @@ export function withQuery(filter: JobFilterInput, query: JobQuery, now = Date.no
 
 /**
  * How many filters are on: the number on the Filters button. Sorting is not a filter, and
- * neither is "Showing", which has its own chip above the list.
+ * neither are "Showing" and "Language", which have their own chips above the list.
  */
 export function countFilters(query: JobQuery): number {
   return (query.minFit === null ? 0 : 1) + query.workplaces.length;
