@@ -47,7 +47,8 @@ const listing = (n: number) => ({
   hauptberuf: 'Softwareentwickler/in',
   firma: `Firma ${n}`,
   stellenlokationen: [{ adresse: { ort: 'Berlin', region: 'Berlin', land: 'Deutschland' } }],
-  datumErsteVeroeffentlichung: '2026-11-02',
+  // Yesterday, so the "Posted" days always let it in.
+  datumErsteVeroeffentlichung: new Date(Date.now() - 86_400_000).toISOString().slice(0, 10),
 });
 
 let searches: URLSearchParams[] = [];

@@ -216,10 +216,9 @@ function TopBar({ user, pathname, loggingOut, onLogOut, children }: TopBarProps)
                     href={href}
                     aria-current={current === href ? 'page' : undefined}
                     className={PILL}
-                    data-tip={t(label)}
                   >
                     <ItemIcon />
-                    {/* A tablet shows the icons only (the name is the tooltip). */}
+                    {/* No tooltip: the name is on the link (only for screen readers on a tablet). */}
                     <span className="sr-only lg:not-sr-only">{t(label)}</span>
                   </Link>
                 </li>

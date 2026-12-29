@@ -1455,7 +1455,6 @@
   "Jobs": {
     "title": "My Jobs",
     "hiddenTitle": "Hidden jobs",
-    "intro": "Search, filter and track the jobs you imported. Click a title for details.",
     "hiddenIntro": "Only you don’t see these. Unhide a job to put it back in your table, or click “All jobs” to go back.",
     "jobName": "{title} at {company}",
     "delete": {
@@ -1585,15 +1584,15 @@
       "country": "Country",
       "remote": "Remote",
       "seniority": "Seniority",
-      "posted": "Posted",
-      "anyTime": "Posted: any time",
+      "posted": "Showing",
+      "anyTime": "Any time",
       "within": {
-        "d1": "Posted: last 24 hours",
-        "d3": "Posted: last 3 days",
-        "d7": "Posted: last week",
-        "d30": "Posted: last month"
-      },
-      "postedHint": "Shows the jobs posted in this time. 3 days is the default."
+        "d1": "Last 24 hours",
+        "d3": "Last 3 days",
+        "d7": "Last week",
+        "d14": "Last 2 weeks",
+        "d30": "Last month"
+      }
     },
     "toolbar": {
       "search": "Search jobs",
@@ -2398,7 +2397,6 @@
       "chatHint": "AI chat: you paste a prompt into Claude, ChatGPT or any AI chat",
       "openSettings": "Open Settings › API keys"
     },
-    "infoLabel": "About this page",
     "oneClick": {
       "title": "Jobs that need one click",
       "get": "Get it now",
@@ -2966,9 +2964,9 @@
       "tabsLabel": "Advanced search",
       "tabs": {
         "filters": "Filters",
-        "company": "By company",
-        "manual": "Add manually",
-        "extend": "Extend job search"
+        "company": "Companies",
+        "manual": "Add job",
+        "extend": "More boards"
       },
       "jobType": "Job type",
       "jobTypeAny": "Any",
@@ -3014,7 +3012,6 @@
       "switchTip": "Switch {name} off to skip it in Find jobs. Your key stays saved.",
       "failed": "The search failed: {error}",
       "noNew": "No new jobs this time. Try more days under Posted, or another title.",
-      "found": "{fetched, plural, one {# job found} other {# jobs found}}, {created} new in your list.",
       "mySearches": "My searches",
       "regions": "Regions",
       "countries": "Countries",
@@ -3024,14 +3021,21 @@
       "savedLabel": "My saved searches ({count})",
       "savedPick": "Click to load into the search line",
       "savedManage": "Manage saved searches",
-      "moreTip": "Get the next jobs of this search from where it stopped.",
-      "moreHint": "next {count} from {source}",
       "moreCredits": "up to {count} credits",
-      "moreCreditsTip": "Get the next jobs of this search. JobsPipe charges up to 1 credit a job; jobs you already paid for cost nothing.",
       "moreLoading": "Getting more jobs…",
       "noBoard": "None of your job boards covers this country.",
       "noBoardAddKey": "Add key",
-      "noBoardAddKeyTip": "Opens Extend job search to add a JSearch or JobsPipe key"
+      "noBoardAddKeyTip": "Opens Extend job search to add a JSearch or JobsPipe key",
+      "moreOptions": "More search options",
+      "moreOptionsClose": "Close more search options",
+      "alertTitle": "{count, plural, =0 {No new jobs} one {# new job} other {# new jobs}}",
+      "alertNone": "Nothing found",
+      "alertPill": "{count} new",
+      "alertOpen": "Open the search result: {what}",
+      "alertFix": "Fix it",
+      "alertProblem": "Search problem",
+      "moreAll": "Get more jobs",
+      "moreAllTip": "Gets the next {count} jobs from every board that has more, from where the search stopped."
     },
     "peopleGuide": {
       "title": "Find the hiring manager by itself",

@@ -3,14 +3,13 @@ import { CalendarDays, Check, ChevronDown } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useCallback, useId, useRef, useState } from 'react';
 import { Icon } from '../../../components/Icon';
-import { Tip } from '../../../components/Tip';
 import { useDismiss } from '../../../lib/use-dismiss';
 import { capitalize } from '../format';
 import { useJobFormat } from '../useJobFormat';
 import { ColumnFilter } from './ColumnFilter';
 
-/** The "Posted" choices, in days. */
-const POSTED_WITHIN = [1, 3, 7, 30] as const;
+/** The "Showing" choices, in days: the same steps as Posted in the search line. */
+const POSTED_WITHIN = [1, 3, 7, 14, 30] as const;
 
 interface Props {
   filters: JobsTableState['filters'];
@@ -111,10 +110,10 @@ export function QuickFilters({
         }}
         className={`${chip(postedWithinDays !== null)} appearance-none pr-3`}
       >
-        <option value="">{t('anyTime')}</option>
+        <option value="">{`${t('posted')}: ${t('anyTime')}`}</option>
         {POSTED_WITHIN.map((days) => (
           <option key={days} value={days}>
-            {t(`within.d${days}`)}
+            {`${t('posted')}: ${t(`within.d${days}`)}`}
           </option>
         ))}
       </select>
@@ -123,9 +122,9 @@ export function QuickFilters({
 }
 
 /**
- * The "Posted" pill next to the status switch on a computer: a white round button with a calendar
- * that opens a short list with a tick on the chosen time. It sets the same filter as the Posted
- * column. 3 days is the default; "Any time" shows every job.
+ * "Showing: last 3 days ▾", first in the bar above the table. It looks like the All jobs switch
+ * and opens a short list with a tick on the chosen time. Find jobs sets it to the search's Posted
+ * days, so the table shows what the search looked for; "Any time" shows every job.
  */
 export function PostedSelect({
   postedWithinDays,
@@ -147,31 +146,33 @@ export function PostedSelect({
     anyTime,
     ...POSTED_WITHIN.map((days) => ({ days, label: t(`within.d${String(days)}`) })),
   ];
+  // A time not in the list (a saved table from before) still reads right.
   const current = choices.find((c) => c.days === postedWithinDays) ?? anyTime;
 
   return (
     <div ref={box} className="relative">
-      <Tip text={t('postedHint')}>
-        <button
-          type="button"
-          aria-label={`${t('posted')}: ${current.label}`}
-          aria-expanded={open}
-          aria-controls={listId}
-          onClick={() => {
-            setOpen(!open);
-          }}
-          className="inline-flex h-8 items-center gap-1.5 rounded-full border border-slate-300 bg-white px-3 text-[13px] font-medium text-slate-900 shadow-sm hover:border-brand-400"
-        >
-          <Icon icon={CalendarDays} size="xs" className="text-slate-500" />
-          {current.label}
-          <Icon icon={ChevronDown} size="xs" className={open ? 'rotate-180' : ''} />
-        </button>
-      </Tip>
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={listId}
+        onClick={() => {
+          setOpen(!open);
+        }}
+        className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[13px] whitespace-nowrap hover:border-brand-400 ${
+          postedWithinDays === null
+            ? 'border-slate-300 bg-white text-slate-700'
+            : 'border-brand-400 bg-brand-50 font-medium text-slate-900'
+        }`}
+      >
+        <Icon icon={CalendarDays} size="xs" className="text-slate-500" />
+        {`${t('posted')}: ${current.label}`}
+        <Icon icon={ChevronDown} size="xs" className={open ? 'rotate-180' : ''} />
+      </button>
       {open && (
         <ul
           id={listId}
           aria-label={t('posted')}
-          className="absolute top-full right-0 z-30 mt-1 w-52 rounded-lg border border-slate-200 bg-white p-1 shadow-lg"
+          className="absolute top-full left-0 z-30 mt-1 w-52 rounded-lg border border-slate-200 bg-white p-1 shadow-lg"
         >
           {choices.map((choice) => {
             const picked = choice.days === postedWithinDays;

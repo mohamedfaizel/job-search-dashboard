@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { needlessTip } from '../lib/needless-tip';
 import { announceTip, FloatTip, useOneTip } from './FloatTip';
 
 /** The attribute a `title` moves to, so the browser's own grey tooltip never shows. */
@@ -14,6 +15,14 @@ export function tipOwner(target: EventTarget | null): HTMLElement | null {
   const owner = target.closest<HTMLElement>(`[title]:not(svg *):not(iframe), [${TIP_ATTR}]`);
   if (!owner || owner.closest('[data-no-tip]')) return null;
   return owner;
+}
+
+/** Marks a tip that only shows when the text is cut off (a long title in a narrow cell). */
+export const CUT_ONLY = 'data-tip-cut';
+
+/** Whether an element's text is cut off: wider or taller than the room it has. */
+export function isCut(owner: HTMLElement): boolean {
+  return owner.scrollWidth > owner.clientWidth || owner.scrollHeight > owner.clientHeight;
 }
 
 /**
@@ -57,6 +66,9 @@ export function GlobalTips() {
       if (!owner || owner === anchor.current) return;
       const text = takeTitle(owner);
       if (!text.trim()) return;
+      // The whole text is already on screen: a tip would only repeat it.
+      if (owner.hasAttribute(CUT_ONLY) && !isCut(owner)) return;
+      if (!owner.hasAttribute(CUT_ONLY) && needlessTip(owner, text)) return;
       anchor.current = owner;
       owner.setAttribute('aria-describedby', TIP_ID);
       count.current += 1;

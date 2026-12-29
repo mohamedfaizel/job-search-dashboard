@@ -4,6 +4,7 @@ import { apiError } from '../common/api-error';
 import { getErrorMessage } from '../common/errors';
 import { ImportSource } from '../generated/prisma/enums';
 import { JobsService } from '../jobs/jobs.service';
+import { tooOld } from '../jobs/twins';
 import { NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
 import type { SyncJobsInput, SyncJobsResult } from '../sync/sync.input';
@@ -108,7 +109,7 @@ export class JSearchSyncService {
     const wanted = listings.filter(
       (job) => !skip.some((word) => job.job_title.toLowerCase().includes(word)),
     );
-    const saved = await this.save(wanted, userId);
+    const saved = await this.save(wanted, userId, input.maxAgeDays);
     const cursor = listings.length > 0 ? (page.data?.cursor ?? null) : null;
 
     const result: SyncJobsResult = {
@@ -178,6 +179,7 @@ export class JSearchSyncService {
   private async save(
     jobs: (JSearchJob & { job_title: string; employer_name: string; job_apply_link: string })[],
     userId: number,
+    maxAgeDays: number,
   ): Promise<{ created: number; updated: number; merged: number }> {
     if (jobs.length === 0) return { created: 0, updated: 0, merged: 0 };
     const known = await this.prisma.job.findMany({
@@ -191,6 +193,7 @@ export class JSearchSyncService {
         id: true,
         externalId: true,
         url: true,
+        postedAt: true,
         listedFor: { where: { userId }, select: { userId: true } },
       },
     });
@@ -200,16 +203,21 @@ export class JSearchSyncService {
     );
     // One page can name the same posting twice; keep the first.
     const unique = [...new Map(fresh.map((job) => [jsExternalId(job), job])).values()];
-    const notMine = known.filter((job) => job.listedFor.length === 0);
+    // Saved before, maybe by someone else; only a job still young enough goes on this list.
+    const now = new Date();
+    const notMine = known.filter(
+      (job) => job.listedFor.length === 0 && !tooOld(job, maxAgeDays, now),
+    );
     await this.jobs.list(
       userId,
       notMine.map((job) => job.id),
     );
-    const { merged = 0 } = await this.jobs.upsertMany(
+    const { merged = 0, tooOld: old = 0 } = await this.jobs.upsertMany(
       unique.map((job) => mapJSearchJob(job)),
       userId,
+      { maxAgeDays, now },
     );
-    const created = unique.length + notMine.length - merged;
+    const created = unique.length + notMine.length - merged - old;
     return { created, updated: Math.max(0, jobs.length - created - merged), merged };
   }
 

@@ -256,9 +256,10 @@ describe('The Jobs API', () => {
     pages = {
       DE: [
         { jobs: [], next_cursor: 'de-2' },
+        // Titles of their own: one aggregator's same company, title and city is saved once.
         { jobs: [job(20, 'Data Engineer')], next_cursor: 'de-3' },
-        { jobs: [job(21, 'Data Engineer')], next_cursor: 'de-4' },
-        { jobs: [job(22, 'Data Engineer')], next_cursor: null },
+        { jobs: [job(21, 'Data Engineer II')], next_cursor: 'de-4' },
+        { jobs: [job(22, 'Data Engineer III')], next_cursor: null },
       ],
     };
     const first = await t.gql<Result>(SYNC, { input: input() });

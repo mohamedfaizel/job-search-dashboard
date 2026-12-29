@@ -15,6 +15,16 @@ export type { TipPlace } from './Tip';
 
 type Tone = 'dark' | 'gold' | 'outline' | 'danger' | 'yes' | 'no';
 
+/** Words only: "Save…" and "save" read the same. */
+const sameWords = (a: string, b: string) => {
+  const plain = (text: string) =>
+    text
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}]+/gu, ' ')
+      .trim();
+  return plain(a) === plain(b);
+};
+
 /**
  * A button with a tooltip: screen readers read the tip as the hint, and a long press shows it
  * next to the button (phones have no hover), floating above everything and inside the screen.
@@ -46,7 +56,10 @@ export function TipButton({
   const [guideOpen, setGuideOpen] = useState(false);
   const wrap = useRef<ComponentRef<typeof View>>(null);
   const screen = useWindowDimensions();
+  // A tip with the same words as the button tells nothing new: no tip then.
+  const needless = !icon && !guide && sameWords(label, tip);
   const toggleTip = () => {
+    if (needless) return;
     if (guide) {
       setGuideOpen(true);
       return;
@@ -62,7 +75,7 @@ export function TipButton({
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={label}
-        accessibilityHint={tip}
+        accessibilityHint={needless ? undefined : tip}
         accessibilityState={{ disabled }}
         disabled={disabled}
         onPress={onPress}

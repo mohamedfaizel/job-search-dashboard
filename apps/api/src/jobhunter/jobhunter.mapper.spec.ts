@@ -3,7 +3,7 @@ import { loadSearchResponse } from '../../test/fixtures/load';
 import { mapJobHunterJob } from './jobhunter.mapper';
 import type { JobHunterJob } from './jobhunter.types';
 
-const [remoteJob, hybridJob, plainJob] = loadSearchResponse().data as [
+const [remoteJob, hybridJob, plainJob] = loadSearchResponse({ recent: false }).data as [
   JobHunterJob,
   JobHunterJob,
   JobHunterJob,

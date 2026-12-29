@@ -95,6 +95,14 @@ describe('TipButton tooltip', () => {
     expect(screen.queryByText('Deletes this job for good')).toBeNull();
   });
 
+  it('shows no tip when it has the same words as the button', async () => {
+    await renderApp(<TipButton label="Save search" tip="Save search…" onPress={jest.fn()} />);
+    const button = screen.getByRole('button', { name: 'Save search' });
+    expect(button.props.accessibilityHint).toBeUndefined();
+    await fireEvent(button, 'longPress');
+    expect(screen.queryByTestId('phone-tip')).toBeNull();
+  });
+
   it('puts the tip above the button near the bottom of the screen', () => {
     const screenSize = { width: 390, height: 800 };
     const below = placePhoneTip({ x: 340, y: 100, width: 44, height: 44 }, screenSize, 260);

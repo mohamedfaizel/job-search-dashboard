@@ -63,7 +63,7 @@ test.describe('desktop', () => {
     // My Jobs has the search line; with no board key, Advanced glows to show where to add one.
     await expect(page.getByRole('button', { name: 'Find jobs' })).toBeVisible();
     await page.getByRole('button', { name: 'Advanced' }).click();
-    await page.getByRole('tab', { name: 'Extend job search' }).click();
+    await page.getByRole('tab', { name: 'More boards' }).click();
     await expect(page.getByRole('button', { name: 'Add key' }).first()).toBeVisible();
 
     // The resume is in My profile.

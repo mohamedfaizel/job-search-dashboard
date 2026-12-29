@@ -155,7 +155,6 @@ describe('JobList', () => {
     });
     await fireEvent.press(screen.getByRole('button', { name: 'Filters' }));
     await fireEvent.press(screen.getByRole('radio', { name: 'Fit 70%+' }));
-    await fireEvent.press(screen.getByRole('radio', { name: 'Last 7 days' }));
     await fireEvent.press(screen.getByRole('checkbox', { name: 'Remote' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Done' }));
     await waitFor(() => {
@@ -168,14 +167,35 @@ describe('JobList', () => {
         }),
       );
     });
-    expect(screen.getByRole('button', { name: 'Filters, 3 on' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Filters, 2 on' })).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'Remove filter Remote' }));
-    await fireEvent.press(screen.getByRole('button', { name: 'Remove filter Fit 70%+' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Filters, 1 on' }));
     await fireEvent.press(screen.getByRole('checkbox', { name: 'Hybrid' }));
     await fireEvent.press(screen.getByRole('checkbox', { name: 'Hybrid' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Clear all' }));
     expect(screen.getByRole('button', { name: 'Filters' })).toBeOnTheScreen();
+  });
+
+  it('shows "Showing: Any time" first, and picks the days the list shows', async () => {
+    const calls = api();
+    await renderApp(<JobList />);
+    await screen.findByText('Data Engineer');
+    await fireEvent.press(screen.getByRole('button', { name: 'Showing: Any time' }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Last 7 days' }));
+    await waitFor(() => {
+      expect(calls).toContainEqual(
+        expect.objectContaining({
+          operation: 'JobsPage',
+          variables: expect.objectContaining({
+            filter: expect.objectContaining({ postedAfter: expect.any(String) }) as object,
+          }),
+        }),
+      );
+    });
+    expect(screen.getByRole('button', { name: 'Showing: Last 7 days' })).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Showing: Last 7 days' }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Any time' }));
+    expect(screen.getByRole('button', { name: 'Showing: Any time' })).toBeOnTheScreen();
   });
 
   it('searches once you stop typing', async () => {

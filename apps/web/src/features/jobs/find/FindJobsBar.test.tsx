@@ -16,17 +16,24 @@ import {
 } from '../test/server';
 import { FindJobsBar } from './FindJobsBar';
 
+let store = makeStore();
+
 function renderBar(locale: 'en' | 'de' = 'en') {
   const queryClient = createQueryClient();
   queryClient.setDefaultOptions({ queries: { retry: false } });
+  store = makeStore();
   render(
     <Intl locale={locale}>
-      <DataProvider store={makeStore()} queryClient={queryClient}>
+      <DataProvider store={store} queryClient={queryClient}>
         <FindJobsBar />
       </DataProvider>
     </Intl>,
   );
 }
+
+/** Find jobs inside the More search options panel. */
+const panelFind = () =>
+  within(screen.getByRole('dialog')).getByRole('button', { name: 'Find jobs' });
 
 /** The input the last Find jobs sent to the API. */
 function lastSearch(): Record<string, unknown> {
@@ -54,9 +61,12 @@ describe('Find jobs on My Jobs', () => {
     // Skills sit under Advanced › Filters.
     await user.click(screen.getByRole('button', { name: 'Advanced' }));
     await user.type(screen.getByRole('textbox', { name: 'Skills' }), 'React{Enter}');
-    await user.click(screen.getByRole('button', { name: 'Find jobs' }));
+    await user.click(panelFind());
 
-    expect(await screen.findByText('12 jobs found, 9 new in your list.')).toBeVisible();
+    // The result floats in the corner: a row per board with its new jobs.
+    const result = await screen.findByRole('status');
+    expect(result).toHaveTextContent('9 new jobs');
+    expect(result).toHaveTextContent('Arbeitsagentur+9');
     expect(lastSearch()).toMatchObject({
       source: 'ARBEITSAGENTUR',
       extraSources: ['ARBEITNOW'],
@@ -69,12 +79,20 @@ describe('Find jobs on My Jobs', () => {
     // No country picked and no JobsPipe: no country or skills are sent.
     expect(lastSearch()).not.toHaveProperty('countryCodes');
     expect(screen.getByText(/Stripe/)).toBeVisible();
+    // The table follows the search's Posted days.
+    expect(store.getState().jobsTable.postedWithinDays).toBe(3);
 
     // ✕ closes the result; the next search shows its own again.
     await user.click(screen.getByRole('button', { name: 'Close this message' }));
-    expect(screen.queryByText('12 jobs found, 9 new in your list.')).not.toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Find jobs' }));
-    expect(await screen.findByText('12 jobs found, 9 new in your list.')).toBeVisible();
+    expect(screen.queryByText('9 new jobs')).not.toBeInTheDocument();
+    await user.click(panelFind());
+    expect(await screen.findByText('9 new jobs')).toBeVisible();
+
+    // A click outside folds it into a small pill; the pill opens it again.
+    await user.click(document.body);
+    expect(screen.queryByText('9 new jobs')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Open the search result: 9 new' }));
+    expect(screen.getByText('9 new jobs')).toBeVisible();
   });
 
   it('keeps the skills box one line high: extra chips fold into +N', async () => {
@@ -95,7 +113,7 @@ describe('Find jobs on My Jobs', () => {
     expect(within(all).queryByText('ember')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: '1 more: show all' })).toHaveTextContent('+1');
     // A click outside closes the list.
-    await user.click(screen.getByRole('tab', { name: 'By company' }));
+    await user.click(screen.getByRole('tab', { name: 'Companies' }));
     expect(screen.queryByRole('group', { name: 'Skills' })).not.toBeInTheDocument();
   });
 
@@ -144,7 +162,7 @@ describe('Find jobs on My Jobs', () => {
     await user.click(screen.getByRole('button', { name: 'Advanced' }));
     await user.click(screen.getByRole('button', { name: 'Reset the filters' }));
     expect(screen.getByRole('combobox', { name: 'Posted' })).toHaveValue('30');
-    await user.click(screen.getByRole('button', { name: 'Find jobs' }));
+    await user.click(panelFind());
     await waitFor(() => {
       expect(lastSearch()).toMatchObject({ maxAgeDays: 30 });
     });
@@ -212,17 +230,18 @@ describe('Find jobs on My Jobs', () => {
         'The Jobs API only covers the US, Canada, the UK, Australia and Germany, so it was skipped.',
       ),
     ).toBeVisible();
-    expect(screen.getByText(/next 100 from JobsPipe · up to 100 credits/)).toBeVisible();
+    expect(screen.getByText('60 new jobs')).toBeVisible();
 
-    await user.click(screen.getByRole('button', { name: 'More jobs' }));
-    expect(await screen.findByText('40 jobs found, 30 new in your list.')).toBeVisible();
+    // One button gets more from every board that has more; the alert adds it up.
+    await user.click(screen.getByRole('button', { name: 'Get more jobs' }));
+    expect(await screen.findByText('90 new jobs')).toBeVisible();
     expect(lastSearch()).toMatchObject({ source: 'JOBHUNTER', resume: true });
     expect(lastSearch()).not.toHaveProperty('extraSources');
 
     // The resumed run still had more; after the last one the button goes.
-    await user.click(screen.getByRole('button', { name: 'More jobs' }));
-    expect(await screen.findByText('5 jobs found, 5 new in your list.')).toBeVisible();
-    expect(screen.queryByRole('button', { name: 'More jobs' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Get more jobs' }));
+    expect(await screen.findByText('95 new jobs')).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Get more jobs' })).not.toBeInTheDocument();
   });
 
   it('says when no board covers the country, and Add key opens Extend job search', async () => {
@@ -245,7 +264,7 @@ describe('Find jobs on My Jobs', () => {
     expect(await screen.findByText('None of your job boards covers this country.')).toBeVisible();
     expect(screen.queryByText(/The search failed/)).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Add key' }));
-    expect(screen.getByRole('tab', { name: 'Extend job search' })).toHaveAttribute(
+    expect(screen.getByRole('tab', { name: 'More boards' })).toHaveAttribute(
       'aria-selected',
       'true',
     );
@@ -318,7 +337,7 @@ describe('Find jobs on My Jobs', () => {
       'senior{Enter}',
     );
 
-    await user.click(screen.getByRole('button', { name: 'Find jobs' }));
+    await user.click(panelFind());
     await waitFor(() => {
       expect(lastSearch()).toMatchObject({
         remoteOnly: true,
@@ -360,10 +379,12 @@ describe('Find jobs on My Jobs', () => {
     renderBar();
     await typeTitle(user, 'Backend');
     await user.click(screen.getByRole('button', { name: 'Advanced' }));
-    await user.click(screen.getByRole('tab', { name: 'By company' }));
-    expect(screen.getByRole('button', { name: 'Search companies' })).toBeVisible();
+    await user.click(screen.getByRole('tab', { name: 'Companies' }));
+    expect(screen.getAllByRole('button', { name: 'Search companies' })[0]).toBeVisible();
     await user.click(screen.getAllByRole('checkbox')[0] as HTMLElement);
-    await user.click(screen.getByRole('button', { name: 'Search 1 company' }));
+    await user.click(
+      within(screen.getByRole('dialog')).getByRole('button', { name: 'Search 1 company' }),
+    );
     await waitFor(() => {
       expect(lastSearch()).toMatchObject({
         extraSources: ['COMPANY_BOARDS', 'ARBEITNOW'],
@@ -376,7 +397,7 @@ describe('Find jobs on My Jobs', () => {
     const user = userEvent.setup();
     renderBar();
     await user.click(await screen.findByRole('button', { name: 'Advanced' }));
-    await user.click(screen.getByRole('tab', { name: 'Add manually' }));
+    await user.click(screen.getByRole('tab', { name: 'Add job' }));
     expect(screen.queryByRole('textbox', { name: /Company/ })).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'No link? Type it in' }));
     expect(screen.getByRole('textbox', { name: /Company/ })).toBeVisible();
@@ -387,7 +408,7 @@ describe('Find jobs on My Jobs', () => {
     const user = userEvent.setup();
     renderBar();
     await user.click(await screen.findByRole('button', { name: 'Advanced' }));
-    await user.click(screen.getByRole('tab', { name: 'Extend job search' }));
+    await user.click(screen.getByRole('tab', { name: 'More boards' }));
     expect(screen.getByText(/Your search already works without keys/)).toBeVisible();
     // The Jobs API comes first, before JobsPipe.
     const names = screen
@@ -428,11 +449,11 @@ describe('Find jobs on My Jobs', () => {
     renderBar();
     await typeTitle(user, 'Engineer');
     await user.click(screen.getByRole('button', { name: 'Advanced' }));
-    await user.click(screen.getByRole('tab', { name: 'Extend job search' }));
+    await user.click(screen.getByRole('tab', { name: 'More boards' }));
     const on = await screen.findByRole('switch', { name: 'Use JSearch in Find jobs' });
     expect(on).toHaveAttribute('aria-checked', 'true');
 
-    await user.click(screen.getByRole('button', { name: 'Find jobs' }));
+    await user.click(screen.getAllByRole('button', { name: 'Find jobs' })[0] as HTMLElement);
     await waitFor(() => {
       expect(lastSearch()).toMatchObject({
         source: 'JSEARCH',
@@ -449,7 +470,7 @@ describe('Find jobs on My Jobs', () => {
       operation: 'SetApiKeyPaused',
       variables: { kind: 'JSEARCH', paused: true },
     });
-    await user.click(screen.getByRole('button', { name: 'Find jobs' }));
+    await user.click(screen.getAllByRole('button', { name: 'Find jobs' })[0] as HTMLElement);
     await waitFor(() => {
       expect(lastSearch()).toMatchObject({ source: 'ARBEITSAGENTUR' });
     });
@@ -476,7 +497,7 @@ describe('Find jobs on My Jobs', () => {
     const user = userEvent.setup();
     renderBar();
     await user.click(await screen.findByRole('button', { name: 'Advanced' }));
-    await user.click(screen.getByRole('tab', { name: 'Extend job search' }));
+    await user.click(screen.getByRole('tab', { name: 'More boards' }));
     expect(await screen.findByText('Lent key')).toBeVisible();
   });
 

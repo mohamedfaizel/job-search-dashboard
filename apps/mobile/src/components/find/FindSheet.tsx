@@ -3,7 +3,6 @@ import type {
   CatalogGroup,
   EmploymentType,
   FindForm,
-  ImportSource,
   KeyedBoard,
   SavedSearch,
   SyncJobsInput,
@@ -26,13 +25,10 @@ import {
   getErrorCode,
   keyedBoards,
   MAX_TITLES,
-  moreCount,
-  moreInput,
-  moreSource,
-  NEARBY_ONLY_WARNING,
-  THEJOBSAPI_ONLY_WARNING,
   NO_BOARD_FOR_COUNTRY,
   savedSearchToFind,
+  setPostedWithinDays,
+  useAppDispatch,
   useMyApiKeys,
   useMyProfile,
   useSavedSearches,
@@ -45,15 +41,14 @@ import {
 import {
   Check,
   ChevronDown,
-  Download,
   Link,
   Plus,
   Save,
   Search,
-  Settings,
+  SlidersHorizontal,
 } from 'lucide-react-native';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { useLocale, useTranslations } from 'use-intl';
 import { colors } from '../../lib/theme';
 import { useErrorText } from '../../lib/useErrorText';
@@ -123,60 +118,6 @@ function Dropdown({
         <Icon icon={ChevronDown} size="sm" color={colors.muted} />
       </Pressable>
       {open && <View style={styles.dropList}>{children}</View>}
-    </View>
-  );
-}
-
-/** "Found 12 jobs, 5 new." after a search, and anything that went wrong. */
-function SearchResult({
-  result,
-  last,
-  busy,
-  onMore,
-}: {
-  result: SyncJobsResult;
-  last: SyncJobsInput | null;
-  busy: boolean;
-  onMore: (source: ImportSource) => void;
-}) {
-  const t = useTranslations('Market');
-  const tSource = useTranslations('Find.sources');
-  const source = last ? moreSource(result, last) : null;
-  const warningText = (warning: string) =>
-    warning === NEARBY_ONLY_WARNING
-      ? t('nearbyOnly')
-      : warning === THEJOBSAPI_ONLY_WARNING
-        ? t('theJobsApiOnly')
-        : warning;
-  const count = last ? moreCount(last) : 0;
-  return (
-    <View style={styles.result} accessibilityLiveRegion="polite">
-      <Text style={s.text}>{t('found', { fetched: result.fetched, created: result.created })}</Text>
-      {result.warnings.map((warning) => (
-        <Text key={warning} style={s.muted}>
-          {warningText(warning)}
-        </Text>
-      ))}
-      {source && (
-        <View style={s.row}>
-          <TipButton
-            label={busy ? t('moreLoading') : t('more')}
-            tip={source === 'JOBHUNTER' ? t('moreCreditsTip') : t('moreTip')}
-            lead={Download}
-            tone="dark"
-            disabled={busy}
-            onPress={() => {
-              onMore(source);
-            }}
-          />
-          <Text style={[s.muted, styles.grow]}>
-            {[
-              t('moreHint', { count, source: tSource(source) }),
-              ...(source === 'JOBHUNTER' ? [t('moreCredits', { count })] : []),
-            ].join(' · ')}
-          </Text>
-        </View>
-      )}
     </View>
   );
 }
@@ -310,9 +251,18 @@ function CompanyTab({ value, onChange }: { value: string[]; onChange: (v: string
 
 /**
  * The phone's Find jobs, opened from the search line on My Jobs: the same as the website's
- * search line and its Advanced tabs, in one sheet from the bottom.
+ * search line. "Advanced" opens More search options with its tabs. After a search the sheet
+ * closes and `onFound` gets the result, which floats over the job list.
  */
-export function FindSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function FindSheet({
+  open,
+  onClose,
+  onFound,
+}: {
+  open: boolean;
+  onClose: () => void;
+  onFound: (result: SyncJobsResult, input: SyncJobsInput) => void;
+}) {
   const t = useTranslations('Market');
   const locale = useLocale();
   const errorText = useErrorText();
@@ -331,11 +281,18 @@ export function FindSheet({ open, onClose }: { open: boolean; onClose: () => voi
   const [countryQuery, setCountryQuery] = useState('');
   const [name, setName] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
-  // The search last sent, so "More jobs" can go on with it.
-  const [lastInput, setLastInput] = useState<SyncJobsInput | null>(null);
+  const [advanced, setAdvanced] = useState(false);
+  const dispatch = useAppDispatch();
   const run = (input: SyncJobsInput) => {
-    setLastInput(input);
-    sync.mutate(input);
+    sync.mutate(input, {
+      onSuccess: (result) => {
+        // The list shows the same days the search looked at, so old jobs don't mix in.
+        dispatch(setPostedWithinDays(input.maxAgeDays ?? null));
+        setAdvanced(false);
+        onClose();
+        onFound(result, input);
+      },
+    });
   };
   // Once each, while rendering: the profile's job titles fill an empty search (not its skills:
   // those tune your resume), and the first search looks back a week.
@@ -364,7 +321,7 @@ export function FindSheet({ open, onClose }: { open: boolean; onClose: () => voi
 
   const problem = findProblem(form);
   const sources = findSources(boards);
-  const companyBoards = tab === 'company' ? companies : [];
+  const companyBoards = tab === 'company' && advanced ? companies : [];
   const oneCountry = form.countries.length === 1;
   const countrySummary =
     form.countries.length === 0
@@ -393,7 +350,19 @@ export function FindSheet({ open, onClose }: { open: boolean; onClose: () => voi
         : t('jobTypeCount', { count: types.length });
 
   const findLabel =
-    tab === 'company' ? t('searchCompanies', { count: companies.length }) : t('find');
+    tab === 'company' && advanced ? t('searchCompanies', { count: companies.length }) : t('find');
+  const findButton = (
+    <TipButton
+      label={sync.isPending ? t('searching') : findLabel}
+      tip={t('findTip')}
+      lead={Search}
+      tone="gold"
+      disabled={problem !== null || sync.isPending}
+      onPress={() => {
+        run(findInput(form, sources, companyBoards));
+      }}
+    />
+  );
 
   return (
     <Sheet open={open} title={t('sheetTitle')} onClose={onClose}>
@@ -485,78 +454,14 @@ export function FindSheet({ open, onClose }: { open: boolean; onClose: () => voi
           ))}
         </Dropdown>
 
-        <View style={chipStyles.chips} accessibilityRole="tablist">
-          {TABS.map((id) => {
-            const on = tab === id;
-            return (
-              <Pressable
-                key={id}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: on }}
-                onPress={() => {
-                  setTab(id);
-                }}
-                style={[
-                  chipStyles.chip,
-                  styles.tabChip,
-                  id === 'extend' && styles.extend,
-                  on && (id === 'extend' ? styles.extendOn : chipStyles.chipOn),
-                ]}
-              >
-                {id === 'extend' && <Icon icon={Settings} size="xs" color={colors.black} />}
-                <Text
-                  style={[
-                    chipStyles.chipText,
-                    on && id !== 'extend' && chipStyles.chipTextOn,
-                    id === 'extend' && styles.extendText,
-                  ]}
-                >
-                  {t(`tabs.${id}`)}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
-
-        {tab === 'filters' && (
-          <View style={styles.section}>
-            <ChipInput
-              label={t('skills')}
-              placeholder={t('skillsPlaceholder')}
-              values={form.skills}
-              onChange={(skills) => {
-                set('skills', skills);
-              }}
-            />
-            <Text style={s.label}>{t('minSalary')}</Text>
-            <TextInput
-              accessibilityLabel={t('minSalary')}
-              keyboardType="number-pad"
-              value={form.minSalaryEur ? String(form.minSalaryEur) : ''}
-              onChangeText={(text) => {
-                const value = Number(text.replace(/\D/g, ''));
-                set('minSalaryEur', value > 0 ? value : null);
-              }}
-              style={s.input}
-            />
-            <ChipInput
-              label={t('leaveOut')}
-              placeholder={t('leaveOutPlaceholder')}
-              values={form.excludeTitles}
-              onChange={(words) => {
-                set('excludeTitles', words);
-              }}
-            />
-          </View>
-        )}
-        {tab === 'company' && <CompanyTab value={companies} onChange={setCompanies} />}
-        {tab === 'manual' && (
-          <View style={styles.section}>
-            <Text style={s.muted}>{t('linkIntro')}</Text>
-            <AddFromLink />
-          </View>
-        )}
-        {tab === 'extend' && <ExtendBoards boards={boards} />}
+        <TipButton
+          label={t('advanced')}
+          tip={t('advancedTip')}
+          lead={SlidersHorizontal}
+          onPress={() => {
+            setAdvanced(true);
+          }}
+        />
 
         {problem && <Text style={s.muted}>{t(`problems.${problem}`)}</Text>}
         {name !== null && (
@@ -598,39 +503,18 @@ export function FindSheet({ open, onClose }: { open: boolean; onClose: () => voi
             {errorText(save.error)}
           </Text>
         )}
-        {tab !== 'manual' && (
-          <View style={s.row}>
-            <TipButton
-              label={t('save')}
-              tip={t('saveTip')}
-              lead={Save}
-              disabled={problem !== null}
-              onPress={() => {
-                setName(name ?? loaded?.name ?? form.titles.join(', '));
-              }}
-            />
-            <TipButton
-              label={sync.isPending ? t('searching') : findLabel}
-              tip={t('findTip')}
-              lead={Search}
-              tone="gold"
-              disabled={problem !== null || sync.isPending}
-              onPress={() => {
-                run(findInput(form, sources, companyBoards));
-              }}
-            />
-          </View>
-        )}
-        {sync.data && (
-          <SearchResult
-            result={sync.data}
-            last={lastInput}
-            busy={sync.isPending}
-            onMore={(source) => {
-              if (lastInput) run(moreInput(lastInput, source));
+        <View style={s.row}>
+          <TipButton
+            label={t('save')}
+            tip={t('saveTip')}
+            lead={Save}
+            disabled={problem !== null}
+            onPress={() => {
+              setName(name ?? loaded?.name ?? form.titles.join(', '));
             }}
           />
-        )}
+          {findButton}
+        </View>
         {sync.isError && getErrorCode(sync.error)?.code === NO_BOARD_FOR_COUNTRY && (
           <View style={styles.noBoard} accessibilityRole="alert">
             <Text style={s.text}>
@@ -643,6 +527,7 @@ export function FindSheet({ open, onClose }: { open: boolean; onClose: () => voi
               tone="gold"
               onPress={() => {
                 setTab('extend');
+                setAdvanced(true);
               }}
             />
           </View>
@@ -653,6 +538,76 @@ export function FindSheet({ open, onClose }: { open: boolean; onClose: () => voi
           </Text>
         )}
       </View>
+      <Sheet
+        open={advanced}
+        title={t('moreOptions')}
+        onClose={() => {
+          setAdvanced(false);
+        }}
+      >
+        <View style={styles.section}>
+          <View style={styles.tabRow} accessibilityRole="tablist">
+            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+              {TABS.map((id) => {
+                const on = tab === id;
+                return (
+                  <Pressable
+                    key={id}
+                    accessibilityRole="tab"
+                    accessibilityState={{ selected: on }}
+                    onPress={() => {
+                      setTab(id);
+                    }}
+                    style={[styles.tab, on && styles.tabOn]}
+                  >
+                    <Text style={[styles.tabText, on && styles.tabTextOn]}>{t(`tabs.${id}`)}</Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          </View>
+          {tab === 'filters' && (
+            <View style={styles.section}>
+              <ChipInput
+                label={t('skills')}
+                placeholder={t('skillsPlaceholder')}
+                values={form.skills}
+                onChange={(skills) => {
+                  set('skills', skills);
+                }}
+              />
+              <Text style={s.label}>{t('minSalary')}</Text>
+              <TextInput
+                accessibilityLabel={t('minSalary')}
+                keyboardType="number-pad"
+                value={form.minSalaryEur ? String(form.minSalaryEur) : ''}
+                onChangeText={(text) => {
+                  const value = Number(text.replace(/\D/g, ''));
+                  set('minSalaryEur', value > 0 ? value : null);
+                }}
+                style={s.input}
+              />
+              <ChipInput
+                label={t('leaveOut')}
+                placeholder={t('leaveOutPlaceholder')}
+                values={form.excludeTitles}
+                onChange={(words) => {
+                  set('excludeTitles', words);
+                }}
+              />
+            </View>
+          )}
+          {tab === 'company' && <CompanyTab value={companies} onChange={setCompanies} />}
+          {tab === 'manual' && (
+            <View style={styles.section}>
+              <Text style={s.muted}>{t('linkIntro')}</Text>
+              <AddFromLink />
+            </View>
+          )}
+          {tab === 'extend' && <ExtendBoards boards={boards} />}
+          {(tab === 'filters' || tab === 'company') && findButton}
+        </View>
+      </Sheet>
     </Sheet>
   );
 }
@@ -660,7 +615,6 @@ export function FindSheet({ open, onClose }: { open: boolean; onClose: () => voi
 const styles = StyleSheet.create({
   section: { gap: 10, paddingBottom: 8 },
   grow: { flex: 1 },
-  result: { gap: 6 },
   bold: { fontWeight: '700' },
   noBoard: {
     gap: 8,
@@ -691,8 +645,15 @@ const styles = StyleSheet.create({
   },
   boxOn: { backgroundColor: colors.black, borderColor: colors.black },
   off: { backgroundColor: colors.page },
-  tabChip: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  extend: { borderColor: colors.gold, backgroundColor: '#FFF8D6' },
-  extendOn: { backgroundColor: colors.gold, borderColor: colors.gold },
-  extendText: { color: colors.black, fontWeight: '600' },
+  // Tabs in one row with a gold line under the open one; a long row scrolls sideways.
+  tabRow: { borderBottomWidth: 1, borderBottomColor: colors.line },
+  tab: {
+    paddingVertical: 10,
+    marginRight: 16,
+    borderBottomWidth: 3,
+    borderBottomColor: 'transparent',
+  },
+  tabOn: { borderBottomColor: colors.gold },
+  tabText: { fontSize: 14, color: colors.muted },
+  tabTextOn: { color: colors.text, fontWeight: '700' },
 });

@@ -71,6 +71,13 @@ async function open() {
   await fireEvent.press(screen.getByRole('search', { name: 'Find jobs' }));
 }
 
+/** The last "Find jobs": the one in More search options when that is open. */
+const findButton = () => screen.getAllByRole('button', { name: 'Find jobs' }).at(-1)!;
+
+async function advanced() {
+  await fireEvent.press(screen.getByRole('button', { name: 'Advanced' }));
+}
+
 async function addChip(label: string, text: string) {
   await fireEvent.changeText(screen.getByLabelText(label), text);
   await fireEvent.press(screen.getByRole('button', { name: `Add to ${label}` }));
@@ -87,7 +94,6 @@ describe('Find jobs on the phone', () => {
     const find = screen.getByRole('button', { name: 'Find jobs' });
     expect(find).toBeDisabled();
     await addChip('Job titles', 'Data Analyst');
-    await addChip('Skills', 'SQL');
 
     // A new search looks worldwide until you tick a country.
     await fireEvent.press(screen.getByRole('button', { name: 'Country: Worldwide' }));
@@ -111,11 +117,18 @@ describe('Find jobs on the phone', () => {
     await fireEvent.press(screen.getByRole('checkbox', { name: 'Full time' }));
     expect(screen.getByRole('button', { name: 'Job type: 2 types' })).toBeOnTheScreen();
 
-    await fireEvent.changeText(screen.getByLabelText('Min. salary (€ a year)'), '50.000');
     await fireEvent.press(screen.getByRole('radio', { name: '7 days' }));
+    // Skills, salary and words to leave out sit in More search options › Filters.
+    await advanced();
+    expect(screen.getByRole('tab', { name: 'Filters' })).toBeSelected();
+    await addChip('Skills', 'SQL');
+    await fireEvent.changeText(screen.getByLabelText('Min. salary (€ a year)'), '50.000');
     await addChip('Leave out titles with', 'senior');
-    await fireEvent.press(screen.getByRole('button', { name: 'Find jobs' }));
-    expect(await screen.findByText('Found 12 jobs, 5 new.')).toBeOnTheScreen();
+    await fireEvent.press(findButton());
+    // The sheets close; the result floats over the list with a row per board.
+    expect(await screen.findByText('5 new jobs')).toBeOnTheScreen();
+    expect(screen.getByText('JSearch')).toBeOnTheScreen();
+    expect(screen.getByText('+5')).toBeOnTheScreen();
     expect(screen.getByText('lever:n26: 404 Not Found')).toBeOnTheScreen();
     expect(lastSearch(calls)).toMatchObject({
       source: 'JSEARCH',
@@ -130,6 +143,16 @@ describe('Find jobs on the phone', () => {
     });
     // Skills only go to JobsPipe; with no JobsPipe key they are left out.
     expect(lastSearch(calls)).not.toHaveProperty('skills');
+
+    // A tap beside it folds it into a pill by the search line; the pill opens it again.
+    await fireEvent.press(screen.getByRole('button', { name: '5 new' }));
+    expect(screen.queryByText('5 new jobs')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Open the search result: 5 new' }));
+    expect(screen.getByText('5 new jobs')).toBeOnTheScreen();
+    // ✕ clears it.
+    await fireEvent.press(screen.getByRole('button', { name: 'Close this message' }));
+    expect(screen.queryByText('5 new jobs')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Open the search result: 5 new' })).toBeNull();
   });
 
   it('gets more jobs from JobsPipe and says when no-key boards were left out', async () => {
@@ -180,11 +203,10 @@ describe('Find jobs on the phone', () => {
     expect(
       screen.getByText('Searching without a key only covers Germany and nearby countries.'),
     ).toBeOnTheScreen();
-    expect(screen.getByText(/next 100 from JSearch/)).toBeOnTheScreen();
-    await fireEvent.press(screen.getByRole('button', { name: 'More jobs' }));
-    expect(await screen.findByText('Found 3 jobs, 2 new.')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Get more jobs' }));
+    expect(await screen.findByText('7 new jobs')).toBeOnTheScreen();
     expect(lastSearch(calls)).toMatchObject({ source: 'JSEARCH', resume: true });
-    expect(screen.queryByRole('button', { name: 'More jobs' })).not.toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Get more jobs' })).not.toBeOnTheScreen();
   });
 
   it('says when no board covers the country, and Add key opens Extend job search', async () => {
@@ -206,7 +228,7 @@ describe('Find jobs on the phone', () => {
     ).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'Add key' }));
     await waitFor(() => {
-      expect(screen.getByRole('tab', { name: 'Extend' })).toBeSelected();
+      expect(screen.getByRole('tab', { name: 'More boards' })).toBeSelected();
     });
   });
 
@@ -235,19 +257,22 @@ describe('Find jobs on the phone', () => {
     expect(screen.getByRole('button', { name: 'Country: Austria · Vienna' })).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Job type: 2 types' })).toBeOnTheScreen();
 
-    await fireEvent.press(screen.getByRole('tab', { name: 'By company' }));
+    await advanced();
+    await fireEvent.press(screen.getByRole('tab', { name: 'Companies' }));
     await fireEvent.press(screen.getByRole('radio', { name: 'Europe' }));
-    expect(screen.getByRole('button', { name: 'Search 1 company' })).toBeOnTheScreen();
+    expect(screen.getAllByRole('button', { name: 'Search 1 company' }).at(-1)).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('radio', { name: 'Germany' }));
     const first = screen.getAllByRole('checkbox')[0]!;
     await fireEvent.press(first);
     await addChip('Not on the list? Its career page link', 'greenhouse:zoo');
-    await fireEvent.press(screen.getByRole('button', { name: 'Search 3 companies' }));
+    await fireEvent.press(screen.getAllByRole('button', { name: 'Search 3 companies' }).at(-1)!);
     await waitFor(() => {
       expect(lastSearch(calls)).toMatchObject({
         extraSources: ['ARBEITSAGENTUR', 'COMPANY_BOARDS', 'ARBEITNOW'],
       });
     });
+    // After the search the sheet closed: open it again to save.
+    await fireEvent.press(screen.getByRole('search', { name: 'Find jobs' }));
 
     await fireEvent.press(screen.getByRole('button', { name: 'Save search' }));
     expect(screen.getByLabelText('Name of the saved search')).toHaveDisplayValue('Analyst Vienna');
@@ -273,8 +298,10 @@ describe('Find jobs on the phone', () => {
       ReadJobPage: () => ({ errors: [{ message: 'Could not read the page.' }] }),
     });
     await open();
-    await fireEvent.press(screen.getByRole('tab', { name: 'Manually' }));
-    expect(screen.queryByRole('button', { name: 'Find jobs' })).toBeNull();
+    await advanced();
+    await fireEvent.press(screen.getByRole('tab', { name: 'Add job' }));
+    // Only the search line's Find jobs: Add job has none of its own.
+    expect(screen.getAllByRole('button', { name: 'Find jobs' })).toHaveLength(1);
     await fireEvent.changeText(
       screen.getByLabelText('Link to the job ad'),
       'https://jobs.example.com/1',
@@ -287,7 +314,7 @@ describe('Find jobs on the phone', () => {
       });
     });
 
-    await fireEvent.press(screen.getByRole('tab', { name: 'Extend' }));
+    await fireEvent.press(screen.getByRole('tab', { name: 'More boards' }));
     expect(screen.getByText(/Your search already works without keys/)).toBeOnTheScreen();
     const on = await screen.findByLabelText('Use JSearch in Find jobs');
     await fireEvent(on, 'valueChange', false);
@@ -307,7 +334,8 @@ describe('Find jobs on the phone', () => {
       }),
     });
     await open();
-    await fireEvent.press(screen.getByRole('tab', { name: 'Extend' }));
+    await advanced();
+    await fireEvent.press(screen.getByRole('tab', { name: 'More boards' }));
     expect(await screen.findByText(/Lent key from the Key pool/)).toBeOnTheScreen();
   });
 });

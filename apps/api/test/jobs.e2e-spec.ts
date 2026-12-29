@@ -263,6 +263,123 @@ describe('Jobs GraphQL API', () => {
     expect(page.data!.jobsPage.items.map((job) => job.title)).toEqual(['Frontend Engineer']);
   });
 
+  describe('posted dates and duplicate jobs', () => {
+    const now = new Date('2026-12-29T12:00:00Z');
+    const posting = (
+      externalId: string,
+      job: Partial<MappedJob['job']> = {},
+      company = 'Zalando SE',
+    ): MappedJob => ({
+      company: { name: company, domain: null, logoUrl: null },
+      job: {
+        externalId,
+        source: 'JOBHUNTER',
+        title: 'Frontend Developer (m/w/d)',
+        city: 'Berlin',
+        url: `https://jobs.example.com/${externalId}`,
+        postedAt: new Date('2026-12-28T08:00:00Z'),
+        ...job,
+      },
+    });
+
+    it('keeps the first posted date when a board sends the job again', async () => {
+      const jobs = t.app.get(JobsService);
+      await jobs.upsertMany([posting('jh-1')], 1);
+      // The board had no date this time, so the mapper gave "now".
+      await jobs.upsertMany([posting('jh-1', { postedAt: now, title: 'Frontend Dev' })], 1);
+      const saved = await t.prisma.job.findUniqueOrThrow({ where: { externalId: 'jh-1' } });
+      expect(saved.postedAt.toISOString()).toBe('2026-12-28T08:00:00.000Z');
+      expect(saved.title).toBe('Frontend Dev');
+    });
+
+    it('leaves out postings older than the "Posted" days', async () => {
+      const jobs = t.app.get(JobsService);
+      const result = await jobs.upsertMany(
+        [posting('jh-new'), posting('jh-old', { postedAt: new Date('2025-12-01'), city: 'Köln' })],
+        1,
+        { maxAgeDays: 3, now },
+      );
+      expect(result).toEqual({ created: 1, updated: 0, merged: 0, tooOld: 1 });
+      expect(await t.prisma.job.count()).toBe(1);
+      expect(
+        await jobs.upsertMany([posting('jh-old2', { postedAt: new Date('2025-01-01') })], 1, {
+          maxAgeDays: 3,
+          now,
+        }),
+      ).toEqual({ created: 0, updated: 0, merged: 0, tooOld: 1 });
+    });
+
+    it('saves a repost from the same aggregator once', async () => {
+      const jobs = t.app.get(JobsService);
+      await jobs.upsertMany([posting('jh-1')], 1);
+      expect(await jobs.upsertMany([posting('jh-2', {}, 'Zalando')], 2)).toEqual({
+        created: 0,
+        updated: 0,
+        merged: 1,
+      });
+      expect(await t.prisma.job.count()).toBe(1);
+      // The second user still gets the job on their list.
+      expect(await t.prisma.userJob.count({ where: { userId: 2 } })).toBe(1);
+    });
+
+    it('matches a job by its link and notes the other board', async () => {
+      const jobs = t.app.get(JobsService);
+      await jobs.upsertMany([posting('jh-1', { provider: 'indeed' })], 1);
+      await jobs.upsertMany(
+        [
+          posting('tj-1', {
+            source: 'THEJOBSAPI',
+            provider: 'stepstone',
+            title: 'Web Engineer',
+            url: 'https://www.jobs.example.com/jh-1/',
+          }),
+        ],
+        1,
+      );
+      const saved = await t.prisma.job.findUniqueOrThrow({ where: { externalId: 'jh-1' } });
+      expect(saved.alsoOn).toEqual(['stepstone']);
+      expect(await t.prisma.job.count()).toBe(1);
+    });
+
+    it('saves the same job from two boards in one fetch once, with both boards', async () => {
+      const jobs = t.app.get(JobsService);
+      const result = await jobs.upsertMany(
+        [
+          posting('jh-1', { provider: 'indeed' }),
+          posting('tj-1', { source: 'THEJOBSAPI', provider: 'stepstone', city: 'Berlin, DE' }),
+          posting('tj-2', { source: 'THEJOBSAPI', provider: 'indeed' }),
+        ],
+        1,
+      );
+      expect(result).toEqual({ created: 1, updated: 0, merged: 2 });
+      const saved = await t.prisma.job.findUniqueOrThrow({ where: { externalId: 'jh-1' } });
+      expect(saved.alsoOn).toEqual(['stepstone']);
+    });
+
+    it('adds the board of a twin in one fetch to a job saved before', async () => {
+      const jobs = t.app.get(JobsService);
+      await jobs.upsertMany([posting('jh-1', { provider: 'indeed' })], 1);
+      await jobs.upsertMany(
+        [
+          posting('jh-9', { provider: 'linkedin' }),
+          posting('tj-1', { source: 'THEJOBSAPI', provider: 'xing' }),
+        ],
+        1,
+      );
+      const saved = await t.prisma.job.findUniqueOrThrow({ where: { externalId: 'jh-1' } });
+      expect(saved.alsoOn).toEqual(['linkedin', 'xing']);
+      expect(await t.prisma.job.count()).toBe(1);
+    });
+
+    it('keeps two openings on one company page apart', async () => {
+      const jobs = t.app.get(JobsService);
+      const board = { source: 'COMPANY_BOARD' as const, url: null };
+      await jobs.upsertMany([posting('cb-1', board)], 1);
+      await jobs.upsertMany([posting('cb-2', board)], 1);
+      expect(await t.prisma.job.count()).toBe(2);
+    });
+  });
+
   it('filters by country and language', async () => {
     await addJob({ title: 'Berlin job', companyName: 'Acme', countryCode: 'de', language: 'de' });
     await addJob({

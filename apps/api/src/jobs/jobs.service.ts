@@ -26,6 +26,7 @@ import { JobSortField, SortDirection } from './models/enums';
 import type { JobFilterOptions, JobPage } from './models/job.model';
 import { checkTrust, REPOST_LOOKBACK_DAYS } from './trust';
 import type { TrustResult } from './trust';
+import { boardOf, mayBeTwins, sameCity, sameUrl, tooOld, twinKey, twinsInBatch } from './twins';
 import { visaSponsorship } from './visa';
 
 /** Loads the company and this user's application, match and fit, so those fields are theirs. */
@@ -74,25 +75,19 @@ export interface UpsertResult {
   updated: number;
   /** New postings that were a job we already had from another board, so not saved twice. */
   merged?: number;
+  /** Postings older than the search's "Posted" days, so not saved. */
+  tooOld?: number;
 }
 
-/** "Backend-Entwickler (m/w/d)" → "backend entwickler": how two boards' titles are compared. */
-export function sameJobTitle(title: string): string {
-  return title
-    .toLowerCase()
-    .replace(/\((?:[a-z*]{1,2}\s*[/|,]\s*){1,4}[a-z*]{1,2}\)|\(all genders?\)|\(gn\)|\(x\)/g, ' ')
-    .replace(/[^\p{L}\p{N}+#]+/gu, ' ')
-    .trim();
+export interface UpsertOptions {
+  /** The search's "Posted" days: older postings are left out. */
+  maxAgeDays?: number | undefined;
+  /** When the search started, for the age check. */
+  now?: Date;
 }
 
-/** The board a posting came from, e.g. "adzuna" or "LinkedIn", compared without case. */
-const boardOf = (job: { provider: string | null; source: string }) =>
-  (job.provider ?? job.source).toLowerCase();
-
-/** Two postings are one job when company and title match, and the city too when both say one. */
-const twinKey = (companyId: number, title: string) => `${companyId}|${sameJobTitle(title)}`;
-const sameCity = (a: string | null | undefined, b: string | null | undefined) =>
-  !a || !b || a.trim().toLowerCase() === b.trim().toLowerCase();
+// Kept here too, because other features import it from the jobs service.
+export { sameJobTitle } from './twins';
 
 @Injectable()
 export class JobsService implements OnApplicationBootstrap {
@@ -539,13 +534,29 @@ export class JobsService implements OnApplicationBootstrap {
    * Saves imported postings and puts them on `userId`'s list. Re-running with the same postings
    * updates them in place (matched on externalId). Application statuses live in their own table,
    * so they stay. "created" counts the jobs new to this user's list, even when another user
-   * imported them first.
+   * imported them first. A job keeps the posted date it was first saved with, so a re-import
+   * can't make an old job look new.
    */
-  async upsertMany(postings: MappedJob[], userId?: number): Promise<UpsertResult> {
+  async upsertMany(
+    postings: MappedJob[],
+    userId?: number,
+    options: UpsertOptions = {},
+  ): Promise<UpsertResult> {
+    const { maxAgeDays } = options;
+    const now = options.now ?? new Date();
     // Jobs this user deleted are not saved or counted again for them.
     const removed = new Set(userId === undefined ? [] : await this.removedIds(userId));
-    const mapped = postings.filter((m) => !removed.has(m.job.externalId));
-    if (mapped.length === 0) return { created: 0, updated: 0, merged: 0 };
+    const notRemoved = postings.filter((m) => !removed.has(m.job.externalId));
+    const fresh =
+      maxAgeDays === undefined
+        ? notRemoved
+        : notRemoved.filter((m) => !tooOld(m.job, maxAgeDays, now));
+    const old = notRemoved.length - fresh.length;
+    // The same job twice in this batch is saved once.
+    const batch = twinsInBatch(fresh);
+    const mapped = batch.kept;
+    if (mapped.length === 0)
+      return { created: 0, updated: 0, merged: batch.dropped, ...(old ? { tooOld: old } : {}) };
 
     const existing = await this.prisma.job.findMany({
       where: { externalId: { in: mapped.map((m) => m.job.externalId) } },
@@ -582,34 +593,47 @@ export class JobsService implements OnApplicationBootstrap {
       companyIds.set(company.name, row.id);
     }
 
-    // A posting we don't have yet may be a job another board already gave us: same company,
+    // A posting we don't have yet may be a job we already saved: same link, or same company,
     // title and city. Then the job we have gets this board's name in `alsoOn` instead of a twin.
     const known = new Set(existing.map((e) => e.externalId));
-    const twins = await this.findTwins(
-      mapped.filter((m) => !known.has(m.job.externalId)),
-      companyIds,
-    );
-    for (const [twinId, boards] of twins.boards) {
-      await this.prisma.job.update({
-        where: { id: twinId },
-        data: { alsoOn: { push: boards } },
-      });
+    const twins = await this.findTwins(mapped.filter((m) => !known.has(m.job.externalId)));
+    // Boards that gave a twin in this same batch go onto the job that was kept.
+    for (const [externalId, boards] of batch.boards) {
+      const twinId = twins.ids.get(externalId);
+      if (twinId) twins.boards.set(twinId, [...(twins.boards.get(twinId) ?? []), ...boards]);
     }
-    if (userId !== undefined) await this.list(userId, [...twins.ids.values()]);
+    await this.addBoards(twins.boards, twins.shown);
+    if (userId !== undefined) await this.list(userId, [...new Set(twins.ids.values())]);
     const rest = mapped.filter((m) => !twins.ids.has(m.job.externalId));
-    if (rest.length === 0) return { created: 0, updated: 0, merged: twins.ids.size };
+    const merged = twins.ids.size + batch.dropped;
+    if (rest.length === 0)
+      return { created: 0, updated: 0, merged, ...(old ? { tooOld: old } : {}) };
 
     const saved = await this.prisma.$transaction(
       rest.map(({ company, job }) => {
         const data = { ...job, companyId: companyIds.get(company.name) ?? 0 };
+        // The first posted date stays: a board without a date gives "now" on every fetch.
+        const update: Prisma.JobUncheckedUpdateInput = { ...data };
+        delete update.postedAt;
         return this.prisma.job.upsert({
           where: { externalId: job.externalId },
           create: data,
-          update: expiredIds.has(job.externalId) ? { ...data, postingStatus: 'expired' } : data,
-          select: { id: true },
+          update: expiredIds.has(job.externalId) ? { ...update, postingStatus: 'expired' } : update,
+          select: { id: true, alsoOn: true, source: true, provider: true },
         });
       }),
     );
+    // Boards that gave a twin in this batch, onto the job saved for it.
+    const batchBoards = new Map<string, string[]>();
+    const shown = new Map<string, string[]>();
+    rest.forEach((m, index) => {
+      const row = saved[index];
+      const boards = batch.boards.get(m.job.externalId);
+      if (!row || !boards) return;
+      batchBoards.set(row.id, boards);
+      shown.set(row.id, [boardOf(row), ...row.alsoOn.map((name) => name.toLowerCase())]);
+    });
+    await this.addBoards(batchBoards, shown);
     if (userId !== undefined)
       await this.list(
         userId,
@@ -617,57 +641,96 @@ export class JobsService implements OnApplicationBootstrap {
       );
 
     const created = rest.filter((m) => !existingIds.has(m.job.externalId)).length;
-    return { created, updated: rest.length - created, merged: twins.ids.size };
+    return {
+      created,
+      updated: rest.length - created,
+      merged,
+      ...(old ? { tooOld: old } : {}),
+    };
+  }
+
+  /** Adds boards to jobs' `alsoOn`, leaving out ones the job already shows. */
+  private async addBoards(
+    boards: Map<string, string[]>,
+    shown: Map<string, string[]>,
+  ): Promise<void> {
+    for (const [jobId, names] of boards) {
+      const have = shown.get(jobId) ?? [];
+      const add = [...new Set(names)].filter((name) => !have.includes(name));
+      if (add.length === 0) continue;
+      await this.prisma.job.update({ where: { id: jobId }, data: { alsoOn: { push: add } } });
+    }
   }
 
   /**
-   * New postings that are a job we already have from another source. Returns, by posting id, the
-   * job it is a twin of, and by job the boards to add to its `alsoOn`. Only open jobs count.
+   * New postings that are a job we already have: the same link, or the same company, title and
+   * city from another board (or from the same aggregator). Returns, by posting id, the job it is
+   * a twin of, and by job the boards to add to its `alsoOn`. Only open jobs count.
    */
-  private async findTwins(
-    fresh: MappedJob[],
-    companyIds: Map<string, number>,
-  ): Promise<{ ids: Map<string, string>; boards: Map<string, string[]> }> {
+  private async findTwins(fresh: MappedJob[]): Promise<{
+    ids: Map<string, string>;
+    boards: Map<string, string[]>;
+    shown: Map<string, string[]>;
+  }> {
     const ids = new Map<string, string>();
     const boards = new Map<string, string[]>();
-    if (fresh.length === 0) return { ids, boards };
+    const shown = new Map<string, string[]>();
+    if (fresh.length === 0) return { ids, boards, shown };
+    const urls = fresh.map((m) => m.job.url).filter((url): url is string => Boolean(url));
+    // The company's first word finds "Zalando SE" for "Zalando" too.
+    const firstWords = [
+      ...new Set(
+        fresh
+          .map((m) => m.company.name.trim().split(/\s+/)[0] ?? '')
+          .filter((word) => word.length > 0),
+      ),
+    ];
     const candidates = await this.prisma.job.findMany({
       where: {
-        companyId: { in: [...new Set(fresh.map((m) => companyIds.get(m.company.name) ?? 0))] },
         postingStatus: { not: 'expired' },
+        OR: [
+          ...firstWords.map((word) => ({
+            company: { name: { startsWith: word, mode: 'insensitive' as const } },
+          })),
+          ...(urls.length > 0 ? [{ url: { in: urls } }] : []),
+        ],
       },
       select: {
         id: true,
-        companyId: true,
         title: true,
         city: true,
+        url: true,
         provider: true,
         source: true,
         alsoOn: true,
+        company: { select: { name: true } },
       },
       orderBy: { createdAt: 'asc' },
       take: 5000,
     });
     const byKey = new Map<string, (typeof candidates)[number][]>();
+    const byUrl = new Map<string, (typeof candidates)[number]>();
     for (const job of candidates) {
-      const key = twinKey(job.companyId, job.title);
+      const key = twinKey(job.company.name, job.title);
       byKey.set(key, [...(byKey.get(key) ?? []), job]);
+      const url = sameUrl(job.url);
+      if (url && !byUrl.has(url)) byUrl.set(url, job);
     }
     for (const { company, job } of fresh) {
-      const board = boardOf({ provider: job.provider ?? null, source: job.source });
-      const twin = byKey
-        .get(twinKey(companyIds.get(company.name) ?? 0, job.title))
-        // The same source twice is two openings, not one job found twice.
-        ?.find((other) => other.source !== job.source && sameCity(other.city, job.city));
+      const url = sameUrl(job.url);
+      const twin =
+        (url ? byUrl.get(url) : undefined) ??
+        byKey
+          .get(twinKey(company.name, job.title))
+          ?.find((other) => mayBeTwins(other, job) && sameCity(other.city, job.city));
       if (!twin) continue;
       ids.set(job.externalId, twin.id);
+      shown.set(twin.id, [boardOf(twin), ...twin.alsoOn.map((name) => name.toLowerCase())]);
+      const board = boardOf({ provider: job.provider ?? null, source: job.source });
       const added = boards.get(twin.id) ?? [];
-      const shown = [boardOf(twin), ...twin.alsoOn.map((name) => name.toLowerCase()), ...added];
-      if (!shown.includes(board)) {
-        boards.set(twin.id, [...added, board]);
-      }
+      if (!added.includes(board)) boards.set(twin.id, [...added, board]);
     }
-    return { ids, boards };
+    return { ids, boards, shown };
   }
 
   /**

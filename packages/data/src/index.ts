@@ -497,8 +497,9 @@ export { CONNECT_LIMIT, listWords, messagesPrompt, recruiterDrafts } from './tex
 export { MAX_TITLES, similarTitles, splitTitles } from './text/titleIdeas';
 export type { SourceStatus } from './api/sourceStatus';
 export { KEY_SOURCES, NO_KEY_SOURCES, sourceStatusOf, useSourceStatus } from './api/sourceStatus';
-export type { FindForm, KeyedBoard } from './api/findJobs';
+export type { FindForm, FindRow, KeyedBoard } from './api/findJobs';
 export {
+  addMore,
   emptyFind,
   FIND_DAY_STEPS,
   FIND_DAYS,
@@ -508,13 +509,17 @@ export {
   FIND_TOP_COUNTRIES,
   findInput,
   findProblem,
+  findRows,
   findSavedInput,
   findSources,
   keyedBoards,
+  keySkip,
   moreCount,
   moreInput,
   moreSource,
+  moreSources,
   NEARBY_ONLY_WARNING,
+  noKeySkip,
   THEJOBSAPI_ONLY_WARNING,
   NO_BOARD_FOR_COUNTRY,
   savedSearchToFind,
