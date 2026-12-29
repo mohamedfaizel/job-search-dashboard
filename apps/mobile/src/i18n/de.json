@@ -911,6 +911,9 @@
     "addSimilar": "Ähnliche hinzufügen",
     "addSimilarTip": "Fügt ähnliche Titel hinzu: {titles}",
     "showing": "Anzeigen: {when}",
+    "language": "Sprache: {names}",
+    "languageTitle": "Sprache",
+    "anyLanguage": "Jede Sprache",
     "anyTime": "Jederzeit"
   },
   "Row": {
@@ -1570,7 +1573,7 @@
     "titles": "Jobtitel",
     "titlesPlaceholder": "z. B. Data Analyst",
     "skills": "Skills",
-    "skillsPlaceholder": "z. B. SQL",
+    "skillsPlaceholder": "z. B. React",
     "add": "Zu {what} hinzufügen",
     "addTip": "Fügt das Getippte hinzu. Mit Kommas mehrere.",
     "removeChip": "{value} entfernen",
@@ -1662,7 +1665,10 @@
     "alertFix": "Beheben",
     "closeResult": "Diese Meldung schließen",
     "moreAll": "Mehr Jobs holen",
-    "moreAllTip": "Holt die nächsten {count} Jobs von jeder Jobbörse, die mehr hat, dort wo die Suche aufgehört hat."
+    "moreAllTip": "Holt die nächsten {count} Jobs von jeder Jobbörse, die mehr hat, dort wo die Suche aufgehört hat.",
+    "language": "Sprache der Anzeige",
+    "languageAny": "Jede Sprache",
+    "advancedOn": "Erweitert ({count})"
   },
   "Kit": {
     "loading": "Wird geladen…",

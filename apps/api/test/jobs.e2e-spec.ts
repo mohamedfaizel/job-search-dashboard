@@ -309,6 +309,24 @@ describe('Jobs GraphQL API', () => {
       ).toEqual({ created: 0, updated: 0, merged: 0, tooOld: 1 });
     });
 
+    it('leaves out postings in a language the search did not ask for', async () => {
+      const jobs = t.app.get(JobsService);
+      const result = await jobs.upsertMany(
+        [
+          posting('jh-en', { language: 'en' }),
+          posting('jh-fr', { language: 'fr', city: 'Paris' }),
+          // Too short to tell: kept.
+          posting('jh-unknown', { language: null, city: 'Hamburg' }),
+        ],
+        1,
+        { languages: ['EN', 'de'] },
+      );
+      expect(result).toEqual({ created: 2, updated: 0, merged: 0, otherLanguage: 1 });
+      expect(
+        await jobs.upsertMany([posting('jh-fr2', { language: 'fr' })], 1, { languages: ['en'] }),
+      ).toEqual({ created: 0, updated: 0, merged: 0, otherLanguage: 1 });
+    });
+
     it('saves a repost from the same aggregator once', async () => {
       const jobs = t.app.get(JobsService);
       await jobs.upsertMany([posting('jh-1')], 1);

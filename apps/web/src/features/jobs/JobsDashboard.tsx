@@ -54,7 +54,7 @@ import type { TabRequest } from './components/JobDetailsDialog';
 import { JobDetailsDialog } from './components/JobDetailsDialog';
 import { JobsTable } from './components/JobsTable';
 import { Pagination } from './components/Pagination';
-import { PostedSelect, QuickFilters } from './components/QuickFilters';
+import { LanguageSelect, PostedSelect, QuickFilters } from './components/QuickFilters';
 import type { StatCardKey } from './components/StatCards';
 import { StatCards } from './components/StatCards';
 import { Toolbar } from './components/Toolbar';
@@ -391,6 +391,18 @@ export function JobsDashboard() {
           <PostedSelect
             postedWithinDays={tableState.postedWithinDays}
             onPostedWithin={(days) => dispatch(setPostedWithinDays(days))}
+          />
+        )}
+        {!showingHidden && (
+          <LanguageSelect
+            languages={tableState.filters.languages ?? []}
+            available={filterOptions.data?.languages ?? []}
+            onToggle={(code) => {
+              handleToggleFilter('languages', code);
+            }}
+            onClear={() => {
+              handleClearFilter('languages');
+            }}
           />
         )}
         <StatCards

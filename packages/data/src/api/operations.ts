@@ -25,6 +25,7 @@ const JOB_FIELDS = /* GraphQL */ `
     provider
     alsoOn
     hasAd
+    germanLevel
     workplace
     visa
     industry

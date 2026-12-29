@@ -137,7 +137,7 @@ export class TheJobsApiSyncService {
     const saved = await this.jobs.upsertMany(
       wanted.map((job) => mapTheJobsApiJob(job, startedAt)),
       userId,
-      { maxAgeDays: input.maxAgeDays, now: startedAt },
+      { maxAgeDays: input.maxAgeDays, now: startedAt, languages: input.languages },
     );
     const hasMore = Object.keys(cursors).length > 0;
     const result: SyncJobsResult = {
