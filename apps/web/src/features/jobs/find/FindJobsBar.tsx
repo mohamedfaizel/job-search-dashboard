@@ -273,12 +273,14 @@ export function FindJobsBar() {
   };
 
   // Country: Worldwide, then whole regions (DACH, European Union…), then the common countries,
-  // then every other country A to Z. Typing narrows the list. A region is ticked when all its
+  // then every other country A to Z. Typing narrows the whole list. A region is ticked when all its
   // countries are.
   const countryList = findCountries(locale, countryQuery, form.countries);
+  const typed = countryQuery.trim().toLowerCase();
+  const matches = (label: string) => typed === '' || label.toLowerCase().includes(typed);
   const countryOptions: PickOption[] = [
-    { value: WORLDWIDE, label: t('countryAll') },
-    ...REGIONS.map((region, i) => ({
+    ...(matches(t('countryAll')) ? [{ value: WORLDWIDE, label: t('countryAll') }] : []),
+    ...REGIONS.filter((region) => matches(tRegion(region.id))).map((region, i) => ({
       value: `${REGION}${region.id}`,
       label: tRegion(region.id),
       ...(i === 0 ? { heading: t('regions') } : {}),
