@@ -801,15 +801,12 @@
       "saved": "Gespeichert."
     },
     "calendar": {
-      "title": "Google Kalender",
-      "intro": "Verbinde deinen Kalender, und jeder Interviewtermin, den du einträgst, wird dort ein Termin mit Link zur Stelle und deiner Interviewvorbereitung. Er wandert mit, wenn du das Datum änderst, und verschwindet, wenn du es entfernst.",
-      "loading": "Wird geladen…",
-      "connect": "Google Kalender verbinden",
-      "connectedAs": "Verbunden: {email}",
-      "disconnect": "Trennen",
-      "notConfigured": "Google ist auf diesem Server noch nicht eingerichtet. Trage GOOGLE_CLIENT_ID und GOOGLE_CLIENT_SECRET in deine .env-Datei ein und aktiviere die Google Calendar API (siehe README).",
-      "notAvailable": "Google Kalender ist auf diesem Server noch nicht verfügbar.",
-      "privacy": "Die App legt nur die Interviewtermine an, die sie selbst erstellt, und verschiebt oder löscht nur diese. Deine anderen Termine liest sie nicht. Wenn du trennst, bleiben die erstellten Termine in deinem Kalender.",
+      "chip": "Kalender",
+      "stop": "Keine Interviews mehr in diesen Kalender eintragen. Schon eingetragene Termine bleiben dort.",
+      "add": "Kalender hinzufügen",
+      "addTip": "Trägt deine Interviewtermine in diesen Google Kalender ein. Google fragt dich einmal.",
+      "addLabel": "Google Kalender für {email} hinzufügen",
+      "only": "Nur Kalender",
       "result": {
         "connected": "Google Kalender verbunden. Deine kommenden Interviews stehen jetzt darin.",
         "denied": "Du hast den Zugriff nicht erlaubt, daher wurde nichts verbunden.",

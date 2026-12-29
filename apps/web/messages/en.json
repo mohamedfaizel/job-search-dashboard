@@ -801,15 +801,12 @@
       "saved": "Saved."
     },
     "calendar": {
-      "title": "Google Calendar",
-      "intro": "Connect your calendar and each interview date you set becomes an event there, with the job link and your interview prep. It moves when you change the date and goes away when you remove it.",
-      "loading": "Loading…",
-      "connect": "Connect Google Calendar",
-      "connectedAs": "Connected: {email}",
-      "disconnect": "Disconnect",
-      "notConfigured": "Google is not set up on this server yet. Add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET to your .env file and turn on the Google Calendar API (see the README).",
-      "notAvailable": "Google Calendar is not available on this server yet.",
-      "privacy": "The app only adds, moves and removes the interview events it made. It doesn't read your other events. If you disconnect, the events already made stay in your calendar.",
+      "chip": "Calendar",
+      "stop": "Stop adding interviews to this calendar. Events already added stay there.",
+      "add": "Add Calendar",
+      "addTip": "Puts your interview dates into this Google Calendar. Google asks you once.",
+      "addLabel": "Add Google Calendar for {email}",
+      "only": "Calendar only",
       "result": {
         "connected": "Google Calendar connected. Your upcoming interviews are in it now.",
         "denied": "You did not allow access, so nothing was connected.",

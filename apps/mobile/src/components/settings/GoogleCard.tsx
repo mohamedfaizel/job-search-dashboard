@@ -8,8 +8,9 @@ import {
 } from '@jobsearch/data';
 import { CalendarDays, FilePen, Mail, X } from 'lucide-react-native';
 import { useState } from 'react';
-import { Linking, Text, View } from 'react-native';
+import { Linking, StyleSheet, Text, View } from 'react-native';
 import { useTranslations } from 'use-intl';
+import { colors } from '../../lib/theme';
 import { useErrorText } from '../../lib/useErrorText';
 import { Card, TabState, tabStyles as s } from '../job/parts';
 import { ErrorLine } from '../me/form';
@@ -34,7 +35,11 @@ function useConnect() {
   };
 }
 
-/** Settings > Gmail and Calendar: connect, see and remove your Google accounts. */
+/**
+ * Settings > Google: connect, see and remove your Google accounts. Calendar sits on the account
+ * row (one calendar per user), not in a section of its own: the one "Continue with Google"
+ * already asks for it.
+ */
 export function GoogleCard() {
   const t = useTranslations('Google');
   const errorText = useErrorText();
@@ -61,6 +66,43 @@ export function GoogleCard() {
     );
   }
   const error = connect.error ?? disconnect.error ?? disconnectCalendar.error ?? stopDrafts.error;
+  const cal = calendar.data;
+  // The calendar's address has no Gmail row: it gets its own row in the same card.
+  const calendarOnly =
+    cal.email && !gmail.data.accounts.some((account) => account.email === cal.email)
+      ? cal.email
+      : null;
+  /** Calendar on one row: the gold chip and ✕ where it is on, "Add Calendar" while it is off. */
+  const calendarRow = (email: string) =>
+    cal.email === email ? (
+      <View style={st.calendar}>
+        <View style={st.chip} accessibilityLabel={t('calendarOn')}>
+          <CalendarDays size={14} color={colors.gold} />
+          <Text style={st.chipText}>{t('calendarChip')}</Text>
+        </View>
+        <TipButton
+          label={t('removeCalendar')}
+          tip={t('removeCalendarTip')}
+          icon={X}
+          tone="no"
+          disabled={disconnectCalendar.isPending}
+          onPress={() => {
+            disconnectCalendar.mutate();
+          }}
+        />
+        {cal.lastError && <Text style={s.error}>{cal.lastError}</Text>}
+      </View>
+    ) : cal.email ? null : (
+      <TipButton
+        label={t('addCalendar')}
+        tip={t('connectCalendarTip')}
+        lead={CalendarDays}
+        disabled={connect.isPending}
+        onPress={() => {
+          connect.start(true);
+        }}
+      />
+    );
   return (
     <Card title={t('title')} guide="google">
       <Text style={s.label}>{t('gmail')}</Text>
@@ -94,6 +136,7 @@ export function GoogleCard() {
               }}
             />
           )}
+          {calendarRow(account.email)}
           <TipButton
             label={t('remove', { email: account.email })}
             tip={t('remove', { email: account.email })}
@@ -106,6 +149,15 @@ export function GoogleCard() {
           />
         </View>
       ))}
+      {calendarOnly && (
+        <View style={s.row}>
+          <View style={{ flex: 1 }}>
+            <Text style={s.text}>{calendarOnly}</Text>
+            <Text style={s.muted}>{t('calendarOnly')}</Text>
+          </View>
+          {calendarRow(calendarOnly)}
+        </View>
+      )}
       {gmail.data.accounts.length === 0 || explain ? (
         <GoogleExplainer
           busy={connect.isPending}
@@ -133,39 +185,21 @@ export function GoogleCard() {
         </View>
       )}
 
-      <Text style={s.label}>{t('calendar')}</Text>
-      <Text style={s.muted}>{t('calendarIntro')}</Text>
-      {calendar.data.email ? (
-        <View style={s.row}>
-          <View style={{ flex: 1 }}>
-            <Text style={s.text}>{calendar.data.email}</Text>
-            {calendar.data.lastError && <Text style={s.error}>{calendar.data.lastError}</Text>}
-          </View>
-          <TipButton
-            label={t('removeCalendar')}
-            tip={t('removeCalendar')}
-            icon={X}
-            tone="no"
-            disabled={disconnectCalendar.isPending}
-            onPress={() => {
-              disconnectCalendar.mutate();
-            }}
-          />
-        </View>
-      ) : (
-        <View style={s.row}>
-          <TipButton
-            label={t('connectCalendar')}
-            tip={t('connectCalendarTip')}
-            lead={CalendarDays}
-            disabled={connect.isPending}
-            onPress={() => {
-              connect.start(true);
-            }}
-          />
-        </View>
-      )}
       <ErrorLine text={error && errorText(error)} />
     </Card>
   );
 }
+
+const st = StyleSheet.create({
+  calendar: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
+  chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: colors.black,
+    borderRadius: 999,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+  },
+  chipText: { color: colors.gold, fontSize: 12, fontWeight: '600' },
+});

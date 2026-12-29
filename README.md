@@ -338,7 +338,7 @@ Refresh tokens are stored encrypted (AES-256-GCM). Opening this to the public la
 
 ### Interviews into Google Calendar (optional)
 
-Uses the same Google client as Gmail. In the Google Cloud project also enable the **Google Calendar API** and add the scope `.../auth/calendar.events` on the consent screen; no new redirect URI is needed. Then each user presses **Connect Google Calendar** on **Settings > Gmail & Calendar**. Every interview date set on a job's _Interview_ tab becomes a one-hour event (job link, ad link and your interview prep), moves with the date and is removed when you clear it. Without a connected calendar the _Interview_ tab offers an _Add to Google Calendar_ link instead.
+Uses the same Google client as Gmail. In the Google Cloud project also enable the **Google Calendar API** and add the scope `.../auth/calendar.events` on the consent screen; no new redirect URI is needed. Then each user presses **Continue with Google** on **Settings > Google** (it asks for Calendar too), or **Add Calendar** on their account row if they unticked it. Every interview date set on a job's _Interview_ tab becomes a one-hour event (job link, ad link and your interview prep), moves with the date and is removed when you clear it. Without a connected calendar the _Interview_ tab offers an _Add to Google Calendar_ link instead.
 
 ### Resume and cover letter templates (optional)
 

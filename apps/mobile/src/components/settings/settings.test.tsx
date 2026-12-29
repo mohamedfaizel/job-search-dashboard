@@ -333,7 +333,9 @@ describe('Gmail and Calendar', () => {
     await waitFor(() => {
       expect(open).toHaveBeenCalledWith('https://google.test/mail');
     });
-    await fireEvent.press(screen.getByRole('button', { name: 'Connect Google Calendar' }));
+    // Calendar is not on yet: the account row offers it, with no section of its own.
+    expect(screen.queryByText('Google Calendar')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Add Calendar' }));
     await waitFor(() => {
       expect(open).toHaveBeenCalledWith('https://google.test/cal');
     });
@@ -357,12 +359,40 @@ describe('Gmail and Calendar', () => {
     });
     await renderApp(<SettingsScreen />);
     await fireEvent.press(await screen.findByRole('button', { name: 'Continue with Google' }));
-    await fireEvent.press(screen.getByRole('button', { name: 'Remove Google Calendar' }));
+    // The calendar's address has no Gmail row, so it gets one of its own.
+    expect(screen.getByText('Calendar only')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Stop Google Calendar' }));
     await waitFor(() => {
       expect(calls.map((c) => c.operation)).toContain('DisconnectGoogleCalendar');
     });
     expect(screen.getByText('Gone')).toBeOnTheScreen();
     expect(open).not.toHaveBeenCalled();
+  });
+
+  it('shows the gold Calendar chip on the matching row only', async () => {
+    settings({
+      GmailStatus: () => ({
+        data: {
+          gmailStatus: {
+            configured: true,
+            accounts: [
+              { id: 3, email: 'ada@gmail.com', lastError: null, draftGrantedAt: null },
+              { id: 4, email: 'work@gmail.com', lastError: null, draftGrantedAt: null },
+            ],
+          },
+        },
+      }),
+      GoogleCalendar: () => ({
+        data: { googleCalendar: { configured: true, email: 'work@gmail.com', lastError: null } },
+      }),
+    });
+    await renderApp(<SettingsScreen />);
+    expect(
+      await screen.findByLabelText('Google Calendar is on for this address'),
+    ).toBeOnTheScreen();
+    expect(screen.getAllByText('Calendar')).toHaveLength(1);
+    expect(screen.queryByRole('button', { name: 'Add Calendar' })).toBeNull();
+    expect(screen.queryByText('Calendar only')).toBeNull();
   });
 
   it('says when Google sign-in is not set up, or could not load', async () => {

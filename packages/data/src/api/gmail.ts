@@ -24,7 +24,7 @@ export const mailSuggestionsKey = ['gmail', 'suggestions'] as const;
 export const GMAIL_CONNECT_URL = `${API_URL.replace(/\/graphql\/?$/, '')}/gmail/connect`;
 /** Sign in with Google on the website: this API, then Google, then My Jobs (or the 2-step code). */
 export const GOOGLE_LOGIN_URL = `${GMAIL_CONNECT_URL.replace(/\/connect$/, '')}/login`;
-/** Where "Connect Google Calendar" sends the browser: the same Google sign-in, for calendar events. */
+/** Where "Add Calendar" sends the browser: the same Google sign-in, for calendar events. */
 export const CALENDAR_CONNECT_URL = `${GMAIL_CONNECT_URL.replace(/\/connect$/, '')}/calendar/connect`;
 export const googleCalendarKey = ['gmail', 'calendar'] as const;
 
