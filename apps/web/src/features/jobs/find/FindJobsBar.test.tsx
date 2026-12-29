@@ -422,6 +422,9 @@ describe('Find jobs on My Jobs', () => {
     const add = screen.getAllByRole('button', { name: 'Add key' });
     await user.click(add[0] as HTMLElement);
     expect(await screen.findByPlaceholderText('Paste your The Jobs API key')).toBeVisible();
+    // The key box opens right under its own board, not below the whole list.
+    const first = screen.getAllByRole('listitem')[0] as HTMLElement;
+    expect(within(first).getByPlaceholderText('Paste your The Jobs API key')).toBeVisible();
     expect(screen.getByRole('link', { name: /Get your key here \(14 days/ })).toHaveAttribute(
       'href',
       'https://thejobsapi.com/sign-up',

@@ -477,7 +477,7 @@ export function FindJobsBar() {
           <div
             role="tablist"
             aria-label={t('tabsLabel')}
-            className="-mx-4 -mt-4 mb-4 flex gap-4 overflow-x-auto border-b border-slate-200 px-4"
+            className="-mx-4 -mt-4 mb-4 flex gap-4 overflow-x-auto overflow-y-hidden border-b border-slate-200 px-4"
           >
             {TABS.map((id) => (
               <button
@@ -489,7 +489,7 @@ export function FindJobsBar() {
                   setTab(id);
                   if (id === 'extend') seeExtend();
                 }}
-                className={`relative -mb-px inline-flex shrink-0 items-center gap-1 border-b-[3px] py-2.5 text-sm whitespace-nowrap ${id === 'extend' && glow ? 'gold-pulse' : ''} ${
+                className={`relative inline-flex shrink-0 items-center gap-1 border-b-[3px] py-2.5 text-sm whitespace-nowrap ${id === 'extend' && glow ? 'gold-pulse' : ''} ${
                   tab === id
                     ? 'border-brand-400 font-semibold text-slate-900'
                     : 'border-transparent text-slate-600 hover:text-slate-900'
