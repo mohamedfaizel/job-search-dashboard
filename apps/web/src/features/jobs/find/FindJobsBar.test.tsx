@@ -293,6 +293,7 @@ describe('Find jobs on My Jobs', () => {
     expect(within(list).getByText('All countries A to Z')).toBeVisible();
     await user.type(within(list).getByRole('searchbox'), 'fra');
     expect(within(list).queryByRole('checkbox', { name: 'Bahrain' })).toBeNull();
+    expect(within(list).queryByRole('checkbox', { name: 'DACH' })).toBeNull();
     await user.click(within(list).getByRole('checkbox', { name: 'France' }));
     await user.click(within(list).getByRole('checkbox', { name: 'Austria' }));
     await user.click(within(list).getByRole('checkbox', { name: 'Germany' }));
