@@ -58,9 +58,9 @@ describe('Find jobs on My Jobs', () => {
     const user = userEvent.setup();
     renderBar();
     await typeTitle(user, 'Frontend developer');
-    // Skills sit under Advanced › Filters.
-    await user.click(screen.getByRole('button', { name: 'Advanced' }));
+    // Skills sit in the search line, right after the job title.
     await user.type(screen.getByRole('textbox', { name: 'Skills' }), 'React{Enter}');
+    await user.click(screen.getByRole('button', { name: 'Advanced' }));
     await user.click(panelFind());
 
     // The result floats in the corner: a row per board with its new jobs.
@@ -99,22 +99,53 @@ describe('Find jobs on My Jobs', () => {
     const user = userEvent.setup();
     renderBar();
     await typeTitle(user, 'Developer');
-    await user.click(screen.getByRole('button', { name: 'Advanced' }));
-    await user.type(
-      screen.getByRole('textbox', { name: 'Skills' }),
-      'react,vue,angular,svelte,ember,',
-    );
-    expect(screen.queryByText('svelte')).not.toBeInTheDocument();
+    await user.type(screen.getByRole('textbox', { name: 'Skills' }), 'react,vue,angular,ember,');
+    expect(screen.queryByText('angular')).not.toBeInTheDocument();
     const more = screen.getByRole('button', { name: '2 more: show all' });
     await user.click(more);
     const all = screen.getByRole('group', { name: 'Skills' });
-    expect(within(all).getByText('svelte')).toBeVisible();
+    expect(within(all).getByText('angular')).toBeVisible();
     await user.click(within(all).getByRole('button', { name: 'Remove ember' }));
     expect(within(all).queryByText('ember')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: '1 more: show all' })).toHaveTextContent('+1');
     // A click outside closes the list.
-    await user.click(screen.getByRole('tab', { name: 'Companies' }));
+    await user.click(screen.getByRole('textbox', { name: 'Job title' }));
     expect(screen.queryByRole('group', { name: 'Skills' })).not.toBeInTheDocument();
+  });
+
+  it('looks for ads in the languages you pick, and the table follows', async () => {
+    const user = userEvent.setup();
+    renderBar();
+    await typeTitle(user, 'Developer');
+    await user.click(screen.getByRole('button', { name: 'Advanced' }));
+    const language = await screen.findByRole('button', {
+      name: 'Language of the ad: Any language',
+    });
+    await user.click(language);
+    // Your profile's languages (German A2) come first, then the others.
+    expect(await screen.findByText('Your languages')).toBeVisible();
+    expect(screen.getByText('Other languages')).toBeVisible();
+    await user.click(screen.getByRole('checkbox', { name: 'German' }));
+    await user.type(screen.getByRole('searchbox', { name: 'Type a language' }), 'eng');
+    expect(screen.queryByRole('checkbox', { name: 'French' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('checkbox', { name: 'English' }));
+    // The Advanced button says a filter is on, without opening the panel.
+    expect(screen.getByLabelText('1 filter on')).toHaveTextContent('1');
+
+    await user.click(panelFind());
+    await waitFor(() => {
+      expect(lastSearch()).toMatchObject({ languages: ['de', 'en'] });
+    });
+    expect(store.getState().jobsTable.filters.languages).toEqual(['de', 'en']);
+
+    // Any language clears them, and the table shows every language again.
+    await user.click(screen.getByRole('button', { name: 'Language of the ad: German, English' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Any language' }));
+    await user.click(panelFind());
+    await waitFor(() => {
+      expect(lastSearch()).not.toHaveProperty('languages');
+    });
+    expect(store.getState().jobsTable.filters.languages).toBeUndefined();
   });
 
   it('asks for a job title first, and looks back a week on your very first search', async () => {

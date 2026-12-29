@@ -911,6 +911,9 @@
     "addSimilar": "Add similar",
     "addSimilarTip": "Adds similar titles: {titles}",
     "showing": "Showing: {when}",
+    "language": "Language: {names}",
+    "languageTitle": "Language",
+    "anyLanguage": "Any language",
     "anyTime": "Any time"
   },
   "Row": {
@@ -1570,7 +1573,7 @@
     "titles": "Job titles",
     "titlesPlaceholder": "e.g. Data Analyst",
     "skills": "Skills",
-    "skillsPlaceholder": "e.g. SQL",
+    "skillsPlaceholder": "e.g. React",
     "add": "Add to {what}",
     "addTip": "Adds what you typed. Commas add several.",
     "removeChip": "Remove {value}",
@@ -1664,7 +1667,10 @@
     "alertFix": "Fix it",
     "closeResult": "Close this message",
     "moreAll": "Get more jobs",
-    "moreAllTip": "Gets the next {count} jobs from every board that has more, from where the search stopped."
+    "moreAllTip": "Gets the next {count} jobs from every board that has more, from where the search stopped.",
+    "language": "Language of the ad",
+    "languageAny": "Any language",
+    "advancedOn": "Advanced ({count})"
   },
   "Kit": {
     "loading": "Loading…",

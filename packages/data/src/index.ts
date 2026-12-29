@@ -583,6 +583,7 @@ export { LINKS } from './guides/links';
 export type { GuideText, GuideWords } from './guides/text';
 export { GUIDE_TEXT } from './guides/text';
 export { allCountriesIn, countriesIn, countryName } from './text/countries';
+export { AD_LANGUAGES, adLanguageName, profileLanguageCodes } from './text/adLanguages';
 export type { PhoneApp, PhoneAppLink, PhoneAppLinks, PhonePlatform } from './api/phoneApp';
 export {
   isNewerVersion,

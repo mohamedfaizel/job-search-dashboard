@@ -7,6 +7,8 @@ import type {
   SyncJobsResult,
 } from '@jobsearch/data';
 import {
+  AD_LANGUAGES,
+  adLanguageName,
   addMore,
   chipsOf,
   countryName,
@@ -23,8 +25,10 @@ import {
   keyedBoards,
   moreInput,
   NO_BOARD_FOR_COUNTRY,
+  profileLanguageCodes,
   savedSearchToFind,
   searchOf,
+  setFilterValues,
   setPostedWithinDays,
   useAppDispatch,
   useMyProfile,
@@ -61,6 +65,8 @@ const REMOTE = 'remote';
 const WORLDWIDE = 'world';
 /** A whole region in the Country list: "region:dach". */
 const REGION = 'region:';
+/** The Language list's first line: nothing ticked means every language. */
+const ANY_LANGUAGE = 'any';
 
 const BOX =
   'h-9 rounded-lg border border-slate-300 bg-white px-2.5 text-sm text-slate-900 shadow-sm focus:border-brand-400 focus:ring-2 focus:ring-brand-100 focus:outline-none';
@@ -109,8 +115,9 @@ function GlowDot() {
 }
 
 /**
- * The search line on top of My Jobs: job title, skills and country, then Find jobs. "Advanced"
- * opens four tabs: Filters, By company, Add manually and Extend job search. This replaces the
+ * The search line on top of My Jobs: job title, skills, country and Posted, then Find jobs.
+ * "Advanced" opens four tabs: Filters (job type, language, pay…), Companies, Add job and More
+ * boards. This replaces the
  * old Job Market page: every board you can use runs by itself, so there is nothing to tick.
  */
 export function FindJobsBar() {
@@ -142,6 +149,7 @@ export function FindJobsBar() {
   };
   const [tab, setTab] = useState<FindTab>('filters');
   const [countryQuery, setCountryQuery] = useState('');
+  const [languageQuery, setLanguageQuery] = useState('');
   const [naming, setNaming] = useState(false);
   const [name, setName] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
@@ -214,8 +222,10 @@ export function FindJobsBar() {
     setProblem(null);
     const next = input();
     setLastInput(next);
-    // The table shows the same days the search looked at, so old jobs don't mix in.
+    // The table shows the same days and languages the search looked at, so old jobs and other
+    // languages don't mix in.
     dispatch(setPostedWithinDays(next.maxAgeDays ?? null));
+    dispatch(setFilterValues({ key: 'languages', values: next.languages ?? [] }));
     setShown(null);
     sync.mutate(next, {
       onSuccess: (result) => {
@@ -355,6 +365,39 @@ export function FindJobsBar() {
     else set('jobTypes', toggle(form.jobTypes, value as EmploymentType));
   };
 
+  // Language of the ad: any, then the languages on your profile, then the others.
+  const languageLabel = (code: string) => adLanguageName(code, locale);
+  const mine = profileLanguageCodes(profile?.languages ?? []);
+  const others = AD_LANGUAGES.filter((code) => !mine.includes(code));
+  const lq = languageQuery.trim().toLowerCase();
+  const matches = (code: string) =>
+    lq === '' || languageLabel(code).toLowerCase().includes(lq) || form.languages.includes(code);
+  const languageOptions: PickOption[] = [
+    { value: ANY_LANGUAGE, label: t('languageAny') },
+    ...mine.filter(matches).map((code, i) => ({
+      value: code,
+      label: languageLabel(code),
+      ...(i === 0 ? { heading: t('languageMine') } : {}),
+    })),
+    ...others.filter(matches).map((code, i) => ({
+      value: code,
+      label: languageLabel(code),
+      ...(i === 0 && mine.length ? { heading: t('languageOther') } : {}),
+    })),
+  ];
+  const languageSummary =
+    form.languages.length === 0 ? t('languageAny') : form.languages.map(languageLabel).join(', ');
+  const toggleLanguage = (value: string) => {
+    set('languages', value === ANY_LANGUAGE ? [] : toggle(form.languages, value));
+  };
+  // How many filters behind Advanced are on, shown as a gold number on the button.
+  const advancedCount = [
+    typesPicked.length > 0,
+    form.minSalaryEur !== null,
+    form.excludeTitles.length > 0,
+    form.languages.length > 0,
+  ].filter(Boolean).length;
+
   const companyCount = splitBoards(companies).length;
   const findLabel =
     advanced && tab === 'company' ? t('searchCompanies', { count: companyCount }) : t('find');
@@ -380,6 +423,19 @@ export function FindJobsBar() {
             placeholder={t('titlesPlaceholder')}
             morePlaceholder={t('more')}
             invalid={problem === t('titlesMissing')}
+            fold={2}
+          />
+        </label>
+        <label className="min-w-40 flex-[1.5]">
+          <span className={SMALL_LABEL}>{t('skills')}</span>
+          <ChipField
+            label={t('skills')}
+            value={searchOf(form.skills)}
+            onChange={(value) => {
+              set('skills', chipsOf(value));
+            }}
+            placeholder={t('skillsPlaceholder')}
+            morePlaceholder={t('more')}
             fold={2}
           />
         </label>
@@ -458,6 +514,14 @@ export function FindJobsBar() {
           >
             <Icon icon={SlidersHorizontal} />
             {t('advanced')}
+            {advancedCount > 0 && (
+              <span
+                aria-label={t('advancedOn', { count: advancedCount })}
+                className="rounded-full bg-brand-400 px-1.5 text-xs font-semibold text-black"
+              >
+                {advancedCount}
+              </span>
+            )}
             {glow && <GlowDot />}
           </button>
         </Tip>
@@ -504,19 +568,6 @@ export function FindJobsBar() {
           <div role="tabpanel" aria-label={t(`tabs.${tab}`)}>
             {tab === 'filters' && (
               <div className="flex flex-wrap items-end gap-2">
-                <label className="min-w-48 flex-1">
-                  <span className={SMALL_LABEL}>{t('skills')}</span>
-                  <ChipField
-                    label={t('skills')}
-                    value={searchOf(form.skills)}
-                    onChange={(value) => {
-                      set('skills', chipsOf(value));
-                    }}
-                    placeholder={t('skillsPlaceholder')}
-                    morePlaceholder={t('more')}
-                    fold={3}
-                  />
-                </label>
                 <div className="w-40">
                   <span className={SMALL_LABEL}>{t('jobType')}</span>
                   <MultiPick
@@ -525,6 +576,21 @@ export function FindJobsBar() {
                     options={typeOptions}
                     picked={typesPicked}
                     onToggle={toggleType}
+                  />
+                </div>
+                <div className="w-48">
+                  <span className={SMALL_LABEL}>{t('language')}</span>
+                  <MultiPick
+                    label={t('language')}
+                    summary={languageSummary}
+                    options={languageOptions}
+                    picked={form.languages.length ? form.languages : [ANY_LANGUAGE]}
+                    onToggle={toggleLanguage}
+                    search={{
+                      placeholder: t('languageSearch'),
+                      value: languageQuery,
+                      onChange: setLanguageQuery,
+                    }}
                   />
                 </div>
                 <label className="w-36">
@@ -561,6 +627,7 @@ export function FindJobsBar() {
                       setForm((f) => ({
                         ...emptyFind(firstSearch),
                         titles: f.titles,
+                        skills: f.skills,
                         countries: f.countries,
                         city: f.city,
                         maxAgeDays: f.maxAgeDays,

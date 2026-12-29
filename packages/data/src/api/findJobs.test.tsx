@@ -288,6 +288,14 @@ describe('Find jobs', () => {
     });
   });
 
+  it('sends the languages you picked, and none when you picked any language', () => {
+    const form = { ...emptyFind(false), titles: ['Dev'] };
+    expect(findInput(form, ['ARBEITNOW'])).not.toHaveProperty('languages');
+    expect(findInput({ ...form, languages: ['en', 'de'] }, ['ARBEITNOW'])).toMatchObject({
+      languages: ['en', 'de'],
+    });
+  });
+
   it('saves a search by name and loads it back', () => {
     const form = { ...emptyFind(false), titles: ['Dev'] };
     expect(findSavedInput(' Mine ', form, ['ARBEITSAGENTUR'])).toMatchObject({
@@ -304,6 +312,7 @@ describe('Find jobs', () => {
       minSalaryEur: null,
       maxAgeDays: 7,
       excludeTitles: ['intern'],
+      languages: ['en'],
       boards: ['lever:n26'],
     } as unknown as SavedSearch;
     expect(savedSearchToFind(saved)).toEqual({
@@ -317,6 +326,7 @@ describe('Find jobs', () => {
         minSalaryEur: null,
         maxAgeDays: 7,
         excludeTitles: ['intern'],
+        languages: ['en'],
       },
       boards: ['lever:n26'],
     });

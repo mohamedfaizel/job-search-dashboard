@@ -253,6 +253,7 @@ export class SyncService {
 
         const saved = await this.jobs.upsertMany(page.data.map(mapJobHunterJob), options.userId, {
           maxAgeDays: input.maxAgeDays,
+          languages: input.languages,
         });
         result.pages += 1;
         result.fetched += page.data.length;

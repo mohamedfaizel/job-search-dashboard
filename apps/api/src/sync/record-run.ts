@@ -15,6 +15,7 @@ export function simpleSearchKey(source: ImportSource, input: SyncJobsInput): str
     countries: norm(input.countryCodes),
     days: input.maxAgeDays,
     ...(input.remoteOnly ? { remoteOnly: true } : {}),
+    ...(norm(input.languages).length ? { languages: norm(input.languages) } : {}),
     ...(norm(input.excludeTitles).length ? { excludeTitles: norm(input.excludeTitles) } : {}),
     ...(norm(input.employmentTypes).length ? { employmentTypes: norm(input.employmentTypes) } : {}),
   });
@@ -46,7 +47,7 @@ export async function recordRun(
         skills: [],
         countryCodes: input.countryCodes ?? [],
         locations: input.locations ?? [],
-        languages: [],
+        languages: input.languages ?? [],
         skipFluentGerman: false,
         remoteOnly: input.remoteOnly,
         excludeTitles: input.excludeTitles ?? [],
