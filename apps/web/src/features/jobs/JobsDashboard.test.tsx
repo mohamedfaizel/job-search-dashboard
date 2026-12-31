@@ -1504,6 +1504,67 @@ describe('JobsDashboard', () => {
       await user.click(screen.getByRole('button', { name: 'Yes, delete' }));
       await user.click(screen.getByRole('button', { name: 'Dismiss' }));
       expect(await screen.findByRole('alert')).toHaveTextContent('Could not delete: no database');
+      // The delete failed, so the job is still yours and its row comes back.
+      expect(await screen.findByRole('button', { name: 'Senior Frontend Engineer' })).toBeVisible();
+    });
+
+    it('never shows a deleted row again while the table loads after the delete', async () => {
+      // Hold the delete's answer, like a slow server, to look at the table in between.
+      let answer: () => void = () => undefined;
+      const answered = new Promise<void>((resolve) => {
+        answer = resolve;
+      });
+      server.use(
+        api.mutation('DeleteJobs', async ({ variables }) => {
+          requests.push({ operation: 'DeleteJobs', variables });
+          await answered;
+          return HttpResponse.json({ data: { deleteJobs: 1 } });
+        }),
+      );
+      const user = userEvent.setup();
+      renderDashboard();
+      await screen.findByRole('button', { name: 'Senior Frontend Engineer' });
+      await user.click(screen.getByRole('button', { name: /^Delete Senior Frontend Engineer/ }));
+      await user.click(screen.getByRole('button', { name: 'Yes, delete' }));
+      // The Undo time ends: the delete is sent, and the row stays away while it is on its way.
+      await user.click(screen.getByRole('button', { name: 'Dismiss' }));
+      await waitFor(() => {
+        expect(deletes()).toHaveLength(1);
+      });
+      expect(screen.queryByRole('button', { name: 'Senior Frontend Engineer' })).toBeNull();
+      expect(screen.getByRole('button', { name: 'Backend Developer' })).toBeVisible();
+      answer();
+      await waitFor(() => {
+        expect(requests.filter((r) => r.operation === 'JobsPage').length).toBeGreaterThan(1);
+      });
+      expect(screen.queryByRole('button', { name: 'Senior Frontend Engineer' })).toBeNull();
+    });
+
+    it('takes a job you worked on out of the table as soon as you confirm', async () => {
+      let answer: () => void = () => undefined;
+      const answered = new Promise<void>((resolve) => {
+        answer = resolve;
+      });
+      server.use(
+        api.mutation('DeleteJobs', async ({ variables }) => {
+          requests.push({ operation: 'DeleteJobs', variables });
+          await answered;
+          return HttpResponse.json({ data: { deleteJobs: 1 } });
+        }),
+      );
+      const user = userEvent.setup();
+      renderDashboard();
+      await user.click(await screen.findByRole('button', { name: /^Delete Backend Developer/ }));
+      const dialog = await screen.findByRole('alertdialog');
+      await within(dialog).findByText('This also deletes, for you:');
+      await user.click(within(dialog).getByRole('button', { name: 'Delete' }));
+      expect(screen.queryByRole('button', { name: 'Backend Developer' })).toBeNull();
+      expect(screen.getByRole('button', { name: 'Senior Frontend Engineer' })).toBeVisible();
+      answer();
+      await waitFor(() => {
+        expect(deletes()).toHaveLength(1);
+      });
+      expect(screen.queryByRole('button', { name: 'Backend Developer' })).toBeNull();
     });
   });
 
