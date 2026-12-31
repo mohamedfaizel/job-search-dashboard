@@ -50,9 +50,26 @@ export function useJobDelete(options: Options) {
   const [inlineId, setInlineId] = useState<string | null>(null);
   const [asking, setAsking] = useState<Asking | null>(null);
   const [waiting, setWaiting] = useState<Job[]>([]);
+  // Deletes sent to the server whose table refresh hasn't come back yet. Their rows stay out of
+  // the table until then, so a deleted row never pops back for a moment.
+  const [sending, setSending] = useState<ReadonlySet<string>>(() => new Set());
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const waitingRef = useRef<Job[]>([]);
-  const mutate = deleteJobs.mutate;
+  const deleteMutate = deleteJobs.mutate;
+
+  /** Sends the deletes and keeps their rows hidden until the table has loaded again. */
+  const mutate = useCallback(
+    (ids: string[]) => {
+      setSending((now) => new Set([...now, ...ids]));
+      deleteMutate(ids, {
+        // Done or failed, the table now shows the truth: a failed delete brings its rows back.
+        onSettled: () => {
+          setSending((now) => new Set([...now].filter((id) => !ids.includes(id))));
+        },
+      });
+    },
+    [deleteMutate],
+  );
 
   /** Sends the deletes that wait for their Undo time, now. */
   const sendWaiting = useCallback(() => {
@@ -113,7 +130,10 @@ export function useJobDelete(options: Options) {
   }, []);
 
   /** Rows waiting for their delete are left out of the table already. */
-  const waitingIds = useMemo(() => new Set(waiting.map((job) => job.id)), [waiting]);
+  const waitingIds = useMemo(
+    () => new Set([...waiting.map((job) => job.id), ...sending]),
+    [waiting, sending],
+  );
 
   return {
     ask,
