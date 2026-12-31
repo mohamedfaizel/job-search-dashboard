@@ -38,6 +38,13 @@ export class DocumentsResolver {
     return this.documents.saveMyDesign(user.id, reply.slice(0, 20_000));
   }
 
+  @Mutation(() => DocumentStyleModel, {
+    description: 'Reads the look of your PDF master resume again for My resume',
+  })
+  readResumeLook(@CurrentUser() user: SessionUser): Promise<DocumentStyleModel> {
+    return this.documents.readResumeLookAgain(user.id);
+  }
+
   @Mutation(() => DocumentStyleModel, { description: 'Deletes My design' })
   deleteMyDesign(@CurrentUser() user: SessionUser): Promise<DocumentStyleModel> {
     return this.documents.deleteMyDesign(user.id);

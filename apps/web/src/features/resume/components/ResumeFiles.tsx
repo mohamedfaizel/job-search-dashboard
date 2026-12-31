@@ -8,6 +8,7 @@ import { useLanguageName } from '../../profile/components/useLanguageName';
 import type { ProfileFormValues } from '../../profile/schema';
 import { profileToForm, toProfileInput } from '../../profile/schema';
 import { FILE_ROW, FileBadge, SECTION } from './fileRow';
+import { MyResumeLook } from './MyResumeLook';
 import { OtherResumes } from './OtherResumes';
 import { SaveBar, useProfileSection, WithProfile } from './profileSection';
 import { ResumeSuggestions } from './ResumeSuggestions';
@@ -111,6 +112,7 @@ function FilesForm({ profile }: { profile: Profile }) {
             />
           </div>
           <p className="text-xs text-slate-600">{tFiles('fileHint')}</p>
+          <MyResumeLook />
           <ResumeSuggestions
             suggestions={profile.resumeSuggestions}
             reviewPrompt={profile.resumeReviewPrompt}

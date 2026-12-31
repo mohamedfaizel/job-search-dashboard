@@ -28,6 +28,10 @@ export interface MyDesign {
   photo: boolean;
   /** Your resume uses two columns (we always make one, so ATS reads it in order). */
   twoColumns: boolean;
+  /** The font your resume file uses, as read from it ("Arial"); null when not known. */
+  fontName: string | null;
+  /** The open font we have that is the same family ("lato"), else null: then `font` decides. */
+  fontId: string | null;
 }
 
 export const DEFAULT_DESIGN: MyDesign = {
@@ -46,10 +50,14 @@ export const DEFAULT_DESIGN: MyDesign = {
   skillsFirst: false,
   photo: false,
   twoColumns: false,
+  fontName: null,
+  fontId: null,
 };
 
 /** The allowed values of each setting, for the prompt and for checking the reply. */
-const CHOICES: { [K in keyof MyDesign]: readonly MyDesign[K][] | 'hex' | 'boolean' } = {
+const CHOICES: {
+  [K in Exclude<keyof MyDesign, 'fontName' | 'fontId'>]: readonly MyDesign[K][] | 'hex' | 'boolean';
+} = {
   font: ['sans', 'serif', 'latin'],
   accent: 'hex',
   nameSize: ['normal', 'large', 'huge'],
@@ -131,6 +139,12 @@ const hex = (value: unknown, fallback: string): string => {
   return /^[0-9A-F]{6}$/.test(v) ? v : fallback;
 };
 
+/** A font name read from a file: letters, digits and spaces only, at most 40 characters. */
+const name = (value: unknown): string | null => {
+  const v = typeof value === 'string' ? value.replace(/[^\p{L}\p{N} ]/gu, '').trim() : '';
+  return v ? v.slice(0, 40) : null;
+};
+
 /** Thrown when a reply has no JSON object in it. */
 export class DesignReplyError extends Error {}
 
@@ -173,5 +187,7 @@ export function toDesign(raw: Record<string, unknown> | null | undefined): MyDes
     skillsFirst: flag(r.skillsFirst, d.skillsFirst),
     photo: flag(r.photo, d.photo),
     twoColumns: flag(r.twoColumns, d.twoColumns),
+    fontName: name(r.fontName),
+    fontId: typeof r.fontId === 'string' && /^[a-z]{2,20}$/.test(r.fontId) ? r.fontId : null,
   };
 }

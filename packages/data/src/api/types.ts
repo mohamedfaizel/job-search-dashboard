@@ -643,7 +643,6 @@ export interface ApiKeyTest {
 export interface ResumeSuggestion {
   code:
     | 'LEVEL'
-    | 'DATES'
     | 'CLICHES'
     | 'SYMBOLS'
     | 'NUMBERS'
@@ -972,6 +971,10 @@ export interface MyDesign {
   photo: boolean;
   /** Your resume has two columns; My design always uses one. */
   twoColumns: boolean;
+  /** The font your resume file uses, as read from it ("Arial"); null when not known. */
+  fontName: string | null;
+  /** The open font of the same family that the PDFs use, else null. */
+  fontId: string | null;
 }
 
 export type DocumentStyleInput = Omit<DocumentStyle, 'hasPhoto' | 'myDesign' | 'picked'> & {
@@ -986,6 +989,17 @@ export interface DocumentTemplate {
   /** Its own text size (pt) and side margin (mm): built-in templates and My design. */
   fontSize?: number | null;
   margin?: number | null;
+  /** The type it uses when Type is "auto" ("Heros"); null for your Word file. */
+  fontName?: string | null;
+  /** False for My resume when there is no resume file to take the look from. */
+  available?: boolean;
+}
+
+/** Where "My resume" (id "resume") takes its look from. */
+export interface MyResumeLook {
+  /** word: your Word file; pdf: read from your PDF; unreadable: no text in it; none: no file. */
+  source: 'word' | 'pdf' | 'unreadable' | 'none';
+  fileName: string | null;
 }
 
 /** Your Word master resume, used as the template "mine". */
@@ -1002,6 +1016,7 @@ export interface WordTemplate {
 export interface DocumentTemplates {
   resumeTemplates: DocumentTemplate[];
   coverLetterLayouts: DocumentTemplate[];
+  myResume: MyResumeLook;
   /** Null without a Word (.docx) master resume. */
   wordTemplate: WordTemplate | null;
   /** Paste into Claude with your resume attached: its JSON reply becomes My design. */

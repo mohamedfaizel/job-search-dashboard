@@ -1137,6 +1137,8 @@ const DOCUMENT_STYLE_FIELDS = /* GraphQL */ `
     skillsFirst
     photo
     twoColumns
+    fontName
+    fontId
   }
 `;
 
@@ -1172,6 +1174,14 @@ export const DELETE_MY_DESIGN = /* GraphQL */ `
   }
 `;
 
+export const READ_RESUME_LOOK = /* GraphQL */ `
+  mutation ReadResumeLook {
+    readResumeLook {
+      ${DOCUMENT_STYLE_FIELDS}
+    }
+  }
+`;
+
 export const DOCUMENT_TEMPLATES = /* GraphQL */ `
   query DocumentTemplates {
     documentTemplates {
@@ -1181,6 +1191,12 @@ export const DOCUMENT_TEMPLATES = /* GraphQL */ `
         description
         fontSize
         margin
+        fontName
+        available
+      }
+      myResume {
+        source
+        fileName
       }
       coverLetterLayouts {
         id

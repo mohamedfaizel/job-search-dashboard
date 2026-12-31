@@ -791,7 +791,7 @@ type DocumentStyle {
   picked: Boolean!
 
   """
-  A template id from documentTemplates, "design" (My design) or "mine" (your own Word file)
+  A template id from documentTemplates: "resume" (My resume, the default) or a built-in one
   """
   resumeTemplate: String!
   showPhoto: Boolean!
@@ -824,7 +824,14 @@ input DocumentStyleInput {
 }
 
 type DocumentTemplate {
+  """False for My resume when there is no resume file to take the look from"""
+  available: Boolean!
   description: String!
+
+  """
+  The type it uses when Type is "auto", e.g. "Heros"; null for your Word file (its own fonts)
+  """
+  fontName: String
 
   """Its own text size in points (built-in resume templates only)"""
   fontSize: Float
@@ -843,6 +850,7 @@ type DocumentTemplates {
   Paste into Claude with your resume file attached: its JSON reply becomes My design
   """
   designPrompt: String!
+  myResume: MyResumeLook!
 
   """
   The pdf-renderer container answers. Without it, PDFs are plain, not templated
@@ -1230,6 +1238,11 @@ type Job {
   Fit %: how well your profile resume covers the skills, keywords and title (0-100). No AI. Null without a resume
   """
   fitScore: Int
+
+  """
+  The German level the ad asks for, e.g. "C1", read from its text; "~C1" when only guessed from words like "fließend". Null when it asks for no level.
+  """
+  germanLevel: String
 
   """
   True when the full ad text is saved. Cheap: tables leave the text itself out.
@@ -2481,6 +2494,9 @@ type Mutation {
   """
   readJobPage(url: String!): JobPageDraftModel!
 
+  """Reads the look of your PDF master resume again for My resume"""
+  readResumeLook: DocumentStyle!
+
   """
   Works out Fit % for every job again, now. Normally it happens by itself. Returns how many jobs got a score
   """
@@ -2909,6 +2925,16 @@ type MyDesign {
   """sans, serif or latin"""
   font: String!
 
+  """
+  The open font of the same family that the PDFs use (a FONTS id), else null
+  """
+  fontId: String
+
+  """
+  The font your resume file uses, as read from it, e.g. "Arial"
+  """
+  fontName: String
+
   """normal or upper"""
   headingCase: String!
 
@@ -2965,6 +2991,16 @@ type MyPoolKey {
 
   """APPROVED: credits you spent with it so far"""
   used: Int!
+}
+
+"""Where "My resume" takes its look from"""
+type MyResumeLook {
+  fileName: String
+
+  """
+  word (your Word file is the template), pdf (the look was read from your PDF), unreadable (a PDF with no text to read) or none (no resume file)
+  """
+  source: String!
 }
 
 """
@@ -4197,7 +4233,7 @@ type ResumeMatcherStatus {
 """A suggestion for your master resume"""
 type ResumeSuggestion {
   """
-  LEVEL, DATES, CLICHES, SYMBOLS, NUMBERS, LENGTH, CONTACT, WORK_PERMIT or ACHIEVEMENTS
+  LEVEL, CLICHES, SYMBOLS, NUMBERS, LENGTH, CONTACT, WORK_PERMIT or ACHIEVEMENTS
   """
   code: String!
 

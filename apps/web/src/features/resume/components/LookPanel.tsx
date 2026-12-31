@@ -2,21 +2,21 @@ import type {
   DocumentStyle,
   DocumentStyleInput,
   DocumentTemplate,
+  DocumentTemplates,
   MyDesign,
   WordTemplate,
 } from '@jobsearch/data';
 import {
   documentPreviewUrl,
+  MY_RESUME_ID,
   PHOTO_URL,
   RESUME_FONTS,
   RESUME_SWATCHES,
   styleInputOf,
-  useDeleteMyDesign,
   useDeletePhoto,
   useDocumentStyle,
   useDocumentTemplates,
   useMe,
-  useSaveMyDesign,
   useUpdateDocumentStyle,
   useUploadPhoto,
 } from '@jobsearch/data';
@@ -27,7 +27,6 @@ import { OpensElsewhere } from '../../../components/Icon';
 import { Popover } from '../../../components/Popover';
 import { Tip } from '../../../components/Tip';
 import { useErrorText } from '../../../i18n/useErrorText';
-import { useAiChat } from '../../../lib/ai-chat';
 
 const BUTTON =
   'rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50';
@@ -39,6 +38,21 @@ const BAR_BUTTON =
   'rounded-md border border-slate-300 bg-white px-2.5 py-1 text-sm text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-brand-500';
 
 const SWATCHES = RESUME_SWATCHES;
+
+/** Your Word file is the template: chosen as "mine", or My resume with a Word master resume. */
+const usesWord = (id: string, data: DocumentTemplates | undefined) =>
+  id === 'mine' || (id === MY_RESUME_ID && data?.myResume.source === 'word');
+
+/** My resume as the look read from your PDF (or the older "My design"): it has its own colour. */
+const usesDesign = (id: string, data: DocumentTemplates | undefined) =>
+  id === 'design' || (id === MY_RESUME_ID && data?.myResume.source === 'pdf');
+
+/** A template's name: My resume in your language, the others by their own names. */
+function useTemplateName() {
+  const t = useTranslations('Resume.look');
+  return (template: DocumentTemplate) =>
+    template.id === MY_RESUME_ID ? t('myResume') : template.name;
+}
 
 /** <b> in a message: a name to stand out. */
 const bold = (chunks: ReactNode) => <span className="font-medium text-slate-800">{chunks}</span>;
@@ -58,6 +72,7 @@ function TemplateChip({
   checked: boolean;
   onChoose: () => void;
 }) {
+  const name = useTemplateName();
   return (
     <Tip text={template.description}>
       <label
@@ -74,7 +89,7 @@ function TemplateChip({
           onChange={onChoose}
           className="sr-only"
         />
-        {template.name}
+        {name(template)}
       </label>
     </Tip>
   );
@@ -151,9 +166,7 @@ function Photo({ style, onSaved }: { style: DocumentStyle; onSaved: () => void }
  */
 function WordFileNote({ word }: { word: WordTemplate | null }) {
   const t = useTranslations('Resume.look');
-  if (!word) {
-    return <p className="text-xs text-slate-600">{t('wordNone')}</p>;
-  }
+  if (!word) return null;
   if (!word.usable) {
     return (
       <div className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
@@ -181,181 +194,6 @@ function WordFileNote({ word }: { word: WordTemplate | null }) {
   );
 }
 
-/** What My design took from your resume, as short labels. */
-function designChips(d: MyDesign, t: ReturnType<typeof useTranslations<'Resume.look'>>) {
-  return [
-    t(`myDesignFont.${d.font}`),
-    t(`myDesignAlign.${d.align}`),
-    t(`myDesignHeading.${d.headingStyle}`),
-    d.headingCase === 'upper' ? t('myDesignCaps') : null,
-    d.dates === 'right' ? t('myDesignDatesRight') : t('myDesignDatesBelow'),
-    d.companyFirst ? t('myDesignCompanyFirst') : null,
-    d.skillsFirst ? t('myDesignSkillsFirst') : null,
-    d.density === 'compact' ? t('myDesignCompact') : null,
-  ].filter((c): c is string => !!c);
-}
-
-/**
- * My design: Claude looks at your own resume file (you attach it in Claude) and answers with its
- * design settings; saving them adds "My design" to the templates, in one clean LaTeX column.
- */
-function MyDesignCard({ saved, onSaved }: { saved: DocumentStyle; onSaved: () => void }) {
-  const errorText = useErrorText();
-  const t = useTranslations('Resume.look');
-  const chat = useAiChat();
-  const templates = useDocumentTemplates();
-  const save = useSaveMyDesign();
-  const remove = useDeleteMyDesign();
-  const [reply, setReply] = useState('');
-  const [copied, setCopied] = useState<'ok' | 'failed' | null>(null);
-  const [redo, setRedo] = useState(false);
-  const replyId = useId();
-  const prompt = templates.data?.designPrompt ?? '';
-  const design = saved.myDesign;
-
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(prompt);
-      setCopied('ok');
-    } catch {
-      setCopied('failed');
-    }
-    window.open(chat.url, '_blank', 'noopener');
-  };
-
-  if (design && !redo) {
-    return (
-      <div className="space-y-3 rounded-lg border border-slate-200 p-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <h3 className="text-sm font-semibold text-slate-900">{t('myDesignTitle')}</h3>
-          <Tip text={`#${design.accent}`}>
-            <span
-              className="h-4 w-4 rounded-full ring-1 ring-slate-300"
-              style={{ backgroundColor: `#${design.accent}` }}
-            />
-          </Tip>
-        </div>
-        <ul className="flex flex-wrap gap-1.5" aria-label={t('myDesignTook')}>
-          {designChips(design, t).map((chip) => (
-            <li key={chip} className="rounded-md bg-slate-100 px-2 py-0.5 text-xs text-slate-700">
-              {chip}
-            </li>
-          ))}
-        </ul>
-        {design.twoColumns && (
-          <p className="rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-900">
-            {t('myDesignTwoColumns')}
-          </p>
-        )}
-        <div className="flex flex-wrap items-center gap-3">
-          <button
-            type="button"
-            className={BUTTON}
-            onClick={() => {
-              setRedo(true);
-            }}
-          >
-            {t('myDesignRedo')}
-          </button>
-          <button
-            type="button"
-            className={BUTTON}
-            disabled={remove.isPending}
-            onClick={() => {
-              remove.mutate(undefined, { onSuccess: onSaved });
-            }}
-          >
-            {t('myDesignDelete')}
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    // Closed until you want it (or open while making it again), so the tab stays short.
-    <details open={redo} className="space-y-3 rounded-lg border border-slate-200 px-3 py-2">
-      <summary className="cursor-pointer text-sm font-medium text-slate-800">
-        {t('myDesignMake')}
-      </summary>
-      <p className="mt-2 text-sm text-slate-600">{t('myDesignIntro')}</p>
-      <ol className="list-decimal space-y-1 pl-5 text-sm text-slate-700">
-        <li>{t('myDesignStep1')}</li>
-        <li>{t('myDesignStep2')}</li>
-        <li>{t('myDesignStep3')}</li>
-      </ol>
-      <button
-        type="button"
-        disabled={!prompt}
-        onClick={() => {
-          void copy();
-        }}
-        className="rounded-md bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-60"
-      >
-        {t('myDesignCopy')}
-        <OpensElsewhere />
-      </button>
-      {copied === 'failed' && (
-        <details open className="text-xs text-slate-600">
-          <summary>{t('myDesignCopyFailed')}</summary>
-          <pre className="mt-1 max-h-48 overflow-auto whitespace-pre-wrap rounded bg-white p-2">
-            {prompt}
-          </pre>
-        </details>
-      )}
-      <div className="space-y-1">
-        <label htmlFor={replyId} className="block text-sm font-medium text-slate-700">
-          {t('myDesignReply')}
-        </label>
-        <textarea
-          id={replyId}
-          rows={4}
-          value={reply}
-          onChange={(e) => {
-            setReply(e.target.value);
-          }}
-          placeholder='{ "font": "serif", … }'
-          className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 font-mono text-xs"
-        />
-      </div>
-      <div className="flex flex-wrap items-center gap-3">
-        <button
-          type="button"
-          disabled={!reply.trim() || save.isPending}
-          onClick={() => {
-            save.mutate(reply, {
-              onSuccess: () => {
-                setReply('');
-                setRedo(false);
-                onSaved();
-              },
-            });
-          }}
-          className="rounded-md bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-60"
-        >
-          {save.isPending ? t('saving') : t('myDesignSave')}
-        </button>
-        {redo && (
-          <button
-            type="button"
-            className={BUTTON}
-            onClick={() => {
-              setRedo(false);
-            }}
-          >
-            {t('myDesignCancel')}
-          </button>
-        )}
-        {save.isError && (
-          <p role="alert" className="text-sm text-red-700">
-            {errorText(save.error)}
-          </p>
-        )}
-      </div>
-    </details>
-  );
-}
-
 /** Wait this long after the last change before saving (sliders send many). */
 const SAVE_MS = 500;
 
@@ -367,15 +205,16 @@ const sameInput = (a: DocumentStyleInput, b: DocumentStyleInput) =>
 
 /**
  * The resume fonts for a font list. Each name is shown in its own type where the browser has the
- * font; the PDF always has it, because the renderer installs them all.
+ * font; the PDF always has it, because the renderer installs them all. The first line says which
+ * type "auto" is for the chosen template. Sans and Serif are the same as a template's own type,
+ * so they show only when one of them is what you saved.
  */
-function FontOptions() {
+function FontOptions({ auto, current }: { auto: string; current: string }) {
   const t = useTranslations('Resume.look');
-  const named = { auto: t('fontAuto'), sans: t('fontSans'), serif: t('fontSerif') } as Record<
-    string,
-    string
-  >;
-  return RESUME_FONTS.map((font) => (
+  const named = { sans: t('fontSans'), serif: t('fontSerif') } as Record<string, string>;
+  return RESUME_FONTS.filter(
+    (font) => !(font.id === 'sans' || font.id === 'serif') || font.id === current,
+  ).map((font) => (
     <option
       key={font.id}
       value={font.id}
@@ -385,9 +224,58 @@ function FontOptions() {
           : undefined
       }
     >
-      {font.family ?? named[font.id]}
+      {font.id === 'auto' ? auto : (font.family ?? named[font.id])}
     </option>
   ));
+}
+
+/** What "auto" means for a template: "As in my resume · Lato" or "Same as template · Heros". */
+function useAutoFontLabel() {
+  const t = useTranslations('Resume.look');
+  return (template: DocumentTemplate | undefined, design: MyDesign | null) => {
+    const font = template?.fontName ?? '';
+    if (template?.id !== MY_RESUME_ID) return t('fontAsTemplate', { font });
+    if (!font) return t('fontAsResumeWord');
+    // Your resume's own font when we have it; else the closest one, and which font it stands for.
+    const like = design?.fontName && design.fontName !== font ? design.fontName : null;
+    return t('fontAsResume', { font: like ? t('fontLike', { font, like }) : font });
+  };
+}
+
+/** The resume templates for a template list: My resume first, then the built-in ones. */
+function TemplateOptions({
+  templates,
+  current,
+}: {
+  templates: DocumentTemplate[];
+  current: string;
+}) {
+  const t = useTranslations('Resume.look');
+  const name = useTemplateName();
+  const mine = templates.filter((tpl) => tpl.id === MY_RESUME_ID);
+  const others = templates.filter((tpl) => tpl.id !== MY_RESUME_ID);
+  return (
+    <>
+      <optgroup label={t('groupMine')}>
+        {mine.map((tpl) => (
+          <option
+            key={tpl.id}
+            value={tpl.id}
+            disabled={tpl.available === false && current !== tpl.id}
+          >
+            {t('myResumeDefault')}
+          </option>
+        ))}
+      </optgroup>
+      <optgroup label={t('groupOther')}>
+        {others.map((tpl) => (
+          <option key={tpl.id} value={tpl.id}>
+            {name(tpl)}
+          </option>
+        ))}
+      </optgroup>
+    </>
+  );
 }
 
 /** A slider that shows its value; at null it sits on the template's own value. */
@@ -443,18 +331,20 @@ function Slider({
 function Spacing({
   draft,
   template,
+  word,
   onChange,
   inline = false,
 }: {
   draft: DocumentStyleInput;
   template: DocumentTemplate | undefined;
+  /** Your Word file is the template: it keeps its own size and spacing. */
+  word: boolean;
   onChange: (patch: Partial<DocumentStyleInput>) => void;
   /** One row in the toolbar: no box, no hint. */
   inline?: boolean;
 }) {
   const t = useTranslations('Resume.look');
   const compactId = useId();
-  const word = draft.resumeTemplate === 'mine';
   const own =
     draft.fontSize === null && draft.margin === null && draft.lineSpacing === 1 && !draft.compact;
   return (
@@ -696,15 +586,26 @@ function DesignForm({
     };
   }, [changed, isPending, draft, mutate, onSaved]);
 
-  // With My design chosen, the colour buttons change My design's own colour.
-  const ownDesign = draft.resumeTemplate === 'design' && draft.designAccent != null;
+  const data = templates.data;
+  const chosen = data?.resumeTemplates.find((tpl) => tpl.id === draft.resumeTemplate);
+  const word = usesWord(draft.resumeTemplate, data);
+  // With My resume (or My design) chosen, the colour buttons change its own colour.
+  const ownDesign = usesDesign(draft.resumeTemplate, data) && draft.designAccent != null;
   const colour = ownDesign ? (draft.designAccent ?? draft.accentColor) : draft.accentColor;
   const setColour = (hex: string) => {
     change(ownDesign ? { designAccent: hex } : { accentColor: hex });
   };
+  // The colour your resume has comes first, so you can always go back to it.
+  const [resumeColour] = useState(() => saved.myDesign?.accent.toUpperCase() ?? null);
+  const swatches = [
+    ...(ownDesign && resumeColour ? [{ hex: resumeColour, label: t('fromResume') }] : []),
+    ...SWATCHES.filter((s) => !ownDesign || s.hex !== resumeColour).map((s) => ({
+      hex: s.hex,
+      label: t(`swatches.${s.name}`),
+    })),
+  ];
+  const autoFont = useAutoFontLabel()(chosen, saved.myDesign);
   const look = { accent: draft.accentColor, font: draft.font };
-  const data = templates.data;
-  const chosen = data?.resumeTemplates.find((tpl) => tpl.id === draft.resumeTemplate);
 
   // In the toolbar the groups get boxes of their own.
   const box = wide ? 'rounded-lg border border-slate-200 p-4' : '';
@@ -742,13 +643,13 @@ function DesignForm({
           {t('colour')}
         </span>
         <div role="radiogroup" aria-labelledby={colourId} className="flex items-center gap-2">
-          {SWATCHES.map((s) => (
-            <Tip text={t(`swatches.${s.name}`)} key={s.hex}>
+          {swatches.map((s) => (
+            <Tip text={s.label} key={s.hex}>
               <button
                 type="button"
                 role="radio"
                 aria-checked={colour.toUpperCase() === s.hex}
-                aria-label={t(`swatches.${s.name}`)}
+                aria-label={s.label}
                 onClick={() => {
                   setColour(s.hex);
                 }}
@@ -767,9 +668,7 @@ function DesignForm({
             className="h-8 w-10 cursor-pointer rounded border border-slate-300 bg-white"
           />
         </div>
-        {draft.resumeTemplate === 'mine' && (
-          <p className="text-xs text-slate-600">{t('wordColours')}</p>
-        )}
+        {word && <p className="text-xs text-slate-600">{t('wordColours')}</p>}
       </div>
       <div className="space-y-1">
         <label htmlFor={fontId} className="block text-sm font-medium text-slate-700">
@@ -783,7 +682,7 @@ function DesignForm({
           }}
           className={SELECT}
         >
-          <FontOptions />
+          <FontOptions auto={autoFont} current={draft.font} />
         </select>
       </div>
     </div>
@@ -864,26 +763,24 @@ function DesignForm({
             }}
             className={BAR_SELECT}
           >
-            {data?.resumeTemplates.map((template) => (
-              <option key={template.id} value={template.id}>
-                {template.name}
-              </option>
-            ))}
+            {data && (
+              <TemplateOptions templates={data.resumeTemplates} current={draft.resumeTemplate} />
+            )}
           </select>
           {/* The Word note sits on the "Colour" word, not on the dots: each dot has its own tip. */}
-          <Tip text={draft.resumeTemplate === 'mine' ? t('wordColours') : undefined}>
+          <Tip text={word ? t('wordColours') : undefined}>
             <span aria-hidden className={BAR_LABEL}>
               {t('bar.colour')}
             </span>
           </Tip>
           <div role="radiogroup" aria-label={t('colour')} className="flex items-center gap-1.5">
-            {SWATCHES.map((s) => (
-              <Tip text={t(`swatches.${s.name}`)} key={s.hex}>
+            {swatches.map((s) => (
+              <Tip text={s.label} key={s.hex}>
                 <button
                   type="button"
                   role="radio"
                   aria-checked={colour.toUpperCase() === s.hex}
-                  aria-label={t(`swatches.${s.name}`)}
+                  aria-label={s.label}
                   onClick={() => {
                     setColour(s.hex);
                   }}
@@ -913,7 +810,7 @@ function DesignForm({
             }}
             className={BAR_SELECT}
           >
-            <FontOptions />
+            <FontOptions auto={autoFont} current={draft.font} />
           </select>
           <Popover
             label={t('spacing')}
@@ -921,7 +818,7 @@ function DesignForm({
             buttonClass={BAR_BUTTON}
             panelClass="w-[min(36rem,90vw)]"
           >
-            <Spacing draft={draft} template={chosen} onChange={change} />
+            <Spacing draft={draft} template={chosen} word={word} onChange={change} />
           </Popover>
           {/* "Saved" is at the top of the page already; here only saving and errors show. */}
           {(changed || isPending || update.isError) && statusLine}
@@ -933,11 +830,12 @@ function DesignForm({
               panelClass="max-h-[70vh] w-[min(48rem,92vw)] overflow-y-auto"
             >
               <div className="grid items-start gap-3 md:grid-cols-2">
-                {draft.resumeTemplate !== 'mine' && <Details draft={draft} onChange={change} />}
-                <div className={`space-y-2 ${box}`}>
-                  <MyDesignCard saved={saved} onSaved={onSaved} />
-                  {data && <WordFileNote word={data.wordTemplate} />}
-                </div>
+                {!word && <Details draft={draft} onChange={change} />}
+                {data?.wordTemplate && (
+                  <div className={`space-y-2 ${box}`}>
+                    <WordFileNote word={data.wordTemplate} />
+                  </div>
+                )}
                 {photoBlock}
                 {letterLayout}
               </div>
@@ -952,8 +850,8 @@ function DesignForm({
       {statusLine}
       {rendererNote}
 
-      <Spacing draft={draft} template={chosen} onChange={change} />
-      {draft.resumeTemplate !== 'mine' && <Details draft={draft} onChange={change} />}
+      <Spacing draft={draft} template={chosen} word={word} onChange={change} />
+      {!word && <Details draft={draft} onChange={change} />}
 
       {colourAndType}
 
@@ -971,7 +869,6 @@ function DesignForm({
             />
           ))}
         </div>
-        <MyDesignCard saved={saved} onSaved={onSaved} />
         {data && <WordFileNote word={data.wordTemplate} />}
       </fieldset>
 
@@ -1001,9 +898,10 @@ export function LookPanel({ onSaved, wide = false }: { onSaved: () => void; wide
           {errorText(style.error)}
         </p>
       ) : (
-        // Saving or deleting My design changes the default template: start the form again from it.
+        // A new resume file brings a new look (and colour): start the form again from it. A
+        // colour you pick changes only the accent, so it keeps the form as it is.
         <DesignForm
-          key={style.data.myDesign ? 'design' : 'none'}
+          key={JSON.stringify({ ...style.data.myDesign, accent: null })}
           saved={style.data}
           onSaved={onSaved}
           wide={wide}

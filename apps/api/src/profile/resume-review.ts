@@ -1,4 +1,3 @@
-import { LONG_DASH_DATE } from '../insights/pdf-check';
 import { isLanguagesSection } from '../resume-builder/builder-doc';
 
 /**
@@ -8,7 +7,6 @@ import { isLanguagesSection } from '../resume-builder/builder-doc';
  */
 export type SuggestionCode =
   | 'LEVEL'
-  | 'DATES'
   | 'CLICHES'
   | 'SYMBOLS'
   | 'NUMBERS'
@@ -180,9 +178,6 @@ export function reviewResume(input: ReviewInput): ResumeSuggestion[] {
 
   const permit = PERMIT.exec(text);
   if (permit && !input.workPermit.trim()) add('WORK_PERMIT', permit[0]);
-
-  const dates = unique([...text.matchAll(LONG_DASH_DATE)].map((m) => m[0]));
-  if (dates.length) add('DATES', dates.slice(0, 3).join(', '));
 
   const lower = text.toLowerCase();
   const cliches = CLICHES.filter((c) => new RegExp(`\\b${c}\\b`).test(lower));

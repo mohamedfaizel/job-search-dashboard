@@ -407,7 +407,7 @@ model DocumentStyle {
   userId            Int      @id
   user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   /// A template id: classic, modern, compact, sharp, bold, executive, leadership, jake, ats or mine (see apps/api/src/documents/templates.ts).
-  resumeTemplate    String   @default("classic")
+  resumeTemplate    String   @default("resume")
   /// auto (DIN 5008 for German letters), din or modern.
   coverLetterLayout String   @default("auto")
   /// Six hex digits, e.g. "1F4E79".

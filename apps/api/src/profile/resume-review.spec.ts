@@ -37,7 +37,6 @@ describe('master resume suggestions', () => {
     expect(reviewResume(base)).toEqual([
       { code: 'LEVEL', detail: 'German: B2 → A2' },
       { code: 'WORK_PERMIT', detail: 'Opportunity Card' },
-      { code: 'DATES', detail: '2022 – May 2026' },
       { code: 'CLICHES', detail: 'passionate, results-driven' },
       { code: 'SYMBOLS', detail: '→' },
       { code: 'NUMBERS', detail: '2/8' },

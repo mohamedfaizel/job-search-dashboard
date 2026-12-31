@@ -1,7 +1,7 @@
 import JSZip from 'jszip';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
-import { PDFDocument } from 'pdf-lib';
+import { PDFDocument, rgb, StandardFonts } from 'pdf-lib';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { queueZipName, uniqueName } from '../src/insights/job-resume.controller';
@@ -116,7 +116,7 @@ describe('resume and cover letter templates', () => {
   it('starts with the defaults, saves your choices and keeps them to you', async () => {
     const start = await t.asUser<{ documentStyle: Record<string, unknown> }>(STYLE);
     expect(start.data!.documentStyle).toEqual({
-      resumeTemplate: 'classic',
+      resumeTemplate: 'resume',
       coverLetterLayout: 'auto',
       accentColor: '1F4E79',
       font: 'auto',
@@ -142,7 +142,7 @@ describe('resume and cover letter templates', () => {
       picked: true,
     });
     const admin = await t.gql<{ documentStyle: { resumeTemplate: string } }>(STYLE);
-    expect(admin.data!.documentStyle.resumeTemplate).toBe('classic');
+    expect(admin.data!.documentStyle.resumeTemplate).toBe('resume');
 
     const bad = await t.asUser(UPDATE, { input: { ...input, accentColor: 'red' } });
     expect(bad.errors?.[0]?.message).toContain('six hex digits');
@@ -193,11 +193,11 @@ describe('resume and cover letter templates', () => {
     const templates = await t.asUser<{
       documentTemplates: { resumeTemplates: { id: string; fontSize: number; margin: number }[] };
     }>('query { documentTemplates { resumeTemplates { id fontSize margin } } }');
-    expect(templates.data!.documentTemplates.resumeTemplates[0]).toEqual({
-      id: 'classic',
-      fontSize: 11,
-      margin: 20,
-    });
+    // My resume comes first; without a resume file it has Classic's sizes.
+    expect(templates.data!.documentTemplates.resumeTemplates.slice(0, 2)).toEqual([
+      { id: 'resume', fontSize: 11, margin: 20 },
+      { id: 'classic', fontSize: 11, margin: 20 },
+    ]);
   });
 
   it('lists the templates and says the renderer is running', async () => {
@@ -205,6 +205,7 @@ describe('resume and cover letter templates', () => {
       documentTemplates: { resumeTemplates: { id: string }[]; rendererAvailable: boolean };
     }>(TEMPLATES);
     expect(res.data!.documentTemplates.resumeTemplates.map((r) => r.id)).toEqual([
+      'resume',
       'classic',
       'modern',
       'compact',
@@ -322,12 +323,30 @@ describe('resume and cover letter templates', () => {
   });
 
   it('fills your own Word resume, as Word and as PDF', async () => {
-    // No Word master resume yet: no "mine" template and no Word download.
+    const MINE = `query { documentTemplates { resumeTemplates { id available fontName } myResume { source fileName } } }`;
+    type Mine = {
+      documentTemplates: {
+        resumeTemplates: { id: string; available: boolean; fontName: string | null }[];
+        myResume: { source: string; fileName: string | null };
+      };
+    };
+    // No Word master resume yet: My resume has nothing to copy, and no Word download.
     const before = await t.asUser<{
       documentTemplates: { resumeTemplates: { id: string }[]; wordTemplate: unknown };
     }>(TEMPLATES);
     expect(before.data!.documentTemplates.wordTemplate).toBeNull();
     expect(before.data!.documentTemplates.resumeTemplates.map((r) => r.id)).not.toContain('mine');
+    const empty = await t.asUser<Mine>(MINE);
+    expect(empty.data!.documentTemplates.myResume).toEqual({ source: 'none', fileName: null });
+    expect(empty.data!.documentTemplates.resumeTemplates[0]).toEqual({
+      id: 'resume',
+      available: false,
+      fontName: 'Pagella',
+    });
+    // Without a file My resume is Classic.
+    await pdf(`/job-resume/${jobId}/resume.pdf`).expect(200);
+    expect(rendered.at(-1)?.tex).toContain('TeX Gyre Pagella');
+    rendered.length = 0;
     await pdf(`/job-resume/${jobId}/resume.docx`).expect(400);
 
     await request(t.server)
@@ -346,7 +365,21 @@ describe('resume and cover letter templates', () => {
       usable: true,
       sections: ['PROFILE', 'EXPERIENCE', 'SKILLS'],
     });
-    expect(after.data!.documentTemplates.resumeTemplates.map((r) => r.id)).toContain('mine');
+    // Your Word file is My resume now, with its own fonts.
+    const word1 = await t.asUser<Mine>(MINE);
+    expect(word1.data!.documentTemplates.myResume).toEqual({
+      source: 'word',
+      fileName: 'Ada-CV.docx',
+    });
+    expect(word1.data!.documentTemplates.resumeTemplates[0]).toEqual({
+      id: 'resume',
+      available: true,
+      fontName: null,
+    });
+    await pdf(`/job-resume/${jobId}/resume.pdf`).expect(200);
+    expect(converted).toHaveLength(1);
+    expect(rendered).toHaveLength(0);
+    converted.length = 0;
 
     const word = await pdf(`/job-resume/${jobId}/resume.docx`).expect(200);
     expect(word.headers['content-type']).toBe(DOCX);
@@ -402,7 +435,7 @@ describe('resume and cover letter templates', () => {
     });
     expect(saved.errors).toBeUndefined();
     expect(saved.data!.saveMyDesign).toEqual({
-      resumeTemplate: 'design',
+      resumeTemplate: 'resume',
       myDesign: {
         font: 'serif',
         accent: '1E3A5F',
@@ -415,7 +448,7 @@ describe('resume and cover letter templates', () => {
     const after = await t.asUser<{ documentTemplates: { resumeTemplates: { id: string }[] } }>(
       LIST,
     );
-    expect(after.data!.documentTemplates.resumeTemplates[0]?.id).toBe('design');
+    expect(after.data!.documentTemplates.resumeTemplates[0]?.id).toBe('resume');
 
     await pdf(`/job-resume/${jobId}/resume.pdf`).expect(200);
     expect(rendered[0]?.tex).toContain('\\definecolor{accent}{HTML}{1E3A5F}');
@@ -428,7 +461,7 @@ describe('resume and cover letter templates', () => {
       documentTemplates: { resumeTemplates: { id: string; fontSize: number; margin: number }[] };
     }>(`query { documentTemplates { resumeTemplates { id fontSize margin } } }`);
     expect(sizes.data!.documentTemplates.resumeTemplates[0]).toEqual({
-      id: 'design',
+      id: 'resume',
       fontSize: 11,
       margin: 19,
     });
@@ -438,7 +471,7 @@ describe('resume and cover letter templates', () => {
       `mutation ($input: DocumentStyleInput!) { updateDocumentStyle(input: $input) { accentColor myDesign { accent } } }`,
       {
         input: {
-          resumeTemplate: 'design',
+          resumeTemplate: 'resume',
           coverLetterLayout: 'auto',
           accentColor: '#1F4E79',
           designAccent: '#8b1e3f',
@@ -460,6 +493,89 @@ describe('resume and cover letter templates', () => {
       deleteMyDesign: { resumeTemplate: string; myDesign: unknown };
     }>(DELETE_DESIGN);
     expect(deleted.data!.deleteMyDesign).toEqual({ resumeTemplate: 'classic', myDesign: null });
+  });
+
+  it('reads the look of your PDF resume for My resume, and again after a new upload', async () => {
+    const MINE = `query { documentTemplates { resumeTemplates { id available fontName } myResume { source fileName } } }`;
+    const LOOK = `query { documentStyle { myDesign { font accent align headingCase fontName fontId } } }`;
+    const upload = (bytes: Uint8Array, name: string) =>
+      request(t.server)
+        .post('/profile/resume')
+        .set('Cookie', t.cookieFor('USER'))
+        .attach('file', Buffer.from(bytes), { filename: name, contentType: 'application/pdf' });
+
+    // A resume in navy Times, centred, with capital headings.
+    const doc = await PDFDocument.create();
+    const page = doc.addPage([595, 842]);
+    const bold = await doc.embedFont(StandardFonts.TimesRomanBold);
+    const font = await doc.embedFont(StandardFonts.TimesRoman);
+    const navy = rgb(0x1f / 255, 0x3a / 255, 0x68 / 255);
+    page.drawText('Ada Lovelace', { x: 230, y: 790, size: 26, font: bold, color: navy });
+    let y = 740;
+    for (const section of ['SUMMARY', 'EXPERIENCE', 'SKILLS']) {
+      page.drawText(section, { x: 50, y, size: 13, font: bold, color: navy });
+      page.drawText('Analytical engineer who wrote the first program.', {
+        x: 50,
+        y: y - 20,
+        size: 11,
+        font,
+      });
+      page.drawText('01/1842 – 12/1843', { x: 50, y: y - 34, size: 11, font });
+      y -= 70;
+    }
+    await upload(await doc.save(), 'Ada.pdf').expect(201);
+
+    const read = await t.asUser<{
+      documentTemplates: {
+        resumeTemplates: { id: string; available: boolean; fontName: string }[];
+        myResume: { source: string; fileName: string };
+      };
+    }>(MINE);
+    expect(read.data!.documentTemplates.myResume).toEqual({ source: 'pdf', fileName: 'Ada.pdf' });
+    expect(read.data!.documentTemplates.resumeTemplates[0]).toEqual({
+      id: 'resume',
+      available: true,
+      fontName: 'Pagella',
+    });
+    const look = await t.asUser<{ documentStyle: { myDesign: Record<string, unknown> } }>(LOOK);
+    expect(look.data!.documentStyle.myDesign).toEqual({
+      font: 'serif',
+      accent: '1F3A68',
+      align: 'centre',
+      headingCase: 'upper',
+      fontName: 'Times',
+      fontId: null,
+    });
+
+    // My resume is the default, so the download uses that look.
+    await pdf(`/job-resume/${jobId}/resume.pdf`).expect(200);
+    expect(rendered.at(-1)?.tex).toContain('\\definecolor{accent}{HTML}{1F3A68}');
+    expect(rendered.at(-1)?.tex).toContain('TeX Gyre Pagella');
+
+    // A scanned resume with one line of text: too little to read a look from.
+    const scan = await PDFDocument.create();
+    scan.addPage().drawText('Ada Lovelace, engineer, London, ada@example.com', {
+      x: 50,
+      y: 700,
+      size: 11,
+      font: await scan.embedFont(StandardFonts.Helvetica),
+    });
+    await upload(await scan.save(), 'Scan.pdf').expect(201);
+    const none = await t.asUser<{
+      documentTemplates: {
+        resumeTemplates: { available: boolean }[];
+        myResume: { source: string };
+      };
+    }>(MINE);
+    expect(none.data!.documentTemplates.myResume.source).toBe('unreadable');
+    expect(none.data!.documentTemplates.resumeTemplates[0]?.available).toBe(false);
+
+    // Read again: the kept look is replaced from the file (still nothing to read here).
+    const again = await t.asUser<{ readResumeLook: { myDesign: unknown } }>(
+      'mutation { readResumeLook { myDesign { font } } }',
+    );
+    expect(again.errors).toBeUndefined();
+    expect(again.data!.readResumeLook.myDesign).toBeNull();
   });
 
   it('checks the finished PDF the way an ATS reads it', async () => {

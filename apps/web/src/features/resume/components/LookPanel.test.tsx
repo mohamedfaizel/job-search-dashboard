@@ -35,7 +35,7 @@ describe('Look tab', () => {
 
     await user.click(screen.getByRole('radio', { name: /Modern/ }));
     await user.click(screen.getByRole('radio', { name: 'Teal' }));
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Type' }), 'serif');
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Type' }), 'merriweather');
     await user.selectOptions(screen.getByRole('combobox', { name: 'Cover letter layout' }), 'din');
 
     await waitFor(() => {
@@ -43,7 +43,7 @@ describe('Look tab', () => {
         resumeTemplate: 'modern',
         coverLetterLayout: 'din',
         accentColor: '0E7C66',
-        font: 'serif',
+        font: 'merriweather',
         showPhoto: false,
         fontSize: null,
         margin: null,
@@ -69,7 +69,7 @@ describe('Look tab', () => {
     // Before you move it, the slider sits on the template's own size.
     expect(size).toHaveValue('11');
     expect(size).toHaveAttribute('aria-valuetext', '11 pt (template)');
-    expect(screen.getByRole('button', { name: 'Back to the template’s own' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Reset to template' })).toBeDisabled();
 
     fireEvent.change(size, { target: { value: '10' } });
     fireEvent.change(screen.getByRole('slider', { name: 'Margins' }), { target: { value: '14' } });
@@ -88,7 +88,7 @@ describe('Look tab', () => {
       });
     }, SAVE_WAIT);
 
-    await user.click(screen.getByRole('button', { name: 'Back to the template’s own' }));
+    await user.click(screen.getByRole('button', { name: 'Reset to template' }));
     await waitFor(() => {
       expect(lastInput()).toMatchObject({
         fontSize: null,
@@ -154,7 +154,33 @@ describe('Look tab', () => {
     expect(screen.getByRole('checkbox', { name: 'Show my photo on the resume' })).toBeDisabled();
   });
 
-  it('offers your own Word resume as a template, and says what it found', async () => {
+  it('names the type each template uses, and hides Sans and Serif unless saved', async () => {
+    await renderLook();
+    const type = screen.getByRole('combobox', { name: 'Type' });
+    const options = within(type).getAllByRole('option');
+    expect(options[0]).toHaveTextContent('Same as template · Pagella');
+    expect(options.map((o) => o.textContent)).not.toContain('Serif (Pagella)');
+    expect(options.map((o) => o.textContent)).toContain('Merriweather');
+  });
+
+  it('lists My resume first in the toolbar, greyed out without a resume look', async () => {
+    renderWithData(<LookPanel onSaved={vi.fn()} wide />);
+    const template = await screen.findByRole(
+      'combobox',
+      { name: 'Resume template' },
+      { timeout: 5000 },
+    );
+    await waitFor(() => {
+      expect(within(template).getAllByRole('option')).toHaveLength(4);
+    });
+    const groups = template.querySelectorAll('optgroup');
+    expect([...groups].map((g) => g.label)).toEqual(['From my resume', 'Other templates']);
+    const mine = within(template).getByRole('option', { name: 'My resume (default)' });
+    expect(mine).toBeDisabled();
+    expect(within(template).getByRole('option', { name: 'Compact' })).toBeEnabled();
+  });
+
+  it('uses your own Word resume as My resume, and says what it found', async () => {
     wordTemplate.current = {
       language: 'en',
       fileName: 'Ada-CV.docx',
@@ -162,63 +188,44 @@ describe('Look tab', () => {
       sections: ['PROFILE', 'EXPERIENCE'],
       warnings: ['Tables and text boxes below your header become normal paragraphs.'],
     };
-    const { user } = await renderLook();
-    await user.click(await screen.findByRole('radio', { name: /My own Word file/ }));
-    expect(screen.getByText(/Ada-CV.docx/)).toBeInTheDocument();
-    expect(screen.getByText(/Tables and text boxes/)).toBeInTheDocument();
-    expect(screen.getByText(/keeps its own size and spacing/)).toBeInTheDocument();
-    expect(screen.getByText(/keeps its own colours/)).toBeInTheDocument();
+    try {
+      const { user } = await renderLook();
+      await user.click(await screen.findByRole('radio', { name: 'My resume' }));
+      expect(screen.getByText(/Ada-CV.docx/)).toBeInTheDocument();
+      expect(screen.getByText(/Tables and text boxes/)).toBeInTheDocument();
+      expect(screen.getByText(/keeps its own size and spacing/)).toBeInTheDocument();
+      expect(screen.getByText(/keeps its own colours/)).toBeInTheDocument();
+      const type = screen.getByRole('combobox', { name: 'Type' });
+      expect(within(type).getAllByRole('option')[0]).toHaveTextContent(/^As in my resume$/);
+      await waitFor(() => {
+        expect(lastInput()).toMatchObject({ resumeTemplate: 'resume' });
+      }, SAVE_WAIT);
+    } finally {
+      wordTemplate.current = null;
+    }
   });
 
-  it('says how to use your own Word file when there is none', async () => {
-    await renderLook();
-    expect(screen.getByText(/in the Setup tab/)).toBeInTheDocument();
-  });
-
-  it('makes My design from Claude’s reply and makes it your default template', async () => {
-    const { user, onSaved } = await renderLook();
-    const open = vi.spyOn(window, 'open').mockReturnValue(null);
-    await user.click(screen.getByText('Make my own design'));
-
-    await user.click(screen.getByRole('button', { name: 'Copy design prompt and open Claude' }));
-    expect(await navigator.clipboard.readText()).toBe(
-      'I attached my resume. Describe its design as JSON.',
-    );
-    expect(open).toHaveBeenCalledWith('https://claude.ai/new', '_blank', 'noopener');
-
-    await user.click(screen.getByRole('textbox', { name: 'Claude’s reply' }));
-    await user.paste(JSON.stringify(SAVED_DESIGN));
-    await user.click(screen.getByRole('button', { name: 'Save my design' }));
-
-    expect(requests).toContainEqual({
-      operation: 'SaveMyDesign',
-      variables: { reply: JSON.stringify(SAVED_DESIGN) },
-    });
-    expect(await screen.findByRole('radio', { name: /My design/ })).toBeChecked();
-    expect(onSaved).toHaveBeenCalled();
-    const took = screen.getByRole('list', { name: 'What My design took from your resume' });
-    expect(took).toHaveTextContent('Serif type');
-    expect(took).toHaveTextContent('Centred header');
-    expect(within(took).getByText('Dates on the right')).toBeInTheDocument();
-    expect(screen.getByText(/Your resume has two columns/)).toBeInTheDocument();
-
-    await user.click(screen.getByRole('button', { name: 'Delete' }));
-    expect(requests).toContainEqual({ operation: 'DeleteMyDesign', variables: {} });
-    expect(await screen.findByRole('button', { name: 'Save my design' })).toBeInTheDocument();
-  });
-
-  it('works for My design: sliders start at its size, the colour changes My design', async () => {
+  it('uses the look read from your PDF: its colour first, its font named', async () => {
     myDesign.current = SAVED_DESIGN;
     try {
       const { user } = await renderLook();
-      expect(await screen.findByRole('radio', { name: /My design/ })).toBeChecked();
+      expect(await screen.findByRole('radio', { name: 'My resume' })).toBeChecked();
       expect(screen.getByRole('slider', { name: 'Text size' })).toHaveValue('10');
       expect(screen.getByRole('slider', { name: 'Margins' })).toHaveValue('15');
+      // Your resume's colour is the first dot, and the one in use.
+      const colours = within(screen.getByRole('radiogroup', { name: 'Accent colour' }));
+      expect(colours.getAllByRole('radio')[0]).toHaveAccessibleName('From my resume');
+      expect(colours.getByRole('radio', { name: 'From my resume' })).toBeChecked();
+      // Times isn't one of our fonts: the PDF uses Pagella, the closest one.
+      const type = screen.getByRole('combobox', { name: 'Type' });
+      expect(within(type).getAllByRole('option')[0]).toHaveTextContent(
+        'As in my resume · Pagella, like Times',
+      );
 
       await user.click(screen.getByRole('radio', { name: 'Burgundy' }));
       await waitFor(() => {
         expect(lastInput()).toMatchObject({
-          resumeTemplate: 'design',
+          resumeTemplate: 'resume',
           accentColor: '1F4E79',
           designAccent: '7C2D12',
         });

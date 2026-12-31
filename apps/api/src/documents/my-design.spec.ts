@@ -7,7 +7,7 @@ import {
   toDesign,
 } from './my-design';
 import { parseResume } from './resume-doc';
-import { resumeTex } from './templates';
+import { fontOf, resumeTex, templateFont } from './templates';
 
 const REPLY = `Here is the design of your resume:
 \`\`\`json
@@ -34,7 +34,11 @@ describe('My design', () => {
   it('asks Claude for every setting, as JSON only', () => {
     const prompt = buildDesignPrompt();
     expect(prompt).toContain('I attached my resume');
-    for (const key of Object.keys(DEFAULT_DESIGN)) expect(prompt).toContain(`"${key}":`);
+    // The font name and open font are read from the file itself, never asked from Claude.
+    for (const key of Object.keys(DEFAULT_DESIGN).filter((k) => !k.startsWith('font'))) {
+      expect(prompt).toContain(`"${key}":`);
+    }
+    expect(prompt).toContain('"font":');
     expect(prompt).toContain('Reply with only this JSON');
   });
 
@@ -55,6 +59,18 @@ describe('My design', () => {
       skillsFirst: true,
       photo: true,
       twoColumns: true,
+      fontName: null,
+      fontId: null,
+    });
+  });
+
+  it('keeps a font name read from a file, without odd characters', () => {
+    const d = toDesign({ fontName: 'Times New Roman\\input', fontId: 'lato' });
+    expect(d.fontName).toBe('Times New Romaninput');
+    expect(d.fontId).toBe('lato');
+    expect(toDesign({ fontName: '  ', fontId: 'Bad Id!' })).toMatchObject({
+      fontName: null,
+      fontId: null,
     });
   });
 
@@ -93,5 +109,17 @@ describe('My design', () => {
     expect(tex).toContain('\\textbf{Acme}\\hfill{\\small\\color{muted}Berlin | 01/2020 - today}');
     expect(tex.indexOf('Skills')).toBeLessThan(tex.indexOf('Experience'));
     expect(tex).not.toContain('etc/passwd');
+  });
+
+  it('uses the open font your resume is in, unless you pick another type', () => {
+    const design = { ...DEFAULT_DESIGN, fontId: 'lato', fontName: 'Lato' };
+    const look = { template: 'design' as const, design, font: 'auto' as const, layout: null };
+    expect(fontOf(look)).toBe('Lato');
+    expect(fontOf({ ...look, font: 'merriweather' })).toBe('Merriweather');
+    expect(fontOf({ ...look, design: { ...design, fontId: 'nope' } })).toBe('TeX Gyre Heros');
+    expect(templateFont('design', design)).toBe('Lato');
+    expect(templateFont('classic', null)).toBe('Pagella');
+    expect(templateFont('jake', null)).toBe('Latin Modern Roman');
+    expect(templateFont('design', null)).toBe('Heros');
   });
 });
