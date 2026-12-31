@@ -60,7 +60,27 @@ const DOC = {
   ],
 };
 
-function api(over: Parameters<typeof fakeApi>[0] = {}) {
+const DESIGN = {
+  font: 'serif',
+  accent: '1E3A5F',
+  nameSize: 'large',
+  nameStyle: 'bold',
+  nameColour: 'accent',
+  align: 'left',
+  headingStyle: 'rule',
+  headingCase: 'upper',
+  headingColour: 'accent',
+  dates: 'right',
+  companyFirst: false,
+  density: 'normal',
+  skillsFirst: false,
+  photo: false,
+  twoColumns: false,
+  fontName: 'Times',
+  fontId: null,
+};
+
+function api(over: Parameters<typeof fakeApi>[0] = {}, source = 'none') {
   return fakeApi({
     MyProfile: () => ({ data: { myProfile: profile() } }),
     CoverLetterTemplate: () => ({
@@ -84,9 +104,11 @@ function api(over: Parameters<typeof fakeApi>[0] = {}) {
       data: {
         documentTemplates: {
           resumeTemplates: [
-            { id: 'classic', name: 'Classic', description: '' },
-            { id: 'sharp', name: 'Sharp', description: '' },
+            { id: 'resume', name: 'My resume', description: '', fontName: 'Pagella' },
+            { id: 'classic', name: 'Classic', description: '', fontName: 'Pagella' },
+            { id: 'sharp', name: 'Sharp', description: '', fontName: 'Heros' },
           ],
+          myResume: { source, fileName: source === 'none' ? null : 'ada.pdf' },
           coverLetterLayouts: [],
           wordTemplate: null,
           designPrompt: '',
@@ -158,7 +180,46 @@ describe('Resume tab', () => {
     await screen.findByText('Ada Lovelace');
     await pickFromMenu('Resume', '2 Look');
     await screen.findByTestId('pdf');
-    await pickFromMenu('Font', 'Sans');
+    await pickFromMenu('Font', 'Roboto');
     expect(await screen.findByText(/Not saved/)).toBeOnTheScreen();
+  });
+
+  it('puts My resume first and uses the colour and font read from your PDF', async () => {
+    const calls = api(
+      {
+        DocumentStyle: () => ({
+          data: { documentStyle: { ...STYLE, resumeTemplate: 'resume', myDesign: DESIGN } },
+        }),
+        UpdateDocumentStyle: (v) => ({
+          data: { updateDocumentStyle: { ...STYLE, ...(v['input'] as object), myDesign: DESIGN } },
+        }),
+      },
+      'pdf',
+    );
+    await renderApp(<ResumeScreen />);
+    await screen.findByText('Ada Lovelace');
+    await pickFromMenu('Resume', '2 Look');
+    expect(await screen.findByText('My resume (default)')).toBeOnTheScreen();
+    expect(screen.getByText('As in my resume · Pagella, like Times')).toBeOnTheScreen();
+    const colours = screen.getAllByRole('radio');
+    expect(colours[0]).toHaveProp('accessibilityLabel', 'From my resume');
+    expect(screen.getByRole('radio', { name: 'From my resume' })).toBeChecked();
+
+    await fireEvent.press(screen.getByRole('radio', { name: 'Burgundy' }));
+    await waitFor(() => {
+      expect(calls).toContainEqual({
+        operation: 'UpdateDocumentStyle',
+        variables: {
+          input: expect.objectContaining({
+            resumeTemplate: 'resume',
+            accentColor: '1F4E79',
+            designAccent: '7C2D12',
+          }) as object,
+        },
+      });
+    });
+    // Another template names its own type.
+    await pickFromMenu('Template', 'Sharp');
+    expect(await screen.findByText('Same as template · Heros')).toBeOnTheScreen();
   });
 });

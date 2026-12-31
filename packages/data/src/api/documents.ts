@@ -4,6 +4,7 @@ import {
   DELETE_MY_DESIGN,
   DOCUMENT_STYLE,
   DOCUMENT_TEMPLATES,
+  READ_RESUME_LOOK,
   SAVE_MY_DESIGN,
   UPDATE_DOCUMENT_STYLE,
 } from './operations';
@@ -76,6 +77,20 @@ export function useSaveMyDesign() {
   });
 }
 
+/** Reads the look of your PDF master resume again, for "My resume". */
+export function useReadResumeLook() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async () =>
+      (await graphqlClient.request<{ readResumeLook: DocumentStyle }>(READ_RESUME_LOOK))
+        .readResumeLook,
+    onSuccess: (style) => {
+      queryClient.setQueryData(documentStyleKey, style);
+      void queryClient.invalidateQueries({ queryKey: documentTemplatesKey });
+    },
+  });
+}
+
 export function useDeleteMyDesign() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -132,6 +147,9 @@ export const RESUME_SWATCHES = [
   { hex: '4338CA', name: 'indigo' },
   { hex: '9A6B00', name: 'ochre' },
 ] as const;
+
+/** "My resume": the look of the master resume you uploaded, the default template. */
+export const MY_RESUME_ID = 'resume';
 
 /** Your saved look as what updateDocumentStyle takes, to change one setting and send it back. */
 export const styleInputOf = (style: DocumentStyle): DocumentStyleInput => ({

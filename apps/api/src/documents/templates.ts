@@ -76,10 +76,20 @@ export const MY_DESIGN = {
   description:
     'The look of the resume you showed Claude: your colour, type, headings and order, in one clean column.',
 } as const;
-/** A built-in template, My design or your own Word file. */
-export type ResumeChoice = ResumeTemplateId | typeof MY_DESIGN.id | typeof MY_WORD_FILE.id;
+/**
+ * "My resume", the default: the look of the master resume you uploaded. With a Word file it is
+ * that file (MY_WORD_FILE); with a PDF it is the look read from it (MY_DESIGN); with neither, Classic.
+ */
+export const MY_RESUME = {
+  id: 'resume',
+  name: 'My resume',
+  description: 'Your colour, type, headings and order, in one clean column.',
+} as const;
+/** A built-in template, My resume, or (older choices) My design or your own Word file. */
+export type ResumeChoice =
+  ResumeTemplateId | typeof MY_RESUME.id | typeof MY_DESIGN.id | typeof MY_WORD_FILE.id;
 export const isResumeChoice = (id: string): id is ResumeChoice =>
-  id === MY_WORD_FILE.id || id === MY_DESIGN.id || isResumeTemplate(id);
+  id === MY_RESUME.id || id === MY_WORD_FILE.id || id === MY_DESIGN.id || isResumeTemplate(id);
 
 /** How a cover letter is laid out: DIN 5008 is the German business letter standard. */
 export const LETTER_LAYOUTS = [
@@ -496,14 +506,32 @@ function designWithLayout(d: MyDesign, layout: ResumeLayout | null): MyDesign {
   };
 }
 
-function styleOf(look: DocumentLook): TemplateStyle {
+function styleOf(look: Pick<DocumentLook, 'template' | 'design' | 'layout'>): TemplateStyle {
   if (look.template === MY_DESIGN.id)
     return designStyle(designWithLayout(look.design ?? DEFAULT_DESIGN, look.layout ?? null));
   return STYLES[look.template];
 }
 
-const fontFor = (look: DocumentLook) =>
-  FONT_NAMES[look.font === 'auto' ? styleOf(look).font : look.font];
+/** The font a look uses: your choice, else your resume's own open font, else the template's. */
+export function fontOf(
+  look: Pick<DocumentLook, 'template' | 'design' | 'font' | 'layout'>,
+): string {
+  if (look.font !== 'auto') return FONT_NAMES[look.font];
+  const own = look.template === MY_DESIGN.id ? look.design?.fontId : null;
+  return own && isFont(own) && own !== 'auto' ? FONT_NAMES[own] : FONT_NAMES[styleOf(look).font];
+}
+
+const fontFor = (look: DocumentLook) => fontOf(look);
+
+/**
+ * The type a template uses when the font setting is "auto", by a short name for the font list:
+ * "Heros", "Pagella", "Lato". A design without a saved one uses the default design.
+ */
+export function templateFont(id: ResumeTemplateId | typeof MY_DESIGN.id, design: MyDesign | null) {
+  return fontOf({ template: id, design, font: 'auto', layout: null })
+    .replace(/^TeX Gyre /, '')
+    .replace(/ 12$/, '');
+}
 
 /** "#1f4e79" or "1F4E79" → "1F4E79"; anything else → the default blue. */
 export function hexColor(value: string): string {

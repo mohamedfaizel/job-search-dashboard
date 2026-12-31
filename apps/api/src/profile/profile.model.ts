@@ -47,8 +47,7 @@ export class ProfileFieldModel {
 @ObjectType('ResumeSuggestion', { description: 'A suggestion for your master resume' })
 export class ResumeSuggestionModel {
   @Field(() => String, {
-    description:
-      'LEVEL, DATES, CLICHES, SYMBOLS, NUMBERS, LENGTH, CONTACT, WORK_PERMIT or ACHIEVEMENTS',
+    description: 'LEVEL, CLICHES, SYMBOLS, NUMBERS, LENGTH, CONTACT, WORK_PERMIT or ACHIEVEMENTS',
   })
   code!: string;
 

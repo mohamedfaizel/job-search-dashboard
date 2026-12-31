@@ -1471,16 +1471,22 @@
       "font": "Font",
       "fontTip": "Pick the type of your resume. Every Apply kit uses it.",
       "fonts": {
-        "auto": "Template's own",
         "sans": "Sans",
         "serif": "Serif"
       },
       "size": "Text size",
-      "sizeOwn": "Template's own",
+      "sizeOwn": "Same as template",
       "sizePt": "{size} pt",
       "saving": "Saving…",
-      "moreOnWeb": "Margins, spacing, photo and My design are on the website.",
-      "preview": "Your resume as PDF"
+      "moreOnWeb": "Margins, spacing and photo are on the website.",
+      "preview": "Your resume as PDF",
+      "myResume": "My resume",
+      "myResumeDefault": "My resume (default)",
+      "fontAsResume": "As in my resume · {font}",
+      "fontAsResumeWord": "As in my resume",
+      "fontAsTemplate": "Same as template · {font}",
+      "fontLike": "{font}, like {like}",
+      "fromResume": "From my resume"
     }
   },
   "Admin": {

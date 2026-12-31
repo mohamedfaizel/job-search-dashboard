@@ -122,6 +122,8 @@ export function useUploadResume() {
       void queryClient.invalidateQueries({ queryKey: jobInsightsPrefix });
       void queryClient.invalidateQueries({ queryKey: queryKeys.jobs });
       void queryClient.invalidateQueries({ queryKey: WORD_TEMPLATE_KEY });
+      // "My resume" takes its look from the new file.
+      void queryClient.invalidateQueries({ queryKey: STYLE_KEY });
     },
   });
 }
@@ -131,6 +133,8 @@ export function useUploadResume() {
  * Same as documentTemplatesKey in documents.ts, written out to avoid an import cycle.
  */
 const WORD_TEMPLATE_KEY = ['documentTemplates'];
+/** Same as documentStyleKey in documents.ts. */
+const STYLE_KEY = ['documentStyle'];
 
 /** What changes when a resume in another language is saved or deleted. */
 function refreshAfterLanguageResume(queryClient: ReturnType<typeof useQueryClient>) {

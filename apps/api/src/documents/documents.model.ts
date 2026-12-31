@@ -17,6 +17,7 @@ import {
   LAYOUT_LIMITS,
   LETTER_LAYOUTS,
   MY_DESIGN,
+  MY_RESUME,
   MY_WORD_FILE,
   RESUME_TEMPLATES,
   SKILLS_STYLES,
@@ -71,6 +72,18 @@ export class MyDesignModel {
 
   @Field({ description: 'Your resume has two columns; My design always uses one' })
   twoColumns!: boolean;
+
+  @Field(() => String, {
+    nullable: true,
+    description: 'The font your resume file uses, as read from it, e.g. "Arial"',
+  })
+  fontName!: string | null;
+
+  @Field(() => String, {
+    nullable: true,
+    description: 'The open font of the same family that the PDFs use (a FONTS id), else null',
+  })
+  fontId!: string | null;
 }
 
 @ObjectType('DocumentStyle', {
@@ -79,7 +92,7 @@ export class MyDesignModel {
 export class DocumentStyleModel {
   @Field({
     description:
-      'A template id from documentTemplates, "design" (My design) or "mine" (your own Word file)',
+      'A template id from documentTemplates: "resume" (My resume, the default) or a built-in one',
   })
   resumeTemplate!: string;
 
@@ -141,7 +154,7 @@ export class DocumentStyleModel {
 @InputType()
 export class DocumentStyleInput {
   @Field()
-  @IsIn([...RESUME_TEMPLATES.map((t) => t.id), MY_DESIGN.id, MY_WORD_FILE.id], {
+  @IsIn([MY_RESUME.id, ...RESUME_TEMPLATES.map((t) => t.id), MY_DESIGN.id, MY_WORD_FILE.id], {
     message: 'Pick a resume template from the list',
   })
   resumeTemplate!: string;
@@ -247,6 +260,33 @@ export class DocumentTemplateModel {
     description: 'Its own side margin in mm (built-in resume templates only)',
   })
   margin?: number | null;
+
+  @Field(() => String, {
+    nullable: true,
+    description:
+      'The type it uses when Type is "auto", e.g. "Heros"; null for your Word file (its own fonts)',
+  })
+  fontName?: string | null;
+
+  @Field({
+    defaultValue: true,
+    description: 'False for My resume when there is no resume file to take the look from',
+  })
+  available?: boolean;
+}
+
+@ObjectType('MyResumeLook', {
+  description: 'Where "My resume" takes its look from',
+})
+export class MyResumeLookModel {
+  @Field({
+    description:
+      'word (your Word file is the template), pdf (the look was read from your PDF), unreadable (a PDF with no text to read) or none (no resume file)',
+  })
+  source!: string;
+
+  @Field(() => String, { nullable: true })
+  fileName!: string | null;
 }
 
 @ObjectType('WordTemplate', {
@@ -278,6 +318,9 @@ export class DocumentTemplatesModel {
 
   @Field(() => [DocumentTemplateModel])
   coverLetterLayouts!: DocumentTemplateModel[];
+
+  @Field(() => MyResumeLookModel)
+  myResume!: MyResumeLookModel;
 
   @Field(() => WordTemplateModel, {
     nullable: true,

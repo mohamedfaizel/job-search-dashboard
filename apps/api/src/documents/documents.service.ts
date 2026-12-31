@@ -19,6 +19,7 @@ import { cleanPdf } from './pdf-metadata';
 import { DOCX_TYPE, PdfRendererClient, RenderError } from './pdf-renderer.client';
 import type { ResumeDoc } from './resume-doc';
 import { letterParagraphs, parseResume } from './resume-doc';
+import { readResumeLook } from './resume-look';
 import type {
   DocumentLook,
   FontChoice,
@@ -34,9 +35,11 @@ import {
   isResumeChoice,
   LETTER_LAYOUTS,
   MY_DESIGN,
+  MY_RESUME,
   MY_WORD_FILE,
   RESUME_TEMPLATES,
   resumeTex,
+  templateFont,
   templateSizes,
   toLayout,
 } from './templates';
@@ -69,6 +72,15 @@ interface WordFile {
 
 const isDocx = (fileName: string | null, type: string | null) =>
   type === DOCX_TYPE || /\.docx$/i.test(fileName ?? '');
+const isPdf = (fileName: string | null, type: string | null) =>
+  type === 'application/pdf' || /\.pdf$/i.test(fileName ?? '');
+
+/** Where "My resume" takes its look from, and the look itself when it is read from a PDF. */
+interface MyResume {
+  source: 'word' | 'pdf' | 'unreadable' | 'none';
+  fileName: string | null;
+  design: MyDesign | null;
+}
 
 /**
  * The sliders the input sets: a value left out stays as saved, null goes back to the
@@ -95,7 +107,8 @@ function layoutUpdate(input: DocumentStyleInput) {
 
 /** What the PDF looks like before anything is saved. */
 const DEFAULT_STYLE = {
-  resumeTemplate: 'classic',
+  // My resume: the look of the master resume you uploaded (Classic until there is one).
+  resumeTemplate: MY_RESUME.id,
   coverLetterLayout: 'auto',
   accentColor: '1F4E79',
   font: 'auto',
@@ -176,6 +189,8 @@ export class DocumentsService {
       where: { userId },
       omit: { photo: true },
     });
+    // My resume's look is read from your PDF when it isn't kept yet (after an upload).
+    const design = storedDesign(row?.myDesign) ?? (await this.myResume(userId)).design;
     return {
       resumeTemplate: row?.resumeTemplate ?? DEFAULT_STYLE.resumeTemplate,
       coverLetterLayout: row?.coverLetterLayout ?? DEFAULT_STYLE.coverLetterLayout,
@@ -183,7 +198,7 @@ export class DocumentsService {
       font: row?.font ?? DEFAULT_STYLE.font,
       showPhoto: row?.showPhoto ?? DEFAULT_STYLE.showPhoto,
       hasPhoto: !!row?.photoType,
-      myDesign: storedDesign(row?.myDesign),
+      myDesign: design,
       picked: !!row,
       ...toLayout(row ?? {}),
     };
@@ -207,7 +222,7 @@ export class DocumentsService {
       }
       throw error;
     }
-    const data = { myDesign: { ...design }, resumeTemplate: MY_DESIGN.id };
+    const data = { myDesign: { ...design }, resumeTemplate: MY_RESUME.id };
     await this.prisma.documentStyle.upsert({
       where: { userId },
       create: { userId, ...data },
@@ -228,7 +243,9 @@ export class DocumentsService {
         where: { userId },
         data: {
           myDesign: Prisma.DbNull,
-          ...(row.resumeTemplate === MY_DESIGN.id ? { resumeTemplate: 'classic' } : {}),
+          ...(row.resumeTemplate === MY_DESIGN.id || row.resumeTemplate === MY_RESUME.id
+            ? { resumeTemplate: 'classic' }
+            : {}),
         },
         select: { userId: true },
       });
@@ -270,24 +287,78 @@ export class DocumentsService {
   }
 
   async templates(userId: number): Promise<DocumentTemplatesModel> {
-    const [rendererAvailable, wordTemplate, row] = await Promise.all([
+    const [rendererAvailable, wordTemplate, mine] = await Promise.all([
       this.renderer.isReachable(),
       this.wordTemplate(userId),
-      this.prisma.documentStyle.findUnique({ where: { userId }, select: { myDesign: true } }),
+      this.myResume(userId),
     ]);
-    const design = storedDesign(row?.myDesign);
+    const design = mine.design;
+    // My resume first: your Word file keeps its own fonts; a read look shows its own type.
+    const resume =
+      mine.source === 'word'
+        ? { fontName: null }
+        : design
+          ? { ...templateSizes(MY_DESIGN.id, design), fontName: templateFont(MY_DESIGN.id, design) }
+          : { ...templateSizes('classic'), fontName: templateFont('classic', null) };
     return {
       resumeTemplates: [
-        ...(design ? [{ ...MY_DESIGN, ...templateSizes(MY_DESIGN.id, design) }] : []),
-        ...RESUME_TEMPLATES.map((t) => ({ ...t, ...templateSizes(t.id) })),
-        ...(wordTemplate?.usable ? [{ ...MY_WORD_FILE }] : []),
+        { ...MY_RESUME, ...resume, available: mine.source === 'word' || !!design },
+        ...RESUME_TEMPLATES.map((t) => ({
+          ...t,
+          ...templateSizes(t.id),
+          fontName: templateFont(t.id, null),
+        })),
       ],
       coverLetterLayouts: LETTER_LAYOUTS.map((l) => ({ ...l })),
+      myResume: { source: mine.source, fileName: mine.fileName },
       wordTemplate,
       designPrompt: buildDesignPrompt(),
       rendererConfigured: this.renderer.isConfigured,
       rendererAvailable,
     };
+  }
+
+  /**
+   * Where My resume takes its look from. A PDF master resume is read the first time it is
+   * needed (after an upload the look is cleared, so the new file is read), and the look is kept.
+   */
+  private async myResume(userId: number): Promise<MyResume> {
+    const [profile, row] = await Promise.all([
+      this.prisma.profile.findUnique({
+        where: { userId },
+        select: { resumeFileName: true, resumeFileType: true },
+      }),
+      this.prisma.documentStyle.findUnique({ where: { userId }, select: { myDesign: true } }),
+    ]);
+    const fileName = profile?.resumeFileName ?? null;
+    const type = profile?.resumeFileType ?? null;
+    const design = storedDesign(row?.myDesign);
+    if (fileName && isDocx(fileName, type)) return { source: 'word', fileName, design };
+    if (design) return { source: 'pdf', fileName, design };
+    if (!fileName || !isPdf(fileName, type)) return { source: 'none', fileName, design: null };
+    const file = await this.prisma.profile.findUnique({
+      where: { userId },
+      select: { resumeFile: true },
+    });
+    const look = file?.resumeFile ? await readResumeLook(file.resumeFile) : null;
+    if (!look) return { source: 'unreadable', fileName, design: null };
+    await this.prisma.documentStyle.upsert({
+      where: { userId },
+      create: { userId, myDesign: { ...look } },
+      update: { myDesign: { ...look } },
+      select: { userId: true },
+    });
+    return { source: 'pdf', fileName, design: look };
+  }
+
+  /** Reads the look of your PDF master resume again, replacing the one kept. */
+  async readResumeLookAgain(userId: number): Promise<DocumentStyleModel> {
+    await this.prisma.documentStyle.updateMany({
+      where: { userId },
+      data: { myDesign: Prisma.DbNull },
+    });
+    await this.myResume(userId);
+    return this.style(userId);
   }
 
   /** What in your Word master resume can be used as a template; null without one. */
@@ -640,14 +711,20 @@ export class DocumentsService {
       where: { userId },
       omit: { photo: true },
     });
-    const choice = (
+    let choice = (
       doc.template && isResumeChoice(doc.template)
         ? doc.template
         : (style?.resumeTemplate ?? DEFAULT_STYLE.resumeTemplate)
     ) as ResumeChoice;
+    // My resume is your Word file, or the look read from your PDF, or Classic without either.
+    let design = storedDesign(style?.myDesign);
+    if (choice === MY_RESUME.id) {
+      const mine = await this.myResume(userId);
+      design = mine.design;
+      choice = mine.source === 'word' ? MY_WORD_FILE.id : design ? MY_DESIGN.id : 'classic';
+    }
     // Your Word file sets the resume's look; the cover letter then uses Classic. My design
     // without a saved design falls back to Classic too.
-    const design = storedDesign(style?.myDesign);
     const template: ResumeTemplateId | typeof MY_DESIGN.id =
       choice === MY_WORD_FILE.id || (choice === MY_DESIGN.id && !design) ? 'classic' : choice;
     const photoType = style?.showPhoto && style.photoType ? PHOTO_TYPES[style.photoType] : null;

@@ -1471,7 +1471,6 @@
       "font": "Schrift",
       "fontTip": "Wähle die Schrift deines Lebenslaufs. Jedes Bewerbungspaket nutzt sie.",
       "fonts": {
-        "auto": "Wie die Vorlage",
         "sans": "Serifenlos",
         "serif": "Mit Serifen"
       },
@@ -1479,8 +1478,15 @@
       "sizeOwn": "Wie die Vorlage",
       "sizePt": "{size} pt",
       "saving": "Wird gespeichert…",
-      "moreOnWeb": "Ränder, Abstände, Foto und Mein Design gibt es auf der Website.",
-      "preview": "Dein Lebenslauf als PDF"
+      "moreOnWeb": "Ränder, Abstände und Foto findest du auf der Website.",
+      "preview": "Dein Lebenslauf als PDF",
+      "myResume": "Mein Lebenslauf",
+      "myResumeDefault": "Mein Lebenslauf (Standard)",
+      "fontAsResume": "Wie in meinem Lebenslauf · {font}",
+      "fontAsResumeWord": "Wie in meinem Lebenslauf",
+      "fontAsTemplate": "Wie die Vorlage · {font}",
+      "fontLike": "{font}, wie {like}",
+      "fromResume": "Aus meinem Lebenslauf"
     }
   },
   "Admin": {

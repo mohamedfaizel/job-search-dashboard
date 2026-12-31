@@ -85,6 +85,8 @@ export const SAVED_DESIGN: MyDesign = {
   skillsFirst: false,
   photo: false,
   twoColumns: true,
+  fontName: 'Times',
+  fontId: null,
 };
 
 export const PROFILE: Profile = {
@@ -496,7 +498,7 @@ export const server = setupServer(
     HttpResponse.json({
       data: {
         documentStyle: myDesign.current
-          ? { ...STYLE, resumeTemplate: 'design', myDesign: myDesign.current }
+          ? { ...STYLE, resumeTemplate: 'resume', myDesign: myDesign.current }
           : STYLE,
       },
     }),
@@ -506,6 +508,13 @@ export const server = setupServer(
     myDesign.current = SAVED_DESIGN;
     return HttpResponse.json({
       data: { saveMyDesign: { ...STYLE, resumeTemplate: 'design', myDesign: SAVED_DESIGN } },
+    });
+  }),
+  api.mutation('ReadResumeLook', () => {
+    requests.push({ operation: 'ReadResumeLook', variables: {} });
+    myDesign.current = SAVED_DESIGN;
+    return HttpResponse.json({
+      data: { readResumeLook: { ...STYLE, resumeTemplate: 'resume', myDesign: SAVED_DESIGN } },
     });
   }),
   api.mutation('DeleteMyDesign', () => {
@@ -518,24 +527,45 @@ export const server = setupServer(
       data: {
         documentTemplates: {
           resumeTemplates: [
-            ...(myDesign.current
-              ? [
-                  {
-                    id: 'design',
-                    name: 'My design',
-                    description: 'Your look.',
-                    fontSize: 10,
-                    margin: 15,
-                  },
-                ]
-              : []),
-            { id: 'classic', name: 'Classic', description: 'Serif.', fontSize: 11, margin: 20 },
-            { id: 'modern', name: 'Modern', description: 'Sans.', fontSize: 11, margin: 19 },
-            { id: 'compact', name: 'Compact', description: 'Small.', fontSize: 10, margin: 15 },
-            ...(wordTemplate.current?.usable
-              ? [{ id: 'mine', name: 'My own Word file', description: 'Your .docx.' }]
-              : []),
+            // My resume: your Word file, the look read from your PDF, or Classic without either.
+            {
+              id: 'resume',
+              name: 'My resume',
+              description: 'Your look.',
+              fontSize: myDesign.current ? 10 : 11,
+              margin: myDesign.current ? 15 : 20,
+              fontName: wordTemplate.current ? null : 'Pagella',
+              available: !!wordTemplate.current || !!myDesign.current,
+            },
+            {
+              id: 'classic',
+              name: 'Classic',
+              description: 'Serif.',
+              fontSize: 11,
+              margin: 20,
+              fontName: 'Pagella',
+            },
+            {
+              id: 'modern',
+              name: 'Modern',
+              description: 'Sans.',
+              fontSize: 11,
+              margin: 19,
+              fontName: 'Heros',
+            },
+            {
+              id: 'compact',
+              name: 'Compact',
+              description: 'Small.',
+              fontSize: 10,
+              margin: 15,
+              fontName: 'Heros',
+            },
           ],
+          myResume: {
+            source: wordTemplate.current ? 'word' : myDesign.current ? 'pdf' : 'none',
+            fileName: wordTemplate.current?.fileName ?? (myDesign.current ? 'ada.pdf' : null),
+          },
           coverLetterLayouts: [
             { id: 'auto', name: 'Automatic', description: 'DIN for German.' },
             { id: 'din', name: 'DIN 5008', description: 'German standard.' },

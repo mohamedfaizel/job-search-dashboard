@@ -1,5 +1,12 @@
-import type { DocumentStyle, DocumentStyleInput } from '@jobsearch/data';
+import type {
+  DocumentStyle,
+  DocumentStyleInput,
+  DocumentTemplate,
+  DocumentTemplates,
+  MyDesign,
+} from '@jobsearch/data';
 import {
+  MY_RESUME_ID,
   RESUME_FONTS,
   RESUME_SWATCHES,
   resumeBuildPdfUrl,
@@ -24,6 +31,23 @@ import { Tip } from '../ui/Tip';
 /** Text size in points; null is the template's own. */
 const SIZES = [null, 9, 10, 11, 12] as const;
 
+/** My resume as the look read from your PDF (or the older "My design"): it has its own colour. */
+const usesDesign = (id: string, data: DocumentTemplates | undefined) =>
+  id === 'design' || (id === MY_RESUME_ID && data?.myResume.source === 'pdf');
+
+/** What "auto" means for a template: "As in my resume · Lato" or "Same as template · Heros". */
+function autoFontLabel(
+  t: ReturnType<typeof useTranslations<'Resume.look'>>,
+  template: DocumentTemplate | undefined,
+  design: MyDesign | null,
+): string {
+  const font = template?.fontName ?? '';
+  if (template?.id !== MY_RESUME_ID) return t('fontAsTemplate', { font });
+  if (!font) return t('fontAsResumeWord');
+  const like = design?.fontName && design.fontName !== font ? design.fontName : null;
+  return t('fontAsResume', { font: like ? t('fontLike', { font, like }) : font });
+}
+
 /** Template, colour, font and size, each saved at once, and the PDF they make. */
 function LookEditor({ saved, language }: { saved: DocumentStyle; language: string }) {
   const t = useTranslations('Resume.look');
@@ -41,14 +65,36 @@ function LookEditor({ saved, language }: { saved: DocumentStyle; language: strin
       },
     });
   };
-  // The open fonts go by their own names; the template's own, Sans and Serif by yours.
-  const fonts = RESUME_FONTS.map((font) => ({
+  const data = templates.data;
+  const chosen = data?.resumeTemplates.find((tpl) => tpl.id === look.resumeTemplate);
+  // With My resume chosen, the colour buttons change its own colour; its colour comes first.
+  const ownDesign = usesDesign(look.resumeTemplate, data) && look.designAccent != null;
+  const colour = (
+    ownDesign ? (look.designAccent ?? look.accentColor) : look.accentColor
+  ).toUpperCase();
+  const [resumeColour] = useState(() => saved.myDesign?.accent.toUpperCase() ?? null);
+  const swatches = [
+    ...(ownDesign && resumeColour ? [{ hex: resumeColour, label: t('fromResume') }] : []),
+    ...RESUME_SWATCHES.filter((sw) => !ownDesign || sw.hex !== resumeColour).map((sw) => ({
+      hex: sw.hex,
+      label: t(`colours.${sw.name}`),
+    })),
+  ];
+  // The open fonts go by their own names; "auto" says which type the template uses. Sans and
+  // Serif are the same as a template's own, so they show only when one of them is saved.
+  const fonts = RESUME_FONTS.filter(
+    (font) => !(font.id === 'sans' || font.id === 'serif') || font.id === look.font,
+  ).map((font) => ({
     key: font.id,
-    label: font.family ?? t(`fonts.${font.id}`),
+    label:
+      font.id === 'auto'
+        ? autoFontLabel(t, chosen, saved.myDesign)
+        : (font.family ?? t(`fonts.${font.id as 'sans' | 'serif'}`)),
   }));
-  const options = (templates.data?.resumeTemplates ?? []).map((tpl) => ({
+  // My resume first, then the built-in templates by their own names.
+  const options = (data?.resumeTemplates ?? []).map((tpl) => ({
     key: tpl.id,
-    label: tpl.name,
+    label: tpl.id === MY_RESUME_ID ? t('myResumeDefault') : tpl.name,
   }));
   return (
     <>
@@ -68,17 +114,16 @@ function LookEditor({ saved, language }: { saved: DocumentStyle; language: strin
         )}
         <Text style={s.label}>{t('colour')}</Text>
         <View style={styles.swatches} accessibilityRole="radiogroup">
-          {RESUME_SWATCHES.map((swatch) => {
-            const on = look.accentColor.toUpperCase() === swatch.hex;
+          {swatches.map((swatch) => {
+            const on = colour === swatch.hex;
             return (
-              <Tip text={t(`colours.${swatch.name}`)}>
+              <Tip text={swatch.label} key={swatch.hex}>
                 <Pressable
-                  key={swatch.hex}
                   accessibilityRole="radio"
-                  accessibilityLabel={t(`colours.${swatch.name}`)}
+                  accessibilityLabel={swatch.label}
                   accessibilityState={{ checked: on }}
                   onPress={() => {
-                    change({ accentColor: swatch.hex });
+                    change(ownDesign ? { designAccent: swatch.hex } : { accentColor: swatch.hex });
                   }}
                   style={[styles.swatch, { backgroundColor: `#${swatch.hex}` }, on && styles.on]}
                 >

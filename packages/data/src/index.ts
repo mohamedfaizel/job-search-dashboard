@@ -394,6 +394,7 @@ export {
 export {
   documentPreviewUrl,
   PHOTO_URL,
+  MY_RESUME_ID,
   RESUME_FONTS,
   RESUME_SWATCHES,
   styleInputOf,
@@ -401,6 +402,7 @@ export {
   useDeletePhoto,
   useDocumentStyle,
   useDocumentTemplates,
+  useReadResumeLook,
   useSaveMyDesign,
   useUpdateDocumentStyle,
   useUploadPhoto,

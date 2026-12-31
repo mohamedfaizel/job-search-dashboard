@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { apiError } from '../common/api-error';
+import { Prisma } from '../generated/prisma/client';
 import type { LanguageResume, Profile } from '../generated/prisma/client';
 import { FitService } from '../insights/fit.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -248,6 +249,11 @@ export class ProfileService {
       create: { userId, ...data },
       update: data,
       omit: WITHOUT_FILE,
+    });
+    // A new file has a new look: "My resume" reads it again the next time it is needed.
+    await this.prisma.documentStyle.updateMany({
+      where: { userId },
+      data: { myDesign: Prisma.DbNull },
     });
     // Your name, phone and links go to My profile > Personal, where you left them empty.
     const fill = fillEmpty(

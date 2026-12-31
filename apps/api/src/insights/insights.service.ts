@@ -748,7 +748,7 @@ export class InsightsService implements OnApplicationBootstrap {
     const emails = doc.contact.flatMap((c) => c.match(EMAIL) ?? []);
     return {
       jobId,
-      template: template ?? style?.resumeTemplate ?? 'classic',
+      template: template ?? style?.resumeTemplate ?? 'resume',
       items: checkPdf({
         text,
         pages,
