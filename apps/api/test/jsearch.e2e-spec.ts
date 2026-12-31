@@ -1,6 +1,7 @@
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { JSEARCH_ONE_COUNTRY_WARNING } from '../src/jsearch/jsearch-sync.service';
 import { SchedulerService } from '../src/saved-searches/scheduler.service';
 import type { TestApp } from './helpers';
 import { createTestApp, resetDatabase, seedTestUsers } from './helpers';
@@ -18,6 +19,7 @@ const SYNC = /* GraphQL */ `
       creditsCharged
       creditsRemaining
       resumed
+      warnings
     }
   }
 `;
@@ -134,6 +136,41 @@ describe('JSearch import', () => {
     maxPages: 1,
     onlyNew: true,
     ...over,
+  });
+
+  it('does not count the jobs you deleted, even when another board saved them', async () => {
+    await t.gql(SAVE_KEY);
+    await t.prisma.removedJob.create({ data: { userId: 1, externalId: 'js:uid1==' } });
+    // Job 2 was saved from another board under the same link, then deleted by you.
+    const company = await t.prisma.company.create({ data: { name: 'Firma 2' } });
+    await t.prisma.job.create({
+      data: {
+        externalId: 'ba:job-2',
+        source: 'ARBEITSAGENTUR',
+        title: 'Frontend Developer 2',
+        url: 'https://www.linkedin.com/jobs/view/2',
+        postedAt: new Date(),
+        companyId: company.id,
+      },
+    });
+    await t.prisma.removedJob.create({ data: { userId: 1, externalId: 'ba:job-2' } });
+
+    const res = await t.gql<{ syncJobs: Record<string, unknown> }>(SYNC, { input: input() });
+
+    expect(res.data?.syncJobs).toMatchObject({ fetched: 2, created: 0 });
+    expect(await t.prisma.userJob.count({ where: { userId: 1 } })).toBe(0);
+  });
+
+  it('says when it looked in one country only', async () => {
+    await t.gql(SAVE_KEY);
+
+    const one = await t.gql<{ syncJobs: { warnings: string[] } }>(SYNC, { input: input() });
+    const none = await t.gql<{ syncJobs: { warnings: string[] } }>(SYNC, {
+      input: input({ countryCodes: [], titles: ['vue developer'] }),
+    });
+
+    expect(one.data?.syncJobs.warnings).toEqual([]);
+    expect(none.data?.syncJobs.warnings).toEqual([JSEARCH_ONE_COUNTRY_WARNING]);
   });
 
   it('asks for a key first', async () => {

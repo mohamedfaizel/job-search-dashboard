@@ -1654,6 +1654,7 @@
     "loadTip": "Übernimmt diese gespeicherte Suche in Jobs finden",
     "nearbyOnly": "Die Suche ohne Schlüssel deckt nur Deutschland und Nachbarländer ab.",
     "theJobsApiOnly": "The Jobs API deckt nur die USA, Kanada, Großbritannien, Australien und Deutschland ab und wurde deshalb ausgelassen.",
+    "jsearchOneCountry": "JSearch sucht pro Suche in einem Land: im ersten, das du gewählt hast, oder in Deutschland, wenn du keins gewählt hast.",
     "moreCredits": "bis zu {count} Credits",
     "moreLoading": "Hole mehr Jobs…",
     "noBoard": "Keine deiner Jobbörsen deckt dieses Land ab.",

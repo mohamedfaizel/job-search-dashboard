@@ -110,7 +110,7 @@ describe('Find jobs', () => {
     });
   });
 
-  it('keeps the no-key boards to what they read, and JSearch and Adzuna to one country', () => {
+  it('keeps pay from the no-key boards, and JSearch and Adzuna to one country', () => {
     const form = {
       ...emptyFind(false),
       titles: ['Dev'],
@@ -125,6 +125,8 @@ describe('Find jobs', () => {
       extraSources: ['ARBEITSAGENTUR', 'COMPANY_BOARDS', 'ARBEITNOW'],
       boards: ['lever:n26'],
       titles: ['Dev'],
+      // Skills always go: the no-key boards keep only the jobs that name one. Pay doesn't.
+      skills: ['React'],
       // Every country you picked: the API leaves out the boards with no jobs there.
       countryCodes: ['AT', 'CH'],
       maxAgeDays: 3,

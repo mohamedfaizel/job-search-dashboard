@@ -2,6 +2,7 @@ import type { ImportSource, SyncJobsInput, SyncJobsResult } from '@jobsearch/dat
 import {
   addMore,
   findRows,
+  JSEARCH_ONE_COUNTRY_WARNING,
   keySkip,
   moreCount,
   moreInput,
@@ -51,7 +52,9 @@ function FindAlert({
       ? t('nearbyOnly')
       : warning === THEJOBSAPI_ONLY_WARNING
         ? t('theJobsApiOnly')
-        : warning;
+        : warning === JSEARCH_ONE_COUNTRY_WARNING
+          ? t('jsearchOneCountry')
+          : warning;
   const none = result.created === 0 && result.fetched === 0;
   return (
     <Modal visible transparent animationType="fade" onRequestClose={onFold}>

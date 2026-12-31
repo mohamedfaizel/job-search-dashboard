@@ -6,6 +6,7 @@ import { JobsService } from '../jobs/jobs.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { doneResult, recordRun } from '../sync/record-run';
 import type { SyncJobsInput, SyncJobsResult } from '../sync/sync.input';
+import { fitsWords } from '../sync/word-match';
 import type { ArbeitnowPage } from './arbeitnow';
 import { fromArbeitnow, readArbeitnowPage } from './arbeitnow';
 
@@ -41,7 +42,23 @@ export class ArbeitnowSyncService {
       const last = batch.at(-1)?.postedAt;
       if (batch.length === 0 || (last && last.getTime() < oldest)) break;
     }
-    const wanted = postings.filter((posting) => fitsSearch(posting, input, startedAt));
+    // The title check is by words, like the Federal Employment Agency's: "Senior Frontend" also
+    // fits "Frontend Developer (Senior)", and a skill named in the ad fits too.
+    const wanted = postings.filter(
+      (posting) =>
+        fitsSearch(
+          posting,
+          {
+            titles: [],
+            maxAgeDays: input.maxAgeDays,
+            remoteOnly: input.remoteOnly,
+            ...(input.locations ? { locations: input.locations } : {}),
+            ...(input.excludeTitles ? { excludeTitles: input.excludeTitles } : {}),
+            ...(input.employmentTypes ? { employmentTypes: input.employmentTypes } : {}),
+          },
+          startedAt,
+        ) && fitsWords(posting, input.titles, input.skills),
+    );
     const saved = await this.jobs.upsertMany(
       wanted.map((posting) =>
         mapPosting(

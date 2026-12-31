@@ -5,7 +5,9 @@ import type { MappedJob } from '../jobhunter/jobhunter.mapper';
 import { JobsService, otherLanguage } from '../jobs/jobs.service';
 import { tooOld } from '../jobs/twins';
 import { PrismaService } from '../prisma/prisma.service';
+import { lookedBackFarEnough } from '../sync/record-run';
 import type { SyncJobsInput, SyncJobsResult } from '../sync/sync.input';
+import { fitsWords } from '../sync/word-match';
 import { ArbeitsagenturClient } from './arbeitsagentur.client';
 import { baExternalId, isUsable, mapArbeitsagenturJob } from './arbeitsagentur.mapper';
 import type { BaDetail } from './arbeitsagentur.types';
@@ -67,12 +69,12 @@ export class ArbeitsagenturSyncService {
     options: { userId?: number; savedSearchId?: number; scheduled?: boolean } = {},
   ): Promise<SyncJobsResult> {
     const key = arbeitsagenturKey(input);
-    const resuming = input.resume ? await this.resumePoint(key) : null;
+    const resuming = input.resume ? await this.resumePoint(key, options.userId) : null;
     const startedAt = resuming?.startedAt ?? new Date();
     const newSince = resuming
       ? resuming.newSince
       : input.onlyNew
-        ? await this.lastCompleteRunStart(key)
+        ? await this.lastCompleteRunStart(key, input.maxAgeDays, options.userId)
         : null;
     // With "only new", ask for the days since the last run (and one day more for the overlap).
     const days = newSince
@@ -82,8 +84,12 @@ export class ArbeitsagenturSyncService {
         )
       : input.maxAgeDays;
     const size = Math.min(input.pageSize, BA_MAX_PAGE_SIZE);
-    const what = input.titles.join(' ');
-    const places = input.locations?.length ? input.locations : [undefined];
+    // One search per job title and place: the board reads "Frontend Developer React Developer"
+    // as one long phrase, so two titles in one search find too few jobs.
+    const titles = input.titles.map((t) => t.trim()).filter(Boolean);
+    const places = (input.locations?.length ? input.locations : [undefined]).flatMap((where) =>
+      (titles.length ? titles : ['']).map((what) => ({ what, where })),
+    );
     const workTime = workTimeFilter(input);
 
     const result: SyncJobsResult = {
@@ -101,16 +107,17 @@ export class ArbeitsagenturSyncService {
       warnings: [],
     };
 
-    // One search per place (the board takes a single "where"); pages are counted across them.
+    // Pages are counted across all the searches.
     let page = resuming?.nextPage ?? 1;
     let placeIndex = resuming?.placeIndex ?? 0;
     let detailsFailed = 0;
     let more = false;
     while (placeIndex < places.length && result.pages < input.maxPages) {
       if (result.pages > 0) await wait(PAUSE_MS);
+      const place = places[placeIndex];
       const found = await this.client.search({
-        what,
-        where: places[placeIndex],
+        what: place?.what ?? '',
+        where: place?.where,
         days,
         page,
         size,
@@ -130,7 +137,7 @@ export class ArbeitsagenturSyncService {
       const wanted = listings.filter(
         (l) => ![...skip].some((word) => l.titel.toLowerCase().includes(word)),
       );
-      const saved = await this.save(wanted, options.userId, input.maxAgeDays, input.languages);
+      const saved = await this.save(wanted, options.userId, input);
       result.created += saved.created;
       result.updated += saved.updated;
       result.merged = (result.merged ?? 0) + saved.merged;
@@ -198,27 +205,37 @@ export class ArbeitsagenturSyncService {
 
   /**
    * Saves the listings we don't have yet, with their full ad, and puts them all on the user's
-   * list. "created" counts the ones new to that list.
+   * list. "created" counts the ones new to that list: not the jobs you deleted (they never come
+   * back), and not the ones that don't fit your title words or skills.
    */
   private async save(
-    listings: Parameters<typeof mapArbeitsagenturJob>[0][],
-    userId?: number,
-    maxAgeDays?: number,
-    languages?: string[],
+    all: Parameters<typeof mapArbeitsagenturJob>[0][],
+    userId: number | undefined,
+    input: Pick<SyncJobsInput, 'maxAgeDays' | 'languages' | 'titles' | 'skills'>,
   ): Promise<{ created: number; updated: number; merged: number; detailsFailed: number }> {
+    const { maxAgeDays, languages } = input;
+    const removed = new Set(userId === undefined ? [] : await this.jobs.removedIds(userId));
+    const listings = all.filter((l) => !removed.has(baExternalId(l.refnr)));
     if (listings.length === 0) return { created: 0, updated: 0, merged: 0, detailsFailed: 0 };
     const known = await this.prisma.job.findMany({
       where: { externalId: { in: listings.map((l) => baExternalId(l.refnr)) } },
       select: {
         id: true,
         externalId: true,
+        title: true,
+        description: true,
         postedAt: true,
         language: true,
         listedFor: { where: { userId: userId ?? -1 }, select: { userId: true } },
       },
     });
     const knownIds = new Set(known.map((job) => job.externalId));
-    const fresh = listings.filter((l) => !knownIds.has(baExternalId(l.refnr)));
+    const skills = input.skills ?? [];
+    // Without skills, a title that doesn't fit never will, so its full ad isn't fetched at all.
+    const unseen = listings.filter((l) => !knownIds.has(baExternalId(l.refnr)));
+    const fresh = unseen.filter(
+      (l) => skills.length > 0 || fitsWords({ title: l.titel }, input.titles, skills),
+    );
     // Saved before (maybe by someone else) but not on this user's list yet.
     // Only a job still young enough goes on this list.
     const now = new Date();
@@ -228,8 +245,9 @@ export class ArbeitsagenturSyncService {
         : known.filter(
             (job) =>
               job.listedFor.length === 0 &&
-              (maxAgeDays === undefined || !tooOld(job, maxAgeDays, now)) &&
-              !otherLanguage(job.language, languages),
+              !tooOld(job, maxAgeDays, now) &&
+              !otherLanguage(job.language, languages) &&
+              fitsWords(job, input.titles, skills),
           );
     if (userId !== undefined)
       await this.jobs.list(
@@ -254,16 +272,23 @@ export class ArbeitsagenturSyncService {
       });
       if (i + DETAIL_PARALLEL < fresh.length) await wait(PAUSE_MS);
     }
-    const saved = await this.jobs.upsertMany(mapped, userId, { maxAgeDays, now, languages });
+    const fitting = mapped.filter((m) => fitsWords(m.job, input.titles, skills));
+    const saved = await this.jobs.upsertMany(fitting, userId, { maxAgeDays, now, languages });
     const merged = saved.merged ?? 0;
     const left = (saved.tooOld ?? 0) + (saved.otherLanguage ?? 0);
-    const created = fresh.length + notMine.length - merged - left;
-    return { created, updated: listings.length - created - merged, merged, detailsFailed };
+    const created = fitting.length + notMine.length - merged - left;
+    return {
+      created,
+      updated: Math.max(0, listings.length - created - merged - (unseen.length - fitting.length)),
+      merged,
+      detailsFailed,
+    };
   }
 
-  private async resumePoint(key: string) {
+  // Only your own runs: someone else's search for the same title is not your starting point.
+  private async resumePoint(key: string, userId?: number) {
     const last = await this.prisma.syncRun.findFirst({
-      where: { searchKey: key },
+      where: { searchKey: key, userId: userId ?? null },
       orderBy: { id: 'desc' },
     });
     if (!last || last.complete || !last.nextCursor) {
@@ -282,12 +307,16 @@ export class ArbeitsagenturSyncService {
     };
   }
 
-  private async lastCompleteRunStart(key: string): Promise<Date | null> {
+  private async lastCompleteRunStart(
+    key: string,
+    maxAgeDays: number,
+    userId?: number,
+  ): Promise<Date | null> {
     const run = await this.prisma.syncRun.findFirst({
-      where: { searchKey: key, complete: true },
+      where: { searchKey: key, complete: true, userId: userId ?? null },
       orderBy: { startedAt: 'desc' },
-      select: { startedAt: true },
+      select: { startedAt: true, input: true },
     });
-    return run?.startedAt ?? null;
+    return run && lookedBackFarEnough(run.input, maxAgeDays) ? run.startedAt : null;
   }
 }
