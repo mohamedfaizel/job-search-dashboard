@@ -76,7 +76,7 @@ describe('Find jobs on My Jobs', () => {
       maxPages: 4,
       onlyNew: true,
     });
-    // No country picked and no JobsPipe: no country or skills are sent.
+    // No country picked and no JobsPipe: no country is sent.
     expect(lastSearch()).not.toHaveProperty('countryCodes');
     expect(screen.getByText(/Stripe/)).toBeVisible();
     // The table follows the search's Posted days.
@@ -230,6 +230,7 @@ describe('Find jobs on My Jobs', () => {
                     warnings: [
                       'Searching without a key only covers Germany and nearby countries.',
                       'The Jobs API only covers the US, Canada, the UK, Australia and Germany, so it was skipped.',
+                      'JSearch looks in one country a search: the first one you picked, or Germany if you picked none.',
                     ],
                     bySource: [
                       {
@@ -255,6 +256,11 @@ describe('Find jobs on My Jobs', () => {
     await user.click(screen.getByRole('button', { name: 'Find jobs' }));
     expect(
       await screen.findByText('Searching without a key only covers Germany and nearby countries.'),
+    ).toBeVisible();
+    expect(
+      screen.getByText(
+        'JSearch looks in one country a search: the first one you picked, or Germany if you picked none.',
+      ),
     ).toBeVisible();
     expect(
       screen.getByText(

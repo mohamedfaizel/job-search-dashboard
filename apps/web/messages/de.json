@@ -12,7 +12,8 @@
     "boardDown": "{company} ({tool}): die Karriereseite antwortet gerade nicht. Versuche es später erneut.",
     "tooMany": "{fit} Jobs passen; nur die neuesten {saved} wurden gespeichert. Grenze den Jobtitel oder die Orte ein.",
     "nearbyOnly": "Die Suche ohne Schlüssel deckt nur Deutschland und Nachbarländer ab.",
-    "theJobsApiOnly": "The Jobs API deckt nur die USA, Kanada, Großbritannien, Australien und Deutschland ab und wurde deshalb ausgelassen."
+    "theJobsApiOnly": "The Jobs API deckt nur die USA, Kanada, Großbritannien, Australien und Deutschland ab und wurde deshalb ausgelassen.",
+    "jsearchOneCountry": "JSearch sucht pro Suche in einem Land: im ersten, das du gewählt hast, oder in Deutschland, wenn du keins gewählt hast."
   },
   "ServerDown": {
     "title": "Gerade keine Verbindung",

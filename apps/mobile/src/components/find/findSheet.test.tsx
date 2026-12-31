@@ -161,8 +161,8 @@ describe('Find jobs on the phone', () => {
       languages: ['en'],
       maxAgeDays: 7,
     });
-    // Skills only go to JobsPipe; with no JobsPipe key they are left out.
-    expect(lastSearch(calls)).not.toHaveProperty('skills');
+    // Skills always go: the no-key boards keep only the jobs that name one.
+    expect(lastSearch(calls)).toMatchObject({ skills: ['SQL'] });
 
     // A tap beside it folds it into a pill by the search line; the pill opens it again.
     await fireEvent.press(screen.getByRole('button', { name: '5 new' }));
@@ -190,6 +190,7 @@ describe('Find jobs on the phone', () => {
                     warnings: [
                       'Searching without a key only covers Germany and nearby countries.',
                       'The Jobs API only covers the US, Canada, the UK, Australia and Germany, so it was skipped.',
+                      'JSearch looks in one country a search: the first one you picked, or Germany if you picked none.',
                       'Something else.',
                     ],
                     bySource: [
@@ -213,6 +214,11 @@ describe('Find jobs on the phone', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Find jobs' }));
     expect(
       await screen.findByText('Searching without a key only covers Germany and nearby countries.'),
+    ).toBeOnTheScreen();
+    expect(
+      screen.getByText(
+        'JSearch looks in one country a search: the first one you picked, or Germany if you picked none.',
+      ),
     ).toBeOnTheScreen();
     expect(
       screen.getByText(

@@ -152,12 +152,13 @@ describe('Arbeitsagentur import', () => {
         titles: ['frontend', 'react'],
         employmentTypes: ['full-time'],
         remoteOnly: true,
-        maxPages: 1,
+        maxPages: 3,
       }),
     });
 
+    // One search per title: the board would read "frontend react" as one phrase.
+    expect(searches.map((s) => s.get('was'))).toEqual(['frontend', 'frontend', 'react']);
     const first = searches[0]!;
-    expect(first.get('was')).toBe('frontend react');
     expect(first.get('wo')).toBe('Berlin');
     expect(first.get('veroeffentlichtseit')).toBe('7');
     expect(first.get('arbeitszeit')).toBe('vz;ho');
@@ -199,6 +200,75 @@ describe('Arbeitsagentur import', () => {
 
     // Moments after the first run: the day it ran, plus one day of overlap.
     expect(searches[0]?.get('veroeffentlichtseit')).toBe('2');
+  });
+
+  it('looks back the whole "Posted" window when it is longer than last time', async () => {
+    await t.gql(SYNC, { input: input({ maxAgeDays: 3 }) });
+    searches = [];
+
+    await t.gql(SYNC, { input: input({ maxAgeDays: 30 }) });
+
+    expect(searches[0]?.get('veroeffentlichtseit')).toBe('30');
+  });
+
+  it('starts only-new searches from your own last run, not from another user', async () => {
+    await t.asUser(SYNC, { input: input({ maxAgeDays: 30 }) });
+    searches = [];
+
+    await t.gql(SYNC, { input: input({ maxAgeDays: 30 }) });
+
+    expect(searches[0]?.get('veroeffentlichtseit')).toBe('30');
+  });
+
+  it('does not count or fetch the jobs you deleted', async () => {
+    await t.prisma.removedJob.create({ data: { userId: 1, externalId: 'ba:10001-0000001-S' } });
+
+    const res = await t.gql<{ syncJobs: Record<string, unknown> }>(SYNC, { input: input() });
+
+    expect(res.data?.syncJobs).toMatchObject({ fetched: 3, created: 2 });
+    expect(detailRequests).not.toContain('10001-0000001-S');
+    expect(await t.prisma.userJob.count({ where: { userId: 1 } })).toBe(2);
+  });
+
+  it('does not count a job you deleted that someone else still has', async () => {
+    await t.asUser(SYNC, { input: input({ onlyNew: false }) });
+    await t.prisma.removedJob.create({ data: { userId: 1, externalId: 'ba:10001-0000002-S' } });
+
+    const res = await t.gql<{ syncJobs: Record<string, unknown> }>(SYNC, {
+      input: input({ onlyNew: false }),
+    });
+
+    expect(res.data?.syncJobs).toMatchObject({ created: 2 });
+    expect(await t.prisma.userJob.count({ where: { userId: 1 } })).toBe(2);
+  });
+
+  it('keeps only jobs that fit your title words, without reading the others', async () => {
+    const res = await t.gql<{ syncJobs: Record<string, unknown> }>(SYNC, {
+      input: input({ titles: ['Senior Backend'], onlyNew: false }),
+    });
+
+    expect(res.data?.syncJobs).toMatchObject({ fetched: 3, created: 0 });
+    expect(detailRequests).toEqual([]);
+    expect(await t.prisma.job.count()).toBe(0);
+  });
+
+  it('keeps a job whose ad names one of your skills', async () => {
+    const res = await t.gql<{ syncJobs: Record<string, unknown> }>(SYNC, {
+      input: input({ titles: ['Senior Backend'], skills: ['React'], onlyNew: false }),
+    });
+
+    expect(res.data?.syncJobs).toMatchObject({ created: 3 });
+  });
+
+  it('leaves a job someone else saved off your list when it does not fit your words', async () => {
+    await t.asUser(SYNC, { input: input({ onlyNew: false }) });
+
+    const res = await t.gql<{ syncJobs: Record<string, unknown> }>(SYNC, {
+      input: input({ titles: ['Backend'], onlyNew: false }),
+    });
+
+    expect(res.data?.syncJobs).toMatchObject({ created: 0 });
+    expect(await t.prisma.userJob.count({ where: { userId: 1 } })).toBe(0);
   });
 
   it('continues from the page where it stopped', async () => {

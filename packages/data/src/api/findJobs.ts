@@ -145,7 +145,7 @@ function orderSources(sources: readonly ImportSource[]): ImportSource[] {
 
 /**
  * The search as the API's input, by the same rules as the old Job Market: the no-key boards get
- * no skills or salary (they look in Germany and nearby), JSearch and Adzuna one country, and
+ * no salary (they look in Germany and nearby), JSearch and Adzuna one country, and
  * JSearch alone one page of 10 jobs. `boards` ("greenhouse:n26") adds the company career pages.
  */
 export function findInput(
@@ -156,7 +156,8 @@ export function findInput(
   const picked = orderSources(boards.length ? [...sources, 'COMPANY_BOARDS'] : sources);
   const source = picked[0] ?? 'ARBEITSAGENTUR';
   const extraSources = picked.slice(1);
-  // Skills and pay only go to boards that can search by them.
+  // Pay only goes to boards that can search by it. Skills always go: the boards that can't
+  // search by them keep only the jobs that name one (see the API's word-match).
   const free = !picked.some((s) => SKILLED.includes(s));
   const jsearchOnly = source === 'JSEARCH' && picked.length === 1;
   const city = form.countries.length === 1 ? form.city.trim() : '';
@@ -166,7 +167,7 @@ export function findInput(
     ...(extraSources.length ? { extraSources } : {}),
     ...(picked.includes('COMPANY_BOARDS') ? { boards: [...boards] } : {}),
     titles: form.titles,
-    ...(form.skills.length && !free ? { skills: form.skills } : {}),
+    ...(form.skills.length ? { skills: form.skills } : {}),
     // Always the countries you picked: the API leaves out the boards that have no jobs there.
     ...(form.countries.length
       ? { countryCodes: form.countries }
@@ -228,6 +229,10 @@ export const NEARBY_ONLY_WARNING =
 /** The API's warning when The Jobs API was left out because of the countries you picked. */
 export const THEJOBSAPI_ONLY_WARNING =
   'The Jobs API only covers the US, Canada, the UK, Australia and Germany, so it was skipped.';
+
+/** The API's warning when JSearch looked in one country of several, or in Germany for none. */
+export const JSEARCH_ONE_COUNTRY_WARNING =
+  'JSearch looks in one country a search: the first one you picked, or Germany if you picked none.';
 
 /** The API's error code when no board you can use has jobs in the countries you picked. */
 export const NO_BOARD_FOR_COUNTRY = 'NO_BOARD_FOR_COUNTRY';

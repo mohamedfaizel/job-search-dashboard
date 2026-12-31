@@ -772,7 +772,7 @@ export class JobsService implements OnApplicationBootstrap {
   }
 
   /** The posting ids of the jobs this user deleted in the last 90 days. */
-  private async removedIds(userId: number): Promise<string[]> {
+  async removedIds(userId: number): Promise<string[]> {
     const rows = await this.prisma.removedJob.findMany({
       where: { userId, removedAt: { gt: forgetBefore() } },
       select: { externalId: true },

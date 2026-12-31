@@ -23,6 +23,10 @@ import type { JSearchJob } from './jsearch.types';
 export const JSEARCH_LOW = 'JSEARCH_LOW';
 export const JSEARCH_LIMIT = 'JSEARCH_LIMIT';
 
+/** Shown under the result when you picked no country or several: JSearch looks in one. */
+export const JSEARCH_ONE_COUNTRY_WARNING =
+  'JSearch looks in one country a search: the first one you picked, or Germany if you picked none.';
+
 /** The search key of this source: an import with the same input continues and dedups together. */
 export function jsearchKey(input: SyncJobsInput): string {
   const norm = (list: string[] | undefined) =>
@@ -127,7 +131,8 @@ export class JSearchSyncService {
       // JSearch can't ask for "found since"; jobs already saved are skipped instead.
       newSince: null,
       resumed: input.resume,
-      warnings: [],
+      // JSearch looks in one country a search; say so when you picked none or several.
+      warnings: input.countryCodes?.length === 1 ? [] : [JSEARCH_ONE_COUNTRY_WARNING],
       merged: saved.merged,
     };
 
@@ -176,13 +181,16 @@ export class JSearchSyncService {
   /**
    * Saves the jobs we don't have yet and puts them all on the user's list. A job another source
    * already saved under the same link is not saved twice: that one goes on the list instead.
+   * Jobs you deleted are left out and not counted: they never come back.
    */
   private async save(
-    jobs: (JSearchJob & { job_title: string; employer_name: string; job_apply_link: string })[],
+    all: (JSearchJob & { job_title: string; employer_name: string; job_apply_link: string })[],
     userId: number,
     maxAgeDays: number,
     languages?: string[],
   ): Promise<{ created: number; updated: number; merged: number }> {
+    const removed = new Set(await this.jobs.removedIds(userId));
+    const jobs = all.filter((job) => !removed.has(jsExternalId(job)));
     if (jobs.length === 0) return { created: 0, updated: 0, merged: 0 };
     const known = await this.prisma.job.findMany({
       where: {
@@ -211,6 +219,7 @@ export class JSearchSyncService {
     const notMine = known.filter(
       (job) =>
         job.listedFor.length === 0 &&
+        !(job.externalId && removed.has(job.externalId)) &&
         !tooOld(job, maxAgeDays, now) &&
         !otherLanguage(job.language, languages),
     );

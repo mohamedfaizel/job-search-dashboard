@@ -98,3 +98,14 @@ export function doneResult(
     warnings,
   };
 }
+
+/**
+ * Whether an earlier run looked back at least `maxAgeDays` days, read from its saved input. "Only
+ * new" starts from such a run; after a run with a shorter "Posted" window, a longer one must look
+ * back the whole way, or "last 30 days" would quietly give only the last few days.
+ */
+export function lookedBackFarEnough(input: unknown, maxAgeDays: number): boolean {
+  const days =
+    input && typeof input === 'object' ? (input as { maxAgeDays?: unknown }).maxAgeDays : null;
+  return typeof days === 'number' && days >= maxAgeDays;
+}

@@ -17,6 +17,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { EUR_TO_USD } from '../salary/salary';
 import { TheJobsApiSyncService } from '../thejobsapi/thejobsapi-sync.service';
 import { byCoverage } from './coverage';
+import { lookedBackFarEnough } from './record-run';
 import type { SyncJobsResult } from './sync.input';
 import { SyncJobsInput } from './sync.input';
 
@@ -391,7 +392,9 @@ export class SyncService {
   }
 
   private async freshStart(key: string, input: SyncJobsInput, userId: number): Promise<StartPoint> {
-    const newSince = input.onlyNew ? await this.lastCompleteRunStart(key, userId) : null;
+    const newSince = input.onlyNew
+      ? await this.lastCompleteRunStart(key, userId, input.maxAgeDays)
+      : null;
     return {
       startedAt: new Date(),
       newSince,
@@ -423,12 +426,16 @@ export class SyncService {
     };
   }
 
-  private async lastCompleteRunStart(key: string, userId: number): Promise<Date | null> {
+  private async lastCompleteRunStart(
+    key: string,
+    userId: number,
+    maxAgeDays: number,
+  ): Promise<Date | null> {
     const run = await this.prisma.syncRun.findFirst({
       where: { searchKey: key, complete: true, userId },
       orderBy: { startedAt: 'desc' },
-      select: { startedAt: true },
+      select: { startedAt: true, input: true },
     });
-    return run?.startedAt ?? null;
+    return run && lookedBackFarEnough(run.input, maxAgeDays) ? run.startedAt : null;
   }
 }
