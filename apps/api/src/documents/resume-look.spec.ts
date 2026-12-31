@@ -1,4 +1,4 @@
-import { PDFDocument, rgb, StandardFonts } from 'pdf-lib';
+import { cmyk, grayscale, PDFDocument, rgb, StandardFonts } from 'pdf-lib';
 import { describe, expect, it } from 'vitest';
 import { fontFamily, fontKind, isColourful, openFontId, readResumeLook } from './resume-look';
 
@@ -16,6 +16,11 @@ async function resume(look: {
   skillsFirst?: boolean;
   small?: boolean;
   twoColumns?: boolean;
+  nameSize?: number;
+  nameCaps?: boolean;
+  space?: 'gray' | 'cmyk';
+  photo?: boolean;
+  colourRuleOnly?: boolean;
 }): Promise<Uint8Array> {
   const doc = await PDFDocument.create();
   const page = doc.addPage([595, 842]);
@@ -23,14 +28,23 @@ async function resume(look: {
     look.serif ? StandardFonts.TimesRomanBold : StandardFonts.HelveticaBold,
   );
   const font = await doc.embedFont(look.serif ? StandardFonts.TimesRoman : StandardFonts.Helvetica);
-  const accent = look.colour === false ? rgb(0, 0, 0) : navy;
+  const accent =
+    look.space === 'gray'
+      ? grayscale(0.2)
+      : look.space === 'cmyk'
+        ? cmyk(0.7, 0.45, 0, 0.6)
+        : look.colour === false || look.colourRuleOnly
+          ? rgb(0, 0, 0)
+          : navy;
+  const ruleColour = look.colourRuleOnly ? navy : accent;
+  const nameSize = look.nameSize ?? 26;
   const body = look.small ? 9 : 11;
-  const name = 'Mohamed Faizel';
-  const nameWidth = bold.widthOfTextAtSize(name, 26);
+  const name = look.nameCaps ? 'MOHAMED FAIZEL' : 'Mohamed Faizel';
+  const nameWidth = bold.widthOfTextAtSize(name, nameSize);
   page.drawText(name, {
     x: look.centred ? (595 - nameWidth) / 2 : 50,
     y: 790,
-    size: 26,
+    size: nameSize,
     font: bold,
     color: accent,
   });
@@ -46,7 +60,7 @@ async function resume(look: {
         start: { x: 50, y: y - 4 },
         end: { x: 545, y: y - 4 },
         thickness: 0.6,
-        color: accent,
+        color: ruleColour,
       });
     }
     if (look.bar) {
@@ -71,6 +85,13 @@ async function resume(look: {
       y -= 15;
     }
     y -= 10;
+  }
+  if (look.photo) {
+    // A 1×1 PNG is enough to count as a photo.
+    const png = await doc.embedPng(
+      'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+    );
+    page.drawImage(png, { x: 480, y: 760, width: 60, height: 60 });
   }
   return doc.save();
 }
@@ -164,6 +185,35 @@ describe('readResumeLook', () => {
       headingColour: 'black',
       headingStyle: 'plain',
       twoColumns: true,
+    });
+  });
+
+  it('reads a grey resume with a caps name of normal size and a photo', async () => {
+    const look = await readResumeLook(
+      await resume({ space: 'gray', nameCaps: true, nameSize: 13, photo: true }),
+    );
+    expect(look).toMatchObject({
+      accent: '222222',
+      nameStyle: 'caps',
+      nameSize: 'normal',
+      photo: true,
+    });
+  });
+
+  it('reads a CMYK colour and a large name', async () => {
+    const look = await readResumeLook(await resume({ space: 'cmyk', nameSize: 18 }));
+    expect(look?.accent).toBe('1F3E61');
+    expect(look?.nameSize).toBe('large');
+    expect(look?.headingColour).toBe('accent');
+  });
+
+  it('takes the colour of the lines when all text is black', async () => {
+    const look = await readResumeLook(await resume({ rule: true, colourRuleOnly: true }));
+    expect(look).toMatchObject({
+      accent: '1F3A68',
+      headingStyle: 'rule',
+      headingColour: 'black',
+      nameColour: 'black',
     });
   });
 

@@ -100,20 +100,12 @@ export function isColourful(hex: string): boolean {
   return Math.max(r, g, b) - Math.min(r, g, b) > 40;
 }
 
-const toHex = (n: number) =>
-  Math.round(Math.min(255, Math.max(0, n)))
-    .toString(16)
-    .padStart(2, '0');
-
-/** A fill colour from the PDF's operators as "#rrggbb". */
-function colourOf(args: unknown[], kind: 'rgb' | 'gray' | 'cmyk'): string {
-  if (typeof args[0] === 'string') return args[0].toLowerCase();
-  const n = args.map(Number);
-  // pdf.js sends 0-255 for RGB and 0-1 for the others.
-  if (kind === 'rgb') return `#${n.slice(0, 3).map(toHex).join('')}`;
-  if (kind === 'gray') return `#${toHex((n[0] ?? 0) * 255).repeat(3)}`;
-  const [c = 0, m = 0, y = 0, k = 0] = n;
-  return `#${[c, m, y].map((v) => toHex(255 * (1 - v) * (1 - k))).join('')}`;
+/**
+ * A colour from the PDF's operators as "#rrggbb". pdf.js already turns grey, RGB and CMYK
+ * colours into this text; anything else (a pattern) counts as black.
+ */
+function colourOf(args: unknown[]): string {
+  return typeof args[0] === 'string' ? args[0].toLowerCase() : '#000000';
 }
 
 type Matrix = [number, number, number, number, number, number];
@@ -157,6 +149,8 @@ async function fontFamilies(bytes: Uint8Array): Promise<string[]> {
 /** Everything drawn on the first page: the text with its colour, and the shapes. */
 async function readPage(bytes: Uint8Array) {
   const { OPS } = await getResolvedPDFJS();
+  const FILL = new Set([OPS.setFillRGBColor, OPS.setFillGray, OPS.setFillCMYKColor]);
+  const STROKE = new Set([OPS.setStrokeRGBColor, OPS.setStrokeGray, OPS.setStrokeCMYKColor]);
   const pdf = await getDocumentProxy(new Uint8Array(bytes));
   const page = await pdf.getPage(1);
   const [, , width, height] = page.view as [number, number, number, number];
@@ -175,10 +169,8 @@ async function readPage(bytes: Uint8Array) {
     if (fn === OPS.save) saved.push([ctm, fill, stroke]);
     else if (fn === OPS.restore) [ctm, fill, stroke] = saved.pop() ?? [ctm, fill, stroke];
     else if (fn === OPS.transform) ctm = multiply(args.map(Number) as Matrix, ctm);
-    else if (fn === OPS.setFillRGBColor) fill = colourOf(args, 'rgb');
-    else if (fn === OPS.setFillGray) fill = colourOf(args, 'gray');
-    else if (fn === OPS.setFillCMYKColor) fill = colourOf(args, 'cmyk');
-    else if (fn === OPS.setStrokeRGBColor) stroke = colourOf(args, 'rgb');
+    else if (FILL.has(fn)) fill = colourOf(args);
+    else if (STROKE.has(fn)) stroke = colourOf(args);
     else if (fn === OPS.showText || fn === OPS.showSpacedText) {
       const glyphs = (Array.isArray(args[0]) ? args[0] : []) as unknown[];
       const text = glyphs
